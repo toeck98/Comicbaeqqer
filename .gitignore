@@ -1,0 +1,6 @@
+reference/
+bin/
+obj/
+.vs/
+*.user
+.claude/worktrees/
