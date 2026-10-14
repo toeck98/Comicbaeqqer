@@ -3,7 +3,7 @@
 ## Ziel
 
 Beim Auto-Tag soll man die **Comic-Vine-ID eines Volumes** angeben können. Ein Volume ist bei
-Comic Vine eine Serie, z. B. *X-Men (1991)* mit der ID `4050-4605`. Comicbäcker sucht dann
+Comic Vine eine Serie, z. B. *X-Men (1991)* mit der ID `4050-4605`. ComicBäqqer sucht dann
 **nur in diesem Volume** nach den passenden Heften, statt über die Seriensuche viele ähnlich
 benannte Serien durchzuprobieren.
 
@@ -33,7 +33,7 @@ Neuer Abschnitt **„Suchbereich“**:
     - die komplette Comic-Vine-URL `https://comicvine.gamespot.com/x-men/4050-4605/`
   * Mehrere Volumes sind möglich, getrennt durch Komma, Zeilenumbruch oder jeweils als URL, z. B.
     die Hauptserie plus die zugehörigen Annuals.
-  * **Sofortige Bestätigung:** Nach der Eingabe lädt Comicbäcker die Volume-Daten und zeigt sie
+  * **Sofortige Bestätigung:** Nach der Eingabe lädt ComicBäqqer die Volume-Daten und zeigt sie
     als Karte an: Cover, Name, Startjahr, Verlag, Anzahl der Hefte. So fällt ein Tippfehler in der
     ID sofort auf. Eine ungültige ID wird rot markiert („Volume 4050-46050 nicht gefunden“).
   * Schaltfläche **„Volume suchen …“** öffnet die normale Seriensuche, um die ID bequem
@@ -106,7 +106,7 @@ laufen auf „Automatisch“.
   Pfad `IdentifyInVolumesAsync`, der die Seriensuche überspringt, aber dieselbe Cover-Bewertung,
   dieselben Schwellwerte und dieselben Ergebnis-Status (KI-REQ-04) wie der normale Pfad verwendet.
 * **Gemerkte Zuordnungen:** Tabelle `volume_assignments(scope_type: Folder|Project, scope_key,
-  volume_ids, updated_utc)` in `comicbaecker.db`. Ordner werden als Freigabename + relativer Pfad
+  volume_ids, updated_utc)` in `comicbaeqqer.db`. Ordner werden als Freigabename + relativer Pfad
   gespeichert, wie bei den Projekten.
 * **Volume-ID aus Tags:** Der Reader holt die Series-ID aus Notes und Web. Der Metadaten-Index aus
   Plan 2 speichert sie ohnehin; Plan 3 braucht sie auch für den CBL-Import.

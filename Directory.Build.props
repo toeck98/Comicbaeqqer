@@ -8,8 +8,8 @@
     <InvariantGlobalization>false</InvariantGlobalization>
     <Deterministic>true</Deterministic>
     <ManagePackageVersionsCentrally>true</ManagePackageVersionsCentrally>
-    <Authors>Comicbaecker contributors</Authors>
-    <Product>Comicbäcker</Product>
+    <Authors>ComicBaeqqer contributors</Authors>
+    <Product>ComicBäqqer</Product>
     <Version>0.1.0</Version>
   </PropertyGroup>
 

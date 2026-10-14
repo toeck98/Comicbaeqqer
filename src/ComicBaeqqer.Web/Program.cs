@@ -1,0 +1,113 @@
+// FROZEN shared file (owned by nobody, see docs/IMPLEMENTATION-PLAN.md). Changes only via docs/contract-changes/<module>.md.
+using ComicBaeqqer.Core.Archives.SevenZip;
+using ComicBaeqqer.Core.Configuration;
+using ComicBaeqqer.Core.DependencyInjection;
+using ComicBaeqqer.Online.DependencyInjection;
+using ComicBaeqqer.Tagging.DependencyInjection;
+using ComicBaeqqer.Tagging.Settings;
+using ComicBaeqqer.Web.Components;
+using ComicBaeqqer.Web.DependencyInjection;
+using ComicBaeqqer.Web.Endpoints;
+using ComicBaeqqer.Web.Logging;
+using Microsoft.AspNetCore.Authentication.Negotiate;
+using MudBlazor.Services;
+using Serilog;
+
+var builder = WebApplication.CreateBuilder(args);
+
+// ---- Admin configuration (appsettings.json section "ComicBaeqqer", docs/ARCHITECTURE.md "Configuration") ----
+var comicbaeqqerOptions = builder.Configuration.GetSection(ComicBaeqqerOptions.SectionName).Get<ComicBaeqqerOptions>() ?? new ComicBaeqqerOptions();
+var appPaths = new AppPaths(comicbaeqqerOptions.DataDirectory, builder.Environment.ContentRootPath, comicbaeqqerOptions.Tools.SevenZip.ExtractCacheDirectory);
+appPaths.EnsureCreated();
+builder.Services.AddSingleton<IAppPaths>(appPaths);
+
+// ---- Logging: Microsoft.Extensions.Logging -> Serilog (console, rolling shared file, in-app ring buffer) ----
+var logBuffer = new InMemoryLogBuffer(10_000);
+builder.Services.AddSingleton<ILogBuffer>(logBuffer);
+builder.Services.AddSerilog((services, logger) => logger
+    .ReadFrom.Configuration(builder.Configuration)
+    .Enrich.FromLogContext()
+    .WriteTo.Console()
+    .WriteTo.File(
+        Path.Combine(appPaths.LogDirectory, "comicbaeqqer-.log"),
+        rollingInterval: RollingInterval.Day,
+        retainedFileCountLimit: 10,
+        shared: true,
+        outputTemplate: "{Timestamp:yyyy-MM-ddTHH:mm:ss.fff} | {SourceContext,-40} | {Level:u3} | {Message:lj}{NewLine}{Exception}")
+    .WriteTo.Sink(new InMemoryLogSink(logBuffer)));
+
+// ---- Application services ----
+builder.Services
+    .AddComicBaeqqerCore(builder.Configuration, builder.Environment.ContentRootPath)
+    .AddComicBaeqqerOnline()
+    .AddComicBaeqqerTagging()
+    .AddComicBaeqqerWeb(appPaths);
+
+builder.Services.AddMudServices();
+builder.Services.AddRazorComponents()
+    .AddInteractiveServerComponents();
+
+// ---- Optional Windows authentication (ComicBaeqqer:Security:Authentication == "Windows") ----
+var useWindowsAuthentication = string.Equals(comicbaeqqerOptions.Security.Authentication, AuthenticationModes.Windows, StringComparison.OrdinalIgnoreCase);
+if (useWindowsAuthentication)
+{
+    builder.Services.AddAuthentication(NegotiateDefaults.AuthenticationScheme).AddNegotiate();
+    builder.Services.AddAuthorization(options => options.FallbackPolicy = options.DefaultPolicy);
+}
+else
+{
+    builder.Services.AddAuthorization();
+}
+
+builder.Services.AddCascadingAuthenticationState();
+
+var app = builder.Build();
+
+// ---- User settings: tolerant load, never a startup crash (KI-REQ-13) ----
+try
+{
+    await app.Services.GetRequiredService<ISettingsStore>().LoadAsync(CancellationToken.None);
+}
+catch (Exception ex)
+{
+    app.Logger.LogWarning(ex, "Loading user settings failed; using defaults");
+}
+
+// ---- 7-Zip availability check (logged; RAR/7z/TAR shown as unsupported when missing, plan 01) ----
+try
+{
+    var sevenZip = await app.Services.GetRequiredService<ISevenZipRunner>().CheckAsync(CancellationToken.None);
+    app.Logger.LogInformation("7-Zip: available={Available} version={Version} variant={Variant} {Message}", sevenZip.Available, sevenZip.Version, sevenZip.Variant, sevenZip.Message);
+}
+catch (Exception ex)
+{
+    app.Logger.LogWarning(ex, "7-Zip check failed; RAR/CB7/CBT files are not supported until it is configured");
+}
+
+if (!app.Environment.IsDevelopment())
+{
+    app.UseExceptionHandler("/Error", createScopeForErrors: true);
+    app.UseHsts();
+}
+
+app.UseStatusCodePagesWithReExecute("/not-found", createScopeForStatusCodePages: true);
+app.UseSerilogRequestLogging();
+
+if (useWindowsAuthentication)
+{
+    app.UseAuthentication();
+}
+
+app.UseAuthorization();
+app.UseAntiforgery();
+
+app.MapStaticAssets();
+app.MapComicBaeqqerEndpoints();
+app.MapRazorComponents<App>()
+    .AddInteractiveServerRenderMode();
+
+app.Logger.LogInformation("ComicBaeqqer started. Data directory: {DataDirectory}; file roots configured: {RootCount}", appPaths.DataDirectory, comicbaeqqerOptions.FileAccess.Roots.Count);
+await app.RunAsync();
+
+/// <summary>Entry point class (public for WebApplicationFactory in ComicBaeqqer.Web.Tests).</summary>
+public partial class Program;

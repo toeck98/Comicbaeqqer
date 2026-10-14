@@ -782,7 +782,7 @@ CV response envelope (`CVResult`):
 #### Port HTTP client (`ComicVineClient`)
 
 * `IHttpClientFactory` typed client, `BaseAddress = ApiUrl` (always ends with `/`), `Timeout` 60 s (10 s for status check),
-  header `User-Agent: Comicbaecker/<version>` (CV blocks generic user agents; keep it unique).
+  header `User-Agent: ComicBaeqqer/<version>` (CV blocks generic user agents; keep it unique).
 * Query building: `api_key`, `format=json`, then endpoint params; values escaped with `Uri.EscapeDataString`
   (CV accepts `%7C`/`%3A`/`%2C` for `|`, `:`, `,` as produced by Python `urlencode`; spaces become `%20` instead of `+`, also accepted).
 * Retry policy: attempts = 4; 500/502/503/504 and `HttpRequestException`/timeouts -> exponential back-off (1 s, 2 s, 4 s);
@@ -1120,7 +1120,7 @@ the GUI widget replaces it with a Qt signal emitter), `qt_available = True`.
   or a failure reason (`NotFound`, `NotAnImage`, `Network`, `TooLarge`, `Blocked`).
 * Only `http`/`https`; host allow-list from configuration (default: `comicvine.gamespot.com` and its image CDN hosts) to
   prevent SSRF - the server fetches URLs that came from a remote API.
-* `HttpClient` via `IHttpClientFactory`, timeout 30 s, `User-Agent: Comicbaecker image fetcher/<version>`, require 2xx,
+* `HttpClient` via `IHttpClientFactory`, timeout 30 s, `User-Agent: ComicBaeqqer image fetcher/<version>`, require 2xx,
   max body size (e.g. 25 MB, stream with a counting limit), validate with `SixLabors.ImageSharp` `Image.DetectFormat`/`Identify`
   (supports JPEG/PNG/GIF/BMP/TIFF/WebP; add `SixLabors.ImageSharp` WebP is built-in).
 * Storage: file name = lowercase hex SHA-256 of the URL + extension from the detected format, under

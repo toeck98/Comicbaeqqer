@@ -65,7 +65,7 @@ GROSSBUCHSTABEN, und die Ersatzwerte bei leeren Feldern, z. B. `{title-Ohne Tite
 
 **Wichtig:** Alle Variablen beziehen sich auf den Stand **vor** der Bearbeitung. Setzt man z. B.
 Serie = `Neue Serie` und Titel = `{series} Teil {n}`, steht im Titel die alte Serie. So hängt das
-Ergebnis nicht davon ab, in welcher Reihenfolge Comicbäcker die Felder verarbeitet. Braucht man den
+Ergebnis nicht davon ab, in welcher Reihenfolge ComicBäqqer die Felder verarbeitet. Braucht man den
 neuen Wert, schreibt man ihn einfach direkt hin.
 
 **Einstellungen für `{n}`** (erscheinen, sobald ein Feld `{n}` enthält):
@@ -103,11 +103,11 @@ Vor dem Anwenden erscheint immer eine **Vorschau-Tabelle**:
 
 ### 6. Rückgängig machen
 
-* Vor dem Schreiben sichert Comicbäcker die bisherigen Metadaten jeder Datei als **Rückgängig-Journal**
+* Vor dem Schreiben sichert ComicBäqqer die bisherigen Metadaten jeder Datei als **Rückgängig-Journal**
   in `<DataDirectory>/undo/<Job-ID>/`. Dazu gehört auch die ursprüngliche `ComicInfo.xml`
   byte-genau, inklusive fremder Elemente.
 * „Rückgängig“ beim Job stellt alle Dateien wieder her. Wurde eine Datei seither erneut geändert
-  (Größe/mtime abweichend), fragt Comicbäcker vorher nach.
+  (Größe/mtime abweichend), fragt ComicBäqqer vorher nach.
 * Das Journal wird nach einer einstellbaren Zeit (Standard 30 Tage) bzw. ab einer maximalen Größe
   automatisch aufgeräumt.
 

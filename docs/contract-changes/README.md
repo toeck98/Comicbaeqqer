@@ -10,7 +10,7 @@ Hier melden Module Änderungen an **eingefrorenen Dateien** oder an **öffentlic
 ## <kurzer Titel>
 
 * Status: offen | umgesetzt (<commit>) | abgelehnt (<Grund>)
-* Datei/Typ: src/Comicbaecker.Core/Archives/IComicArchive.cs, IComicArchive
+* Datei/Typ: src/ComicBaeqqer.Core/Archives/IComicArchive.cs, IComicArchive
 * Änderung (exakte Signatur):
   `Task<FileResult> WriteTagsAsync(GenericMetadata metadata, ..., CancellationToken cancellationToken);`
 * Grund: <warum der bestehende Vertrag nicht reicht; welche Spec/Plan-Stelle>

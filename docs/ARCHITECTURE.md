@@ -1,6 +1,6 @@
-# Comicbäcker – Architecture
+# ComicBäqqer – Architecture
 
-Comicbäcker is a C#/.NET 10 Blazor Server port of [ComicTagger](https://github.com/comictagger/comictagger)
+ComicBäqqer is a C#/.NET 10 Blazor Server port of [ComicTagger](https://github.com/comictagger/comictagger)
 (Apache-2.0). It reads and writes metadata (ComicInfo.xml) in comic archives that the **server**
 can access, identifies comics online (Comic Vine) and renames/exports them. The original's bugs
 are fixed; the requirements are collected in `docs/spec/*.md` (porting specs per area) and
@@ -16,12 +16,12 @@ ownership and the rules for parallel implementation are in `docs/IMPLEMENTATION-
 | Topic | Decision |
 |---|---|
 | Runtime | .NET 10 (`net10.0`), C# latest, `Nullable` enabled, `TreatWarningsAsErrors` for src projects, invariant culture for all parsing/formatting of data |
-| Solution | `Comicbaecker.slnx` at repo root; ASCII namespace `Comicbaecker.*` |
+| Solution | `ComicBaeqqer.slnx` at repo root; ASCII namespace `ComicBaeqqer.*` |
 | Web | Blazor Web App, **Interactive Server** render mode only (no WASM). UI library **MudBlazor** (MIT). UI language **German** (labels/messages); code, logs and docs in English |
-| Archives | ZIP/CBZ read+write in-process via `System.IO.Compression` (own atomic rewrite). RAR/CBR, 7z/CB7, TAR/CBT via the **7-Zip console tool** configured by the admin (`Comicbaecker:Tools:SevenZip:Path`): 7z/CB7 and TAR/CBT read+write, RAR/CBR read-only (7-Zip cannot create RAR) -> writing to CBR = confirmed conversion to CBZ (default) or CB7. **No SharpCompress.** Details: `docs/plans/01-7zip-integration.md`. Folders as archives read+write |
+| Archives | ZIP/CBZ read+write in-process via `System.IO.Compression` (own atomic rewrite). RAR/CBR, 7z/CB7, TAR/CBT via the **7-Zip console tool** configured by the admin (`ComicBaeqqer:Tools:SevenZip:Path`): 7z/CB7 and TAR/CBT read+write, RAR/CBR read-only (7-Zip cannot create RAR) -> writing to CBR = confirmed conversion to CBZ (default) or CB7. **No SharpCompress.** Details: `docs/plans/01-7zip-integration.md`. Folders as archives read+write |
 | Images | **SkiaSharp** (MIT) for decoding/encoding/thumbnails (+ `SkiaSharp.NativeAssets.Linux.NoDependencies` for Linux hosts). ImageSharp is NOT used (Split License, commercial restriction). Image hashes use our own Pillow-compatible resize/grayscale implementation on raw pixel buffers so hashes match the original |
 | HTML | **AngleSharp** (MIT) for HTML→text of online descriptions (KI-REQ-14) |
-| Database | **Microsoft.Data.Sqlite**: `cache.db` for the online cache (WAL, short-lived connections, self-healing schema) and a separate `comicbaecker.db` for metadata index, projects, volume assignments and bulk edit presets (schema versioned per component, `AppDatabaseSchema`) – "clear cache" never touches projects |
+| Database | **Microsoft.Data.Sqlite**: `cache.db` for the online cache (WAL, short-lived connections, self-healing schema) and a separate `comicbaeqqer.db` for metadata index, projects, volume assignments and bulk edit presets (schema versioned per component, `AppDatabaseSchema`) – "clear cache" never touches projects |
 | HTTP | `IHttpClientFactory`, timeouts everywhere, `System.Threading.RateLimiting` for one process-wide limiter per API key (KI-REQ-06) |
 | Logging | `Microsoft.Extensions.Logging` + Serilog file sink (rolling, shared), in-app log viewer (ring buffer) |
 | Encodings | `System.Text.Encoding.CodePages` (CP437 for legacy ZIP names/comments) |
@@ -31,7 +31,7 @@ ownership and the rules for parallel implementation are in `docs/IMPLEMENTATION-
 
 ```
 src/
-  Comicbaecker.Core        – no ASP.NET dependency
+  ComicBaeqqer.Core        – no ASP.NET dependency
     Metadata/      GenericMetadata (+ Credit, PageInfo, enums), IssueString, MetadataMerger (KI-REQ-01)
     Text/          normalization (KI-REQ-09), natural sort (SRC-19), HTML→text, strict number parsing,
                    language/country lookups, publisher/imprint data (publishers.json embedded)
@@ -49,21 +49,21 @@ src/
     FileSystem/    IFileAccessPolicy (roots from config, KI-REQ-07), FileLocation (root name + relative path),
                    per-path locks, atomic file operations, IFileEventBus (moves/changes for projects, index, caches)
     Results/       OperationStatus enum (KI-REQ-04, incl. Unsupported) + FileResult
-  Comicbaecker.Online      – metadata sources
+  ComicBaeqqer.Online      – metadata sources
     IMetadataSource (incl. multi-volume issue lookup, plan 05), ComicVineSource, SqliteCache (KI-REQ-05),
     RateLimiter (KI-REQ-06), ImageCache/Fetcher
-  Comicbaecker.Tagging     – identification and batch operations
+  ComicBaeqqer.Tagging     – identification and batch operations
     ImageHasher (aHash/dHash/pHash Pillow-compatible), IssueIdentifier (incl. volume path, plan 05), QuickTag,
     TaggingService (apply match; single service used by UI and batch), batch jobs: auto-tag, rename, export,
     delete tags, copy tags; bulk edit service + undo journal + presets (plan 04); AppSettings + settings store;
-    comicbaecker.db (Data/: AppDatabase + frozen AppDatabaseSchema) shared by the metadata index (Index/),
+    comicbaeqqer.db (Data/: AppDatabase + frozen AppDatabaseSchema) shared by the metadata index (Index/),
     projects + reading list matcher (Projects/), volume assignments (Volumes/) and bulk edit presets
-  Comicbaecker.Web         – Blazor Server app
+  ComicBaeqqer.Web         – Blazor Server app
     Program.cs (DI, config binding, optional Windows auth), JobService (background queue, progress,
     cancel), endpoints for page/cover images (policy checked), IFileSet (FolderFileSet/ProjectFileSet),
     IWorkspace (per-circuit state), maintenance service (cache trimming), components/pages (see UI section)
 tests/
-  Comicbaecker.Core.Tests, Comicbaecker.Online.Tests, Comicbaecker.Tagging.Tests, Comicbaecker.Web.Tests
+  ComicBaeqqer.Core.Tests, ComicBaeqqer.Online.Tests, ComicBaeqqer.Tagging.Tests, ComicBaeqqer.Web.Tests
 ```
 
 Dependency direction: Web → Tagging → Online → Core. Core references nothing from the others.
@@ -73,10 +73,10 @@ Dependency direction: Web → Tagging → Online → Core. Core references nothi
 Two levels:
 
 1. **Admin configuration** – `appsettings.json` (+ `appsettings.{Environment}.json`, env vars), section
-   `Comicbaecker`. Not editable from the UI.
+   `ComicBaeqqer`. Not editable from the UI.
 
 ```jsonc
-"Comicbaecker": {
+"ComicBaeqqer": {
   "FileAccess": {
     // Only paths inside these roots can be browsed, read, written, renamed to or exported to.
     // No roots = no file access at all (deny by default).
@@ -91,7 +91,7 @@ Two levels:
     "SevenZip": { "Path": "C:\\Program Files\\7-Zip\\7z.exe", "TimeoutSeconds": 120, "MaxParallelProcesses": 4,
                   "ExtractCacheDirectory": "", "ExtractCacheMaxMB": 2048, "MaxExtractSizeMB": 4096 }
   },
-  "DataDirectory": "data",                 // settings.json, comicbaecker.db (index+projects), cache.db, caches, logs
+  "DataDirectory": "data",                 // settings.json, comicbaeqqer.db (index+projects), cache.db, caches, logs
   "Security": { "Authentication": "None" } // "None" | "Windows" (Negotiate)
 }
 ```

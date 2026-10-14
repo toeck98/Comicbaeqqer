@@ -1,9 +1,0 @@
-@page "/log"
-@* Application log viewer (module web-explorer-editor; spec 08 §10.2 port): entries from ILogBuffer (ring buffer), level filter, search,
-   auto-scroll, throttled live updates via ILogBuffer.EntryAdded + InvokeAsync. No "Test Me" button (GM-40). *@
-@inject Comicbaecker.Web.Logging.ILogBuffer LogBuffer
-
-<PageTitle>Protokoll – Comicbäcker</PageTitle>
-
-<MudText Typo="Typo.h5" Class="mb-2">Protokoll</MudText>
-<MudText Class="cb-placeholder">Platzhalter: Protokollanzeige (@LogBuffer.GetEntries().Count Einträge im Puffer) – wird im Modul web-explorer-editor implementiert.</MudText>

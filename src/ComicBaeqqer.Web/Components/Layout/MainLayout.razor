@@ -1,0 +1,45 @@
+@* Application shell (module web-explorer-editor): MudBlazor providers, app bar (Explorer, Jobs, Protokoll, Einstellungen), error boundary.
+   The selection actions live in Shell/SelectionToolbar inside the WorkspaceFrame (plan 02). *@
+@inherits LayoutComponentBase
+
+<MudThemeProvider Theme="_theme" />
+<MudPopoverProvider />
+<MudDialogProvider />
+<MudSnackbarProvider />
+
+<MudLayout>
+    <MudAppBar Elevation="1" Dense="true">
+        <MudText Typo="Typo.h6" Class="mr-4">ComicBäqqer</MudText>
+        <MudButton Variant="Variant.Text" Color="Color.Inherit" StartIcon="@Icons.Material.Filled.FolderOpen" Href="/explorer">Explorer</MudButton>
+        <MudSpacer />
+        <MudIconButton Icon="@Icons.Material.Filled.Work" Color="Color.Inherit" Href="/jobs" title="Jobs" />
+        <MudIconButton Icon="@Icons.Material.Filled.ListAlt" Color="Color.Inherit" Href="/log" title="Protokoll" />
+        <MudIconButton Icon="@Icons.Material.Filled.Settings" Color="Color.Inherit" Href="/settings" title="Einstellungen" />
+    </MudAppBar>
+    <MudMainContent Class="pt-14 px-2">
+        <ErrorBoundary @ref="_errorBoundary">
+            <ChildContent>
+                @Body
+            </ChildContent>
+            <ErrorContent Context="ex">
+                <MudAlert Severity="Severity.Error" Class="ma-2">
+                    Ein unerwarteter Fehler ist aufgetreten: @ex.Message
+                    <MudButton Variant="Variant.Text" OnClick="Recover">Weiter</MudButton>
+                </MudAlert>
+            </ErrorContent>
+        </ErrorBoundary>
+    </MudMainContent>
+</MudLayout>
+
+<div id="blazor-error-ui" data-nosnippet>
+    Ein unerwarteter Fehler ist aufgetreten.
+    <a href="." class="reload">Neu laden</a>
+    <span class="dismiss">🗙</span>
+</div>
+
+@code {
+    private readonly MudTheme _theme = new();
+    private ErrorBoundary? _errorBoundary;
+
+    private void Recover() => _errorBoundary?.Recover();
+}

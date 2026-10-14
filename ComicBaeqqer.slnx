@@ -1,0 +1,14 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/ComicBaeqqer.Core/ComicBaeqqer.Core.csproj" />
+    <Project Path="src/ComicBaeqqer.Online/ComicBaeqqer.Online.csproj" />
+    <Project Path="src/ComicBaeqqer.Tagging/ComicBaeqqer.Tagging.csproj" />
+    <Project Path="src/ComicBaeqqer.Web/ComicBaeqqer.Web.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/ComicBaeqqer.Core.Tests/ComicBaeqqer.Core.Tests.csproj" />
+    <Project Path="tests/ComicBaeqqer.Online.Tests/ComicBaeqqer.Online.Tests.csproj" />
+    <Project Path="tests/ComicBaeqqer.Tagging.Tests/ComicBaeqqer.Tagging.Tests.csproj" />
+    <Project Path="tests/ComicBaeqqer.Web.Tests/ComicBaeqqer.Web.Tests.csproj" />
+  </Folder>
+</Solution>

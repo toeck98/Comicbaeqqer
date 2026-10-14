@@ -1,0 +1,27 @@
+@page "/"
+@page "/explorer"
+@page "/explorer/{Root}"
+@page "/explorer/{Root}/{*Path}"
+@* Explorer start page (module web-explorer-editor; docs/plans/02-dateiexplorer.md): address in the URL relative to the root NAME
+   (/explorer/Comics/Marvel/X-Men), never the server path. Creates a FolderFileSet via IFileSetFactory for the route,
+   sets it on IWorkspace (dirty check first), breadcrumb, back/forward, refresh, filter, "Unterordner einbeziehen",
+   list/tiles toggle. "/" shows the roots overview or redirects to the first root. *@
+
+<PageTitle>Explorer – ComicBäqqer</PageTitle>
+
+<WorkspaceFrame>
+    <CenterContent>
+        <MudText Typo="Typo.subtitle1">@(string.IsNullOrEmpty(Root) ? "Freigaben" : $"{Root} › {Path}")</MudText>
+        <FileList />
+    </CenterContent>
+</WorkspaceFrame>
+
+@code {
+    /// <summary>Root name from the route.</summary>
+    [Parameter]
+    public string? Root { get; set; }
+
+    /// <summary>Relative folder path from the route ("/" separated).</summary>
+    [Parameter]
+    public string? Path { get; set; }
+}

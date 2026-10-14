@@ -3,7 +3,7 @@
 ## Ziel
 
 Im Original muss man Dateien zuerst über „Open“ in eine Liste laden, bevor man sie bearbeiten
-kann. Comicbäcker startet stattdessen mit einem **Explorer** über alle in der Konfiguration
+kann. ComicBäqqer startet stattdessen mit einem **Explorer** über alle in der Konfiguration
 freigegebenen Roots. Ein Klick auf eine Datei öffnet sie sofort im Editor. Eine Mehrfachauswahl
 genügt, um Batch-Aktionen auszuführen. Ein separater Ladeschritt entfällt.
 
@@ -44,7 +44,7 @@ genügt, um Batch-Aktionen auszuführen. Ein separater Ladeschritt entfällt.
 * **Rechts, Editor und Cover:**
   - **Eine Datei ausgewählt:** Cover und Metadaten-Editor werden sofort geladen. Ungespeicherte
     Änderungen sind markiert. Wechselt man die Datei mit ungespeicherten Änderungen, fragt
-    Comicbäcker „Speichern / Verwerfen / Abbrechen“. Zusätzlich gibt es „Speichern & nächste“.
+    ComicBäqqer „Speichern / Verwerfen / Abbrechen“. Zusätzlich gibt es „Speichern & nächste“.
   - **Mehrere Dateien ausgewählt:** Sammelbearbeitung. Nur geänderte Felder werden auf alle
     Dateien angewendet (KI-REQ-01, Feature #23/#757). Unterschiedliche Werte werden als
     „‹verschiedene›“ angezeigt.
@@ -74,7 +74,7 @@ genügt, um Batch-Aktionen auszuführen. Ein separater Ladeschritt entfällt.
 
 ### Metadaten-Index (damit die Spalten schnell erscheinen)
 
-* `IMetadataIndex` liegt als SQLite-Tabelle in `<DataDirectory>/comicbaecker.db` mit
+* `IMetadataIndex` liegt als SQLite-Tabelle in `<DataDirectory>/comicbaeqqer.db` mit
   `(Pfad, Größe, mtime) → Format, hat Tags, Serie, Nr., Jahr, Verlag, Seitenzahl, Cover-Hash, Lesefehler`.
 * Beim Öffnen eines Ordners zeigt der Explorer sofort Name, Größe und Datum. Ein Hintergrunddienst
   liest dann die ComicInfo.xml der Dateien ohne gültigen Indexeintrag und füllt die Spalten nach
@@ -89,7 +89,7 @@ genügt, um Batch-Aktionen auszuführen. Ein separater Ladeschritt entfällt.
 ### Gleichzeitiges Arbeiten mehrerer Benutzer
 
 * Beim Laden merkt sich der Editor Größe und mtime der Datei. Hat sich die Datei beim Speichern
-  inzwischen geändert (anderer Benutzer, anderes Programm), warnt Comicbäcker: „Datei wurde
+  inzwischen geändert (anderer Benutzer, anderes Programm), warnt ComicBäqqer: „Datei wurde
   zwischenzeitlich geändert – neu laden / trotzdem speichern“.
 * Pro Datei sorgt eine serverweite Sperre (`IPathLockProvider`) dafür, dass nie zwei Vorgänge
   gleichzeitig in dieselbe Datei schreiben (KI-REQ-12).
@@ -125,4 +125,4 @@ genügt, um Batch-Aktionen auszuführen. Ein separater Ladeschritt entfällt.
    virtualisiert wird (ist geplant) oder zusätzlich paginiert werden muss.
 2. Liegen die Comics auf **Netzlaufwerken** (UNC/NAS)? Dann muss das Dienstkonto des Servers dort
    Leserechte, bzw. für beschreibbare Roots Schreibrechte, haben. Das richtet der Admin ein, nicht
-   Comicbäcker.
+   ComicBäqqer.

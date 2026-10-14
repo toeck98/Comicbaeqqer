@@ -14,7 +14,7 @@ getestet werden müssen.
 | TAR / CBT | 7-Zip | 7-Zip | kostet fast nichts zusätzlich |
 | RAR / CBR (RAR4 + RAR5) | 7-Zip | **nicht möglich** | 7-Zip kann RAR nicht erzeugen (proprietäres Format) |
 
-**Schreiben in CBR:** Beim Speichern von Tags in eine CBR-Datei fragt Comicbäcker nach und
+**Schreiben in CBR:** Beim Speichern von Tags in eine CBR-Datei fragt ComicBäqqer nach und
 konvertiert die Datei in ein beschreibbares Format. Standard ist **CBZ**, CB7 ist in den
 Einstellungen wählbar. Das Original wird erst ersetzt bzw. gelöscht, wenn die neue Datei
 verifiziert wurde, und auch das nur, wenn die Einstellung „Original nach Konvertierung löschen“
@@ -27,7 +27,7 @@ eines unklaren „kein Comic-Archiv“ (vgl. GitHub #701).
 ## Konfiguration (Admin, `appsettings.json`)
 
 ```jsonc
-"Comicbaecker": {
+"ComicBaeqqer": {
   "Tools": {
     "SevenZip": {
       // Windows: "C:\\Program Files\\7-Zip\\7z.exe"; Linux: "/usr/bin/7zz" (offizielles 7-Zip) oder "/usr/bin/7z" (p7zip)
@@ -104,7 +104,7 @@ entpacken. Wer einzeln Seite für Seite liest, entpackt deshalb immer wieder das
 ### Auswirkungen auf das Grundgerüst
 
 * `Directory.Packages.props`: SharpCompress entfernen.
-* Neu: `SevenZipOptions` (gebunden an `Comicbaecker:Tools:SevenZip`), `ISevenZipRunner`,
+* Neu: `SevenZipOptions` (gebunden an `ComicBaeqqer:Tools:SevenZip`), `ISevenZipRunner`,
   `SevenZipArchiver` (implementiert dieselbe Archiver-Abstraktion wie ZIP und Ordner) sowie
   `IExtractCache`.
 * `ArchiveCapabilities { CanRead, CanWriteTags, NeedsConversionToWrite, UnsupportedReason }` pro Datei.

@@ -1,6 +1,6 @@
 # Implementierungsplan – paralleles Arbeiten in Modulen
 
-Dieses Dokument teilt die Umsetzung von Comicbäcker in **13 Module** auf, die von ca. 10 Entwicklerinnen und Entwicklern
+Dieses Dokument teilt die Umsetzung von ComicBäqqer in **13 Module** auf, die von ca. 10 Entwicklerinnen und Entwicklern
 **gleichzeitig** in getrennten Git-Worktrees bearbeitet werden. Jede Datei unter `src/` und `tests/` gehört genau einem
 Modul oder ist **FROZEN** (eingefroren, gehört niemandem). Module sprechen nur über die im Grundgerüst angelegten
 Verträge (Interfaces, Modelle, Optionen) miteinander.
@@ -60,13 +60,13 @@ Module können **sofort** beginnen (fremde Dienste in Tests per NSubstitute erse
 
 | Bereich | Dateien |
 |---|---|
-| Build | `Comicbaecker.slnx`, `Directory.Build.props`, `Directory.Packages.props`, `global.json`, `.gitignore`, `.gitattributes`, **alle** `*.csproj` unter `src/` und `tests/` |
+| Build | `ComicBaeqqer.slnx`, `Directory.Build.props`, `Directory.Packages.props`, `global.json`, `.gitignore`, `.gitattributes`, **alle** `*.csproj` unter `src/` und `tests/` |
 | Doku | `docs/ARCHITECTURE.md`, `docs/IMPLEMENTATION-PLAN.md`, `docs/plans/**`, `docs/spec/**` (inkl. `docs/spec/testdata/`), `docs/contract-changes/README.md` |
-| Core | `src/Comicbaecker.Core/Configuration/**` (AppPaths, ComicbaeckerOptions), `src/Comicbaecker.Core/DependencyInjection/**`, `src/Comicbaecker.Core/Results/**` (OperationStatus, FileResult, ComicbaeckerException), `src/Comicbaecker.Core/Metadata/MetadataField.cs`, `src/Comicbaecker.Core/Metadata/MetadataFieldInfo.cs`, `src/Comicbaecker.Core/FileSystem/FileLocation.cs` |
-| Online | `src/Comicbaecker.Online/DependencyInjection/**` |
-| Tagging | `src/Comicbaecker.Tagging/DependencyInjection/**` (inkl. `FileEventSubscriberActivator`), `src/Comicbaecker.Tagging/Data/**` (`AppDatabase`, **`AppDatabaseSchema`** = Schema von `comicbaecker.db`) |
-| Web | `src/Comicbaecker.Web/Program.cs`, `appsettings.json`, `appsettings.Development.json`, `Properties/launchSettings.json`, `DependencyInjection/**`, `Components/App.razor`, `Components/Routes.razor`, `Components/_Imports.razor`, `Dialogs/DialogContracts.cs`, `Services/IDialogLauncher.cs`, `Services/Hosting/**` (MaintenanceService), `Endpoints/EndpointRouteBuilderExtensions.cs` |
-| Tests | in jedem Testprojekt `SmokeTests.cs`, `TestData.cs` und die vorhandenen Dateien direkt in `TestData/` (Kopien aus `docs/spec/testdata`); `tests/Comicbaecker.Web.Tests/HostStartupTests.cs` |
+| Core | `src/ComicBaeqqer.Core/Configuration/**` (AppPaths, ComicBaeqqerOptions), `src/ComicBaeqqer.Core/DependencyInjection/**`, `src/ComicBaeqqer.Core/Results/**` (OperationStatus, FileResult, ComicBaeqqerException), `src/ComicBaeqqer.Core/Metadata/MetadataField.cs`, `src/ComicBaeqqer.Core/Metadata/MetadataFieldInfo.cs`, `src/ComicBaeqqer.Core/FileSystem/FileLocation.cs` |
+| Online | `src/ComicBaeqqer.Online/DependencyInjection/**` |
+| Tagging | `src/ComicBaeqqer.Tagging/DependencyInjection/**` (inkl. `FileEventSubscriberActivator`), `src/ComicBaeqqer.Tagging/Data/**` (`AppDatabase`, **`AppDatabaseSchema`** = Schema von `comicbaeqqer.db`) |
+| Web | `src/ComicBaeqqer.Web/Program.cs`, `appsettings.json`, `appsettings.Development.json`, `Properties/launchSettings.json`, `DependencyInjection/**`, `Components/App.razor`, `Components/Routes.razor`, `Components/_Imports.razor`, `Dialogs/DialogContracts.cs`, `Services/IDialogLauncher.cs`, `Services/Hosting/**` (MaintenanceService), `Endpoints/EndpointRouteBuilderExtensions.cs` |
+| Tests | in jedem Testprojekt `SmokeTests.cs`, `TestData.cs` und die vorhandenen Dateien direkt in `TestData/` (Kopien aus `docs/spec/testdata`); `tests/ComicBaeqqer.Web.Tests/HostStartupTests.cs` |
 
 ---
 
@@ -89,8 +89,8 @@ Module können **sofort** beginnen (fremde Dienste in Tests per NSubstitute erse
 4. **Keine neuen NuGet-Pakete** (zentral in `Directory.Packages.props`, eingefroren). Bedarf über contract-changes melden.
    SharpCompress und ImageSharp sind ausdrücklich ausgeschlossen.
 5. **Immer die ganze Solution bauen und testen**, bevor committet/gemergt wird:
-   `dotnet build Comicbaecker.slnx` (0 Warnungen, `TreatWarningsAsErrors` in `src/`) und
-   `dotnet test --solution Comicbaecker.slnx` (alle Tests grün, inkl. `HostStartupTests`).
+   `dotnet build ComicBaeqqer.slnx` (0 Warnungen, `TreatWarningsAsErrors` in `src/`) und
+   `dotnet test --solution ComicBaeqqer.slnx` (alle Tests grün, inkl. `HostStartupTests`).
 6. **Tests nur im eigenen Testordner** (siehe Modulbeschreibung). Neue Testdaten nur in
    `tests/<Projekt>/TestData/<modul-key>/` (werden automatisch ins Ausgabeverzeichnis kopiert; Zugriff mit
    `TestData.PathOf("<modul-key>/datei")`). Die gemeinsamen Vektordateien sind Kopien aus `docs/spec/testdata` und werden nie
@@ -112,7 +112,7 @@ Module können **sofort** beginnen (fremde Dienste in Tests per NSubstitute erse
 12. **Stubs:** Ein Modul ist fertig, wenn in seinen Dateien kein `NotImplementedException` mehr steht (Ausnahme: der
     CBL-Import, der als letzte Ausbaustufe geplant ist, darf bis M5 Stub bleiben). Aufrufer fremder Stubs fangen
     `NotImplementedException` nicht dauerhaft ab (nur die Web-Toolbar zeigt bis dahin „Noch nicht implementiert“).
-13. **Datenbank `comicbaecker.db`:** Das Schema Version 1 steht eingefroren in `AppDatabaseSchema`. Spätere
+13. **Datenbank `comicbaeqqer.db`:** Das Schema Version 1 steht eingefroren in `AppDatabaseSchema`. Spätere
     Schemaänderungen hängt das besitzende Modul als Version 2, 3, … an die `Migrations`-Liste **in der eigenen Datei** an.
     Pfade werden als Freigabename + relativer Pfad mit `/` gespeichert, Vergleichsschlüssel `path_key` (Windows:
     `UnicodeText.CaseFold`, sonst unverändert).
@@ -127,10 +127,10 @@ git fetch; git rebase main            # regelmäßig
 # Merge nach main (fast-forward oder PR), nur mit grünem Build und grünen Tests
 ```
 
-Lokal starten: `dotnet run --project src/Comicbaecker.Web --launch-profile http` → <http://localhost:5180>. Freigaben und
+Lokal starten: `dotnet run --project src/ComicBaeqqer.Web --launch-profile http` → <http://localhost:5180>. Freigaben und
 7-Zip ohne Änderung der eingefrorenen `appsettings*.json` über Umgebungsvariablen setzen, z. B.
-`Comicbaecker__FileAccess__Roots__0__Name=Comics`, `Comicbaecker__FileAccess__Roots__0__Path=D:\Comics`,
-`Comicbaecker__Tools__SevenZip__Path=C:\Program Files\7-Zip\7z.exe`.
+`ComicBaeqqer__FileAccess__Roots__0__Name=Comics`, `ComicBaeqqer__FileAccess__Roots__0__Path=D:\Comics`,
+`ComicBaeqqer__Tools__SevenZip__Path=C:\Program Files\7-Zip\7z.exe`.
 
 ---
 
@@ -143,10 +143,10 @@ genannten Modul, die UI beim zweiten.
 
 ### 4.1 `core-metadata`
 
-* **Dateien:** `src/Comicbaecker.Core/Metadata/**` (außer den eingefrorenen `MetadataField.cs`, `MetadataFieldInfo.cs`),
-  `src/Comicbaecker.Core/Text/**` inkl. `Text/Resources/` (`publishers.json`; neu: `iso_639-3.json`, `iso_3166-1.json` + Lizenztext
+* **Dateien:** `src/ComicBaeqqer.Core/Metadata/**` (außer den eingefrorenen `MetadataField.cs`, `MetadataFieldInfo.cs`),
+  `src/ComicBaeqqer.Core/Text/**` inkl. `Text/Resources/` (`publishers.json`; neu: `iso_639-3.json`, `iso_3166-1.json` + Lizenztext
   der Debian iso-codes, werden automatisch eingebettet).
-* **Tests:** `tests/Comicbaecker.Core.Tests/Metadata/`, `tests/Comicbaecker.Core.Tests/Text/`.
+* **Tests:** `tests/ComicBaeqqer.Core.Tests/Metadata/`, `tests/ComicBaeqqer.Core.Tests/Text/`.
 * **Implementieren:** `GenericMetadata` (Overlay, ApplyDefaultPageList, GetArchivePageIndex, GetCoverPageIndexList, AddCredit,
   GetPrimaryCredit, FixPublisher, ValueEquals, ToDisplayString), `MetadataMerger` (Overlay, MergeLists, ApplyPatch, **Compose** =
   KI-REQ-01-Pipeline), `IssueString`, `IssueNumberComparer`, `WebLink.TryParse`, `TextUtil`, `StrictNumbers`, `UnicodeText`
@@ -165,8 +165,8 @@ genannten Modul, die UI beim zweiten.
 
 ### 4.2 `core-comicinfo`
 
-* **Dateien:** `src/Comicbaecker.Core/Tags/**` (inkl. neu `Tags/Resources/` mit den offiziellen ComicInfo-XSDs 2.0/2.1).
-* **Tests:** `tests/Comicbaecker.Core.Tests/Tags/`.
+* **Dateien:** `src/ComicBaeqqer.Core/Tags/**` (inkl. neu `Tags/Resources/` mit den offiziellen ComicInfo-XSDs 2.0/2.1).
+* **Tests:** `tests/ComicBaeqqer.Core.Tests/Tags/`.
 * **Implementieren:** `ComicInfoFormat` (SupportedFields, SupportsCreditRole, IsValid, Read, Write, ReadRaw). `MetadataFormatRegistry` ist fertig.
 * **Spec:** 01 §5, §6 (verbindlich §6.10 „.NET port notes“); 10 §2.2 (#805, #761, #261, #621, #232/#36, #525, #185, #617).
 * **Bugs/Anforderungen:** Spec 01 B-16, B-18 … B-27; SRC-14, SRC-15; KI-REQ-08 (toleranter Leser), KI-REQ-11.
@@ -175,8 +175,8 @@ genannten Modul, die UI beim zweiten.
 
 ### 4.3 `core-filesystem`
 
-* **Dateien:** `src/Comicbaecker.Core/FileSystem/**` außer `FileLocation.cs` (eingefroren).
-* **Tests:** `tests/Comicbaecker.Core.Tests/FileSystem/`.
+* **Dateien:** `src/ComicBaeqqer.Core/FileSystem/**` außer `FileLocation.cs` (eingefroren).
+* **Tests:** `tests/ComicBaeqqer.Core.Tests/FileSystem/`.
 * **Implementieren:** `FileAccessPolicy` (Roots validieren, Check/EnsureAllowed/Resolve/ToLocation/ResolveBelow/Display-Pfade,
   Symlinks/Junctions, ADS, Gerätenamen, Nur-Lesen-Roots), `PathLockProvider`, `SafeFileOperations` (Move inkl. Groß-/Klein-
   Umbenennung, CreateFileAtomic, ReplaceFileAtomic, GetUniquePath, Delete), `ComicFileScanner`. `FileEventBus` ist fertig.
@@ -189,8 +189,8 @@ genannten Modul, die UI beim zweiten.
 
 ### 4.4 `core-archives` (inkl. 7-Zip)
 
-* **Dateien:** `src/Comicbaecker.Core/Archives/**` inkl. `Archives/SevenZip/**`.
-* **Tests:** `tests/Comicbaecker.Core.Tests/Archives/` (Testdaten neu unter `TestData/core-archives/`, z. B. aufgezeichnete
+* **Dateien:** `src/ComicBaeqqer.Core/Archives/**` inkl. `Archives/SevenZip/**`.
+* **Tests:** `tests/ComicBaeqqer.Core.Tests/Archives/` (Testdaten neu unter `TestData/core-archives/`, z. B. aufgezeichnete
   `7z l -slt`-Ausgaben von Windows-7z, Linux-7zz und p7zip, verschlüsselte Archive, RAR5).
 * **Implementieren:** `ArchiveDetector`, `ZipArchiver` (atomarer, verifizierter Rewrite, Raw-Copy, Kommentar-Dekodierung),
   `FolderArchiver`, `ComicArchive`/`ComicArchiveFactory` (Capabilities, Seiten, Tags lesen/schreiben/löschen, byte-genaues
@@ -212,8 +212,8 @@ genannten Modul, die UI beim zweiten.
 
 ### 4.5 `core-filename-parser`
 
-* **Dateien:** `src/Comicbaecker.Core/FilenameParsing/**`.
-* **Tests:** `tests/Comicbaecker.Core.Tests/FilenameParsing/` (inkl. Fuzz-Test mit 1 s Timeout pro Aufruf).
+* **Dateien:** `src/ComicBaeqqer.Core/FilenameParsing/**`.
+* **Tests:** `tests/ComicBaeqqer.Core.Tests/FilenameParsing/` (inkl. Fuzz-Test mit 1 s Timeout pro Aufruf).
 * **Implementieren:** `FilenameLexer`, `OriginalFilenameParser`, `ComplicatedFilenameParser`, `FilenameParser` (Dispatcher,
   `ExtractMetadata`, Keyword-Tabelle aus `IPublisherRegistry`, Neuaufbau bei `Changed`).
 * **Spec:** 04 vollständig (§4 Vektor-Kompatibilität beachten); 02 §1.6; 03 §4.10; 10 §2.4.
@@ -222,8 +222,8 @@ genannten Modul, die UI beim zweiten.
 
 ### 4.6 `core-templates-renamer`
 
-* **Dateien:** `src/Comicbaecker.Core/Templates/**`, `Renaming/**`, `Cbl/**`, `Gtin/**`, `Identifiers/**`.
-* **Tests:** `tests/Comicbaecker.Core.Tests/Templates/` (für alle genannten Ordner).
+* **Dateien:** `src/ComicBaeqqer.Core/Templates/**`, `Renaming/**`, `Cbl/**`, `Gtin/**`, `Identifiers/**`.
+* **Tests:** `tests/ComicBaeqqer.Core.Tests/Templates/` (für alle genannten Ordner).
 * **Implementieren:** `TemplateEngine` (Parse, Render in FileName- **und Value-Modus**, BuildMetadataFields, KnownFieldNames),
   `MetadataTemplateFormatter`, `FileRenamer` (DetermineName, ResolveTarget), `FileNameSanitizer`, `CblTransformer`,
   `GtinValidator`, `ComicVineIdParser` (TryParse, ParseList), `CblReadingListParser` (XXE-sicher; letzte Ausbaustufe, darf bis M5 Stub bleiben).
@@ -238,8 +238,8 @@ genannten Modul, die UI beim zweiten.
 
 ### 4.7 `online-comicvine`
 
-* **Dateien:** `src/Comicbaecker.Online/**` außer `DependencyInjection/`.
-* **Tests:** `tests/Comicbaecker.Online.Tests/ComicVine/` und weitere neue Unterordner dieses Testprojekts (HTTP per
+* **Dateien:** `src/ComicBaeqqer.Online/**` außer `DependencyInjection/`.
+* **Tests:** `tests/ComicBaeqqer.Online.Tests/ComicVine/` und weitere neue Unterordner dieses Testprojekts (HTTP per
   `RichardSzalay.MockHttp`, Zeit per `FakeTimeProvider`).
 * **Implementieren:** `ComicVineSource` (alle Methoden inkl. `FetchIssuesBySeriesAndNumberAsync` für **mehrere Volumes in einer
   Anfrage** `filter=volume:id1|id2,issue_number:n`, `RefreshCache` = „einmal frisch laden“, `ParseUrl`, `FindIssueId`,
@@ -255,8 +255,8 @@ genannten Modul, die UI beim zweiten.
 
 ### 4.8 `tagging-identify`
 
-* **Dateien:** `src/Comicbaecker.Tagging/Identification/**`.
-* **Tests:** `tests/Comicbaecker.Tagging.Tests/Identification/`.
+* **Dateien:** `src/ComicBaeqqer.Tagging/Identification/**`.
+* **Tests:** `tests/ComicBaeqqer.Tagging.Tests/Identification/`.
 * **Implementieren:** `ImageHasher` (Pillow-kompatibel, eigene Lanczos-Skalierung), `IssueIdentifier.IdentifyAsync`
   (klassischer Pfad, Dispatch nach `IdentifierOptions.Scope`), **`IdentifyInVolumesAsync`** (Plan 05: Nummernvergleich über
   IssueString, Cover-Kontrolle, einmaliges Neuladen bei fehlender Nummer, mehrere Volumes in einer Anfrage, Vergleich mit allen
@@ -269,8 +269,8 @@ genannten Modul, die UI beim zweiten.
 
 ### 4.9 `tagging-services`
 
-* **Dateien:** `src/Comicbaecker.Tagging/Services/**`, `Batch/**`, `Settings/**`.
-* **Tests:** `tests/Comicbaecker.Tagging.Tests/Services/` (auch für Batch und Einstellungen).
+* **Dateien:** `src/ComicBaeqqer.Tagging/Services/**`, `Batch/**`, `Settings/**`.
+* **Tests:** `tests/ComicBaeqqer.Tagging.Tests/Services/` (auch für Batch und Einstellungen).
 * **Implementieren:** `TaggingService` (ReadLocalMetadata, **SaveMetadata inkl. bestätigter Konvertierung von CBR**
   über `IArchiveConverter` mit `TaggingContext.ConversionTarget/DeleteOriginalAfterConversion`, Prüfung „zwischenzeitlich geändert“,
   FetchAndMerge, ApplyMatch, **AutoTagFile** mit Scope Auto/FixedVolumes/FromExistingTags und `FolderVolumeIds`, RemoveTags,
@@ -286,8 +286,8 @@ genannten Modul, die UI beim zweiten.
 
 ### 4.10 `tagging-data`
 
-* **Dateien:** `src/Comicbaecker.Tagging/Index/**`, `Projects/**`, `Volumes/**`.
-* **Tests:** `tests/Comicbaecker.Tagging.Tests/Data/` (enthält bereits den Schematest von `AppDatabaseSchema`; darf erweitert werden).
+* **Dateien:** `src/ComicBaeqqer.Tagging/Index/**`, `Projects/**`, `Volumes/**`.
+* **Tests:** `tests/ComicBaeqqer.Tagging.Tests/Data/` (enthält bereits den Schematest von `AppDatabaseSchema`; darf erweitert werden).
 * **Implementieren:** `MetadataIndex` (Tabelle `metadata_index`, Gültigkeit über Größe+mtime, Lesefehler speichern, CV-Issue-/
   Series-IDs über `IMetadataSource.FindIssueId/FindSeriesId`, Event-Abo), `MetadataIndexingService` (Prioritäten, max. N parallel
   aus `AppSettings.Explorer.IndexParallelism`, Abbruch pro Aufrufer, `Indexed`-Event), `ProjectStore` (Sichtbarkeit
@@ -301,8 +301,8 @@ genannten Modul, die UI beim zweiten.
 
 ### 4.11 `bulk-edit`
 
-* **Dateien:** `src/Comicbaecker.Core/BulkEdit/**`, `src/Comicbaecker.Tagging/BulkEdit/**`.
-* **Tests:** `tests/Comicbaecker.Core.Tests/BulkEdit/`, `tests/Comicbaecker.Tagging.Tests/BulkEdit/`.
+* **Dateien:** `src/ComicBaeqqer.Core/BulkEdit/**`, `src/ComicBaeqqer.Tagging/BulkEdit/**`.
+* **Tests:** `tests/ComicBaeqqer.Core.Tests/BulkEdit/`, `tests/ComicBaeqqer.Tagging.Tests/BulkEdit/`.
 * **Implementieren:** `BulkEditEvaluator` (rein, ohne I/O: Reihenfolgen, `{n}`/`{n:03}`/`{total}`/Feldvariablen = alter Wert/
   `{fn.*}`/`{filename}`/`{ext}`/`{folder}`/`{share}`, Modi laut `FieldEditModes`, strenge Prüfung), `BulkEditService` (Preview mit
   `Inputs`, Apply als Batch über `ITaggingService.SaveMetadataAsync`, Journal vor dem Schreiben), `UndoJournal`
@@ -316,12 +316,12 @@ genannten Modul, die UI beim zweiten.
 
 ### 4.12 `web-explorer-editor`
 
-* **Dateien:** `src/Comicbaecker.Web/Components/Layout/**`, `Components/Pages/**`, `Components/Shell/**` (inkl.
+* **Dateien:** `src/ComicBaeqqer.Web/Components/Layout/**`, `Components/Pages/**`, `Components/Shell/**` (inkl.
   `FolderPickerDialog`), `Components/Editor/**` (inkl. `BulkEditor`, `CreditEditorDialog`, `PageListEditor`, `CoverViewer`),
   `Components/Jobs/**`; `Services/IFileBrowserService.cs`, `Services/IFileSet.cs` (FolderFileSet, FileSetFactory),
   `Services/IJobService.cs`, `Services/JobService.cs`, `Services/IUiDialogService.cs`, `Services/IWorkspace.cs`,
   `Services/IWorkspaceActions.cs`, `Services/SupportServices.cs`; `Endpoints/ImageEndpoints.cs`; `Logging/**`; `wwwroot/**`.
-* **Tests:** `tests/Comicbaecker.Web.Tests/Explorer/` (bUnit + WebApplicationFactory).
+* **Tests:** `tests/ComicBaeqqer.Web.Tests/Explorer/` (bUnit + WebApplicationFactory).
 * **Implementieren:** Drei-Spalten-Layout, Freigaben-Baum, Explorer-Seite mit Breadcrumb/Zurück/Vor/Filter/„Unterordner
   einbeziehen“/Liste+Kacheln, `FileList` (virtualisiert, Spalten, natürliche Sortierung, Mehrfachauswahl, Tastatur, in
   Projekten zusätzlich Spalte Ordner, Gruppierung, eigene Reihenfolge per Drag & Drop, Projektstatus + Filter, Drag-Quelle),
@@ -341,10 +341,10 @@ genannten Modul, die UI beim zweiten.
 
 ### 4.13 `web-dialogs-projects`
 
-* **Dateien:** `src/Comicbaecker.Web/Components/Dialogs/**` (inkl. `BulkEditPreviewDialog`), `Components/Projects/**` (inkl.
+* **Dateien:** `src/ComicBaeqqer.Web/Components/Dialogs/**` (inkl. `BulkEditPreviewDialog`), `Components/Projects/**` (inkl.
   `ProjectPage`, `ProjectsPanel`, `AddToProjectDialog`, `ImportReadingListDialog`), `Components/Settings/**` (inkl.
   `SettingsPage` und aller Tabs); `Services/Projects/**` (`ProjectFileSet`).
-* **Tests:** `tests/Comicbaecker.Web.Tests/Dialogs/`.
+* **Tests:** `tests/ComicBaeqqer.Web.Tests/Dialogs/`.
 * **Implementieren:** Online-Suche (Serien → Ausgaben, Feld „Volume-ID / URL“ und Issue-ID, `SeriesOnly` für „Volume suchen …“),
   Ausgaben- und Trefferauswahl, Auto-Tag-Start mit **Suchbereich** (Automatisch / bestimmte Volumes mit Bestätigungskarte /
   aus vorhandenen Tags, Tabelle pro Ordner, „für diesen Ordner/dieses Projekt merken“ über `IVolumeAssignmentStore`),
@@ -386,13 +386,13 @@ genannten Modul, die UI beim zweiten.
 
 | Plan | Verträge |
 |---|---|
-| 01 7-Zip | `SevenZipOptions` (`Comicbaecker:Tools:SevenZip`), `ISevenZipRunner`/`SevenZipStatus`, `SevenZipListParser`, `SevenZipArchiver`, `IExtractCache`, `ArchiveCapabilities`, `OperationStatus.Unsupported`, `ConversionTargetFormat`, `ArchiveSettings.ConversionTargetFormat/DeleteOriginalAfterConversion`, `IArchiveConverter`, `TaggingContext.AllowConversion/ConversionTarget/DeleteOriginalAfterConversion`, `ConversionConfirmDialog`, Settings-Tab „Archive & 7-Zip“, `MaintenanceService` (Cache-Aufräumen) |
+| 01 7-Zip | `SevenZipOptions` (`ComicBaeqqer:Tools:SevenZip`), `ISevenZipRunner`/`SevenZipStatus`, `SevenZipListParser`, `SevenZipArchiver`, `IExtractCache`, `ArchiveCapabilities`, `OperationStatus.Unsupported`, `ConversionTargetFormat`, `ArchiveSettings.ConversionTargetFormat/DeleteOriginalAfterConversion`, `IArchiveConverter`, `TaggingContext.AllowConversion/ConversionTarget/DeleteOriginalAfterConversion`, `ConversionConfirmDialog`, Settings-Tab „Archive & 7-Zip“, `MaintenanceService` (Cache-Aufräumen) |
 | 02 Explorer | `IFileAccessPolicy.Resolve/ToLocation`, `FileLocation`, `FileVersion`, `IFileBrowserService`, `IFileSet`/`FolderFileSet`/`FileEntry`, `IFileSetFactory.CreateFolderSet(includeAllFiles)` („andere Dateien einblenden“), `IWorkspace`, `IMetadataIndex`/`IIndexingQueue`, `IThumbnailService`, `/api/thumb`/`/api/page`, `IPathLockProvider`, `WriteTagsOptions.ExpectedVersion`, `ExplorerSettings` |
 | 03 Projekte | `IProjectStore`/`Project`/`ProjectItem`/`ProjectPlaceholder` (item_id, Platzhalter, owner/shared), `IProjectStore.Changed` (andere Sitzungen aktualisieren), `IUserContext.GetProjectOwnerAsync` (Besitzer nur mit Anmeldung), Batch-Status `Skipped`/„missing“ für fehlende Dateien, `ProjectFileSet`, `IFileEventBus` (+ `FileEventSubscriberActivator`), `JobRequest.ProjectId`, `IWorkspace.TargetProjectId`, `AddToProjectDialog`, `ImportReadingListDialog`, `CblReadingListParser`, `IReadingListMatcher`, `AppDatabaseSchema.Projects` |
 | 04 Massenbearbeitung | `BulkEditSpec`/`FieldEdit`/`CounterOptions`/`FieldEditModes`, `BulkEditEvaluator`, `TemplateEngine` (Value-Modus), `IBulkEditService`/`BulkEditPreview.Inputs`, `IUndoJournal` (+ `IComicArchive.ReadRawTagBytesAsync/WriteRawTagsAsync`), `IBulkEditPresetStore`, `BulkEditDisplay`, `MetadataFieldInfo`, `JobSnapshot.CanUndo`, `IWorkspaceActions.BulkEditAsync/UndoJobAsync` |
 | 05 Volume-ID | `ComicVineIdParser`, `IdentifierOptions.Scope/VolumeIds/RequireCoverConfirmation/CompareAllCoversWhenNoNumber`, `IIssueIdentifier.IdentifyInVolumesAsync`, `IMetadataSource.FetchSeriesAsync/FetchIssuesInSeriesAsync(RefreshCache)/FetchIssuesBySeriesAndNumberAsync(ids[])/FindSeriesId`, `AutoTagOptions.Scope/VolumeIds/FolderVolumeIds`, `IVolumeAssignmentStore`, `AutoTagStartRequest/Result`, `OnlineSearchRequest.SeriesOnly`, `IndexEntry.SourceSeriesId` |
 
-`comicbaecker.db` (eine Datenbank, getrennt von `cache.db`): Infrastruktur `AppDatabase` (WAL, kurzlebige Verbindungen,
+`comicbaeqqer.db` (eine Datenbank, getrennt von `cache.db`): Infrastruktur `AppDatabase` (WAL, kurzlebige Verbindungen,
 Versionierung pro Komponente in `schema_versions`), Schema Version 1 in `AppDatabaseSchema` für die Komponenten
 `metadata-index` (tagging-data), `projects` (tagging-data), `volume-assignments` (tagging-data) und `bulk-edit-presets` (bulk-edit).
 
@@ -408,7 +408,7 @@ Versionierung pro Komponente in `schema_versions`), Schema Version 1 in `AppData
 
 * **7-Zip-Testfixtures:** Auf dem Entwicklungsrechner des Grundgerüsts ist kein 7-Zip installiert; aufgezeichnete
   `7z l -slt`-Ausgaben (Windows 7z, Linux 7zz, p7zip, verschlüsselt, RAR5, Umlaute) muss core-archives erzeugen und unter
-  `tests/Comicbaecker.Core.Tests/TestData/core-archives/` ablegen. Die CI braucht 7-Zip für die Integrationstests (Windows und
+  `tests/ComicBaeqqer.Core.Tests/TestData/core-archives/` ablegen. Die CI braucht 7-Zip für die Integrationstests (Windows und
   Linux-Container, Plan 01 „Entscheidungen“).
 * **ISO-Code-Daten** (`iso_639-3.json`, `iso_3166-1.json`, LGPL-2.1) und die **ComicInfo-XSDs** sind noch nicht im Repository
   (core-metadata bzw. core-comicinfo).

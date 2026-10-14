@@ -8,5 +8,5 @@ TestResults/
 *.db
 *.db-shm
 *.db-wal
-src/Comicbaecker.Web/data/
-src/Comicbaecker.Web/logs/
+src/ComicBaeqqer.Web/data/
+src/ComicBaeqqer.Web/logs/

@@ -1021,7 +1021,7 @@ All jobs: cancellable between files, dry-run available, per-file `Result` persis
 
 `__str__`: `"logs: <log>, config: <config>, cache: <cache>"` (shown as the `--config` default in `--help`). Files inside: `settings.json`, `publishers.json` (optional user publisher/imprint additions), cache DBs (spec 05), `ComicTagger.log*`.
 
-Port: one configurable data root (`appsettings.json` → `ComicBaecker:DataDir`, default `%LOCALAPPDATA%/Comicbaecker` or `/data` in containers) with the same sub-folders; library roots for KI-REQ-07 also come from server configuration, never from the web UI.
+Port: one configurable data root (`appsettings.json` → `ComicBaeqqer:DataDir`, default `%LOCALAPPDATA%/ComicBaeqqer` or `/data` in containers) with the same sub-folders; library roots for KI-REQ-07 also come from server configuration, never from the web UI.
 
 ### 7.3 Complete settings catalogue
 

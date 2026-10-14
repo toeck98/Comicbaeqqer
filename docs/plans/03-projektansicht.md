@@ -59,11 +59,11 @@ Das ist der Hauptzweck der Projektansicht:
     Dateien mit Problemen anzeigen“, und gezielt erneut ausführen.
   - „Aus Projekt entfernen“ entfernt nur den Verweis. „Im Explorer zeigen“ springt zum Ordner der Datei.
   - Alle Batch-Aktionen wirken auf die Auswahl oder auf das ganze Projekt.
-* **Fehlende Dateien:** Wird eine Datei außerhalb von Comicbäcker verschoben oder gelöscht, steht
+* **Fehlende Dateien:** Wird eine Datei außerhalb von ComicBäqqer verschoben oder gelöscht, steht
   sie mit dem Status „fehlt“ in der Liste (#187, #19). Es gibt „Erneut suchen“ (gleicher Name im
   selben Root, optional rekursiv) und „Entfernen“. Batch-Aktionen überspringen fehlende Dateien mit
   dem Status `Skipped`.
-* **Umbenennen und Konvertieren in Comicbäcker** (z. B. CBR → CBZ, Umbenennen mit Verschieben in
+* **Umbenennen und Konvertieren in ComicBäqqer** (z. B. CBR → CBZ, Umbenennen mit Verschieben in
   einen anderen Ordner) aktualisieren die Projekteinträge automatisch, sodass keine Verweise
   verloren gehen.
 * **Import/Export:**
@@ -75,7 +75,7 @@ Das ist der Hauptzweck der Projektansicht:
 
 ### Speicherung
 
-SQLite in `<DataDirectory>/comicbaecker.db`, dieselbe Datenbank wie der Metadaten-Index:
+SQLite in `<DataDirectory>/comicbaeqqer.db`, dieselbe Datenbank wie der Metadaten-Index:
 
 ```sql
 CREATE TABLE projects (
@@ -127,7 +127,7 @@ CREATE UNIQUE INDEX ux_project_file ON project_items(project_id, root_name, rela
 
 * Neu: `IProjectStore`, `Project`/`ProjectItem`-Modelle, `IFileSet` mit `FolderFileSet` und
   `ProjectFileSet`, `IFileEventBus` (`FileMoved`, `FileChanged`, `FileDeleted`).
-* `comicbaecker.db` mit Migrationen in einem kleinen Schema-Versionierer, gemeinsam genutzt von
+* `comicbaeqqer.db` mit Migrationen in einem kleinen Schema-Versionierer, gemeinsam genutzt von
   `IMetadataIndex` und `IProjectStore`. Der Online-Cache bleibt in einer eigenen Datenbank, damit
   „Cache leeren“ keine Projekte löscht.
 * UI: `ProjectsPanel` (linke Spalte), Seite `/projekt/{id}`, Dialog „Zu Projekt hinzufügen“.
