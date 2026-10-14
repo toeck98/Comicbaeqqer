@@ -1,6 +1,6 @@
 # 04 – Filename lexer & parser (comicapi/filenamelexer.py, comicapi/filenameparser.py)
 
-Status: WORK IN PROGRESS (written incrementally). Sections are appended as source files are read.
+Status: complete (sections 1-4 and "Known bugs & fixes").
 
 Reference sources (Python):
 
@@ -256,7 +256,7 @@ Important ordering consequences:
   on Linux file names), format chars (Cf, e.g. `U+200B` zero width space, `U+200D` ZWJ in emoji sequences, `U+00AD`
   soft hyphen, `U+FEFF` BOM, `U+200E` LRM), **combining marks (Mn/Mc/Me)** – e.g. NFD-normalised accents as produced by
   macOS file systems / some SMB shares (`e` + `U+0301`), private use (Co), unassigned (Cn). In all these cases lexing
-  stops with an `Error` token and **no EOF token** (see Known bugs).
+  stops with an `Error` token and **no EOF token** (see Known bugs FN-01).
 - `-` is always an operator; a hyphen inside a word (`Spider-Man`) splits into `Text`, `Operator`, `Text`.
 
 #### `lex_space`
@@ -438,7 +438,7 @@ word_list = [(m.group(0), m.start(), m.end()) for m in re.finditer(r"\S+", filen
 if len(word_list) > 1:
     word_list = word_list[1:]                               # first word is never the issue
 else:
-    # exactly ONE word (ZERO words → IndexError crash, see Known bugs)
+    # exactly ONE word (ZERO words → IndexError crash, see Known bugs FN-03)
     if any(ch.isnumeric() for ch in word_list[0][0]):
         issue = word_list[0][0].removeprefix("#")
     return issue, word_list[0][1], word_list[0][2]
@@ -463,7 +463,7 @@ Notes:
 - The `-?` in the patterns is dead code because `fix_spaces` already turned every `-` into a space – negative issue
   numbers are not supported by this parser (`#-1` → issue `1`).
 - One-word result returns `start = word start` even when no issue was found.
-- Rule 3 can pick words like `#.` → issue `"."` → `IssueString(".")` raises `ValueError` (see Known bugs).
+- Rule 3 can pick words like `#.` → issue `"."` → `IssueString(".")` raises `ValueError` (see Known bugs FN-04).
 
 ### 2.5 `get_series_name(filename, issue_start) -> (series, volume)`
 
@@ -552,7 +552,7 @@ if self.issue  != "": self.issue  = IssueString(self.issue).as_string()
 `IssueString` is specified in `02-utils-issuestring-publishers.md`. Relevant behaviour: splits an alphabetic prefix,
 a numeric part (optional sign, digits, at most one `.`) and a suffix; `as_string()` prints the number without leading
 zeros (`"001"` → `"1"`, `"1.50"` → `"1.5"`, `"0.0.1"` → num `0.0` + suffix `".1"` → `"0.1"`), keeps prefix/suffix
-(`"12b"` → `"12b"`, `"X01"` → `"X1"`); it raises for `"."`, `"-"`, `"+"` alone (see Known bugs).
+(`"12b"` → `"12b"`, `"X01"` → `"X1"`); it raises for `"."`, `"-"`, `"+"` alone (see Known bugs FN-04, SRC-17).
 
 ### 2.10 Porting notes for the original parser
 - `os.path.splitext`: the extension is the part from the **last** `.` provided that not all characters before it
@@ -675,7 +675,7 @@ for i, item in list(enumerate(input)):          # iterate over a snapshot
 ```
 Note: `issue_number_at` holds a **token index** after `__init__` but a **character position** (`item.pos`) after
 `parse_issue_number`/`resolve_issue` set it. It is compared against `i.pos` in `parse_info_specifier` and tested for
-`is None` elsewhere. Replicate exactly (two semantics) for vector fidelity; see Known bugs.
+`is None` elsewhere. Replicate exactly (two semantics) for vector fidelity; see Known bugs FN-02.
 
 Since the lexer stops at the first Error, the Error is always the last item and there is **no EOF token** in that
 case; the parser then relies on `get()` returning the EOF sentinel.
@@ -999,10 +999,10 @@ if p.peek().typ == Number or (p.peek().typ == Text and t2d.convert(p.peek().val)
 return parse
 ```
 - `int(...)` raises `ValueError` for anything that is not a plain integer string (`"1,000"`, `".5"`, `"½"`, `"'89"`,
-  `"1.5"`) – crash, see Known bugs. Port: `int.TryParse(..., NumberStyles.None, CultureInfo.InvariantCulture)`; on
+  `"1.5"`) – crash, see Known bugs FN-06. Port: `int.TryParse(..., NumberStyles.None, CultureInfo.InvariantCulture)`; on
   failure leave the field empty and do not mark the items used.
 - `str(int("05"))` → `"5"` (leading zeros removed).
-- The rewind + `parse_series(i=i)` path **loops forever when `p.skip` is True** (see Known bugs, CRITICAL).
+- The rewind + `parse_series(i=i)` path **loops forever when `p.skip` is True** (see Known bugs FN-05, CRITICAL).
 
 ### 3.10 `get_number_rev(p, index)` / `get_number(p, index)`
 
@@ -1176,4 +1176,80 @@ Used only on single lexer tokens (Number values or single Text words – they ne
   (+ `st`/`nd`/`rd`/`th` when `addOrdinalEnding`); any other input returned unchanged (digit strings, `"1,000"`,
   `"'89"`, `"80th"`). `IsNumeric` must be Python `str.isnumeric()` semantics (non-empty and every char numeric).
   No NuGet package needed.
+
+---
+
+## 4. Test vectors and vector compatibility while fixing bugs
+
+Files (128 entries each, generated from upstream `testing/filenames.py` with the reference Python build):
+
+| file | content | how the port must use it |
+|------|---------|--------------------------|
+| `testdata/filename-lexer-tokens.json` | `filename`, `allow_issue_start_with_letter`, `tokens[] {type, pos, val}` | exact token list equality (type, code-point `pos`, `val`) |
+| `testdata/filename-complicated-parser.json` | `filename`, `options` (the 6 `Parse()`/`Lex()` flags), `expected` (all 15 `FilenameInfo` keys), `xfail`, `python_actual` (only on xfail rows) | rows with `xfail == null`: all 15 keys equal `expected`; the 3 xfail rows: all keys equal `python_actual` (fidelity) |
+| `testdata/filename-original-parser.json` | `compared_keys` (series, issue, issue_count, volume, year), `expected`, `xfail` (48 rows `"original_parser"`), `python_actual`, `python_actual_remainder` | non-xfail rows: compared keys equal `expected`; xfail rows: compared keys equal `python_actual` and remainder equals `python_actual_remainder` |
+
+`dynamic_current_year` is `false` in every row (no date-dependent vectors). Every vector file name is NFC and contains
+no character of category M*, C* or Z* other than `' '`/`'\t'` (verified), so no vector reaches lexer branch 16.
+
+Rules for fixing bugs without breaking fidelity:
+
+1. **The vector suite is the regression gate.** Every fix in "Known bugs & fixes" must keep all three files green.
+   A fix that would change a vector result is not applied silently: it is either opt-in behind a documented
+   compatibility switch (vector unchanged) or dropped.
+2. **Vectors that change with the recommended fixes: none.** Reasoning per fix:
+   - FN-01 (lexer stops / no EOF): the only Error vectors are `batman #3 title (DC.cbz` and `batman 3 title (DC.cbz`
+     (last token `Error "unclosed left paren"`, no EOF). The port keeps that bracket-error path byte-identical; the
+     recovery fix only affects branch-16 characters, which no vector contains. Do NOT append an EOF after the Error
+     token (would change those two lexer vectors); the parser treats end-of-list as EOF anyway.
+   - FN-03 / FN-04 / FN-06 (crashes): crashing inputs are not in the vectors (all vector counts are plain integers:
+     `2`, `07`, `06`).
+   - FN-05 (infinite loop): the only vectors using the `of` rewind path outside brackets are
+     `Foobar-Man Annual [#]121 - The Wrath of Foobar-Man, Part 1 of 2.cbz` with `p.skip == False`; the fix changes
+     behaviour only when `p.skip` is True.
+   - FN-07 (`alternate` overwrite): only `52 Monster_Island_v1_[#]2__repaired__c2c.cbz` have an alternate (one each);
+     the concatenation path is never taken.
+   - FN-08 (Calendar blind `get`): every text-like Calendar token outside brackets in the vectors (`Karl May`,
+     `january jones`) is followed by a Space, so "consume only a Space" gives identical results.
+   - FN-09/FN-10: all Symbol tokens in the vectors are single characters (`!`, `&`, `+`, `,`); negative depth is
+     unreachable in the vectors.
+   - FN-02: only the representation changes (two fields), not the comparisons.
+3. **xfail rows stay reproductions of upstream behaviour.** The 3 complicated-parser xfails (`Michel Vaillant 19 5 …`,
+   `Michel Vaillant 42 300 …` – "hash removed"; `batman B01 title (DC).cbz` – Protofolius without `#`) and the 48
+   original-parser xfails document heuristic weaknesses, not crashes. The port reproduces `python_actual`; an
+   improvement is a separate, explicitly versioned change that moves a row from `python_actual` to `expected`.
+4. **New regression vectors** go to a separate file `testdata/filename-port-regressions.json` (never edit the
+   extracted files): one row per FN bug with the fixed behaviour, plus a fuzz test (random Unicode names incl. `½`,
+   NBSP, NFD accents, emoji ZWJ sequences, lone brackets, `--`/`c2c` + `N of M`) with a 1 s timeout per call and the
+   invariant "returns a `FilenameInfo`, never throws, never loops" (GH #639 row in `10-known-github-issues.md`).
+
+---
+
+## Known bugs & fixes
+
+Line numbers: `L:` = `reference/comictagger/comicapi/filenamelexer.py`, `P:` = `.../comicapi/filenameparser.py`.
+The FN-xx IDs are what "see Known bugs" refers to in the sections above. Cross-cutting: GH #639 (parser must be total)
+and SRC-17 (`IssueString` crashes) in `10-known-github-issues.md`; KI-REQ-03 (per-file error isolation) and
+KI-REQ-12 (no shared mutable state) apply to the whole component.
+
+| ID | location (file:line) | defect | failing scenario | fix for the port | severity |
+|----|---------------------|--------|------------------|------------------|----------|
+| FN-01 | L:183-186 (`errorf`), L:274-276 (branch 16) | Any unrecognised character ends lexing with an `Error` item; everything after it is lost and **no EOF token** is emitted. Unrecognised = Zs other than space/tab (NBSP, U+2002-200A, U+3000), Zl/Zp, Cc, Cf (ZWSP, ZWJ, soft hyphen, BOM, LRM), combining marks M*, Co, Cn. | NFD name from macOS/SMB `Amélie 01.cbz` → `Text "Ame"`, `Error`; parser yields series `Ame`, no issue, no archive. `Batman 1.cbz` → series `Batman` only. | (a) Normalise the basename to NFC before lexing (identity for all vectors). (b) Branch 16 recovers instead of aborting: Zs/Zl/Zp/Cc → treated as space (part of a `Space` run); Cf → skipped (consumed, no token); M* → appended to the current word (`lex_text` accepts M* after a letter/number); anything else → single-char `Symbol`. (c) Keep the bracket Error paths (`unclosed left paren`, `unexpected right …`) byte-identical and without trailing EOF (vectors). Log the Error at Debug. | High |
+| FN-02 | P:391/429 (index), P:761, P:1009 (char pos); used P:491, P:787, P:1172-1186 | `issue_number_at` holds a token **index** after `__init__` but a character **position** after `parse_issue_number`/`resolve_issue`; `parse_info_specifier` compares it with `i.pos`. | Comparison of an index with a char position before `#NN` was consumed; a numeric coincidence could pick the wrong branch (issue_count vs. volume_count). Confidence: medium that a realistic name hits it; no vector does. | Two fields `IssueNumberTokenIndex` / `IssueNumberCharPos` + a computed `IssueNumberAt` returning what Python would hold, used only at the listed places. Do not change the comparison semantics (vector risk). | Low |
+| FN-03 | P:132-138 (`word_list[0]` in `get_issue_number`) | Zero words after blanking → `IndexError` in the **default** parser. | `(2010).cbz`, `[Scan].cbz`, `--.cbz`, `__Batman.cbz`, `+.cbz` → crash. | Empty `word_list` → return `("", 0, 0)`. Wrap the public parse so no exception escapes (KI-REQ-03). | High |
+| FN-04 | P:155-163 (rule 3 `#\S+`) → P:310-312 (`IssueString(...)`) | Rule 3 accepts words like `#.` → issue `"."`; `IssueString(".")` raises `ValueError` (spec 02, SRC-17 for `-`/`+`). | `Batman #. (2010).cbz` → crash. | Total `IssueString` port (SRC-17); additionally require a letter or digit in a rule-3 word (`^#\S*[\p{L}\p{N}]`) – no vector has a rule-3 hit without one. | Medium |
+| FN-05 | P:1199-1207 (`parse_info_specifier` rewind + `return parse_series(i=i)`) with P:805 (`while not p.skip`) | **Infinite loop with unbounded memory growth.** With `p.skip == True` (after `--`/`__`, a `c2c` token, or ≥3 opened bracket groups) and `N of M` outside brackets, `pos` is rewound to `N`; `parse_series` consumes nothing (but appends a part to `p.series`), `parse` re-reads Space + `of` → rewind … forever. Same class as GH #639. | `Batman #3 -- Part 1 of 2.cbz`, `X-Men 5 c2c 1 of 2.cbz`, `A (x) (y) (z) 1 of 2.cbz` → hang until out of memory; in Blazor Server this takes down the process for all users. | (1) In the rewind branch: `if (p.Skip) return Parse;` (no rewind; `N`, `of`, `M` stay in the remainder). (2) Global step guard in `Run()`: abort after `16 * (tokenCount + 1)` state transitions with `FilenameParseException`; caller logs and returns an empty `FilenameInfo` (KI-REQ-03). (3) Fuzz test with timeout. | Critical |
+| FN-06 | P:1174, P:1180, P:1188 (`str(int(t2do.convert(number.val)))`) | `int()` raises `ValueError` for Number values that are not plain integers. | `Batman #1 (1 of 1.5).cbz` (volume branch, `int("1.5")`), `(1 of 1,000)`, `(1 of '89)`, `(1 of .5)` → crash. | `int.TryParse(s, NumberStyles.None, CultureInfo.InvariantCulture, out n)` (map Unicode Nd digits to ASCII first, as Python `int()` accepts them); on failure leave the fields unchanged and do not mark `item`/`number`/`i` as used (they stay in the remainder). | High |
+| FN-07 | P:753-755 (`parse_issue_number`) | `alternate += "," + val` is immediately overwritten by `alternate = val`; the item is not added to `used_items` and keeps its `#`. | `Batman #1 #2 #3.cbz` → alternate `#3`; `#2 #3` also in the remainder. | Default: reproduce (no vector, upstream behaviour). Optional switch: `alternate = alternate == "" ? v : alternate + "," + v`, `v = val.TrimStart('#')`, mark item used. Document the choice. | Low |
+| FN-08 | P:693-697 (Calendar `else` branch, blind `p.get()`) | Consumes the next token unconditionally; if it is not a Space it is silently dropped. A swallowed opening bracket is not counted, so the matching closer drives `in_paren` negative (→ FN-09). | `Batman May(2020) 3.cbz` → `(` lost, `in_something` drifts upward, `3` is treated as "inside brackets" and `2020` becomes the issue (traced by hand, confidence medium). `Karl May#1.cbz` → `#1` swallowed → no issue (likely). | `if (p.Peek().Typ == ItemType.Space) p.Get();` (vector neutral). | Medium |
+| FN-09 | P:733-739 (negative depth handling) | While a depth counter is negative, its absolute value is added to `in_something` again on **every** subsequent token (cumulative). Only reachable via FN-08/FN-10. | see FN-08. | Clamp once: `if (p.InParen < 0) { p.InSomething += -p.InParen; p.InParen = 0; }`, same for brace/sbrace. | Low |
+| FN-10 | L:215-219 (branch 4 `'` + symbol run), L:270-273 (branch 15 `accept_run(is_symbol)`) | Symbol runs swallow bracket characters (Ps/Pe are P*), so an opening bracket is not counted and its closer raises `unexpected right paren` → FN-01 truncation. | `Wow!(2020).cbz` → `Symbol "!("`, Number, `RightParen`, `Error`; archive type and everything after are lost. `Batman '(2020).cbz` likewise. | Stop both runs before `( ) [ ] { }` (`is_symbol(c) && "()[]{}".IndexOf(c) < 0`); vector neutral. | Medium |
+| FN-11 | L:191-200 | Unclosed `{` reports `"unclosed left paren"` (copy-paste); unclosed `[` is not checked at all (inconsistent). | `Batman [3.cbz` → no Error, but the parser keeps `in_something == 1`, so `3` is never the issue. | Keep messages and behaviour (messages are only logged; adding the `[` check would change parser results). Document. | Low |
+| FN-12 | P:1015 (`volume.lstrip("#").lstrip("0")`) | Volume `"0"`/`"00"` becomes `""` and is lost (also as issue fallback). | `Batman v0 1.cbz` → volume empty. | Reproduce by default; optional fix: empty result from a digit string → `"0"`. | Low |
+| FN-13 | P:1249 (`get_number`: `i.val == "of"`) vs P:1168 (`casefold() == "of"`) | Case-sensitive `of` in `get_number`, case-insensitive in `parse_info_specifier`. | `Title Part 1 Of 2.cbz` and `… 1 of 2.cbz` are parsed differently (unintended, confidence high). | Reproduce (vectors use lower case only); optional `OrdinalIgnoreCase` behind the switch. | Low |
+| FN-14 | P:337 (`"familiy book edition"`) | Typo in a user-visible value written to `Format`. | Protofolius option, `Batman #F01.cbz` → `familiy book edition`. | Output `family book edition` (not covered by vectors; documented deviation). | Low |
+| FN-15 | P:351 (`eof` module singleton); L:56-79 (`key` module dict mutated at startup, section 1.4) | Shared mutable module state (EOF item, keyword table extended with publishers at runtime). | Concurrent parses in a multi-user server; tests leaking keyword mutations into each other. | Per-parser EOF item; immutable injected `LexerKeywords` (1.4, KI-REQ-12). | Medium (architecture) |
+| FN-16 | P:301-302 (`issue_end = len(self.series)`) | Without an issue, the length of the cleaned series is used as an index into the raw name for year/count/remainder; the series was stripped/modified, so the index can land mid-word. | `__Batman (2010).cbz`-style names: wrong remainder/year start (confidence medium, heuristic code). | Reproduce (pinned by original-parser `python_actual_remainder`). | Low |
+| FN-17 | P:117-122 (`of \d+` blank, volume regex), P:269 (`replace(year, "", 1)`) | `of \d+` is case-sensitive and matches inside words; the volume regex matches inside words (`Dev 2` → volume 2); year removal hits the first occurrence anywhere. | `Proof 1.cbz` → issue lost (`of 1` blanked); `Batman 2010 Special (2010).cbz` → wrong `2010` removed from remainder. | Reproduce (heuristics pinned by the 48 xfail rows); document. | Low |
+| FN-18 | P:278-312 (`FileNameParser` instance fields) | `self.volume` set in `get_issue_number` survives between calls when an instance is reused. | One instance for several files leaks the previous file's volume. | Stateless static function returning a result record; fresh state per call. | Low |
 

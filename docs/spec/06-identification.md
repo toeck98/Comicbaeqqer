@@ -12,9 +12,9 @@ Reference sources (relative to `reference/comictagger`):
 | `comictaggerlib/md.py` | `prepare_metadata` (merge online result into local tags, notes text) | `ComicTagger.Core.Identification.MetadataPreparer` |
 | `comictaggerlib/resulttypes.py` (support) | `Score`, `IssueResult`, `MatchStatus`, `Status`, `Result` | records/enums in `ComicTagger.Core.Identification` |
 
-Test data extracted for xUnit: `docs/spec/testdata/identify-*.json` (see §9).
+Test data extracted for xUnit: `docs/spec/testdata/identify-*.json` (see §8).
 
-> Status of this document: written incrementally. Sections are appended as source files are read.
+> Status of this document: complete (sections 1-9). QT-10 and QT-11 are not used.
 
 ---
 
@@ -640,4 +640,327 @@ except Exception as e: error = e                 # stops at the first failing ta
 return md, tags_used, error
 ```
 Used by the GUI (tagger window, auto-tag match window). Port: return a result object with per-tag errors instead of stopping at the first exception (a broken CIX should not prevent reading a valid CR block) – behaviour change, document it.
+
+---
+
+## 6. Quick-tag via hash server (`comictaggerlib/quick_tag.py`)
+
+Quick-tag identifies a comic by sending the cover's ahash/dhash/phash to an external "comic-hasher" server, which returns issue IDs whose stored cover hashes are within a Hamming distance. Only the CLI uses it (`cli.py` `try_quick_tag`, see 4.3); there is no GUI caller in the reference. For the Blazor port it should be an optional first stage of auto-tag (off by default, like `Runtime_Options.enable_quick_tag`).
+
+### 6.1 Settings (group "Quick Tag", registered only when quick-tag is enabled)
+
+| CLI flag | config key | default | type / notes |
+|---|---|---|---|
+| `--url`, `-u` | `Quick_Tag.url` | `"https://comic-hasher.narnian.us"` | `utils.parse_url` (urllib3 `Url`) |
+| `--max` | `Quick_Tag.max` | `8` | int, max Hamming distance sent to the server ("Lower score means more accurate") |
+| `--aggressive-filtering` / `--no-aggressive-filtering` | `Quick_Tag.aggressive_filtering` | `False` | bool |
+| `--hash` | `Quick_Tag.hash` | `list(HashType)` = `[phash, dhash, ahash]` | `nargs="+"`, values `ahash`/`dhash`/`phash` |
+| `--exact-only` / `--no-exact-only` | `Quick_Tag.exact_only` | `True` | bool, "Skip non-exact matches if exact matches are found" (evaluated by the server) |
+
+Also used: `Runtime_Options.interactive` (CLI prompt), `Runtime_Options.config.user_cache_dir` (bad-ID DB), `Runtime_Options.enable_quick_tag`. `__version__ = "0.1"` (passed to `IDCache`, unused).
+
+### 6.2 Types
+
+```
+HashType (StrEnum, auto() → lower-case member name; declaration order matters for sorting):
+    PHASH = "phash", DHASH = "dhash", AHASH = "ahash"        # sort index 0,1,2
+Hash     = {"Hash": int, "Kind": HashType}                   # TypedDict (JSON object)
+ID_dict  = {"Domain": str, "ID": str}
+ID       = NamedTuple(Domain: str, ID: str)                  # value equality + ordering (Domain, then ID; code-point string compare)
+Result   = {"Hash": Hash, "ID": ID_dict, "Distance": int, "EquivalentIDs": list[ID_dict]}   # one server hit
+Distance = NamedTuple(hash: HashType, distance: int); repr "phash=3"
+NameMatches = NamedTuple(confident_match: tuple[(Hashes, md)], probable_match: tuple[(Hashes, md)])
+```
+.NET: `enum HashKind { Phash, Dhash, Ahash }` (JSON names lower-case), `record struct HashId(string Domain, string Id) : IComparable` using `string.CompareOrdinal`, `record HashHit(...)`.
+
+### 6.3 Hash-server HTTP API (`SearchHashes`, lines 391-414)
+
+```
+GET urljoin(url, "/match_cover_hash")?max=<max>&ahash=<hex>&dhash=<hex>&phash=<hex>&exactOnly=<True|False>
+```
+- Query parameters in exactly this order: `max` (`str(int)`), `ahash`, `dhash`, `phash`, `exactOnly` (`str(bool)` → **`"True"`/`"False"`**, capitalised). A kind not selected in `--hash` is still sent with an empty value (`ahash=`).
+- Hash encoding: `hex(h)[2:]` → lower-case hex, **no zero padding**, no `0x` (hash 0 → `"0"`). .NET: `((ulong)h).ToString("x", CultureInfo.InvariantCulture)`.
+- `urljoin` with the absolute path `/match_cover_hash` replaces any path of the configured URL (QT-9).
+- No headers, no auth, **no timeout** (QT-9).
+- Response handling:
+  - `status != 200`: `text = resp.json()["msg"]` (fallback `resp.text` on any exception). If `text == "No hashes found"` → return `[]` (= no results, not an error). Otherwise `logger.error("message from server: %s", text)` and `raise Exception(f"Failed to retrieve results from the server: {text}")`.
+  - `status == 200`: return `resp.json()["results"]` – a JSON array of `Result` objects, e.g.
+    ```json
+    {"results":[{"Hash":{"Hash":12345678901234,"Kind":"phash"},"ID":{"Domain":"comicvine.gamespot.com","ID":"140529"},"Distance":2,"EquivalentIDs":[{"Domain":"metron.cloud","ID":"77"}]}]}
+    ```
+    `Hash.Hash` is a JSON integer up to 2^64-1 (deserialize as `ulong`). A missing `results` key or a non-JSON body raises (caught by the caller, 6.11).
+- Server semantics (server not in this repo, inferred from the client): one `Result` per (stored hash, ID) within `max`; with `exactOnly=True` the server returns only exact hits when there are any.
+
+### 6.4 `Hashes` – per-ID aggregate (lines 81-178)
+
+Constructor `Hashes(*, hashes: Iterable[Result], domain: str | None, id: ID | None = None)`:
+1. De-dupe: dict keyed by `(Hash.Hash, Hash.Kind, ID.Domain, ID.ID)`; last value wins, position of first occurrence kept (Python dict semantics).
+2. `self.hashes` = de-duped results stable-sorted by kind index (PHASH, DHASH, AHASH). Two different stored hashes of the same kind for one ID both survive (→ count 4+, QT-2).
+3. `count = len(hashes)`.
+4. `id = ID(**hashes[0]["ID"])` if `id` is None else `id`.
+5. If `domain` and `id.Domain != domain`: for every hash, for every `EquivalentIDs` entry with `Domain == domain`: `id = ID(**e_id)` – the **last** match wins (QT-13). If none matches, the foreign id stays (it is later dropped by `get_mds`).
+
+Members:
+- `hash(kind=None)`: with kind → first result of that kind or None; without → `hashes[0]` (best kind available).
+- `distance` = `int(statistics.mean(Distance of all hashes))` → floor of the mean (values are non-negative). .NET: `sum / count` integer division.
+- `modifier_scoring = {3: 64/64, 2: 60/64, 1: 58/64}`.
+- `score`:
+  ```
+  vals = [(64 - d) / 64 for d in distances][:3]
+  vals += [(64 - 9) // 64] * (3 - len(vals))        # == 0 (integer division!) – intended 55/64 (QT-1)
+  vals.append(modifier_scoring[len(self.hashes)])  # KeyError when count > 3 (QT-2)
+  score = int(mean(int(x * 100) for x in vals))
+  ```
+  Exact integer form for .NET (all values are dyadic, no float error): per hash `((64 - d) * 100) / 64` (int division); filler original `0`, fixed `85` (= `int(55/64*100)`); modifier 3→`100`, 2→`93`, 1→`90`; `score = sum / 4` (int division). Vectors: `testdata/identify-quicktag-hashes.json` (`scoreOriginal`/`exactOriginal` vs `scoreFixed`/`exactFixed`, `key`, `kindsInOrder`, `distance`, resolved `id`).
+- `kinds` = set of kinds; `distances` = tuple of `Distance(kind, d)` in hash order (printed e.g. `(phash=0, dhash=1)`; a 1-tuple prints `(phash=0,)`).
+- `exact` = `score >= 95 and len(hashes) > 1`. With the original score only 3-hash groups can be exact (2 hashes at distance 0 score 73).
+- `key` = `(-count, tuple(distances in hash order))` – lexicographic: more hashes first, then distances compared positionally (positions may be different kinds, e.g. `(phash, ahash)` vs `(phash, dhash)`), shorter tuple first on a common prefix. .NET: custom `IComparer<Hashes>`.
+- `should_break(previous)` (aggressive filtering):
+  ```
+  group_limit = 3; if previous.count - self.count == 1: 2; if == 2: 0
+  if self.distance - previous.distance > group_limit: True
+  if count == 1 and hashes[0].Kind == AHASH and previous.count > 1: True
+  else False
+  ```
+  Vectors: `testdata/identify-quicktag-should-break.json`.
+- `__repr__`: `Hashes(id=ID(Domain='…', ID='…'), count=3, distance=0, score=100, 'exact'=True)` (log/output only).
+
+### 6.5 `limit(results, limit) -> list[list[Hashes]]` (lines 299-308)
+```
+for each run of consecutive items with equal .count (itertools.groupby – NOT a global grouping):
+    group = list(run)
+    out.append(sorted(group[:limit], key=key))     # truncate THEN sort
+    limit -= len(group)                            # full group length, not the truncated length
+    if limit <= 0: break
+```
+With key-sorted input this yields groups by count (3, 2, 1) with at most the original `limit` items; once the budget is used up, the remaining count groups are dropped entirely. Vectors: `testdata/identify-quicktag-limit.json`.
+
+### 6.6 Bad-ID cache `IDCache` (lines 186-249) and `KNOWN_BAD_IDS` (287-296)
+- File `<user_cache_dir>/bad_ids.db` (SQLite):
+  ```sql
+  CREATE TABLE IF NOT EXISTS bad_ids(
+      domain      TEXT NOT NULL,
+      id          TEXT NOT NULL,
+      PRIMARY KEY (id, domain))
+  ```
+- `add_ids(set[ID])`: `INSERT into bad_ids (domain, ID) VALUES (?, ?) ON CONFLICT DO NOTHING` per id; committed by `with con`.
+- `get_ids()`: `SELECT * FROM bad_ids` → `dict[domain, set[ID]]` (default empty set).
+- `clear_cache()`: close + delete file, no re-create (not called anywhere).
+- Connection per thread (re-opened when the calling thread changes, the old one is never closed); a new `IDCache` per `QuickTag` instance, i.e. per file (QT-12).
+- Static `KNOWN_BAD_IDS = {"comicvine.gamespot.com": {ID(…,"737049"), ID(…,"753078"), ID(…,"390219")}}`.
+- `QuickTag.__init__`: `known_bad_ids = bad_ids.get_ids()`, then unions `KNOWN_BAD_IDS` into it. **All filtering uses the static `KNOWN_BAD_IDS`, never `self.known_bad_ids`** → persisted bad IDs are written but never applied (QT-5).
+- .NET: table in the app cache DB (Microsoft.Data.Sqlite, short-lived connections, SRC-25/KI-REQ-05), loaded once per job; entries get a timestamp/TTL because "not returned" may be transient.
+
+### 6.7 `QuickTag(url, domain, talker, config, output)` and `id_comic` (lines 311-389)
+`domain` = `str(utils.parse_url(talker.website).host)`, e.g. `"comicvine.gamespot.com"`.
+
+`id_comic(ca, tags, hashes: set[HashType], exact_only, interactive, aggressive_filtering, max_hamming_distance) -> GenericMetadata | None`:
+```
+1. if not ca.seems_to_be_a_comic_archive(): raise Exception(f"{ca.path} is not an archive")
+2. cover_index = tags.get_cover_page_index_list()[0]     # tags = query md; no pages → 0; FrontCover pages, else archive index of page 0
+   cover_image = Image.open(BytesIO(ca.get_page(cover_index))); cover_image.load()   # decode errors raise (caught by caller)
+3. self.limit = 15 if aggressive_filtering else 30
+4. output(f"Tagging: {ca.path}"); output("hashing cover")
+5. ahash/dhash/phash = hex(hasher.<kind>())[2:] for each selected kind, else ""   (ImageHasher(image=cover_image), §1)
+6. output("Searching hashes"); logger.info("Searching with ahash=%s, dhash=%s, phash=%s", …)
+7. results = SearchHashes(max, ahash, dhash, phash, exact_only)
+   if not results: output("No results found for QuickTag"); return None
+8. IDs = [Hashes(hashes=group, id=key, domain=self.domain)
+          for key, group in groupby(sorted(((ID(**r["ID"]), r) for r in results), key=(ID, Kind)), key=ID)]
+   IDs = sorted(IDs, key=Hashes.key)
+   output(f"Total number of IDs found: {len(IDs)}")
+9. aggressive, display = match_results(IDs, aggressive_filtering)
+10. chosen = display_results(aggressive, display, ca, tags, interactive, aggressive_filtering)
+11. if chosen: return talker.fetch_comic_data(issue_id=chosen.ID, on_rate_limit=None)   # TalkerError propagates
+    return None
+```
+Grouping is by the **server's primary** `ID`; domain re-mapping happens inside `Hashes`. Two server IDs that map to the same talker ID become two `Hashes` with equal `id` (collapsed later by dict keys in `check_matches`, last wins).
+
+### 6.8 `match_results(results, aggressive_filtering) -> (aggressive, normal)` (lines 494-510)
+```
+exact = [r for r in results if r.exact]                 # from ALL results, not the limited ones
+limited = limit(results, self.limit)
+logger.debug("Only looking at the top %d out of %d hash scores", min(len(results), self.limit), len(results))
+for i, grp in enumerate(limited): limited[i] = _filter_hash_results(grp)     # no-op (QT-3)
+aggressive, normal = _filter_hashes(chain(*limited), aggressive_filtering)
+if exact: output(f"{len(exact)} exact result found. Ignoring any others: {exact}"); aggressive = exact
+return aggressive, normal
+```
+`_filter_hash_results(results)` (441-463): iterates by key, tracks the previous distance per kind, marks a group "skipped" when every one of its hashes is > 3 worse than the previous distance of the same kind (and every later group once one is skipped) – but **appends every group to the output anyway**; only logs `"Filtering bottom %d of %s results as they seem to all be substantially worse"` (QT-3).
+
+`_filter_hashes(hashes, aggressive_filtering)` (465-492):
+```
+if empty: return [], []
+hashes = sorted(hashes, key)                     # re-sorts across the count groups
+groups = [h0]; aggressive_groups = [h0]; previous = h0; skipped = []; aggressive_skip = False
+for g in hashes[1:]:
+    if g.distance - previous.distance > 3 or skipped: skipped.append(g)
+    elif aggressive_filtering and g.should_break(previous): aggressive_skip = True     # sticky
+    if not aggressive_skip: aggressive_groups.append(g)
+    groups.append(g)                             # skipped groups are still appended (QT-4)
+    previous = g
+logger.debug("skipping (%d|%d)/%d results", …) if anything was skipped
+return aggressive_groups, groups
+```
+Effective original behaviour: `normal` = all limited groups; `aggressive` = all groups up to the first `should_break` (only evaluated while no distance gap has occurred), replaced by `exact` if any exact result exists.
+Fixed behaviour (port): groups in `skipped` are removed from **both** lists; `_filter_hash_results` really drops its skipped groups. Vectors: `testdata/identify-quicktag-match-results.json` (`sortedIds`, `limitedIds`, `expectedOriginal`, `expectedFixed`).
+
+### 6.9 Name matching: `get_mds`, `match_names`, `check_matches` (lines 416-552)
+
+`get_mds(ids) -> list[GenericMetadata]`:
+```
+ids = set(ids); relevant = {i for i in ids if i.Domain == self.domain}; all_ids = {i.ID for i in relevant}
+logger.debug("Removed %d ids that are not for %s", …)
+output(f"Retrieving basic {talker.name} data for {len(relevant)} results")
+if hasattr(talker, "fetch_comics") and len(all_ids) > 1: mds = talker.fetch_comics(issue_ids=list(all_ids), on_rate_limit=None)   # spec 05 §7.12 (T4/SRC-22)
+else: mds = [talker.fetch_comic_data(issue_id=i, on_rate_limit=None) for i in all_ids]
+bad = relevant - {ID(domain, md.issue_id) for md in mds}
+if bad: known_bad_ids[domain] |= bad; IDCache.add_ids(bad)            # permanent, no TTL (QT-5)
+return mds
+```
+Set iteration order is arbitrary; it only affects output order (only `len == 1` of the match lists is used).
+
+`match_names(tags, results: list[(Hashes, md)]) -> NameMatches`:
+```
+for result, md in results:
+    assert md.issue_id; assert md.series; assert md.issue        # AssertionError aborts quick-tag (QT-8)
+    titles_match = tags.series and utils.titles_match(tags.series, md.series, threshold=70)   # spec 02 §1.22
+    issues_match = tags.issue and IssueString(tags.issue).as_string() == IssueString(md.issue).as_string()
+    if titles_match and issues_match: confident.append
+    elif (titles_match or issues_match) and result.distance < 6: probable.append
+```
+Vectors: `testdata/identify-quicktag-match-names.json` (title semantics: `testdata/utils-titles-match.json`).
+
+`check_matches(results, tags) -> Hashes | None`:
+```
+if not (tags.series or tags.issue): return None
+limited = limit((r for r in results if r.id not in KNOWN_BAD_IDS[domain]), self.limit)    # static set only (QT-5)
+ids = {r.id: r for r in chain(*limited)}                       # last Hashes per id wins
+mds = [(ids[ID(domain, md.issue_id)], md) for md in get_mds(ids)]   # KeyError if the talker returns an id that was not requested (QT-14)
+m = match_names(tags, mds)
+if len(m.confident_match) == 1: output(f"Found confident {result.distances} match with series name {md.series!r}"); return result
+elif len(m.probable_match) == 1: output(f"Found probable {result.distances} match with series name {md.series!r}"); return result
+return None
+```
+`{md.series!r}` = Python repr (`'Batman'`, double quotes if the name contains `'`). The `results` here are not necessarily sorted by count, so `groupby` may yield several runs with the same count (budget logic then differs from 6.5 with sorted input – keep identical in the port by using the same run-based algorithm).
+
+### 6.10 `display_results(results, display_results, ca, tags, interactive, aggressive_filtering) -> ID | None` (lines 554-634)
+```
+1. if not results: return None
+2. if not (tags.series or tags.issue) and not interactive and aggressive_filtering
+      and len(results) == 1 and (results[0].distance < 4 or results[0].score >= 95):
+       output("Found a single match < 4. Assuming it's correct"); return results[0].id
+3. ids = {r.id for r in chain(*limit((r for r in results if r.id not in KNOWN_BAD_IDS[domain]), self.limit))}
+4. matched = None
+   if len(results) == 1: matched = check_matches(results, tags)
+   if matched is None:
+       matched = check_matches(display_results, tags)
+       if matched is not None: return matched.id
+   # a match found in the len==1 branch is NOT returned (QT-6)
+5. if not interactive: return None
+6. interactive list: limit(display_results minus KNOWN_BAD_IDS, self.limit) → ids_interactive {id: Hashes}
+   mds_interactive = [(ids_interactive[ID(domain, md.issue_id)], md) for md in get_mds(ids_interactive)]   # another talker fetch
+   interactive_only = set(ids_interactive) - ids
+   items = sorted(mds_interactive, key=lambda r: r[0].key)
+   output(f"\nSelect result for {ca.path.name}, page count: {ca.get_number_of_pages()} :\n", force_output=True)
+   for n, (h, md) in enumerate(items, 1):
+       output("{}{:2}. {:6} {!s} distance: {}({}) - {} #{} [{}] ({}/{}) - {}".format(
+           " " if h.id in interactive_only else "*", n, h.id.ID, h.distances, h.distance, h.score,
+           md.series or "", md.issue or "", md.publisher or "", md.month or "", md.year or "", md.title or ""), force_output=True)
+   loop: i = input(f'Please select a result to tag the comic with or "q" to quit: [1-{len(results)}] ').casefold()
+         if i.isdigit() and int(i) in range(1, len(results) + 1): break      # bound uses len(results), not len(items) (QT-7)
+         if i.startswith("q"): output("User quit without saving metadata"); return None
+   output(""); return items[int(i) - 1][0].id
+```
+`*` marks candidates that survived the aggressive filter. `{:2}` right-aligns the counter, `{:6}` left-aligns the ID string to width 6. `str.isdigit()` accepts characters like `"²"` for which `int()` raises `ValueError` (low).
+
+Port (Blazor): no console prompt. Return a `QuickTagOutcome` with `Status` (`Matched`, `NeedsSelection`, `NoMatch`, `Failed` + message) and the ranked candidate list (`Hashes` + basic metadata + "survived aggressive filter" flag). In interactive mode the UI shows the candidates in the auto-tag match review dialog (spec 09 §9); the chosen ID is fetched with `fetch_comic_data`.
+
+### 6.11 Caller contract (`cli.py` `try_quick_tag`, lines 433-459) and result handling
+```
+output("starting quick tag")
+try:
+    qt = QuickTag(config.Quick_Tag.url, str(parse_url(talker.website).host), talker, config, output)
+    ct_md = qt.id_comic(ca, query_md, set(Quick_Tag.hash), Quick_Tag.exact_only,
+                        Runtime_Options.interactive, Quick_Tag.aggressive_filtering, Quick_Tag.max)
+    if ct_md is None or ct_md.is_empty: output("Failed to find match via quick tag"); return GenericMetadata(), False
+    return ct_md, True
+except Exception as e: logger.exception("Quick Tagging failed: %s", e); return GenericMetadata(), False
+```
+- Every failure (not an archive, corrupt cover, server down, HTTP/JSON error, `TalkerError`, `AssertionError`, `KeyError`) silently falls back to the classic identifier (§4.3). Unlike the identifier path (PR #855 / ID-B5) a corrupt cover does not abort the run here, but the reason is only logged.
+- On success `online_tag` sets `match_status = good_match` and `res.md = prepare_metadata(md, qt_md, config)` (§5.1). A "probable" name match or an interactive pick is saved with the same status as an exact match – there is no low-confidence bucket for quick-tag.
+- Port: map to KI-REQ-04 statuses: a quick-tag failure is recorded as a stage message (`QuickTagFailed: <reason>`) on the file result while the classic identifier continues; a failed `fetch_comic_data` for the chosen ID → `FetchFailed` (never write, cf. SRC-02). Quick-tag works on a **copy** of the search terms (KI-REQ-01, SRC-01).
+- .NET: one `QuickTagService` per job (shared `HttpClient` via `IHttpClientFactory`, explicit timeout, `CancellationToken`), bad-ID set loaded once; per-file errors isolated (KI-REQ-03).
+
+---
+
+## 7. Cross-references to the issue tracker (`10-known-github-issues.md`)
+
+| Ref | Relation to this spec |
+|---|---|
+| SRC-01 | = ID-B13 (`tag.py:61-64` mutates the caller's `md`: year cleared, leading digits stripped from the series; explains #780). Port: identification and quick-tag use a copy of the search terms (KI-REQ-01). |
+| SRC-02 | = ID-B12 (failed detail fetch still writes local data + notes; `is_empty` check is dead). Port: `FetchFailed`, nothing written (KI-REQ-04). Also applies to the quick-tag pick (6.11). |
+| SRC-27 | = ID-B2/ID-B3/ID-B4 (`issueidentifier.py:284-288,535-543,566-601`: one failing candidate discards all; network errors and cancel become "no match"). Port: per-candidate isolation, distinct statuses. |
+| PR #855 | = ID-B5 (`_crop_border` decodes the image outside any try → `OSError` aborts the CLI run). Port: fully decode inside the guarded block, skip the page with a warning (KI-REQ-03). Quick-tag path: caught by `try_quick_tag` (6.11). |
+| SRC-22 / spec 05 T4 | `fetch_comics` crash used by `get_mds` (6.9). |
+| SRC-25 | per-thread SQLite connections never closed – also `IDCache` (QT-12). |
+| KI-REQ-01, -03, -04, -05 | merge order / copy of search terms; per-file isolation; explicit statuses; cache TTL (bad IDs). |
+
+---
+
+## 8. Test data index (`docs/spec/testdata/`)
+
+| File | Covers |
+|---|---|
+| `identify-ahash-pixels.json`, `identify-dhash-pixels.json`, `identify-phash-pixels.json` | §1.3–1.5 bit-exact hashes from 8-bit pixel arrays |
+| `identify-fixture-hashes.json` | §1.7 hashes of real fixture images (Pillow decode + resize) |
+| `identify-hamming.json` | §1.6 |
+| `identify-crop-border.json` | §3.6 `_crop_border` |
+| `identify-search-keys.json` | §3.5 |
+| `identify-filter-series.json` | §3.8 |
+| `identify-cover-match-score.json` | §3.11 |
+| `identify-decision.json` | §3.4/§3.9 result decision |
+| `identify-tpb.json` | §3.12 (`expectedOriginal`) |
+| `identify-combine-notes.json`, `identify-prepare-metadata.json` | §5.1 |
+| `identify-quicktag-hashes.json` | §6.4 (`scoreOriginal`/`scoreFixed`, `exact*`, `key`, resolved id, count>3 case) |
+| `identify-quicktag-should-break.json` | §6.4 `should_break` |
+| `identify-quicktag-limit.json` | §6.5 |
+| `identify-quicktag-match-results.json` | §6.8 (`expectedOriginal`/`expectedFixed`) |
+| `identify-quicktag-match-names.json` | §6.9 |
+| `gui-dialogs-leading-numbers.json` | §4.1 leading-number regex |
+
+---
+
+## 9. Known bugs & fixes
+
+Severity: high = wrong data written / whole run aborted; medium = wrong or missed match; low = cosmetic, resource or edge case. Line numbers refer to `reference/comictagger`. ID-B8 and ID-B10 are not used.
+
+| ID | Location (file:line) | Defect | Failing scenario | Fix for the port | Severity |
+|---|---|---|---|---|---|
+| ID-B1 | `comictaggerlib/imagehasher.py:55-64` (+ hash methods' `except` → 0) | Undecodable data yields a 1×1 black bogus image; every hash is 0, a valid-looking value. | Two corrupt covers (or a corrupt cover vs. a server hash 0) match with distance 0. | Throw/return "no hash" for undecodable images; treat hash 0 from a failed decode as missing. | medium |
+| ID-B2 | `issueidentifier.py:137-143, 281-300` (SRC-27) | `ImageHasher(data=b"")` raises `OSError`; a 404/non-image alternate cover (`data == b""`) aborts scoring. | One issue with a broken alternate-cover URL → caught in `_match_covers` → all candidates discarded. | Skip the single URL with a warning; score the rest. | high |
+| ID-B3 | `issueidentifier.py:535-543` (SRC-27) | `except Exception: return []` around scoring swallows cancel and network errors. | User cancels during a download, or network drops → "no match" instead of `Cancelled`/error status. | Let cancellation propagate (`OperationCanceledException`); per-candidate error isolation; distinct statuses (KI-REQ-04). | high |
+| ID-B4 | `issueidentifier.py:566-606` (SRC-27) | `TalkerError` during series search / issue fetch → `[]`. | Rate limit or API outage reported as "no match"; file goes to the no-match bucket. | Map to `RateLimited`/`FetchFailed`. | medium |
+| ID-B5 | `issueidentifier.py:244-248` (PR #855) | `_crop_border` calls `im.convert("RGB")` outside any try; lazy `Image.open` defers decoding to here. | Truncated cover JPEG → `OSError` escapes `identify` and aborts the whole CLI batch. | Decode fully inside the guarded block; skip the image with a warning (KI-REQ-03). | high |
+| ID-B6 | `issueidentifier.py:701-716` | `self.image_hasher` is chosen from the first issue with a typed hash and never reset. | Same `IssueIdentifier` reused for a second file whose candidates carry no typed hash → local hashes computed with the wrong algorithm (phash vs. ahash URL hashes) → bad distances. | Select the hash kind per comparison (per candidate hash kind), no instance state. | medium |
+| ID-B7 | `issueidentifier.py:627-668` | `_comic_is_tpb` format list treats single-issue formats (`annual`, `one shot`, `giant size`, `king size`, `special`, `point 1`, `year one`, `directors cut`, `anthology`) as TPB (confidence: medium – intent of the list unclear). | Local file with format "Annual" vs. regular CV candidates → all removed → fallback to the unfiltered list; if a candidate titled "TPB" exists it alone is kept → wrong match. | Recommended corrected list: `tpb`, `trade paper back`, `trade paperback`, `hardcover`, `hard-cover`, `box set`, `box-set`; keep the title and >100-pages rules. Keep `expectedOriginal` vectors for regression; add fixed vectors when adopted. | low |
+| ID-B9 | `issueidentifier.py:224, 757-766` | When the pared list has ≤ 5 entries, `full` is the **unpared** list; `identify` returns it for `multiple_good_matches`. | Multiple-match dialog shows dozens of candidates with terrible distances. | Return the pared list (optionally plus "show more"). | low |
+| ID-B11 | `issueidentifier.py:412-418` | With empty `md.pages`, `get_archive_page_index(i)` returns 0 → "extra" pages are the cover again. | Archive without page metadata: pages 1-2 never compared; cover hashed 3 times. | Use archive page index `i` directly when no page list exists. | low |
+| ID-B12 | `tag.py:105-119` + `md.py:36-37` (SRC-02) | `prepare_metadata` always adds notes, so `ct_md.is_empty` is never true; the fetch-failure branch is dead. | Detail fetch fails → file written with local data + "Tagged with" note; with `clear_tags` the existing tags are wiped. | Check fetch failure before `prepare_metadata`; status `FetchFailed`; write nothing. | high |
+| ID-B13 | `tag.py:61-64` (SRC-01, #780) | Mutates the caller's `md` (`year = None`, leading digits stripped from `series`). | `use_year_when_identifying=False` → saved file loses its year; "100 Bullets" saved as " Bullets". | Work on a copy of the search terms (KI-REQ-01). | high |
+| ID-B14 | `cli.py:502-512` | `assume_issue_one` sets `query_md.issue = "1"` but `identify_comic` is called with the original `md`. | File without issue number, `assume_issue_one=True` → setting has no effect in the CLI. | Pass the prepared search terms. | medium |
+| ID-B15 | `tag.py:122-124` | Saved low-confidence match (`save_on_low_confidence=True`) keeps `match_status = None`. | Summary/UI cannot tell a saved low-confidence match from a good one. | Set `low_confidence_match` (status `LowConfidence` saved). | low |
+| ID-B16 | `comicapi/utils.py:294` (`combine_notes`) | Everything after the last "Tagged with ComicTagger" marker is dropped. | User note after the tagging note is lost on every re-tag. | Replace only the marker line (algorithm in §5.1, `expectedFixed`). | medium |
+| QT-1 | `quick_tag.py:139` | Filler for missing hash kinds is `(64 - 9) // 64` = 0 instead of 55/64. | Any 1- or 2-hash group scores ≤ 73; a 2-hash exact match can never be `exact`. | Use 55/64 (int score 85); vectors `scoreFixed`/`exactFixed`. | medium |
+| QT-2 | `quick_tag.py:98-104, 141` | De-dupe key includes the hash value; several stored covers of one kind give count > 3 → `modifier_scoring[4]` `KeyError`. | Server returns two phash hits for one ID → quick-tag aborts (caught, falls back). | Keep the best (min distance) hit per kind before scoring. | medium |
+| QT-3 | `quick_tag.py:441-463` | `_filter_hash_results` computes skipped groups but returns all groups. | Far worse hits are never filtered; only a log line. | Drop skipped groups (`expectedFixed`). | low |
+| QT-4 | `quick_tag.py:477-489` | `_filter_hashes` appends skipped groups to `groups` and (unless `aggressive_skip`) to `aggressive_groups`; once a gap occurs `should_break` is never evaluated. | Distance gap > 3 → worse candidates still offered/name-matched (may produce a wrong single "probable" match). | Exclude skipped groups from both lists (`expectedFixed`). | medium |
+| QT-5 | `quick_tag.py:320-324, 433-438, 535, 576, 592` | Persisted bad IDs (`self.known_bad_ids`) are never used for filtering (static `KNOWN_BAD_IDS` only); IDs are stored permanently even when absence was transient. | Deleted CV issue re-fetched on every run; a transient partial response blacklists valid IDs forever (only matters once the first bug is fixed). | Filter with the merged set; store with timestamp and TTL; allow clearing. | low |
+| QT-6 | `quick_tag.py:582-589` | Match found by `check_matches(results)` for a single aggressive result is not returned. | One aggressive result whose name matches but no single confident/probable match among `display_results` → non-interactive returns None (falls back to classic identifier); interactive prompts needlessly. | `if matched is not None: return matched.id` after the first check too. | medium |
+| QT-7 | `quick_tag.py:625-634` | Prompt range uses `len(results)` (aggressive list) but indexes `items` (display list). | 1 aggressive result, 10 displayed → only item 1 selectable; more aggressive than displayed (exact list) → `IndexError`. | Range over `items`; in the port selection comes from the UI list. | low |
+| QT-8 | `quick_tag.py:516-518` | `assert md.series/issue/issue_id` per candidate. | One CV candidate without issue number → `AssertionError` aborts quick-tag for the file. Under `python -O` asserts vanish and `IssueString(None)` is used. | Skip incomplete candidates with a debug log. | medium |
+| QT-9 | `quick_tag.py:395-404` | No HTTP timeout; `urljoin(url, "/match_cover_hash")` drops any base path of the configured URL. | Hanging hash server blocks the batch forever; server hosted under `https://host/hasher/` is unreachable. | `HttpClient` timeout + cancellation; join as relative `match_cover_hash` against a base URL ending in `/` (document the change). | medium |
+| QT-12 | `quick_tag.py:206-214, 320` | New `IDCache` + SQLite connection per file/thread, never closed (SRC-25 family). | Large batch leaks file handles/connections. | One service per job, short-lived connections. | low |
+| QT-13 | `quick_tag.py:111-115` | Last matching equivalent ID wins. | Server lists two equivalent IDs in the talker domain → arbitrary choice. | Prefer the first (or the one with most hashes) deterministically; log ambiguity. | low (confidence: low that this occurs) |
+| QT-14 | `quick_tag.py:539, 596` | `ids[ID(domain, md.issue_id)]` assumes the talker returns exactly the requested IDs in identical string form. | Talker returns a redirected/normalized issue id → `KeyError` → quick-tag aborted (confidence: low). | Look up with `TryGetValue`, skip unknown. | low |
 

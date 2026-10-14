@@ -14,7 +14,7 @@ restricted to the configured roots. All modal Qt dialogs become Blazor modal com
 `Task<TResult>` dialog service). All Qt threads become `Task`s / background services with progress pushed
 to the circuit via `InvokeAsync(StateHasChanged)`.
 
-> STATUS: written incrementally. Sections are appended as the source files are read.
+> STATUS: complete (sections 0-12 plus "Known bugs & fixes"). Section numbers follow the original reading order, not their position in the file.
 
 ---
 
@@ -506,7 +506,7 @@ Show the shortcuts in menu items and a "Keyboard shortcuts" help dialog.
 2. Archive not writable -> toast "Unable to write Tags" / `f"Archive is not writeable\n{path}"` (5000 ms); return.
 3. If `General__prompt_on_save` is False -> `write_tags()` immediately.
 4. Else question dialog title "Save Tags", text `f"Are you sure you wish to save {', '.join(tag names of tags_write)} tags to this archive?"`,
-   icon Question, buttons Yes/No (default No), checkbox "Remember this answer"; Yes -> `write_tags()`;
+   icon Question — CORRECTION (see 2.2): it is `OptionalMessageDialog.msg`, i.e. a single OK button (Esc/close = cancel) and checkbox "Don't show this message again"; OK -> `write_tags()`;
    on close `prompt_on_save = not checkbox` (**bug GM-02: remembering a "No" disables the prompt and later saves happen without asking**).
 
 `write_tags()`:
@@ -700,6 +700,80 @@ Port: check for updates of the *port* (not upstream ComicTagger), server-side, c
 Port: Blazor `<ErrorBoundary>` around the main layout + `ILogger`; unexpected exceptions show a dialog "Unexpected error" with the message, collapsible details
 (stack trace only for admins), buttons "Reload" (re-create the circuit) and "Dismiss". Background job exceptions are reported in the job's summary.
 Desktop-only behaviour not ported: splash screen, single-instance socket, macOS FileOpen, Windows AppUserModelID / console hiding, Wayland focus hack, tray icon.
+
+## 2. Main window: asynchronous flows, dialogs semantics, app state (remaining `taggerwindow.py` details)
+
+Section 1 covers forms, menus, operations, drag & drop and persistence; this section records the cross-cutting mechanics of
+`taggerwindow.py` that the operations rely on and that are easy to get wrong when porting.
+
+### 2.1 Window-level signals and the online query thread
+* `TaggerWindow` declares two signals: `ratelimit(float, float)` -> `on_ratelimit` (1.16) and `query_finished(GenericMetadata)` -> `apply_query_metadata`.
+  Worker objects never touch widgets directly; they re-emit through these signals (Qt queues the call onto the GUI thread):
+  `SeriesSelectionWindow.ratelimit -> on_ratelimit`, `AutoTagThread.ratelimit -> self.ratelimit`, `QueryThread.ratelimit -> self.ratelimit`, `QueryThread.finish -> self.query_finished`.
+* `QueryThread(talker, issue_id, series_id, issue_number)` (module level, `QThread`): `run()` calls
+  `talker.fetch_comic_data(issue_id=..., series_id=..., issue_number=..., on_rate_limit=RLCallBack(lambda x, y: self.ratelimit.emit(x, y), 60))`.
+  `TalkerError e` -> `OptionalMessageDialog.critical(None, f"{e.source} {e.code_name} Error", f"{e}")` **constructed on the worker thread** (GM-13) and `finish` is never emitted.
+  Other exception types are not caught (the thread dies silently, logged by the uncaught hook only on the main thread — not at all for QThreads).
+* `finish_query(result)` is connected to `SeriesSelectionWindow.finished(int)`, i.e. `result` is the dialog result code (1 = accepted, 0 = rejected) despite the
+  `list[GenericMetadata]` annotation; `if not (result and self.selector): return` therefore means "dialog cancelled". The thread object is kept in `self.querythread`
+  (one at a time; a second search while the first fetch runs replaces the reference).
+* `apply_query_metadata` calls `QApplication.restoreOverrideCursor()` although no override cursor is set on this path (harmless no-op).
+* Port: `ISearchCoordinator` running `FetchComicDataAsync` with a `CancellationToken` tied to the dialog/circuit; rate-limit callbacks marshalled with
+  `InvokeAsync`; every exception type (not only `TalkerError`) becomes an error dialog on the circuit; a second search cancels the first.
+
+### 2.2 Dialog semantics (non-blocking `OptionalMessageDialog`)
+* All `OptionalMessageDialog.*` helpers return immediately (section 12); the window reacts in `accepted` / `check_status` callbacks.
+  Only `dirty_flag_verification` (QMessageBox.question, blocking) and the export/credit/settings dialogs' `exec`-free `show()`/`open()` patterns differ.
+* **Save prompt correction for 1.14 step 4:** `prompt_write_tags` uses `OptionalMessageDialog.msg(..., icon=Question)` — *message* style, so the dialog has a single
+  **OK** button (Esc/window-close = reject) and the checkbox text is "Don't show this message again" (not Yes/No, not "Remember this answer").
+  OK -> `accepted -> write_tags()`; `check_status(checked)` fires on every close -> `General__prompt_on_save = not checked` (GM-02: closing/escaping with the box ticked disables future prompts).
+* Because the save prompt is non-blocking, `dirty_flag_verification` returns True for "Save" before anything is written (GM-01); the subsequent operation
+  (e.g. loading another archive) then runs while the prompt is still open, and the eventual `write_tags()` writes the form of the *new* archive.
+* Port: every dialog is awaited (`await dialogs.AskAsync(...)`); the continuation runs only after the dialog closed; "remember" flags are stored only for an affirmative answer.
+
+### 2.3 Toast / notifications (`_toast(title, text, duration_ms)`)
+* At construction a `QSystemTrayIcon` is created, shown and hidden immediately (macOS initialisation workaround; failure -> critical "Failed to create a tray icon").
+* If `QSystemTrayIcon.supportsMessages()`: show tray, `showMessage(title, text, windowIcon, abs(duration))`, hide tray after 200 ms. Else: in-window `Toast` (pyqttoast),
+  preset `WARNING_DARK` if dark mode else `WARNING`, duration `abs(duration)`, no reset on hover, fade-out 50 ms, always on main screen.
+* Used for: "Rate Limit Hit!" (1.16) and "Unable to write Tags" (1.13/1.14).
+* Port: `IToastService.Show(title, text, ToastKind.Warning, TimeSpan duration)`; per circuit; stacked bottom-right; `role="status"` / `aria-live="polite"`.
+
+### 2.4 Window geometry, splitter, layout recalculation
+* `set_app_position()` (in `_post_show`): if `internal__window_width != 0` -> move to (`internal__window_x`, `internal__window_y`) and resize to
+  (`internal__window_width`, `internal__window_height`); else centre on the primary screen. Then splitter sizes from `internal__form_width`/`internal__list_width` (if form width != -1).
+* `splitter_moved_event` / `resizeEvent` / `tab_changed(0)`: resize the form scroll-area contents to `scrollArea.width() - scrollbar_width (if visible) - 5` (manual width fit of the Details tab).
+* Exceptions while adjusting sizes in `__init__` -> critical "Failed to adjust sizes" with traceback.
+* Port: pure CSS (grid/flex, `min-width: 0`, container queries); the splitter becomes a draggable column divider whose width (px or %) is stored per user
+  (`internal__form_width`/`internal__list_width` reinterpreted as layout preferences); window position/size keys are ignored.
+
+### 2.5 File dialog details (`file_dialog`, `select_file`)
+* Non-native Qt dialog when `XDG_SESSION_DESKTOP == "KDE"`. Files mode = `ExistingFiles` + filters (1.17); folder mode = `Directory`.
+* Recursive open connects `filesSelected(list) -> _load_files` (`add_path_list`), "Open Folder as a Comic" connects `fileSelected(str) -> _load_single_file`
+  (`selectRow(add_path_item(file)[0])`; a non-comic folder returns row -1 -> `selectRow(-1)` is a silent no-op, no message — GM-41).
+* Dialog opened with `open()` (window-modal, non-blocking).
+* Port: the server file browser (1.17) returns `IReadOnlyList<string>`; "add as one comic" for a folder that does not look like a comic shows
+  "Selected folder doesn't seem to be a comic archive." (same wording family as 3.2).
+
+### 2.6 Drag & drop details
+* `setAcceptDrops(True)` on the window; `cbFormat`/`cbMaturityRating` line edits refuse drops (text drops would otherwise land in them).
+* `dragEnterEvent` resets `droppedFiles` and collects local paths from `file:` URLs only when the mime data has URLs; the event is accepted in that case even when the
+  list is empty (dead `is not None` check). `dropEvent` uses the list captured at drag-enter (not the drop's own mime data). Ctrl-drop adds each path via `add_path_item`
+  and selects its row (non-comic -> row -1, ignored silently, GM-41); plain drop -> `add_path_list` (with its own "no comics found" messages).
+* Port: not applicable (1.17). If an upload feature is ever added it must use the upload endpoint, never client-supplied paths.
+
+### 2.7 Application state ownership and persistence
+* The settings namespace `config` is shared by reference with every dialog; `SettingsWindow` (on accept) and `RenameWindow` (on finish, `_rename_finished`)
+  hand back a possibly *new* namespace object which replaces `self.config` (`settings_accept`), while child widgets that captured the old object
+  (file list, page list editor, export window) keep the old one (low confidence that this causes visible defects; port: one `IOptionsMonitor`-style per-user settings service).
+* Persistence: `SettingsWindow` saves `settings.json` on accept; the main window saves only in `closeEvent` (window geometry, splitter, sort, read/write tags, plus every
+  runtime-changed flag such as `prompt_on_save`, `show_disclaimer`, `notify_plugin_changes`, `dont_notify_about_this_version`, `General__blur`, `last_opened_folder`,
+  auto-tag dialog options). A crash or kill loses all of them (GM-42).
+* `closeEvent` stores `internal__write_tags = Runtime_Options__tags_write` / `internal__read_tags = Runtime_Options__tags_read`, so tags given on the command line become the saved defaults.
+* `sigint_handler`: Ctrl+C in the console closes the window after 200 ms via `QTimer.singleShot(200, lambda: execute(self.close))` (`execute(f)` just calls `f()`).
+* Single-instance IPC (`on_incoming_socket_connection`): for each pending connection wait up to 3000 ms for data, `json.loads`; only a JSON list is accepted -> `add_path_list(obj)`;
+  then `bring_to_top()` (Windows: showNormal/raise/activate + momentary `HWND_TOPMOST`; macOS: raise/showNormal/activate; Linux: toggle StaysOnTop+X11Bypass flags). Not ported.
+* Port: per-user state is written immediately (debounced 500 ms) through the user settings store (KI-REQ-13 for robustness, KI-REQ-12 for per-user state); no "close" event exists.
+  Command-line tag overrides have no web equivalent.
 
 ## 3. File list (`fileselectionlist.py`, `ui/fileselectionlist.ui`, class `FileSelectionList`)
 
@@ -1051,3 +1125,53 @@ Port: `IDialogService` with `Task ShowMessageAsync(title, text, MessageKind kind
 Message text is plain text by default (HTML-encoded); Markdown only for app-authored texts, rendered with Markdig (`DisableHtml()`) — file paths and metadata values interpolated into messages must be escaped (no Markdown/HTML injection, e.g. a path containing `_` or `<`).
 "Remember this answer" must only persist a *Yes* answer for "Save Tags" (GM-02).
 
+
+## Known bugs & fixes
+
+Paths relative to `reference/comictagger/comictaggerlib`. Line numbers refer to the reference checkout; where a function name is given the line is approximate.
+Severity: H = data loss / crash / security, M = wrong result or blocked workflow, L = cosmetic / UX. GM-26 was not assigned (numbering gap, no defect behind it).
+Cross-cutting IDs (KI-REQ-xx, SRC-xx) are in spec 10.
+
+| ID | location | defect | failing scenario | fix for the port | severity |
+|---|---|---|---|---|---|
+| GM-01 | taggerwindow.py:2063 `dirty_flag_verification`, :1313 | "Save" calls the non-blocking `prompt_write_tags()` and returns True immediately | dirty form, select another file, choose Save -> the new archive loads while the "Save Tags" prompt is open; OK then writes the *new* archive's form, the edits are lost | `ConfirmDiscardAsync` awaits the complete save (incl. confirmation) and returns True only on success (1.7, 2.2) | H |
+| GM-02 | taggerwindow.py:1313-1323 `prompt_write_tags` / `_update_prompt_on_save` | `check_status` fires on every close, so ticking "Don't show this message again" and cancelling (Esc/close) disables the prompt | user ticks the box, presses Esc -> all later saves write without confirmation | persist "don't ask again" only together with an affirmative answer (2.2, 12) | M |
+| GM-03 | taggerwindow.py:965 `metadata_to_form` | `cbLanguage.findData(md.language)` is exact/case-sensitive; not found -> index -1 (blank) | file has `LanguageISO` "EN" or "eng" -> combo blank -> value dropped on next save | normalise via `get_language_iso` (case-insensitive, alpha-3/name accepted); unknown values shown as an extra "(unknown: x)" option and preserved | M |
+| GM-04 | taggerwindow.py:1042-1121 `form_to_metadata` | builds a new `GenericMetadata`, copying back only `data_origin, issue_id, series_id, price, identifier, rights` | `series_aliases`, `title_aliases`, `is_version_of`, `last_mark`, `page_count`, cover images and unmatched country/language/manga are silently dropped on every save | `ToMetadata(previousMd)` starts from a clone of the previous metadata and overwrites only widget-backed fields (1.6) | H |
+| GM-05 | taggerwindow.py:1489-1511 `_credit_changed` (Merge) | removes `row` first, then updates `dupe_index` without adjusting it | edit row 2 into a duplicate of row 5 and choose Merge -> rows shift, index 5 now points to the wrong row (or past the end); duplicate remains / wrong credit overwritten | operate on object references (`List<CreditRow>`), not indices (1.11) | M |
+| GM-06 | taggerwindow.py:1817-1822 `prompt_copy_tags` | `src`/`dest` alias the config lists; `dest.remove(src[0])` mutates `Runtime_Options__tags_write` | read=[cr], write=[cr, x]: Copy Tags removes `cr` from the user's write tags (persisted on close) | copy the lists (`ToList()`) before modifying | M |
+| GM-07 | taggerwindow.py:1079 `form_to_metadata` | `parse_url` raises `LocationParseError` on an invalid web link; not caught | user types "not a url" in Web and saves -> unhandled-exception dialog, nothing saved | validate links on blur; save blocked with an inline error (1.12, 1.14) | M |
+| GM-08 | taggerwindow.py:660 `_repackage_archive` | `DONT_CREATE` skips every archive without checking whether the target exists | default option "Don't Export" -> nothing is ever exported; all reported as "skipped due to file name conflicts" | skip only when the target exists (1.15) | H |
+| GM-09 | taggerwindow.py:~298 (validator assignment) | `leAltIssueNum` gets `QIntValidator(1, 99999)` although alternate numbers are strings | alternate issue "12.1" / "1A" cannot be typed | free-text field normalised with `IssueString` like `leIssueNum` (1.5) | M |
+| GM-10 | taggerwindow.py:657 `_repackage_archive` | `ca.path.with_suffix(".cbz")` on folder archives replaces whatever follows the last dot | folder "Batman v1.5" -> "Batman v1.cbz"; two folders "X v1.5"/"X v1.6" collide | replace only known archive extensions, append `.cbz` otherwise (1.15) | M |
+| GM-11 | taggerwindow.py:2147-2165 `recalc_archive_info` | page sizes are wiped for every page but recalculated only when `preferred_hash` is set | embedding hashes disabled -> "Re-Calculate Archive Information" deletes all page size/width/height info | always recalc page sizes; compute the hash only when enabled (1.16) | M |
+| GM-12 | taggerwindow.py:875-884 `clear_form` | clears the dirty flag after clearing the form | Clear Form on a tagged file, then switch file or save -> no warning that the form no longer matches the file; an accidental Clear + Save wipes the tags unprompted | snapshot-based dirty computation (1.7): clearing a loaded archive's form makes it dirty | L |
+| GM-13 | taggerwindow.py:105 `QueryThread.run` | error dialog created on a worker thread; non-`TalkerError` exceptions uncaught | `TalkerError` during fetch -> Qt thread warnings / possible crash; other exceptions kill the thread silently, the form never updates | marshal all errors to the circuit (`InvokeAsync`), catch every exception type (2.1) | M |
+| GM-14 | taggerwindow.py:905-910 `assign_text` (`and False` disables the `setPlainText` branch) | `QTextEdit.setText` auto-detects rich text | description containing HTML (`<p>...`) is rendered, `toPlainText()` saves the stripped text -> markup lost on save | bind text areas to raw strings; never interpret content | M |
+| GM-15 | taggerwindow.py:464-468 `current_talker` | `raise SystemExit(2)` when the configured source is missing | plugin removed/disabled, user clicks Search Online -> the application exits | show "Metadata source '{id}' is not available" and keep the session (1.16) | H |
+| GM-16 | ui/taggerwindow.ui:~1350 vs taggerwindow.py:1092 | "Other Tags" label says "1 Per Line" but tags are comma separated | user enters one tag per line -> stored as one tag containing newlines | label "comma separated" (or tag-chip input); split on "," and newline | L |
+| GM-17 | taggerwindow.py:1785 `remove_tags` | read-only archives are skipped silently (neither success nor failure) | removing tags from a selection incl. CBR files -> summary looks successful, CBRs unchanged and unreported | report read-only archives as skipped (KI-REQ-04) | L |
+| GM-18 | taggerwindow.py:1831-1833 `prompt_copy_tags` | `src_count` counts (archive, tag) pairs but is shown as "archive(s)" and used as progress range | 2 read tags on 3 archives -> "in 6 archive(s)", progress never reaches max | count archives having any source tag | L |
+| GM-19 | taggerwindow.py:2043-2048 `open_auto_tag_match_window` | `auto_tagged_archives[m.original_path]` is built from the *current* selection | selection changed / archive removed while auto-tag ran -> `KeyError`, match window never opens | keep archive references in the job result, not the UI selection | M |
+| GM-20 | optionalmsgdialog.py:81-83 (caller taggerwindow.py:2269) | caller-supplied `check_text` is replaced by a fixed text | version notice checkbox reads "Don't show this message again" but only suppresses this version | honour the caller's text (12) | L |
+| GM-21 | fileselectionlist.py:199 `add_path_list` | progress dialog created only when `len(filelist) < 3` (inverted) | adding a folder with 5000 files shows no progress and cannot be cancelled | background scan with progress + cancel (3.2) | M |
+| GM-22 | fileselectionlist.py:236-240 `add_path_list` | early `return` when nothing was added skips `setSortingEnabled(True)` | open a non-comic file -> sorting stays disabled until the next successful add | `try/finally` restore (port has no such state) | L |
+| GM-23 | fileselectionlist.py:~142 `remove_selection` | after removing rows the current archive always jumps to row 0 | remove an unrelated row -> the form switches to the first file (no dirty check when current row is 0, handler called with prev=None) | keep the current archive if it was not removed; else select the neighbour with a dirty check (3.3) | M |
+| GM-24 | fileselectionlist.py:436 `current_item_changed_cb` | `setCurrentIndex(prev)` passes a `QTableWidgetItem` where a `QModelIndex` is required -> `TypeError`; handler stays disconnected | dirty form, click another row, Cancel -> exception; later row changes no longer load archives | restore the previous current row explicitly (3.4) | H |
+| GM-25 | ui/customwidgets.py:447 `CheckableOrderComboBox` | `dropdownClosed` emitted on every popup close even without changes | opening/closing the read-tag dropdown with a dirty form asks "Change Read Tags" and reloads the archive | raise `OnChanged` only when the ordered list differs (9.1) | L |
+| GM-27 | coverimagewidget.py:136, 142 `increment_image`/`decrement_image` | wrap uses equality only | `imageIndex` beyond `imageCount` (count changed underneath) never wraps -> out-of-range page requests | `>=` / `< 0` checks, clamp (4.3) | L |
+| GM-28 | coverimagewidget.py `PageLoader.run` / `load_page` (~:258) | empty page data emits nothing | broken page -> the previously shown image stays visible as if it were this page | show the default "no cover" image on failure (4.3) | L |
+| GM-29 | coverimagewidget.py:258 `load_page` | concurrent `PageLoader` threads call `ca.get_page` on the same archive | fast navigation, or cover + page editor + browser at once -> concurrent reads on non-thread-safe readers (corrupt data / exceptions) | one `SemaphoreSlim` per open archive (4.3, KI-REQ-12) | M |
+| GM-30 | pagelisteditor.py:99 (and :96, :101-102) | page-type shortcut Alt+S collides with "Search Online" Alt+S | Alt+S on the Pages tab -> ambiguous shortcut, one or neither action fires | page-type hotkeys only while the page list has focus (5.2) | L |
+| GM-31 | pagelisteditor.py:376-377 `list_entry_text` | membership tested case-insensitively but `PageType(page.type)` is case-sensitive | page type "frontcover" set without `PageMetadata.set_type` normalisation -> `ValueError` while building the list (medium confidence: readers normally go through `set_type`) | case-insensitive lookup (5.3) | M |
+| GM-32 | pagelisteditor.py:268-275 `change_page` | no guard for `currentRow() == -1` | selection cleared / list emptied -> `AttributeError` on `None.data` | guard empty selection | L |
+| GM-33 | pagelisteditor.py:261-266 `change_page_type` | change applied only if the *current* page's type differs | select pages 1-5 where the current page is already "Story", choose Story -> pages 2-5 unchanged | apply to all selected pages unconditionally (5.4) | M |
+| GM-34 | pagelisteditor.py:200-212 `set_selection` | `indexes[-1]` on an empty list | press ^/v with no selection -> `IndexError` | empty-selection guard (5.4) | L |
+| GM-35 | pagelisteditor.py:153-159 `identify_scanner_page` | uses list *row* `idx` instead of the page whose `archive_index == idx` | pages reordered -> the wrong page is marked Deleted | look up by `archive_index` (5.3) | M |
+| GM-36 | pagelisteditor.py:153-165 `identify_scanner_page` | does not emit `modified` | scanner page marked Deleted, user switches file -> no dirty prompt, change lost | raise `OnModified` | M |
+| GM-37 | taggerwindow.py:758-760 `update_ui_for_archive` | page browser gets the new archive before its `metadata` is replaced | page browser open, load another archive -> first page resolved with the previous archive's page order | assign metadata first / use the live page list (6) | L |
+| GM-38 | crediteditorwindow.py:113 `get_credit` | `currentData() or currentText()` prefers stale item data over typed text | pick "English", then type "German" -> saved as "en" | resolve from the typed text when it differs from the selected item's text (7) | L |
+| GM-39 | taggerwindow.py:1521-1546 `_credit_added` + comicapi/genericmetadata.py:456 `add_credit` | "Duplicate" choice is undone because `add_credit` merges same person+role on save | user chooses Duplicate -> after save/reload only one credit exists | offer Merge / Cancel only (7) | L |
+| GM-40 | applicationlogwindow.py:41, 63 | leftover debug "Test Me" button writing fake records; unbounded log buffer | user clicks "Test Me" -> fake ERROR "foobar" in the log; long sessions grow memory | no test button; ring buffer (10.2) | L |
+| GM-41 | taggerwindow.py:1159-1161 `_load_single_file`, :739-746 `dropEvent` (new) | `add_path_item` returns row -1 for non-comics; `selectRow(-1)` is a silent no-op | "Open Folder as a Comic" on a folder without images, or Ctrl-drop of a text file -> nothing happens, no message | show "doesn't seem to be a comic archive" (2.5) | L |
+| GM-42 | taggerwindow.py:2085-2104 `closeEvent` (new) | runtime state (dialog flags, prompt_on_save, last folder, blur, read/write tags, sort) saved only on clean window close | app crashes or is killed -> all such changes since start are lost (high confidence: only `closeEvent` and `SettingsWindow` call `save_file` in the GUI) | persist per-user state immediately, debounced (2.7) | L |
