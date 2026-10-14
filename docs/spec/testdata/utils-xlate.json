@@ -1,0 +1,86 @@
+[
+  {
+    "source": "tests/utils_test.py",
+    "input": "",
+    "inputType": "str",
+    "expected": null
+  },
+  {
+    "source": "tests/utils_test.py",
+    "input": null,
+    "inputType": "NoneType",
+    "expected": null
+  },
+  {
+    "source": "tests/utils_test.py",
+    "input": "9",
+    "inputType": "str",
+    "expected": "9"
+  },
+  {
+    "source": "tests/utils_test.py",
+    "input": 9,
+    "inputType": "int",
+    "expected": "9"
+  },
+  {
+    "source": "generated from reference implementation (Python 3.13)",
+    "input": "  x  ",
+    "inputType": "str",
+    "expected": "x"
+  },
+  {
+    "source": "generated from reference implementation (Python 3.13)",
+    "input": " ",
+    "inputType": "str",
+    "expected": null
+  },
+  {
+    "source": "generated from reference implementation (Python 3.13)",
+    "input": "\t\n",
+    "inputType": "str",
+    "expected": null
+  },
+  {
+    "source": "generated from reference implementation (Python 3.13)",
+    "input": 0,
+    "inputType": "int",
+    "expected": "0"
+  },
+  {
+    "source": "generated from reference implementation (Python 3.13)",
+    "input": false,
+    "inputType": "bool",
+    "expected": "False"
+  },
+  {
+    "source": "generated from reference implementation (Python 3.13)",
+    "input": true,
+    "inputType": "bool",
+    "expected": "True"
+  },
+  {
+    "source": "generated from reference implementation (Python 3.13)",
+    "input": 9.0,
+    "inputType": "float",
+    "expected": "9.0"
+  },
+  {
+    "source": "generated from reference implementation (Python 3.13)",
+    "input": 9.5,
+    "inputType": "float",
+    "expected": "9.5"
+  },
+  {
+    "source": "generated from reference implementation (Python 3.13)",
+    "input": "a b",
+    "inputType": "str",
+    "expected": "a b"
+  },
+  {
+    "source": "generated from reference implementation (Python 3.13)",
+    "input": " Ünïcode ",
+    "inputType": "str",
+    "expected": "Ünïcode"
+  }
+]

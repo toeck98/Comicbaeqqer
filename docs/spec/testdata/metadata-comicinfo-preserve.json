@@ -1,0 +1,94 @@
+[
+  {
+    "note": "Update of an existing ComicInfo.xml: series changed, title cleared, writers A,B replaced by C",
+    "existing_xml": "<?xml version=\"1.0\" encoding=\"utf-8\"?>\n<!-- written by OtherTool -->\n<ComicInfo xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\" xmlns:xsd=\"http://www.w3.org/2001/XMLSchema\">\n  <Title>Old Title</Title>\n  <Series>Old</Series>\n  <Writer>A</Writer>\n  <Writer>B</Writer>\n  <Review>Great</Review>\n  <Pages Foo=\"1\"><Page Image=\"0\" Key=\"k\" Type=\"Story\"/></Pages>\n  <Translator>T</Translator>\n  <GTIN>978</GTIN>\n  <Tags>x,y</Tags>\n  <BlackAndWhite>No</BlackAndWhite>\n</ComicInfo>",
+    "read_original": {
+      "series": "Old",
+      "title": "Old Title",
+      "credits": [
+        {
+          "person": "A",
+          "role": "Writer",
+          "primary": false,
+          "language": ""
+        },
+        {
+          "person": "B",
+          "role": "Writer",
+          "primary": false,
+          "language": ""
+        }
+      ],
+      "black_and_white": false
+    },
+    "change": {
+      "series": "New",
+      "title": null,
+      "credits": [
+        {
+          "person": "C",
+          "role": "Writer",
+          "primary": false,
+          "language": ""
+        }
+      ]
+    },
+    "xml_original": "<?xml version='1.0' encoding='utf-8'?>\n<ComicInfo>\n  <Series>New</Series>\n  <Writer>C</Writer>\n  <Writer>B</Writer>\n  <Review>Great</Review>\n  <Pages>\n    <Page Image=\"0\" Type=\"Story\" />\n  </Pages>\n  <Translator>T</Translator>\n  <GTIN>978</GTIN>\n  <Tags>x,y</Tags>\n</ComicInfo>",
+    "reread_credits_original": [
+      {
+        "person": "C",
+        "role": "Writer",
+        "primary": false,
+        "language": ""
+      },
+      {
+        "person": "B",
+        "role": "Writer",
+        "primary": false,
+        "language": ""
+      }
+    ],
+    "port_expected": {
+      "unknown_elements_kept_in_place": [
+        "Review"
+      ],
+      "v2_1_elements_handled_by_port": {
+        "Translator": "read as credit role 'Translator' and rewritten",
+        "GTIN": "read into gtin and rewritten",
+        "Tags": "read into tags and rewritten"
+      },
+      "duplicates": "all <Writer> elements are replaced by a single <Writer>C</Writer> at the position of the first one",
+      "title": "<Title> removed",
+      "black_and_white": "<BlackAndWhite>No</BlackAndWhite> kept (False is written as No)",
+      "comment_and_declaration": "leading comment and root namespace declarations preserved",
+      "pages": "<Pages> keeps unknown attributes (Foo); a rewritten <Page> keeps unknown attributes (Key) of the existing <Page> with the same Image",
+      "reread_credits": [
+        {
+          "person": "C",
+          "role": "Writer",
+          "primary": false,
+          "language": ""
+        },
+        {
+          "person": "T",
+          "role": "Translator",
+          "primary": false,
+          "language": ""
+        }
+      ]
+    }
+  },
+  {
+    "note": "Control characters that are illegal in XML 1.0 are written raw by the original, producing a file that cannot be parsed again (tags silently 'disappear').",
+    "metadata": {
+      "series": "S\u000bX",
+      "description": "a\fb"
+    },
+    "xml_original_is_wellformed": false,
+    "port_expected": {
+      "series_xml": "<Series>SX</Series>",
+      "summary_xml": "<Summary>ab</Summary>",
+      "wellformed": true
+    }
+  }
+]

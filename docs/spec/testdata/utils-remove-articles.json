@@ -1,0 +1,62 @@
+[
+  {
+    "source": "generated from reference implementation (Python 3.13)",
+    "input": "The Batman",
+    "expected": "batman"
+  },
+  {
+    "source": "generated from reference implementation (Python 3.13)",
+    "input": "the",
+    "expected": ""
+  },
+  {
+    "source": "generated from reference implementation (Python 3.13)",
+    "input": "The It",
+    "expected": ""
+  },
+  {
+    "source": "generated from reference implementation (Python 3.13)",
+    "input": "A Tale of Two Cities",
+    "expected": "tale two cities"
+  },
+  {
+    "source": "generated from reference implementation (Python 3.13)",
+    "input": "Spider-Man and the X-Men",
+    "expected": "spider-man x-men"
+  },
+  {
+    "source": "generated from reference implementation (Python 3.13)",
+    "input": "  lots   of   space  ",
+    "expected": "lots space"
+  },
+  {
+    "source": "generated from reference implementation (Python 3.13)",
+    "input": "Issue 1",
+    "expected": "1"
+  },
+  {
+    "source": "generated from reference implementation (Python 3.13)",
+    "input": "it's its itself",
+    "expected": ""
+  },
+  {
+    "source": "generated from reference implementation (Python 3.13)",
+    "input": "& friends",
+    "expected": "friends"
+  },
+  {
+    "source": "generated from reference implementation (Python 3.13)",
+    "input": "",
+    "expected": ""
+  },
+  {
+    "source": "generated from reference implementation (Python 3.13)",
+    "input": "ANd THE",
+    "expected": ""
+  },
+  {
+    "source": "generated from reference implementation (Python 3.13)",
+    "input": "batman-and-robin",
+    "expected": "batman-and-robin"
+  }
+]

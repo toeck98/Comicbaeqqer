@@ -1,0 +1,82 @@
+[
+  {
+    "archiveIndex": 0,
+    "type": "",
+    "doublePage": null,
+    "bookmark": "",
+    "expectedText": "1",
+    "originalBehaviour": "1"
+  },
+  {
+    "archiveIndex": 0,
+    "type": "FrontCover",
+    "doublePage": null,
+    "bookmark": "",
+    "expectedText": "1 (Front Cover)",
+    "originalBehaviour": "1 (Front Cover)"
+  },
+  {
+    "archiveIndex": 4,
+    "type": "Story",
+    "doublePage": false,
+    "bookmark": "",
+    "expectedText": "5 (Story)",
+    "originalBehaviour": "5 (Story)"
+  },
+  {
+    "archiveIndex": 9,
+    "type": "Advertisement",
+    "doublePage": true,
+    "bookmark": "",
+    "expectedText": "10 (Advertisement) ②",
+    "originalBehaviour": "10 (Advertisement) ②"
+  },
+  {
+    "archiveIndex": 2,
+    "type": "Story",
+    "doublePage": true,
+    "bookmark": "Chapter 1",
+    "expectedText": "3 (Story) ② 🔖",
+    "originalBehaviour": "3 (Story) ② 🔖"
+  },
+  {
+    "archiveIndex": 11,
+    "type": "BackCover",
+    "doublePage": null,
+    "bookmark": "x",
+    "expectedText": "12 (Back Cover) 🔖",
+    "originalBehaviour": "12 (Back Cover) 🔖"
+  },
+  {
+    "archiveIndex": 3,
+    "type": "Splash",
+    "doublePage": null,
+    "bookmark": "",
+    "expectedText": "4 (Unknown: Splash)",
+    "originalBehaviour": "4 (Unknown: Splash)"
+  },
+  {
+    "archiveIndex": 5,
+    "type": "frontcover",
+    "doublePage": null,
+    "bookmark": "",
+    "expectedText": "6 (Front Cover)",
+    "originalBehaviour": "<ValueError: PageType('frontcover') raises - original crashes>"
+  },
+  {
+    "archiveIndex": 6,
+    "type": "Deleted",
+    "doublePage": true,
+    "bookmark": "end",
+    "expectedText": "7 (Deleted) ② 🔖",
+    "originalBehaviour": "7 (Deleted) ② 🔖"
+  },
+  {
+    "archiveIndex": 99,
+    "type": "InnerCover",
+    "doublePage": null,
+    "bookmark": "",
+    "expectedText": "100 (Inner Cover)",
+    "originalBehaviour": "100 (Inner Cover)"
+  }
+]

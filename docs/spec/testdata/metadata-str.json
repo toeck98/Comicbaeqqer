@@ -1,0 +1,14 @@
+[
+  {
+    "source": "tests/genericmetadata_test.py test_str",
+    "metadata": {
+      "$base": "md_test"
+    },
+    "expected": "data_origin:      Comic Vine\nseries:           Cory Doctorow's Futuristic Tales of the Here and Now\nissue:            1\nissue_count:      6\ntitle:            Anda's Game\npublisher:        IDW Publishing\nyear:             2007\nmonth:            10\nday:              1\nvolume:           1\ngenres:           Sci-Fi\nlanguage:         en\ncritical_rating:  3.0\nalternate_series: Tales\nalternate_number: 2\nalternate_count:  7\nimprint:          craphound.com\nweb_links:        ['https://comicvine.gamespot.com/cory-doctorows-futuristic-tales-of-the-here-and-no/4000-140529/']\nformat:           Series\nmanga:            No\nmaturity_rating:  Everyone 10+\nstory_arcs:       ['Here and Now']\nseries_groups:    ['Futuristic Tales']\nscan_info:        (CC BY-NC-SA 3.0)\ncharacters:       Anda\nteams:            Fahrenheit\nlocations:        lonely  cottage\ndescription:      For 12-year-old Anda, getting paid real money to kill the characters of players who were cheating in her favorite online computer game was a win-win situation. Until she found out who was paying her, and what those characters meant to the livelihood of children around the world.\nnotes:            Tagged with ComicTagger 1.3.2a5 using info from Comic Vine on 2022-04-16 15:52:26. [Issue ID 140529]\ncredit:           Writer: Dara Naraghi\ncredit:           Penciller: Esteve Polls\ncredit:           Inker: Esteve Polls\ncredit:           Letterer: Neil Uyetake\ncredit:           Cover: Sam Kieth\ncredit:           Editor: Ted Adams\n"
+  },
+  {
+    "source": "generated: empty metadata",
+    "metadata": {},
+    "expected": "No metadata"
+  }
+]

@@ -1,0 +1,56 @@
+[
+  {
+    "listIssue": "1",
+    "wantedIssue": "001",
+    "effectiveWanted": "001",
+    "expectedMatch": true
+  },
+  {
+    "listIssue": "1",
+    "wantedIssue": "1.0",
+    "effectiveWanted": "1.0",
+    "expectedMatch": true
+  },
+  {
+    "listIssue": "1AU",
+    "wantedIssue": "1au",
+    "effectiveWanted": "1au",
+    "expectedMatch": true
+  },
+  {
+    "listIssue": "0",
+    "wantedIssue": "",
+    "effectiveWanted": "1",
+    "expectedMatch": false
+  },
+  {
+    "listIssue": "1",
+    "wantedIssue": "",
+    "effectiveWanted": "1",
+    "expectedMatch": true
+  },
+  {
+    "listIssue": "½",
+    "wantedIssue": "0.5",
+    "effectiveWanted": "0.5",
+    "expectedMatch": false
+  },
+  {
+    "listIssue": "1.5",
+    "wantedIssue": "1.50",
+    "effectiveWanted": "1.50",
+    "expectedMatch": true
+  },
+  {
+    "listIssue": "-1",
+    "wantedIssue": "-001",
+    "effectiveWanted": "-001",
+    "expectedMatch": true
+  },
+  {
+    "listIssue": "A1",
+    "wantedIssue": "a1",
+    "effectiveWanted": "a1",
+    "expectedMatch": true
+  }
+]

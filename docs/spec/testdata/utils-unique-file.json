@@ -1,0 +1,34 @@
+[
+  {
+    "source": "tests/utils_test.py::test_unique_file",
+    "existing": [],
+    "desired": "test.cbz",
+    "expected": "test.cbz"
+  },
+  {
+    "source": "tests/utils_test.py::test_unique_file",
+    "existing": [
+      "test.cbz/"
+    ],
+    "desired": "test.cbz",
+    "expected": "test (1).cbz",
+    "note": "existing entry is a DIRECTORY named test.cbz"
+  },
+  {
+    "source": "generated from reference implementation (Python 3.13)",
+    "existing": [
+      "test.cbz",
+      "test (1).cbz"
+    ],
+    "desired": "test.cbz",
+    "expected": "test (2).cbz"
+  },
+  {
+    "source": "generated from reference implementation (Python 3.13)",
+    "existing": [
+      "x.tar.gz"
+    ],
+    "desired": "x.tar.gz",
+    "expected": "x.tar (1).gz"
+  }
+]

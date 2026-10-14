@@ -1,0 +1,466 @@
+[
+  {
+    "a": "!",
+    "b": "0",
+    "expected": -1,
+    "windows": -1,
+    "icu_dotnet10": -1
+  },
+  {
+    "a": "0",
+    "b": "a",
+    "expected": -1,
+    "windows": -1,
+    "icu_dotnet10": -1
+  },
+  {
+    "a": "!",
+    "b": "a",
+    "expected": -1,
+    "windows": -1,
+    "icu_dotnet10": -1
+  },
+  {
+    "a": " ",
+    "b": "!",
+    "expected": -1,
+    "windows": -1,
+    "icu_dotnet10": -1
+  },
+  {
+    "a": "_",
+    "b": "!",
+    "expected": 1,
+    "windows": 1,
+    "icu_dotnet10": -1
+  },
+  {
+    "a": "-",
+    "b": "!",
+    "expected": -1,
+    "windows": -1,
+    "icu_dotnet10": -1
+  },
+  {
+    "a": ".",
+    "b": "!",
+    "expected": 1,
+    "windows": 1,
+    "icu_dotnet10": 1
+  },
+  {
+    "a": "~",
+    "b": "a",
+    "expected": -1,
+    "windows": -1,
+    "icu_dotnet10": -1
+  },
+  {
+    "a": "~",
+    "b": "0",
+    "expected": -1,
+    "windows": -1,
+    "icu_dotnet10": -1
+  },
+  {
+    "a": "#",
+    "b": "0",
+    "expected": -1,
+    "windows": -1,
+    "icu_dotnet10": -1
+  },
+  {
+    "a": "(",
+    "b": "0",
+    "expected": -1,
+    "windows": -1,
+    "icu_dotnet10": -1
+  },
+  {
+    "a": "[",
+    "b": "0",
+    "expected": -1,
+    "windows": -1,
+    "icu_dotnet10": -1
+  },
+  {
+    "a": "01",
+    "b": "1",
+    "expected": -1,
+    "windows": -1,
+    "icu_dotnet10": 0
+  },
+  {
+    "a": "001",
+    "b": "01",
+    "expected": -1,
+    "windows": -1,
+    "icu_dotnet10": 0
+  },
+  {
+    "a": "a01",
+    "b": "a1",
+    "expected": -1,
+    "windows": -1,
+    "icu_dotnet10": 0
+  },
+  {
+    "a": "a1",
+    "b": "a01",
+    "expected": 1,
+    "windows": 1,
+    "icu_dotnet10": 0
+  },
+  {
+    "a": "a-b",
+    "b": "ab",
+    "expected": 1,
+    "windows": 1,
+    "icu_dotnet10": -1
+  },
+  {
+    "a": "a_b",
+    "b": "ab",
+    "expected": -1,
+    "windows": -1,
+    "icu_dotnet10": -1
+  },
+  {
+    "a": "a b",
+    "b": "ab",
+    "expected": -1,
+    "windows": -1,
+    "icu_dotnet10": -1
+  },
+  {
+    "a": "a",
+    "b": "a b",
+    "expected": -1,
+    "windows": -1,
+    "icu_dotnet10": -1
+  },
+  {
+    "a": "a",
+    "b": "a-b",
+    "expected": -1,
+    "windows": -1,
+    "icu_dotnet10": -1
+  },
+  {
+    "a": "a",
+    "b": "A",
+    "expected": 0,
+    "windows": 0,
+    "icu_dotnet10": 0
+  },
+  {
+    "a": "e",
+    "b": "é",
+    "expected": -1,
+    "windows": -1,
+    "icu_dotnet10": -1
+  },
+  {
+    "a": "é",
+    "b": "f",
+    "expected": -1,
+    "windows": -1,
+    "icu_dotnet10": -1
+  },
+  {
+    "a": "z",
+    "b": "é",
+    "expected": 1,
+    "windows": 1,
+    "icu_dotnet10": 1
+  },
+  {
+    "a": "ä",
+    "b": "b",
+    "expected": -1,
+    "windows": -1,
+    "icu_dotnet10": -1
+  },
+  {
+    "a": "ä",
+    "b": "a",
+    "expected": 1,
+    "windows": 1,
+    "icu_dotnet10": 1
+  },
+  {
+    "a": "10",
+    "b": "9",
+    "expected": 1,
+    "windows": 1,
+    "icu_dotnet10": 1
+  },
+  {
+    "a": "a10",
+    "b": "a9",
+    "expected": 1,
+    "windows": 1,
+    "icu_dotnet10": 1
+  },
+  {
+    "a": "1.5",
+    "b": "1.10",
+    "expected": -1,
+    "windows": -1,
+    "icu_dotnet10": -1
+  },
+  {
+    "a": "x2y",
+    "b": "x10y",
+    "expected": -1,
+    "windows": -1,
+    "icu_dotnet10": -1
+  },
+  {
+    "a": "0x10",
+    "b": "0x9",
+    "expected": 1,
+    "windows": 1,
+    "icu_dotnet10": 1
+  },
+  {
+    "a": "１",
+    "b": "2",
+    "expected": -1,
+    "windows": -1,
+    "icu_dotnet10": -1
+  },
+  {
+    "a": "２",
+    "b": "10",
+    "expected": -1,
+    "windows": -1,
+    "icu_dotnet10": -1
+  },
+  {
+    "a": "page1",
+    "b": "page1a",
+    "expected": -1,
+    "windows": -1,
+    "icu_dotnet10": -1
+  },
+  {
+    "a": "ß",
+    "b": "ss",
+    "expected": 1,
+    "windows": 0,
+    "icu_dotnet10": 1,
+    "note": "Windows treats ligature/sharp-s expansions (ss, ae) as equal; the port does not (documented deviation)."
+  },
+  {
+    "a": "'a",
+    "b": "a",
+    "expected": 1,
+    "windows": 1,
+    "icu_dotnet10": -1
+  },
+  {
+    "a": "a'b",
+    "b": "ab",
+    "expected": 1,
+    "windows": 1,
+    "icu_dotnet10": -1
+  },
+  {
+    "a": "_a",
+    "b": "a",
+    "expected": -1,
+    "windows": -1,
+    "icu_dotnet10": -1
+  },
+  {
+    "a": "Z",
+    "b": "_",
+    "expected": 1,
+    "windows": 1,
+    "icu_dotnet10": 1
+  },
+  {
+    "a": "0",
+    "b": "_",
+    "expected": 1,
+    "windows": 1,
+    "icu_dotnet10": 1
+  },
+  {
+    "a": "ñ",
+    "b": "n",
+    "expected": 1,
+    "windows": 1,
+    "icu_dotnet10": 1
+  },
+  {
+    "a": "ø",
+    "b": "o",
+    "expected": 1,
+    "windows": 1,
+    "icu_dotnet10": 1
+  },
+  {
+    "a": "æ",
+    "b": "ae",
+    "expected": 1,
+    "windows": 0,
+    "icu_dotnet10": 1,
+    "note": "Windows treats ligature/sharp-s expansions (ss, ae) as equal; the port does not (documented deviation)."
+  },
+  {
+    "a": "page 3",
+    "b": "page_4",
+    "expected": -1,
+    "windows": -1,
+    "icu_dotnet10": -1
+  },
+  {
+    "a": "page_4",
+    "b": "page-5",
+    "expected": -1,
+    "windows": -1,
+    "icu_dotnet10": -1
+  },
+  {
+    "a": "p000",
+    "b": "p0",
+    "expected": -1,
+    "windows": -1,
+    "icu_dotnet10": 0
+  },
+  {
+    "a": "",
+    "b": "a",
+    "expected": -1,
+    "windows": -1,
+    "icu_dotnet10": -1
+  },
+  {
+    "a": "a",
+    "b": "",
+    "expected": 1,
+    "windows": 1,
+    "icu_dotnet10": 1
+  },
+  {
+    "a": "01b",
+    "b": "1a",
+    "expected": -1,
+    "windows": -1,
+    "icu_dotnet10": 1
+  },
+  {
+    "a": "a1b",
+    "b": "a01a",
+    "expected": 1,
+    "windows": 1,
+    "icu_dotnet10": 1
+  },
+  {
+    "a": "-x",
+    "b": "x",
+    "expected": 1,
+    "windows": 1,
+    "icu_dotnet10": -1
+  },
+  {
+    "a": "co-op",
+    "b": "coop",
+    "expected": 1,
+    "windows": 1,
+    "icu_dotnet10": -1
+  },
+  {
+    "a": "co-op",
+    "b": "cop",
+    "expected": -1,
+    "windows": -1,
+    "icu_dotnet10": -1
+  },
+  {
+    "a": "–x",
+    "b": "x",
+    "expected": 1,
+    "windows": 1,
+    "icu_dotnet10": -1
+  },
+  {
+    "a": "a­b",
+    "b": "ab",
+    "expected": 0,
+    "windows": 0,
+    "icu_dotnet10": 0
+  },
+  {
+    "a": "1-2",
+    "b": "12",
+    "expected": -1,
+    "windows": -1,
+    "icu_dotnet10": -1
+  },
+  {
+    "a": "1-2",
+    "b": "13",
+    "expected": -1,
+    "windows": -1,
+    "icu_dotnet10": -1
+  },
+  {
+    "a": "1-2",
+    "b": "3",
+    "expected": -1,
+    "windows": -1,
+    "icu_dotnet10": -1
+  },
+  {
+    "a": "page-5",
+    "b": "page5",
+    "expected": 1,
+    "windows": 1,
+    "icu_dotnet10": -1
+  },
+  {
+    "a": "page-5",
+    "b": "page6",
+    "expected": -1,
+    "windows": -1,
+    "icu_dotnet10": -1
+  },
+  {
+    "a": "Comic-002-003",
+    "b": "Comic-002",
+    "expected": 1,
+    "windows": 1,
+    "icu_dotnet10": 1
+  },
+  {
+    "a": "2-1",
+    "b": "12",
+    "expected": -1,
+    "windows": -1,
+    "icu_dotnet10": -1
+  },
+  {
+    "a": "a-1",
+    "b": "a1",
+    "expected": 1,
+    "windows": 1,
+    "icu_dotnet10": -1
+  },
+  {
+    "a": "a'1",
+    "b": "a-1",
+    "expected": -1,
+    "windows": -1,
+    "icu_dotnet10": 1
+  },
+  {
+    "a": "x-01",
+    "b": "x1",
+    "expected": -1,
+    "windows": -1,
+    "icu_dotnet10": -1
+  }
+]

@@ -1,0 +1,38 @@
+[
+  {
+    "base": "https://comicvine.gamespot.com/api/",
+    "relative": "search/",
+    "expected": "https://comicvine.gamespot.com/api/search/"
+  },
+  {
+    "base": "https://comicvine.gamespot.com/api/",
+    "relative": "issues/",
+    "expected": "https://comicvine.gamespot.com/api/issues/"
+  },
+  {
+    "base": "https://comicvine.gamespot.com/api/",
+    "relative": "volumes/",
+    "expected": "https://comicvine.gamespot.com/api/volumes/"
+  },
+  {
+    "base": "https://comicvine.gamespot.com/api/",
+    "relative": "volume/4050-23437/",
+    "expected": "https://comicvine.gamespot.com/api/volume/4050-23437/"
+  },
+  {
+    "base": "https://comicvine.gamespot.com/api/",
+    "relative": "issue/4000-140529/",
+    "expected": "https://comicvine.gamespot.com/api/issue/4000-140529/"
+  },
+  {
+    "base": "https://comicvine.gamespot.com/api/",
+    "relative": "team/1/",
+    "expected": "https://comicvine.gamespot.com/api/team/1/"
+  },
+  {
+    "base": "https://comicvine.gamespot.com/api",
+    "relative": "search/",
+    "expected": "https://comicvine.gamespot.com/search/",
+    "note": "why fix_url appends a trailing slash: without it the last path segment is replaced"
+  }
+]

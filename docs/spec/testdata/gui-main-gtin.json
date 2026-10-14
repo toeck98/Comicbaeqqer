@@ -1,0 +1,142 @@
+[
+  {
+    "input": "9780306406157",
+    "originalResult": true,
+    "correctedResult": true,
+    "uiInvalidHighlight_original": false,
+    "uiInvalidHighlight_corrected": false
+  },
+  {
+    "input": "978-0-306-40615-7",
+    "originalResult": true,
+    "correctedResult": true,
+    "uiInvalidHighlight_original": false,
+    "uiInvalidHighlight_corrected": false
+  },
+  {
+    "input": "978 0 306 40615 7",
+    "originalResult": true,
+    "correctedResult": true,
+    "uiInvalidHighlight_original": false,
+    "uiInvalidHighlight_corrected": false
+  },
+  {
+    "input": "9780306406158",
+    "originalResult": false,
+    "correctedResult": false,
+    "uiInvalidHighlight_original": true,
+    "uiInvalidHighlight_corrected": true
+  },
+  {
+    "input": "036000291452",
+    "originalResult": false,
+    "correctedResult": true,
+    "uiInvalidHighlight_original": true,
+    "uiInvalidHighlight_corrected": false
+  },
+  {
+    "input": "036000291453",
+    "originalResult": false,
+    "correctedResult": false,
+    "uiInvalidHighlight_original": true,
+    "uiInvalidHighlight_corrected": true
+  },
+  {
+    "input": "96385074",
+    "originalResult": true,
+    "correctedResult": true,
+    "uiInvalidHighlight_original": false,
+    "uiInvalidHighlight_corrected": false
+  },
+  {
+    "input": "96385075",
+    "originalResult": false,
+    "correctedResult": false,
+    "uiInvalidHighlight_original": true,
+    "uiInvalidHighlight_corrected": true
+  },
+  {
+    "input": "00012345600012",
+    "originalResult": false,
+    "correctedResult": true,
+    "uiInvalidHighlight_original": true,
+    "uiInvalidHighlight_corrected": false
+  },
+  {
+    "input": "10012345678902",
+    "originalResult": false,
+    "correctedResult": true,
+    "uiInvalidHighlight_original": true,
+    "uiInvalidHighlight_corrected": false
+  },
+  {
+    "input": "4006381333931",
+    "originalResult": true,
+    "correctedResult": true,
+    "uiInvalidHighlight_original": false,
+    "uiInvalidHighlight_corrected": false
+  },
+  {
+    "input": "0306406152",
+    "originalResult": false,
+    "correctedResult": false,
+    "uiInvalidHighlight_original": true,
+    "uiInvalidHighlight_corrected": true
+  },
+  {
+    "input": "080442957X",
+    "originalResult": false,
+    "correctedResult": false,
+    "uiInvalidHighlight_original": true,
+    "uiInvalidHighlight_corrected": true
+  },
+  {
+    "input": "",
+    "originalResult": false,
+    "correctedResult": false,
+    "uiInvalidHighlight_original": false,
+    "uiInvalidHighlight_corrected": false
+  },
+  {
+    "input": "   ",
+    "originalResult": false,
+    "correctedResult": false,
+    "uiInvalidHighlight_original": false,
+    "uiInvalidHighlight_corrected": false
+  },
+  {
+    "input": "abcdefghijklm",
+    "originalResult": false,
+    "correctedResult": false,
+    "uiInvalidHighlight_original": true,
+    "uiInvalidHighlight_corrected": true
+  },
+  {
+    "input": "12345",
+    "originalResult": false,
+    "correctedResult": false,
+    "uiInvalidHighlight_original": true,
+    "uiInvalidHighlight_corrected": true
+  },
+  {
+    "input": "761234567890",
+    "originalResult": true,
+    "correctedResult": false,
+    "uiInvalidHighlight_original": false,
+    "uiInvalidHighlight_corrected": true
+  },
+  {
+    "input": "5901234123457",
+    "originalResult": true,
+    "correctedResult": true,
+    "uiInvalidHighlight_original": false,
+    "uiInvalidHighlight_corrected": false
+  },
+  {
+    "input": "73513537",
+    "originalResult": false,
+    "correctedResult": true,
+    "uiInvalidHighlight_original": true,
+    "uiInvalidHighlight_corrected": false
+  }
+]

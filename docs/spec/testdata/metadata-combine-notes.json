@@ -1,0 +1,73 @@
+[
+  {
+    "source": "tests/utils_test.py combine_values",
+    "existing_notes": "hello",
+    "new_notes": "english",
+    "split": "en",
+    "expected": "hello\nenglish"
+  },
+  {
+    "source": "tests/utils_test.py combine_values",
+    "existing_notes": "hello en",
+    "new_notes": "english",
+    "split": "en",
+    "expected": "hello english"
+  },
+  {
+    "source": "tests/utils_test.py combine_values",
+    "existing_notes": "hello en goodbye",
+    "new_notes": "english",
+    "split": "en",
+    "expected": "hello english"
+  },
+  {
+    "source": "tests/utils_test.py combine_values",
+    "existing_notes": "hello en en goodbye",
+    "new_notes": "english",
+    "split": "en",
+    "expected": "hello en english"
+  },
+  {
+    "source": "tests/utils_test.py combine_values",
+    "existing_notes": "",
+    "new_notes": "english",
+    "split": "en",
+    "expected": "english"
+  },
+  {
+    "source": "tests/utils_test.py combine_values",
+    "existing_notes": null,
+    "new_notes": "english",
+    "split": "en",
+    "expected": "english"
+  },
+  {
+    "source": "tests/utils_test.py combine_values",
+    "existing_notes": "hello",
+    "new_notes": "",
+    "split": "en",
+    "expected": "hello"
+  },
+  {
+    "source": "tests/utils_test.py combine_values",
+    "existing_notes": "hello",
+    "new_notes": null,
+    "split": "en",
+    "expected": "hello"
+  },
+  {
+    "source": "tests/utils_test.py combine_values",
+    "existing_notes": "hello",
+    "new_notes": "hello",
+    "split": "hel",
+    "expected": "hello"
+  },
+  {
+    "source": "generated: BUG - user text after the old tagging line is deleted",
+    "existing_notes": "Tagged with ComicTagger 1.5.0 using info from Comic Vine on 2023-01-01 10:00:00. [Issue ID 1]\nMy own note",
+    "new_notes": "Tagged with ComicTagger 1.6.0 on 2024-01-01 10:00:00.",
+    "split": "Tagged with ComicTagger",
+    "expected_original": "Tagged with ComicTagger 1.6.0 on 2024-01-01 10:00:00.",
+    "expected_port": "Tagged with ComicTagger 1.6.0 on 2024-01-01 10:00:00.\nMy own note"
+  }
+]

@@ -1,0 +1,73 @@
+[
+  {
+    "source": "tests/utils_test.py::test_os_sorted input + get_page_name_list filter",
+    "input": [
+      "cover.jpg",
+      "Page1.jpeg",
+      "!cover.jpg",
+      "page4.webp",
+      "test/!cover.tar.gz",
+      "!cover.tar.gz",
+      "00.jpg",
+      "ignored.txt",
+      "page0.jpg",
+      "test/00.tar.gz",
+      ".ignored.jpg",
+      "Page3.gif",
+      "!cover.tar.gz",
+      "Page2.png",
+      "page10.jpg",
+      "!cover"
+    ],
+    "imageExtensions": [
+      ".avif",
+      ".gif",
+      ".jpeg",
+      ".jpg",
+      ".png",
+      ".webp"
+    ],
+    "expected": [
+      "!cover.jpg",
+      "00.jpg",
+      "cover.jpg",
+      "page0.jpg",
+      "Page1.jpeg",
+      "Page2.png",
+      "Page3.gif",
+      "page4.webp",
+      "page10.jpg"
+    ]
+  },
+  {
+    "source": "generated from reference implementation (Python 3.13) (filter only, input already in sorted order)",
+    "input": [
+      "dir/",
+      "__MACOSX/._001.jpg",
+      "001.JPG",
+      "002.Jpeg",
+      "003.avif",
+      "004.bmp",
+      "ComicInfo.xml",
+      ".jpg",
+      "x/.hidden.png",
+      "005.jpg.txt",
+      "a.b.c.png"
+    ],
+    "imageExtensions": [
+      ".avif",
+      ".gif",
+      ".jpeg",
+      ".jpg",
+      ".png",
+      ".webp"
+    ],
+    "expected": [
+      "001.JPG",
+      "002.Jpeg",
+      "003.avif",
+      "a.b.c.png"
+    ],
+    "presorted": true
+  }
+]

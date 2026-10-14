@@ -1,0 +1,98 @@
+[
+  {
+    "note": "BlackAndWhite False",
+    "metadata": {
+      "series": "S",
+      "black_and_white": false,
+      "$is_empty": false
+    },
+    "xml_original": "<?xml version='1.0' encoding='utf-8'?>\n<ComicInfo xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\" xmlns:xsd=\"http://www.w3.org/2001/XMLSchema\">\n  <Series>S</Series>\n  <Pages />\n</ComicInfo>",
+    "port_expected": "port writes <BlackAndWhite>No</BlackAndWhite>"
+  },
+  {
+    "note": "DoublePage bool",
+    "metadata": {
+      "pages": [
+        {
+          "filename": "",
+          "type": "",
+          "bookmark": "",
+          "display_index": 0,
+          "archive_index": 0,
+          "double_page": true
+        },
+        {
+          "filename": "",
+          "type": "",
+          "bookmark": "",
+          "display_index": 1,
+          "archive_index": 1,
+          "double_page": false
+        }
+      ],
+      "$is_empty": false
+    },
+    "xml_original": "<?xml version='1.0' encoding='utf-8'?>\n<ComicInfo xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\" xmlns:xsd=\"http://www.w3.org/2001/XMLSchema\">\n  <Pages>\n    <Page DoublePage=\"True\" Image=\"0\" />\n    <Page DoublePage=\"False\" Image=\"1\" />\n  </Pages>\n</ComicInfo>",
+    "port_expected": "port writes DoublePage=\"true\" / \"false\" (xs:boolean, lowercase)"
+  },
+  {
+    "note": "control character",
+    "metadata": {
+      "series": "S\u000bX",
+      "$is_empty": false
+    },
+    "xml_original": "<?xml version='1.0' encoding='utf-8'?>\n<ComicInfo xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\" xmlns:xsd=\"http://www.w3.org/2001/XMLSchema\">\n  <Series>S\u000bX</Series>\n  <Pages />\n</ComicInfo>",
+    "port_expected": "port strips characters that are illegal in XML 1.0 -> <Series>SX</Series>"
+  },
+  {
+    "note": "credit mapping",
+    "metadata": {
+      "credits": [
+        {
+          "person": "Smith, John",
+          "role": "Artist",
+          "primary": false,
+          "language": ""
+        },
+        {
+          "person": "X",
+          "role": "Translator",
+          "primary": false,
+          "language": ""
+        },
+        {
+          "person": "Y",
+          "role": " Writer",
+          "primary": false,
+          "language": ""
+        }
+      ],
+      "$is_empty": false
+    },
+    "xml_original": "<?xml version='1.0' encoding='utf-8'?>\n<ComicInfo xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\" xmlns:xsd=\"http://www.w3.org/2001/XMLSchema\">\n  <Penciller>Smith John</Penciller>\n  <Inker>Smith John</Inker>\n  <Pages />\n</ComicInfo>",
+    "port_expected": "port: Artist -> Penciller+Inker ('Smith John'); Translator -> <Translator>X</Translator>; role is trimmed so ' Writer' -> <Writer>Y</Writer>"
+  },
+  {
+    "note": "hash only",
+    "metadata": {
+      "original_hash": {
+        "name": "sha256",
+        "hash": "abc"
+      },
+      "$is_empty": false
+    },
+    "xml_original": "<?xml version='1.0' encoding='utf-8'?>\n<ComicInfo xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\" xmlns:xsd=\"http://www.w3.org/2001/XMLSchema\">\n  <ScanInformation> sum:sha256:abc</ScanInformation>\n  <Pages />\n</ComicInfo>",
+    "port_expected": "port writes <ScanInformation>sum:sha256:abc</ScanInformation> (no leading space)"
+  },
+  {
+    "note": "rating/zero",
+    "metadata": {
+      "issue_count": 0,
+      "volume": 0,
+      "critical_rating": 4.25,
+      "$is_empty": false
+    },
+    "xml_original": "<?xml version='1.0' encoding='utf-8'?>\n<ComicInfo xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\" xmlns:xsd=\"http://www.w3.org/2001/XMLSchema\">\n  <CommunityRating>4.25</CommunityRating>\n  <Pages />\n</ComicInfo>",
+    "port_expected": "port: CommunityRating rounded to 1 decimal invariant '4.3'; Count/Volume 0 -> written as 0 only if not null (see spec)"
+  }
+]

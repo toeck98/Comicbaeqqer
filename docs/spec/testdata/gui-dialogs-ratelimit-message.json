@@ -1,0 +1,38 @@
+[
+  {
+    "fullTime": 10.0,
+    "sleepTime": 10.0,
+    "expected": "Rate limit reached: 10s until next request. Waiting 10s for ratelimit",
+    "toastDurationMs": 10200
+  },
+  {
+    "fullTime": 2.5,
+    "sleepTime": 0.5,
+    "expected": "Rate limit reached: 2s until next request. Waiting 0s for ratelimit",
+    "toastDurationMs": 700
+  },
+  {
+    "fullTime": 3.5,
+    "sleepTime": 1.5,
+    "expected": "Rate limit reached: 4s until next request. Waiting 2s for ratelimit",
+    "toastDurationMs": 1700
+  },
+  {
+    "fullTime": 59.99,
+    "sleepTime": 0.49,
+    "expected": "Rate limit reached: 60s until next request. Waiting 0s for ratelimit",
+    "toastDurationMs": 690
+  },
+  {
+    "fullTime": 0.0,
+    "sleepTime": 0.0,
+    "expected": "Rate limit reached: 0s until next request. Waiting 0s for ratelimit",
+    "toastDurationMs": 200
+  },
+  {
+    "fullTime": 120.4,
+    "sleepTime": 60.6,
+    "expected": "Rate limit reached: 120s until next request. Waiting 61s for ratelimit",
+    "toastDurationMs": 60800
+  }
+]

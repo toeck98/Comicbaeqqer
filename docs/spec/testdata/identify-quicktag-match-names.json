@@ -1,0 +1,171 @@
+[
+ {
+  "tagsSeries": "Batman",
+  "tagsIssue": "1",
+  "results": [
+   {
+    "distance": 0,
+    "series": "Batman",
+    "issue": "1",
+    "id": "a"
+   },
+   {
+    "distance": 3,
+    "series": "Batman",
+    "issue": "2",
+    "id": "b"
+   },
+   {
+    "distance": 7,
+    "series": "Detective Comics",
+    "issue": "1",
+    "id": "c"
+   },
+   {
+    "distance": 2,
+    "series": "Detective Comics",
+    "issue": "001",
+    "id": "d"
+   }
+  ],
+  "expectedConfident": [
+   "a"
+  ],
+  "expectedProbable": [
+   "b",
+   "d"
+  ]
+ },
+ {
+  "tagsSeries": "The Batman",
+  "tagsIssue": "1.0",
+  "results": [
+   {
+    "distance": 1,
+    "series": "Batman",
+    "issue": "1",
+    "id": "a"
+   }
+  ],
+  "expectedConfident": [
+   "a"
+  ],
+  "expectedProbable": []
+ },
+ {
+  "tagsSeries": null,
+  "tagsIssue": "5",
+  "results": [
+   {
+    "distance": 5,
+    "series": "Anything",
+    "issue": "5",
+    "id": "a"
+   },
+   {
+    "distance": 6,
+    "series": "Anything",
+    "issue": "5",
+    "id": "b"
+   }
+  ],
+  "expectedConfident": [],
+  "expectedProbable": [
+   "a"
+  ]
+ },
+ {
+  "tagsSeries": "Spider-Man",
+  "tagsIssue": null,
+  "results": [
+   {
+    "distance": 2,
+    "series": "The Amazing Spider-Man",
+    "issue": "1",
+    "id": "a"
+   },
+   {
+    "distance": 2,
+    "series": "Spider Man",
+    "issue": "1",
+    "id": "b"
+   }
+  ],
+  "expectedConfident": [],
+  "expectedProbable": [
+   "a",
+   "b"
+  ]
+ },
+ {
+  "tagsSeries": "Batman",
+  "tagsIssue": "1",
+  "results": [
+   {
+    "distance": 0,
+    "series": "Batman",
+    "issue": "1",
+    "id": "a"
+   },
+   {
+    "distance": 0,
+    "series": "Batman",
+    "issue": "1",
+    "id": "b"
+   }
+  ],
+  "expectedConfident": [
+   "a",
+   "b"
+  ],
+  "expectedProbable": []
+ },
+ {
+  "tagsSeries": "Batman",
+  "tagsIssue": "-1",
+  "results": [
+   {
+    "distance": 0,
+    "series": "Batman",
+    "issue": "-1",
+    "id": "a"
+   },
+   {
+    "distance": 0,
+    "series": "Batman",
+    "issue": "1",
+    "id": "b"
+   }
+  ],
+  "expectedConfident": [
+   "a"
+  ],
+  "expectedProbable": [
+   "b"
+  ]
+ },
+ {
+  "tagsSeries": "X-Men",
+  "tagsIssue": "1AU",
+  "results": [
+   {
+    "distance": 0,
+    "series": "X-Men",
+    "issue": "1AU",
+    "id": "a"
+   },
+   {
+    "distance": 0,
+    "series": "X-Men",
+    "issue": "1",
+    "id": "b"
+   }
+  ],
+  "expectedConfident": [
+   "a"
+  ],
+  "expectedProbable": [
+   "b"
+  ]
+ }
+]

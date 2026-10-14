@@ -1,0 +1,164 @@
+[
+  {
+    "source": "tests/utils_test.py",
+    "input": 9,
+    "inputType": "int",
+    "expected": 9.0
+  },
+  {
+    "source": "tests/utils_test.py",
+    "input": "9",
+    "inputType": "str",
+    "expected": 9.0
+  },
+  {
+    "source": "tests/utils_test.py",
+    "input": 9.3,
+    "inputType": "float",
+    "expected": 9.3
+  },
+  {
+    "source": "tests/utils_test.py",
+    "input": "9.3",
+    "inputType": "str",
+    "expected": 9.3
+  },
+  {
+    "source": "tests/utils_test.py",
+    "input": "9.",
+    "inputType": "str",
+    "expected": 9.0
+  },
+  {
+    "source": "tests/utils_test.py",
+    "input": " 9 . 3 l",
+    "inputType": "str",
+    "expected": 9.3
+  },
+  {
+    "source": "generated from reference implementation (Python 3.13)",
+    "input": null,
+    "inputType": "NoneType",
+    "expected": null
+  },
+  {
+    "source": "generated from reference implementation (Python 3.13)",
+    "input": "",
+    "inputType": "str",
+    "expected": null
+  },
+  {
+    "source": "generated from reference implementation (Python 3.13)",
+    "input": " ",
+    "inputType": "str",
+    "expected": null
+  },
+  {
+    "source": "generated from reference implementation (Python 3.13)",
+    "input": "9..",
+    "inputType": "str",
+    "expected": null
+  },
+  {
+    "source": "generated from reference implementation (Python 3.13)",
+    "input": "-1",
+    "inputType": "str",
+    "expected": 1.0
+  },
+  {
+    "source": "generated from reference implementation (Python 3.13)",
+    "input": "-1.5",
+    "inputType": "str",
+    "expected": 1.5
+  },
+  {
+    "source": "generated from reference implementation (Python 3.13)",
+    "input": "1,5",
+    "inputType": "str",
+    "expected": 15.0
+  },
+  {
+    "source": "generated from reference implementation (Python 3.13)",
+    "input": "4,5",
+    "inputType": "str",
+    "expected": 45.0
+  },
+  {
+    "source": "generated from reference implementation (Python 3.13)",
+    "input": "1e3",
+    "inputType": "str",
+    "expected": 13.0
+  },
+  {
+    "source": "generated from reference implementation (Python 3.13)",
+    "input": ".5",
+    "inputType": "str",
+    "expected": 0.5
+  },
+  {
+    "source": "generated from reference implementation (Python 3.13)",
+    "input": ".",
+    "inputType": "str",
+    "expected": null
+  },
+  {
+    "source": "generated from reference implementation (Python 3.13)",
+    "input": "½",
+    "inputType": "str",
+    "expected": null
+  },
+  {
+    "source": "generated from reference implementation (Python 3.13)",
+    "input": "٣",
+    "inputType": "str",
+    "expected": null
+  },
+  {
+    "source": "generated from reference implementation (Python 3.13)",
+    "input": "１２",
+    "inputType": "str",
+    "expected": null
+  },
+  {
+    "source": "generated from reference implementation (Python 3.13)",
+    "input": true,
+    "inputType": "bool",
+    "expected": 1.0
+  },
+  {
+    "source": "generated from reference implementation (Python 3.13)",
+    "input": "3.75/5",
+    "inputType": "str",
+    "expected": 3.755
+  },
+  {
+    "source": "generated from reference implementation (Python 3.13)",
+    "input": "1.2.3",
+    "inputType": "str",
+    "expected": null
+  },
+  {
+    "source": "generated from reference implementation (Python 3.13)",
+    "input": "abc",
+    "inputType": "str",
+    "expected": null
+  },
+  {
+    "source": "generated from reference implementation (Python 3.13)",
+    "input": "0",
+    "inputType": "str",
+    "expected": 0.0
+  },
+  {
+    "source": "generated from reference implementation (Python 3.13)",
+    "input": 0,
+    "inputType": "int",
+    "expected": 0.0
+  },
+  {
+    "source": "generated from reference implementation (Python 3.13)",
+    "input": 0.0,
+    "inputType": "float",
+    "expected": 0.0
+  }
+]

@@ -1,0 +1,167 @@
+[
+  {
+    "old": [
+      "a",
+      "B",
+      "c"
+    ],
+    "new": [
+      "b",
+      "D"
+    ],
+    "overlay": [
+      "a",
+      "b",
+      "c",
+      "D"
+    ],
+    "add_missing_original": [
+      "B",
+      "D",
+      "a",
+      "c"
+    ],
+    "add_missing_port": [
+      "a",
+      "B",
+      "c",
+      "D"
+    ]
+  },
+  {
+    "old": [],
+    "new": [
+      "x"
+    ],
+    "overlay": [
+      "x"
+    ],
+    "add_missing_original": [
+      "x"
+    ],
+    "add_missing_port": [
+      "x"
+    ]
+  },
+  {
+    "old": [
+      "x"
+    ],
+    "new": [],
+    "overlay": [
+      "x"
+    ],
+    "add_missing_original": [
+      "x"
+    ],
+    "add_missing_port": [
+      "x"
+    ]
+  },
+  {
+    "old": [
+      "arc 1",
+      "arc2",
+      "arc 3"
+    ],
+    "new": [
+      "Arc 1",
+      "Arc2"
+    ],
+    "overlay": [
+      "Arc 1",
+      "Arc2",
+      "arc 3"
+    ],
+    "add_missing_original": [
+      "arc 1",
+      "arc2",
+      "arc 3"
+    ],
+    "add_missing_port": [
+      "arc 1",
+      "arc2",
+      "arc 3"
+    ]
+  },
+  {
+    "old": [
+      "Macintosh",
+      "Søren Kierkegaard",
+      "Barry"
+    ],
+    "new": [
+      "MacIntosh",
+      "Soren Kierkegaard"
+    ],
+    "overlay": [
+      "MacIntosh",
+      "Søren Kierkegaard",
+      "Barry",
+      "Soren Kierkegaard"
+    ],
+    "add_missing_original": [
+      "Macintosh",
+      "Soren Kierkegaard",
+      "Søren Kierkegaard",
+      "Barry"
+    ],
+    "add_missing_port": [
+      "Macintosh",
+      "Søren Kierkegaard",
+      "Barry",
+      "Soren Kierkegaard"
+    ]
+  },
+  {
+    "old": [
+      "Straße"
+    ],
+    "new": [
+      "STRASSE"
+    ],
+    "overlay": [
+      "STRASSE"
+    ],
+    "add_missing_original": [
+      "Straße"
+    ],
+    "add_missing_port": [
+      "Straße"
+    ]
+  },
+  {
+    "old": [
+      "ﬁre"
+    ],
+    "new": [
+      "fire"
+    ],
+    "overlay": [
+      "fire"
+    ],
+    "add_missing_original": [
+      "ﬁre"
+    ],
+    "add_missing_port": [
+      "ﬁre"
+    ]
+  },
+  {
+    "old": [
+      "Café"
+    ],
+    "new": [
+      "Café"
+    ],
+    "overlay": [
+      "Café"
+    ],
+    "add_missing_original": [
+      "Café"
+    ],
+    "add_missing_port": [
+      "Café"
+    ]
+  }
+]

@@ -1,0 +1,398 @@
+[
+ {
+  "name": "no ImageHash",
+  "source": "testing/comicdata.py issueidentifier_score",
+  "primary": null,
+  "alternates": [],
+  "localHashes": [
+   {
+    "name": "Cover 1",
+    "hash": "212201432349720"
+   }
+  ],
+  "downloadedUrlHashes": {
+   "https://comicvine.gamespot.com/a/uploads/scale_large/0/574/585444-109004_20080707014047_large.jpg": "212201432349720"
+  },
+  "expected": {
+   "score": 100,
+   "url": "",
+   "remote_hash": "0",
+   "local_hash": "0",
+   "local_hash_name": "0"
+  }
+ },
+ {
+  "name": "empty kind and url",
+  "source": "testing/comicdata.py issueidentifier_score",
+  "primary": {
+   "Hash": 0,
+   "Kind": "",
+   "URL": ""
+  },
+  "alternates": [],
+  "localHashes": [
+   {
+    "name": "Cover 1",
+    "hash": "212201432349720"
+   }
+  ],
+  "downloadedUrlHashes": {
+   "https://comicvine.gamespot.com/a/uploads/scale_large/0/574/585444-109004_20080707014047_large.jpg": "212201432349720"
+  },
+  "expected": {
+   "score": 100,
+   "url": "",
+   "remote_hash": "0",
+   "local_hash": "0",
+   "local_hash_name": "0"
+  }
+ },
+ {
+  "name": "URL alternative",
+  "source": "testing/comicdata.py issueidentifier_score",
+  "primary": {
+   "Hash": 0,
+   "Kind": "ahash",
+   "URL": ""
+  },
+  "alternates": [
+   {
+    "Hash": 0,
+    "Kind": "",
+    "URL": "https://comicvine.gamespot.com/a/uploads/scale_large/0/574/585444-109004_20080707014047_large.jpg"
+   }
+  ],
+  "localHashes": [
+   {
+    "name": "Cover 1",
+    "hash": "212201432349720"
+   }
+  ],
+  "downloadedUrlHashes": {
+   "https://comicvine.gamespot.com/a/uploads/scale_large/0/574/585444-109004_20080707014047_large.jpg": "212201432349720"
+  },
+  "expected": {
+   "score": 0,
+   "url": "https://comicvine.gamespot.com/a/uploads/scale_large/0/574/585444-109004_20080707014047_large.jpg",
+   "remote_hash": "212201432349720",
+   "local_hash_name": "Cover 1",
+   "local_hash": "212201432349720"
+  }
+ },
+ {
+  "name": "hash alternative",
+  "source": "testing/comicdata.py issueidentifier_score",
+  "primary": {
+   "Hash": 0,
+   "Kind": "ahash",
+   "URL": ""
+  },
+  "alternates": [
+   {
+    "Hash": 212201432349720,
+    "Kind": "ahash",
+    "URL": ""
+   }
+  ],
+  "localHashes": [
+   {
+    "name": "Cover 1",
+    "hash": "212201432349720"
+   }
+  ],
+  "downloadedUrlHashes": {
+   "https://comicvine.gamespot.com/a/uploads/scale_large/0/574/585444-109004_20080707014047_large.jpg": "212201432349720"
+  },
+  "expected": {
+   "score": 0,
+   "url": "",
+   "remote_hash": "212201432349720",
+   "local_hash_name": "Cover 1",
+   "local_hash": "212201432349720"
+  }
+ },
+ {
+  "name": "provided hash",
+  "source": "testing/comicdata.py issueidentifier_score",
+  "primary": {
+   "Hash": 212201432349720,
+   "Kind": "ahash",
+   "URL": ""
+  },
+  "alternates": [],
+  "localHashes": [
+   {
+    "name": "Cover 1",
+    "hash": "212201432349720"
+   }
+  ],
+  "downloadedUrlHashes": {
+   "https://comicvine.gamespot.com/a/uploads/scale_large/0/574/585444-109004_20080707014047_large.jpg": "212201432349720"
+  },
+  "expected": {
+   "score": 0,
+   "url": "",
+   "remote_hash": "212201432349720",
+   "local_hash_name": "Cover 1",
+   "local_hash": "212201432349720"
+  }
+ },
+ {
+  "name": "URL only",
+  "source": "testing/comicdata.py issueidentifier_score",
+  "primary": {
+   "Hash": 0,
+   "Kind": "",
+   "URL": "https://comicvine.gamespot.com/a/uploads/scale_large/0/574/585444-109004_20080707014047_large.jpg"
+  },
+  "alternates": [],
+  "localHashes": [
+   {
+    "name": "Cover 1",
+    "hash": "212201432349720"
+   }
+  ],
+  "downloadedUrlHashes": {
+   "https://comicvine.gamespot.com/a/uploads/scale_large/0/574/585444-109004_20080707014047_large.jpg": "212201432349720"
+  },
+  "expected": {
+   "score": 0,
+   "url": "https://comicvine.gamespot.com/a/uploads/scale_large/0/574/585444-109004_20080707014047_large.jpg",
+   "remote_hash": "212201432349720",
+   "local_hash_name": "Cover 1",
+   "local_hash": "212201432349720"
+  }
+ },
+ {
+  "name": "no local hashes",
+  "source": "synthetic (faithful copy of _get_issue_cover_match_score)",
+  "primary": {
+   "Hash": 0,
+   "Kind": "",
+   "URL": "u1"
+  },
+  "alternates": [],
+  "localHashes": [],
+  "downloadedUrlHashes": {
+   "u1": "18374966859414961920",
+   "u2": "18374966859414961935",
+   "u3": "1081144290312257280",
+   "u4": "71777214294589695"
+  },
+  "expected": {
+   "score": 100,
+   "url": "",
+   "remote_hash": "0",
+   "local_hash": "0",
+   "local_hash_name": "0"
+  }
+ },
+ {
+  "name": "tie keeps first",
+  "source": "synthetic (faithful copy of _get_issue_cover_match_score)",
+  "primary": {
+   "Hash": 0,
+   "Kind": "",
+   "URL": "u2"
+  },
+  "alternates": [
+   {
+    "Hash": 0,
+    "Kind": "",
+    "URL": "u3"
+   }
+  ],
+  "localHashes": [
+   {
+    "name": "0",
+    "hash": "18374966859414961920"
+   }
+  ],
+  "downloadedUrlHashes": {
+   "u1": "18374966859414961920",
+   "u2": "18374966859414961935",
+   "u3": "1081144290312257280",
+   "u4": "71777214294589695"
+  },
+  "expected": {
+   "score": 4,
+   "url": "u2",
+   "remote_hash": "18374966859414961935",
+   "local_hash_name": "0",
+   "local_hash": "18374966859414961920"
+  }
+ },
+ {
+  "name": "early break at <= 8 skips later remotes",
+  "source": "synthetic (faithful copy of _get_issue_cover_match_score)",
+  "primary": {
+   "Hash": 0,
+   "Kind": "",
+   "URL": "u2"
+  },
+  "alternates": [
+   {
+    "Hash": 0,
+    "Kind": "",
+    "URL": "u1"
+   }
+  ],
+  "localHashes": [
+   {
+    "name": "0",
+    "hash": "18374966859414962175"
+   }
+  ],
+  "downloadedUrlHashes": {
+   "u1": "18374966859414961920",
+   "u2": "18374966859414961935",
+   "u3": "1081144290312257280",
+   "u4": "71777214294589695"
+  },
+  "expected": {
+   "score": 4,
+   "url": "u2",
+   "remote_hash": "18374966859414961935",
+   "local_hash_name": "0",
+   "local_hash": "18374966859414962175"
+  }
+ },
+ {
+  "name": "no early break when > 8",
+  "source": "synthetic (faithful copy of _get_issue_cover_match_score)",
+  "primary": {
+   "Hash": 0,
+   "Kind": "",
+   "URL": "u4"
+  },
+  "alternates": [
+   {
+    "Hash": 0,
+    "Kind": "",
+    "URL": "u1"
+   }
+  ],
+  "localHashes": [
+   {
+    "name": "0",
+    "hash": "18374966859414961919"
+   }
+  ],
+  "downloadedUrlHashes": {
+   "u1": "18374966859414961920",
+   "u2": "18374966859414961935",
+   "u3": "1081144290312257280",
+   "u4": "71777214294589695"
+  },
+  "expected": {
+   "score": 9,
+   "url": "u1",
+   "remote_hash": "18374966859414961920",
+   "local_hash_name": "0",
+   "local_hash": "18374966859414961919"
+  }
+ },
+ {
+  "name": "second local hash wins",
+  "source": "synthetic (faithful copy of _get_issue_cover_match_score)",
+  "primary": {
+   "Hash": 0,
+   "Kind": "",
+   "URL": "u4"
+  },
+  "alternates": [],
+  "localHashes": [
+   {
+    "name": "0",
+    "hash": "18374966859414961920"
+   },
+   {
+    "name": "double page",
+    "hash": "71777214294589692"
+   },
+   {
+    "name": "black border cropped",
+    "hash": "71777214294589694"
+   }
+  ],
+  "downloadedUrlHashes": {
+   "u1": "18374966859414961920",
+   "u2": "18374966859414961935",
+   "u3": "1081144290312257280",
+   "u4": "71777214294589695"
+  },
+  "expected": {
+   "score": 2,
+   "url": "u4",
+   "remote_hash": "71777214294589695",
+   "local_hash_name": "double page",
+   "local_hash": "71777214294589692"
+  }
+ },
+ {
+  "name": "primary hash kind set but alt URL",
+  "source": "synthetic (faithful copy of _get_issue_cover_match_score)",
+  "primary": {
+   "Hash": 71777214294589695,
+   "Kind": "ahash",
+   "URL": "ignored-url"
+  },
+  "alternates": [
+   {
+    "Hash": 0,
+    "Kind": "",
+    "URL": "u1"
+   }
+  ],
+  "localHashes": [
+   {
+    "name": "0",
+    "hash": "18374966859414961920"
+   }
+  ],
+  "downloadedUrlHashes": {
+   "u1": "18374966859414961920",
+   "u2": "18374966859414961935",
+   "u3": "1081144290312257280",
+   "u4": "71777214294589695"
+  },
+  "expected": {
+   "score": 0,
+   "url": "u1",
+   "remote_hash": "18374966859414961920",
+   "local_hash_name": "0",
+   "local_hash": "18374966859414961920"
+  }
+ },
+ {
+  "name": "missing primary ignores alternates",
+  "source": "synthetic (faithful copy of _get_issue_cover_match_score)",
+  "primary": null,
+  "alternates": [
+   {
+    "Hash": 0,
+    "Kind": "",
+    "URL": "u1"
+   }
+  ],
+  "localHashes": [
+   {
+    "name": "0",
+    "hash": "18374966859414961920"
+   }
+  ],
+  "downloadedUrlHashes": {
+   "u1": "18374966859414961920",
+   "u2": "18374966859414961935",
+   "u3": "1081144290312257280",
+   "u4": "71777214294589695"
+  },
+  "expected": {
+   "score": 100,
+   "url": "",
+   "remote_hash": "0",
+   "local_hash": "0",
+   "local_hash_name": "0"
+  }
+ }
+]

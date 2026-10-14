@@ -1,0 +1,281 @@
+[
+  {
+    "name": "fewer_than_5_pages",
+    "page_list": [
+      "01.jpg",
+      "02.jpg",
+      "03.jpg",
+      "zz_scanner.jpg"
+    ],
+    "expected_index": null,
+    "note": "page_list is already the sorted image list (ComicArchive.get_page_name_list())."
+  },
+  {
+    "name": "numbered_with_long_scanner_last",
+    "page_list": [
+      "01.jpg",
+      "02.jpg",
+      "03.jpg",
+      "04.jpg",
+      "05.jpg",
+      "06.jpg",
+      "07.jpg",
+      "08.jpg",
+      "09.jpg",
+      "10.jpg",
+      "11.jpg",
+      "12.jpg",
+      "13.jpg",
+      "14.jpg",
+      "15.jpg",
+      "16.jpg",
+      "17.jpg",
+      "18.jpg",
+      "19.jpg",
+      "20.jpg",
+      "zz_scanner.jpg"
+    ],
+    "expected_index": 20,
+    "note": "page_list is already the sorted image list (ComicArchive.get_page_name_list())."
+  },
+  {
+    "name": "numbered_no_scanner",
+    "page_list": [
+      "01.jpg",
+      "02.jpg",
+      "03.jpg",
+      "04.jpg",
+      "05.jpg",
+      "06.jpg",
+      "07.jpg",
+      "08.jpg",
+      "09.jpg",
+      "10.jpg",
+      "11.jpg",
+      "12.jpg",
+      "13.jpg",
+      "14.jpg",
+      "15.jpg",
+      "16.jpg",
+      "17.jpg",
+      "18.jpg",
+      "19.jpg",
+      "20.jpg"
+    ],
+    "expected_index": null,
+    "note": "page_list is already the sorted image list (ComicArchive.get_page_name_list())."
+  },
+  {
+    "name": "numbered_last_page_same_length",
+    "page_list": [
+      "01.jpg",
+      "02.jpg",
+      "03.jpg",
+      "04.jpg",
+      "05.jpg",
+      "06.jpg",
+      "07.jpg",
+      "08.jpg",
+      "09.jpg",
+      "10.jpg",
+      "11.jpg",
+      "12.jpg",
+      "13.jpg",
+      "14.jpg",
+      "15.jpg",
+      "16.jpg",
+      "17.jpg",
+      "18.jpg",
+      "19.jpg",
+      "zz.jpg"
+    ],
+    "expected_index": null,
+    "note": "page_list is already the sorted image list (ComicArchive.get_page_name_list())."
+  },
+  {
+    "name": "numbered_last_page_shorter",
+    "page_list": [
+      "001.jpg",
+      "002.jpg",
+      "003.jpg",
+      "004.jpg",
+      "005.jpg",
+      "006.jpg",
+      "007.jpg",
+      "008.jpg",
+      "009.jpg",
+      "010.jpg",
+      "z.jpg"
+    ],
+    "expected_index": 10,
+    "note": "page_list is already the sorted image list (ComicArchive.get_page_name_list())."
+  },
+  {
+    "name": "long_prefix_with_tag_last",
+    "page_list": [
+      "Batman 001 - p01.jpg",
+      "Batman 001 - p02.jpg",
+      "Batman 001 - p03.jpg",
+      "Batman 001 - p04.jpg",
+      "Batman 001 - p05.jpg",
+      "Batman 001 - p06.jpg",
+      "Batman 001 - p07.jpg",
+      "Batman 001 - p08.jpg",
+      "Batman 001 - p09.jpg",
+      "Batman 001 - p10.jpg",
+      "Batman 001 - p11.jpg",
+      "Batman 001 - p12.jpg",
+      "Batman 001 - p13.jpg",
+      "Batman 001 - p14.jpg",
+      "Batman 001 - p15.jpg",
+      "Batman 001 - p16.jpg",
+      "Batman 001 - p17.jpg",
+      "Batman 001 - p18.jpg",
+      "Batman 001 - p19.jpg",
+      "Batman 001 - p20.jpg",
+      "XxZone-EmpirexX.jpg"
+    ],
+    "expected_index": 20,
+    "note": "page_list is already the sorted image list (ComicArchive.get_page_name_list())."
+  },
+  {
+    "name": "long_prefix_all_same",
+    "page_list": [
+      "Batman 001 - p01.jpg",
+      "Batman 001 - p02.jpg",
+      "Batman 001 - p03.jpg",
+      "Batman 001 - p04.jpg",
+      "Batman 001 - p05.jpg",
+      "Batman 001 - p06.jpg",
+      "Batman 001 - p07.jpg",
+      "Batman 001 - p08.jpg",
+      "Batman 001 - p09.jpg",
+      "Batman 001 - p10.jpg",
+      "Batman 001 - p11.jpg",
+      "Batman 001 - p12.jpg",
+      "Batman 001 - p13.jpg",
+      "Batman 001 - p14.jpg",
+      "Batman 001 - p15.jpg",
+      "Batman 001 - p16.jpg",
+      "Batman 001 - p17.jpg",
+      "Batman 001 - p18.jpg",
+      "Batman 001 - p19.jpg",
+      "Batman 001 - p20.jpg"
+    ],
+    "expected_index": null,
+    "note": "page_list is already the sorted image list (ComicArchive.get_page_name_list())."
+  },
+  {
+    "name": "short_prefix_p_with_scan_last",
+    "page_list": [
+      "p01.jpg",
+      "p02.jpg",
+      "p03.jpg",
+      "p04.jpg",
+      "p05.jpg",
+      "p06.jpg",
+      "p07.jpg",
+      "p08.jpg",
+      "p09.jpg",
+      "p10.jpg",
+      "p11.jpg",
+      "p12.jpg",
+      "p13.jpg",
+      "p14.jpg",
+      "p15.jpg",
+      "p16.jpg",
+      "p17.jpg",
+      "p18.jpg",
+      "p19.jpg",
+      "p20.jpg",
+      "scan.jpg"
+    ],
+    "expected_index": 20,
+    "note": "page_list is already the sorted image list (ComicArchive.get_page_name_list())."
+  },
+  {
+    "name": "short_prefix_p_with_p_last",
+    "page_list": [
+      "p01.jpg",
+      "p02.jpg",
+      "p03.jpg",
+      "p04.jpg",
+      "p05.jpg",
+      "p06.jpg",
+      "p07.jpg",
+      "p08.jpg",
+      "p09.jpg",
+      "p10.jpg",
+      "p11.jpg",
+      "p12.jpg",
+      "p13.jpg",
+      "p14.jpg",
+      "p15.jpg",
+      "p16.jpg",
+      "p17.jpg",
+      "p18.jpg",
+      "p19.jpg",
+      "p20.jpg",
+      "p99x.jpg"
+    ],
+    "expected_index": null,
+    "note": "page_list is already the sorted image list (ComicArchive.get_page_name_list())."
+  },
+  {
+    "name": "mode_tie_prefers_longer_length",
+    "page_list": [
+      "a1.jpg",
+      "a2.jpg",
+      "a3.jpg",
+      "bb1.jpg",
+      "bb2.jpg",
+      "bb3.jpg",
+      "zzzzzzzzzz.jpg"
+    ],
+    "expected_index": 6,
+    "note": "page_list is already the sorted image list (ComicArchive.get_page_name_list())."
+  },
+  {
+    "name": "long_names_no_common_prefix",
+    "page_list": [
+      "aaaaaaa1.jpg",
+      "bbbbbbb2.jpg",
+      "ccccccc3.jpg",
+      "ddddddd4.jpg",
+      "eeeeeee5.jpg",
+      "zzzzzzzzzzzzzz.jpg"
+    ],
+    "expected_index": null,
+    "note": "page_list is already the sorted image list (ComicArchive.get_page_name_list())."
+  },
+  {
+    "name": "subfolder_names_use_basename",
+    "page_list": [
+      "chap/01.jpg",
+      "chap/02.jpg",
+      "chap/03.jpg",
+      "chap/04.jpg",
+      "chap/05.jpg",
+      "chap/06.jpg",
+      "chap/07.jpg",
+      "chap/08.jpg",
+      "chap/09.jpg",
+      "chap/10.jpg",
+      "chap/zz_credits.jpg"
+    ],
+    "expected_index": 10,
+    "note": "page_list is already the sorted image list (ComicArchive.get_page_name_list())."
+  },
+  {
+    "name": "exactly_5_pages",
+    "page_list": [
+      "01.jpg",
+      "02.jpg",
+      "03.jpg",
+      "04.jpg",
+      "scanner_credit.jpg"
+    ],
+    "expected_index": 4,
+    "note": "page_list is already the sorted image list (ComicArchive.get_page_name_list())."
+  }
+]

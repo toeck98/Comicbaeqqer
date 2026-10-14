@@ -1,0 +1,81 @@
+[
+  {
+    "label": "default",
+    "metadata": {
+      "$is_empty": true
+    },
+    "expected_is_empty": true
+  },
+  {
+    "label": "day=0 counts as empty",
+    "metadata": {
+      "day": 0,
+      "$is_empty": true
+    },
+    "expected_is_empty": true
+  },
+  {
+    "label": "black_and_white=False counts as empty",
+    "metadata": {
+      "black_and_white": false,
+      "$is_empty": true
+    },
+    "expected_is_empty": true
+  },
+  {
+    "label": "critical_rating=0.0 counts as empty",
+    "metadata": {
+      "critical_rating": 0.0,
+      "$is_empty": true
+    },
+    "expected_is_empty": true
+  },
+  {
+    "label": "empty string counts as empty",
+    "metadata": {
+      "series": "",
+      "$is_empty": true
+    },
+    "expected_is_empty": true
+  },
+  {
+    "label": "FileHash('','') is falsy",
+    "metadata": {
+      "original_hash": {
+        "name": "",
+        "hash": ""
+      },
+      "$is_empty": true
+    },
+    "expected_is_empty": true
+  },
+  {
+    "label": "MetadataOrigin('','') is a non-empty tuple -> NOT empty",
+    "metadata": {
+      "data_origin": {
+        "id": "",
+        "name": ""
+      },
+      "$is_empty": false
+    },
+    "expected_is_empty": false
+  },
+  {
+    "label": "day=1",
+    "metadata": {
+      "day": 1,
+      "$is_empty": false
+    },
+    "expected_is_empty": false
+  },
+  {
+    "label": "genres",
+    "metadata": {
+      "genres": [
+        "x"
+      ],
+      "$is_empty": false
+    },
+    "expected_is_empty": false
+  }
+]

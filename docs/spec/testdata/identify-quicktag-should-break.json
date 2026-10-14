@@ -1,0 +1,527 @@
+[
+ {
+  "previous": [
+   {
+    "Hash": {
+     "Hash": 0,
+     "Kind": "phash"
+    },
+    "ID": {
+     "Domain": "comicvine.gamespot.com",
+     "ID": "1"
+    },
+    "Distance": 0,
+    "EquivalentIDs": []
+   },
+   {
+    "Hash": {
+     "Hash": 0,
+     "Kind": "dhash"
+    },
+    "ID": {
+     "Domain": "comicvine.gamespot.com",
+     "ID": "1"
+    },
+    "Distance": 0,
+    "EquivalentIDs": []
+   },
+   {
+    "Hash": {
+     "Hash": 0,
+     "Kind": "ahash"
+    },
+    "ID": {
+     "Domain": "comicvine.gamespot.com",
+     "ID": "1"
+    },
+    "Distance": 0,
+    "EquivalentIDs": []
+   }
+  ],
+  "current": [
+   {
+    "Hash": {
+     "Hash": 0,
+     "Kind": "phash"
+    },
+    "ID": {
+     "Domain": "comicvine.gamespot.com",
+     "ID": "2"
+    },
+    "Distance": 3,
+    "EquivalentIDs": []
+   },
+   {
+    "Hash": {
+     "Hash": 0,
+     "Kind": "dhash"
+    },
+    "ID": {
+     "Domain": "comicvine.gamespot.com",
+     "ID": "2"
+    },
+    "Distance": 3,
+    "EquivalentIDs": []
+   },
+   {
+    "Hash": {
+     "Hash": 0,
+     "Kind": "ahash"
+    },
+    "ID": {
+     "Domain": "comicvine.gamespot.com",
+     "ID": "2"
+    },
+    "Distance": 3,
+    "EquivalentIDs": []
+   }
+  ],
+  "previousDistance": 0,
+  "currentDistance": 3,
+  "expectedShouldBreak": false
+ },
+ {
+  "previous": [
+   {
+    "Hash": {
+     "Hash": 0,
+     "Kind": "phash"
+    },
+    "ID": {
+     "Domain": "comicvine.gamespot.com",
+     "ID": "1"
+    },
+    "Distance": 0,
+    "EquivalentIDs": []
+   },
+   {
+    "Hash": {
+     "Hash": 0,
+     "Kind": "dhash"
+    },
+    "ID": {
+     "Domain": "comicvine.gamespot.com",
+     "ID": "1"
+    },
+    "Distance": 0,
+    "EquivalentIDs": []
+   },
+   {
+    "Hash": {
+     "Hash": 0,
+     "Kind": "ahash"
+    },
+    "ID": {
+     "Domain": "comicvine.gamespot.com",
+     "ID": "1"
+    },
+    "Distance": 0,
+    "EquivalentIDs": []
+   }
+  ],
+  "current": [
+   {
+    "Hash": {
+     "Hash": 0,
+     "Kind": "phash"
+    },
+    "ID": {
+     "Domain": "comicvine.gamespot.com",
+     "ID": "2"
+    },
+    "Distance": 4,
+    "EquivalentIDs": []
+   },
+   {
+    "Hash": {
+     "Hash": 0,
+     "Kind": "dhash"
+    },
+    "ID": {
+     "Domain": "comicvine.gamespot.com",
+     "ID": "2"
+    },
+    "Distance": 4,
+    "EquivalentIDs": []
+   },
+   {
+    "Hash": {
+     "Hash": 0,
+     "Kind": "ahash"
+    },
+    "ID": {
+     "Domain": "comicvine.gamespot.com",
+     "ID": "2"
+    },
+    "Distance": 4,
+    "EquivalentIDs": []
+   }
+  ],
+  "previousDistance": 0,
+  "currentDistance": 4,
+  "expectedShouldBreak": true
+ },
+ {
+  "previous": [
+   {
+    "Hash": {
+     "Hash": 0,
+     "Kind": "phash"
+    },
+    "ID": {
+     "Domain": "comicvine.gamespot.com",
+     "ID": "1"
+    },
+    "Distance": 0,
+    "EquivalentIDs": []
+   },
+   {
+    "Hash": {
+     "Hash": 0,
+     "Kind": "dhash"
+    },
+    "ID": {
+     "Domain": "comicvine.gamespot.com",
+     "ID": "1"
+    },
+    "Distance": 0,
+    "EquivalentIDs": []
+   },
+   {
+    "Hash": {
+     "Hash": 0,
+     "Kind": "ahash"
+    },
+    "ID": {
+     "Domain": "comicvine.gamespot.com",
+     "ID": "1"
+    },
+    "Distance": 0,
+    "EquivalentIDs": []
+   }
+  ],
+  "current": [
+   {
+    "Hash": {
+     "Hash": 0,
+     "Kind": "phash"
+    },
+    "ID": {
+     "Domain": "comicvine.gamespot.com",
+     "ID": "2"
+    },
+    "Distance": 2,
+    "EquivalentIDs": []
+   },
+   {
+    "Hash": {
+     "Hash": 0,
+     "Kind": "dhash"
+    },
+    "ID": {
+     "Domain": "comicvine.gamespot.com",
+     "ID": "2"
+    },
+    "Distance": 2,
+    "EquivalentIDs": []
+   }
+  ],
+  "previousDistance": 0,
+  "currentDistance": 2,
+  "expectedShouldBreak": false
+ },
+ {
+  "previous": [
+   {
+    "Hash": {
+     "Hash": 0,
+     "Kind": "phash"
+    },
+    "ID": {
+     "Domain": "comicvine.gamespot.com",
+     "ID": "1"
+    },
+    "Distance": 0,
+    "EquivalentIDs": []
+   },
+   {
+    "Hash": {
+     "Hash": 0,
+     "Kind": "dhash"
+    },
+    "ID": {
+     "Domain": "comicvine.gamespot.com",
+     "ID": "1"
+    },
+    "Distance": 0,
+    "EquivalentIDs": []
+   },
+   {
+    "Hash": {
+     "Hash": 0,
+     "Kind": "ahash"
+    },
+    "ID": {
+     "Domain": "comicvine.gamespot.com",
+     "ID": "1"
+    },
+    "Distance": 0,
+    "EquivalentIDs": []
+   }
+  ],
+  "current": [
+   {
+    "Hash": {
+     "Hash": 0,
+     "Kind": "phash"
+    },
+    "ID": {
+     "Domain": "comicvine.gamespot.com",
+     "ID": "2"
+    },
+    "Distance": 3,
+    "EquivalentIDs": []
+   },
+   {
+    "Hash": {
+     "Hash": 0,
+     "Kind": "dhash"
+    },
+    "ID": {
+     "Domain": "comicvine.gamespot.com",
+     "ID": "2"
+    },
+    "Distance": 3,
+    "EquivalentIDs": []
+   }
+  ],
+  "previousDistance": 0,
+  "currentDistance": 3,
+  "expectedShouldBreak": true
+ },
+ {
+  "previous": [
+   {
+    "Hash": {
+     "Hash": 0,
+     "Kind": "phash"
+    },
+    "ID": {
+     "Domain": "comicvine.gamespot.com",
+     "ID": "1"
+    },
+    "Distance": 0,
+    "EquivalentIDs": []
+   },
+   {
+    "Hash": {
+     "Hash": 0,
+     "Kind": "dhash"
+    },
+    "ID": {
+     "Domain": "comicvine.gamespot.com",
+     "ID": "1"
+    },
+    "Distance": 0,
+    "EquivalentIDs": []
+   },
+   {
+    "Hash": {
+     "Hash": 0,
+     "Kind": "ahash"
+    },
+    "ID": {
+     "Domain": "comicvine.gamespot.com",
+     "ID": "1"
+    },
+    "Distance": 0,
+    "EquivalentIDs": []
+   }
+  ],
+  "current": [
+   {
+    "Hash": {
+     "Hash": 0,
+     "Kind": "phash"
+    },
+    "ID": {
+     "Domain": "comicvine.gamespot.com",
+     "ID": "2"
+    },
+    "Distance": 0,
+    "EquivalentIDs": []
+   }
+  ],
+  "previousDistance": 0,
+  "currentDistance": 0,
+  "expectedShouldBreak": false
+ },
+ {
+  "previous": [
+   {
+    "Hash": {
+     "Hash": 0,
+     "Kind": "phash"
+    },
+    "ID": {
+     "Domain": "comicvine.gamespot.com",
+     "ID": "1"
+    },
+    "Distance": 1,
+    "EquivalentIDs": []
+   },
+   {
+    "Hash": {
+     "Hash": 0,
+     "Kind": "dhash"
+    },
+    "ID": {
+     "Domain": "comicvine.gamespot.com",
+     "ID": "1"
+    },
+    "Distance": 1,
+    "EquivalentIDs": []
+   },
+   {
+    "Hash": {
+     "Hash": 0,
+     "Kind": "ahash"
+    },
+    "ID": {
+     "Domain": "comicvine.gamespot.com",
+     "ID": "1"
+    },
+    "Distance": 1,
+    "EquivalentIDs": []
+   }
+  ],
+  "current": [
+   {
+    "Hash": {
+     "Hash": 0,
+     "Kind": "phash"
+    },
+    "ID": {
+     "Domain": "comicvine.gamespot.com",
+     "ID": "2"
+    },
+    "Distance": 2,
+    "EquivalentIDs": []
+   }
+  ],
+  "previousDistance": 1,
+  "currentDistance": 2,
+  "expectedShouldBreak": true
+ },
+ {
+  "previous": [
+   {
+    "Hash": {
+     "Hash": 0,
+     "Kind": "phash"
+    },
+    "ID": {
+     "Domain": "comicvine.gamespot.com",
+     "ID": "1"
+    },
+    "Distance": 1,
+    "EquivalentIDs": []
+   },
+   {
+    "Hash": {
+     "Hash": 0,
+     "Kind": "dhash"
+    },
+    "ID": {
+     "Domain": "comicvine.gamespot.com",
+     "ID": "1"
+    },
+    "Distance": 1,
+    "EquivalentIDs": []
+   }
+  ],
+  "current": [
+   {
+    "Hash": {
+     "Hash": 0,
+     "Kind": "ahash"
+    },
+    "ID": {
+     "Domain": "comicvine.gamespot.com",
+     "ID": "2"
+    },
+    "Distance": 1,
+    "EquivalentIDs": []
+   }
+  ],
+  "previousDistance": 1,
+  "currentDistance": 1,
+  "expectedShouldBreak": true
+ },
+ {
+  "previous": [
+   {
+    "Hash": {
+     "Hash": 0,
+     "Kind": "phash"
+    },
+    "ID": {
+     "Domain": "comicvine.gamespot.com",
+     "ID": "1"
+    },
+    "Distance": 1,
+    "EquivalentIDs": []
+   }
+  ],
+  "current": [
+   {
+    "Hash": {
+     "Hash": 0,
+     "Kind": "ahash"
+    },
+    "ID": {
+     "Domain": "comicvine.gamespot.com",
+     "ID": "2"
+    },
+    "Distance": 1,
+    "EquivalentIDs": []
+   }
+  ],
+  "previousDistance": 1,
+  "currentDistance": 1,
+  "expectedShouldBreak": false
+ },
+ {
+  "previous": [
+   {
+    "Hash": {
+     "Hash": 0,
+     "Kind": "phash"
+    },
+    "ID": {
+     "Domain": "comicvine.gamespot.com",
+     "ID": "1"
+    },
+    "Distance": 1,
+    "EquivalentIDs": []
+   }
+  ],
+  "current": [
+   {
+    "Hash": {
+     "Hash": 0,
+     "Kind": "dhash"
+    },
+    "ID": {
+     "Domain": "comicvine.gamespot.com",
+     "ID": "2"
+    },
+    "Distance": 5,
+    "EquivalentIDs": []
+   }
+  ],
+  "previousDistance": 1,
+  "currentDistance": 5,
+  "expectedShouldBreak": true
+ }
+]

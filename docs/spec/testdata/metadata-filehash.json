@@ -1,0 +1,66 @@
+[
+  {
+    "input": "sha256:abc",
+    "expected": {
+      "name": "sha256",
+      "hash": "abc"
+    },
+    "truthy": true
+  },
+  {
+    "input": "shake_256:00ff",
+    "expected": {
+      "name": "shake_256",
+      "hash": "00ff"
+    },
+    "truthy": true
+  },
+  {
+    "input": "SHA256:abc",
+    "expected": {
+      "name": "",
+      "hash": ""
+    },
+    "truthy": false
+  },
+  {
+    "input": "foo:abc",
+    "expected": {
+      "name": "",
+      "hash": ""
+    },
+    "truthy": false
+  },
+  {
+    "input": "sha256:",
+    "expected": {
+      "name": "sha256",
+      "hash": ""
+    },
+    "truthy": false
+  },
+  {
+    "input": "sha256",
+    "expected": {
+      "name": "sha256",
+      "hash": ""
+    },
+    "truthy": false
+  },
+  {
+    "input": "",
+    "expected": {
+      "name": "",
+      "hash": ""
+    },
+    "truthy": false
+  },
+  {
+    "input": "md5:a:b",
+    "expected": {
+      "name": "md5",
+      "hash": "a:b"
+    },
+    "truthy": true
+  }
+]

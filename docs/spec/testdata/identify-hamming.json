@@ -1,0 +1,142 @@
+[
+ {
+  "h1": "0",
+  "h1IsHex": false,
+  "h2": "0",
+  "h2IsHex": false,
+  "distance": 0
+ },
+ {
+  "h1": "0",
+  "h1IsHex": false,
+  "h2": "1",
+  "h2IsHex": false,
+  "distance": 1
+ },
+ {
+  "h1": "0",
+  "h1IsHex": false,
+  "h2": "18446744073709551615",
+  "h2IsHex": false,
+  "distance": 64
+ },
+ {
+  "h1": "212201432349720",
+  "h1IsHex": false,
+  "h2": "212201432349720",
+  "h2IsHex": false,
+  "distance": 0
+ },
+ {
+  "h1": "212201432349720",
+  "h1IsHex": false,
+  "h2": "0",
+  "h2IsHex": false,
+  "distance": 31
+ },
+ {
+  "h1": "11278294082955047009",
+  "h1IsHex": false,
+  "h2": "15307782992485167995",
+  "h2IsHex": false,
+  "distance": 30
+ },
+ {
+  "h1": "15307782992485167995",
+  "h1IsHex": false,
+  "h2": "0",
+  "h2IsHex": false,
+  "distance": 32
+ },
+ {
+  "h1": "c0fefefefc18",
+  "h1IsHex": true,
+  "h2": "212201432349720",
+  "h2IsHex": false,
+  "distance": 0
+ },
+ {
+  "h1": "ffffffffffffffff",
+  "h1IsHex": true,
+  "h2": "0",
+  "h2IsHex": true,
+  "distance": 64
+ },
+ {
+  "h1": "D4702B870DD8337B",
+  "h1IsHex": true,
+  "h2": "d4702b870dd8337b",
+  "h2IsHex": true,
+  "distance": 0
+ },
+ {
+  "h1": "4331524578562662350",
+  "h1IsHex": false,
+  "h2": "9894086814681617978",
+  "h2IsHex": false,
+  "distance": 31
+ },
+ {
+  "h1": "241717774435094435",
+  "h1IsHex": false,
+  "h2": "13819322971240097791",
+  "h2IsHex": false,
+  "distance": 28
+ },
+ {
+  "h1": "10605687499958712632",
+  "h1IsHex": false,
+  "h2": "11328835613654978670",
+  "h2IsHex": false,
+  "distance": 31
+ },
+ {
+  "h1": "12184237220858031900",
+  "h1IsHex": false,
+  "h2": "8273872547457088362",
+  "h2IsHex": false,
+  "distance": 31
+ },
+ {
+  "h1": "3655494884503857276",
+  "h1IsHex": false,
+  "h2": "17032375756698298148",
+  "h2IsHex": false,
+  "distance": 37
+ },
+ {
+  "h1": "12263099703693179876",
+  "h1IsHex": false,
+  "h2": "13424398257730148904",
+  "h2IsHex": false,
+  "distance": 22
+ },
+ {
+  "h1": "16583924922510912129",
+  "h1IsHex": false,
+  "h2": "2162241985413357308",
+  "h2IsHex": false,
+  "distance": 37
+ },
+ {
+  "h1": "1235904410892848489",
+  "h1IsHex": false,
+  "h2": "15865136337899198590",
+  "h2IsHex": false,
+  "distance": 30
+ },
+ {
+  "h1": "6588028247138429927",
+  "h1IsHex": false,
+  "h2": "17185532768125185400",
+  "h2IsHex": false,
+  "distance": 31
+ },
+ {
+  "h1": "10308887647397948948",
+  "h1IsHex": false,
+  "h2": "10679089415697991307",
+  "h2IsHex": false,
+  "distance": 28
+ }
+]

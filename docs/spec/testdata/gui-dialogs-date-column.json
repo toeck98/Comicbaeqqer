@@ -1,0 +1,51 @@
+[
+  {
+    "year": 2019,
+    "month": 4,
+    "issueWindowText": "2019-04",
+    "issueWindowTooltipOriginal": "-2019-04",
+    "matchWindowText": "2019-04"
+  },
+  {
+    "year": 2019,
+    "month": null,
+    "issueWindowText": "2019",
+    "issueWindowTooltipOriginal": "-2019",
+    "matchWindowText": "2019"
+  },
+  {
+    "year": null,
+    "month": 4,
+    "issueWindowText": "04",
+    "issueWindowTooltipOriginal": "-04",
+    "matchWindowText": "????-04"
+  },
+  {
+    "year": null,
+    "month": null,
+    "issueWindowText": "",
+    "issueWindowTooltipOriginal": "",
+    "matchWindowText": "????"
+  },
+  {
+    "year": 999,
+    "month": 12,
+    "issueWindowText": "0999-12",
+    "issueWindowTooltipOriginal": "-0999-12",
+    "matchWindowText": "999-12"
+  },
+  {
+    "year": 12345,
+    "month": 1,
+    "issueWindowText": "12345-01",
+    "issueWindowTooltipOriginal": "-12345-01",
+    "matchWindowText": "12345-01"
+  },
+  {
+    "year": 2019,
+    "month": 0,
+    "issueWindowText": "2019-00",
+    "issueWindowTooltipOriginal": "-2019-00",
+    "matchWindowText": "2019-00"
+  }
+]

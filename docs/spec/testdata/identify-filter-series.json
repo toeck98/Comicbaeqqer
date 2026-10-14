@@ -1,0 +1,417 @@
+[
+ {
+  "name": "exact and article",
+  "termsSeries": "Batman",
+  "termsYear": 2011,
+  "useYear": true,
+  "seriesMatchIdentifyThresh": 91,
+  "usePublisherFilter": false,
+  "publisherFilter": [
+   "Panini Comics",
+   "Abril",
+   "Planeta DeAgostini",
+   "Editorial Televisa",
+   "Dino Comics"
+  ],
+  "series": [
+   {
+    "id": "1",
+    "name": "Batman",
+    "start_year": 2011,
+    "publisher": "DC Comics",
+    "aliases": []
+   },
+   {
+    "id": "2",
+    "name": "The Batman",
+    "start_year": 2011,
+    "publisher": "DC Comics",
+    "aliases": []
+   },
+   {
+    "id": "3",
+    "name": "Batman Beyond",
+    "start_year": 1999,
+    "publisher": "DC Comics",
+    "aliases": []
+   },
+   {
+    "id": "4",
+    "name": "Batman",
+    "start_year": 2016,
+    "publisher": "DC Comics",
+    "aliases": []
+   }
+  ],
+  "ratios": {
+   "1": [
+    1.0
+   ],
+   "2": [
+    1.0
+   ],
+   "3": [
+    0.631578947368421
+   ],
+   "4": [
+    1.0
+   ]
+  },
+  "expectedIds": [
+   "1",
+   "2"
+  ]
+ },
+ {
+  "name": "start year > year+1 removed",
+  "termsSeries": "Batman",
+  "termsYear": 2011,
+  "useYear": true,
+  "seriesMatchIdentifyThresh": 91,
+  "usePublisherFilter": false,
+  "publisherFilter": [
+   "Panini Comics",
+   "Abril",
+   "Planeta DeAgostini",
+   "Editorial Televisa",
+   "Dino Comics"
+  ],
+  "series": [
+   {
+    "id": "1",
+    "name": "Batman",
+    "start_year": 2012,
+    "publisher": "DC Comics",
+    "aliases": []
+   },
+   {
+    "id": "2",
+    "name": "Batman",
+    "start_year": 2013,
+    "publisher": "DC Comics",
+    "aliases": []
+   },
+   {
+    "id": "3",
+    "name": "Batman",
+    "start_year": null,
+    "publisher": "DC Comics",
+    "aliases": []
+   }
+  ],
+  "ratios": {
+   "1": [
+    1.0
+   ],
+   "2": [
+    1.0
+   ],
+   "3": [
+    1.0
+   ]
+  },
+  "expectedIds": [
+   "1",
+   "3"
+  ]
+ },
+ {
+  "name": "no year keeps all years",
+  "termsSeries": "Batman",
+  "termsYear": null,
+  "useYear": false,
+  "seriesMatchIdentifyThresh": 91,
+  "usePublisherFilter": false,
+  "publisherFilter": [
+   "Panini Comics",
+   "Abril",
+   "Planeta DeAgostini",
+   "Editorial Televisa",
+   "Dino Comics"
+  ],
+  "series": [
+   {
+    "id": "1",
+    "name": "Batman",
+    "start_year": 2040,
+    "publisher": "DC Comics",
+    "aliases": []
+   }
+  ],
+  "ratios": {
+   "1": [
+    1.0
+   ]
+  },
+  "expectedIds": [
+   "1"
+  ]
+ },
+ {
+  "name": "alias match",
+  "termsSeries": "Superman Batman",
+  "termsYear": 2003,
+  "useYear": true,
+  "seriesMatchIdentifyThresh": 91,
+  "usePublisherFilter": false,
+  "publisherFilter": [
+   "Panini Comics",
+   "Abril",
+   "Planeta DeAgostini",
+   "Editorial Televisa",
+   "Dino Comics"
+  ],
+  "series": [
+   {
+    "id": "1",
+    "name": "Superman/Batman",
+    "start_year": 2003,
+    "publisher": "DC Comics",
+    "aliases": []
+   },
+   {
+    "id": "2",
+    "name": "World's Finest",
+    "start_year": 2003,
+    "publisher": "DC Comics",
+    "aliases": [
+     "Superman Batman"
+    ]
+   }
+  ],
+  "ratios": {
+   "1": [
+    0.9333333333333333
+   ],
+   "2": [
+    0.21428571428571427,
+    1.0
+   ]
+  },
+  "expectedIds": [
+   "1",
+   "2"
+  ]
+ },
+ {
+  "name": "publisher filter on",
+  "termsSeries": "Batman",
+  "termsYear": 2011,
+  "useYear": true,
+  "seriesMatchIdentifyThresh": 91,
+  "usePublisherFilter": true,
+  "publisherFilter": [
+   "Panini Comics",
+   "Abril",
+   "Planeta DeAgostini",
+   "Editorial Televisa",
+   "Dino Comics"
+  ],
+  "series": [
+   {
+    "id": "1",
+    "name": "Batman",
+    "start_year": 2011,
+    "publisher": "Panini Comics",
+    "aliases": []
+   },
+   {
+    "id": "2",
+    "name": "Batman",
+    "start_year": 2011,
+    "publisher": "panini comics",
+    "aliases": []
+   },
+   {
+    "id": "3",
+    "name": "Batman",
+    "start_year": 2011,
+    "publisher": "Panini",
+    "aliases": []
+   },
+   {
+    "id": "4",
+    "name": "Batman",
+    "start_year": 2011,
+    "publisher": null,
+    "aliases": []
+   }
+  ],
+  "ratios": {
+   "1": [
+    1.0
+   ],
+   "2": [
+    1.0
+   ],
+   "3": [
+    1.0
+   ],
+   "4": [
+    1.0
+   ]
+  },
+  "expectedIds": [
+   "3",
+   "4"
+  ]
+ },
+ {
+  "name": "publisher filter off",
+  "termsSeries": "Batman",
+  "termsYear": 2011,
+  "useYear": true,
+  "seriesMatchIdentifyThresh": 91,
+  "usePublisherFilter": false,
+  "publisherFilter": [
+   "Panini Comics",
+   "Abril",
+   "Planeta DeAgostini",
+   "Editorial Televisa",
+   "Dino Comics"
+  ],
+  "series": [
+   {
+    "id": "1",
+    "name": "Batman",
+    "start_year": 2011,
+    "publisher": "Panini Comics",
+    "aliases": []
+   }
+  ],
+  "ratios": {
+   "1": [
+    1.0
+   ]
+  },
+  "expectedIds": [
+   "1"
+  ]
+ },
+ {
+  "name": "accents",
+  "termsSeries": "Conan el Barbaro",
+  "termsYear": null,
+  "useYear": false,
+  "seriesMatchIdentifyThresh": 91,
+  "usePublisherFilter": false,
+  "publisherFilter": [
+   "Panini Comics",
+   "Abril",
+   "Planeta DeAgostini",
+   "Editorial Televisa",
+   "Dino Comics"
+  ],
+  "series": [
+   {
+    "id": "1",
+    "name": "Conan el Bárbaro",
+    "start_year": null,
+    "publisher": "DC Comics",
+    "aliases": []
+   },
+   {
+    "id": "2",
+    "name": "Conan",
+    "start_year": null,
+    "publisher": "DC Comics",
+    "aliases": []
+   }
+  ],
+  "ratios": {
+   "1": [
+    1.0
+   ],
+   "2": [
+    0.47619047619047616
+   ]
+  },
+  "expectedIds": [
+   "1"
+  ]
+ },
+ {
+  "name": "long title punctuation",
+  "termsSeries": "Cory Doctorow's Futuristic Tales of the Here and Now",
+  "termsYear": 2007,
+  "useYear": true,
+  "seriesMatchIdentifyThresh": 91,
+  "usePublisherFilter": false,
+  "publisherFilter": [
+   "Panini Comics",
+   "Abril",
+   "Planeta DeAgostini",
+   "Editorial Televisa",
+   "Dino Comics"
+  ],
+  "series": [
+   {
+    "id": "23437",
+    "name": "Cory Doctorow's Futuristic Tales of the Here and Now",
+    "start_year": 2007,
+    "publisher": "IDW Publishing",
+    "aliases": []
+   }
+  ],
+  "ratios": {
+   "23437": [
+    1.0
+   ]
+  },
+  "expectedIds": [
+   "23437"
+  ]
+ },
+ {
+  "name": "x-men",
+  "termsSeries": "X-Men: FF",
+  "termsYear": null,
+  "useYear": false,
+  "seriesMatchIdentifyThresh": 91,
+  "usePublisherFilter": false,
+  "publisherFilter": [
+   "Panini Comics",
+   "Abril",
+   "Planeta DeAgostini",
+   "Editorial Televisa",
+   "Dino Comics"
+  ],
+  "series": [
+   {
+    "id": "1",
+    "name": "X-Men FF",
+    "start_year": null,
+    "publisher": "DC Comics",
+    "aliases": []
+   },
+   {
+    "id": "2",
+    "name": "X-Men",
+    "start_year": null,
+    "publisher": "DC Comics",
+    "aliases": []
+   },
+   {
+    "id": "3",
+    "name": "FF",
+    "start_year": null,
+    "publisher": "DC Comics",
+    "aliases": []
+   }
+  ],
+  "ratios": {
+   "1": [
+    0.9411764705882353
+   ],
+   "2": [
+    0.7142857142857143
+   ],
+   "3": [
+    0.36363636363636365
+   ]
+  },
+  "expectedIds": [
+   "1"
+  ]
+ }
+]

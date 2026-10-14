@@ -1,0 +1,503 @@
+[
+  {
+    "function": "rstrip",
+    "input": "abc - ",
+    "expected": "abc"
+  },
+  {
+    "function": "rstrip",
+    "input": "abc (",
+    "expected": "abc"
+  },
+  {
+    "function": "rstrip",
+    "input": "abc #",
+    "expected": "abc"
+  },
+  {
+    "function": "rstrip",
+    "input": "abc [",
+    "expected": "abc"
+  },
+  {
+    "function": "rstrip",
+    "input": "abc )",
+    "expected": "abc )"
+  },
+  {
+    "function": "rstrip",
+    "input": "abc!",
+    "expected": "abc"
+  },
+  {
+    "function": "rstrip",
+    "input": "abc?",
+    "expected": "abc"
+  },
+  {
+    "function": "rstrip",
+    "input": "abc'",
+    "expected": "abc"
+  },
+  {
+    "function": "rstrip",
+    "input": "abc—",
+    "expected": "abc"
+  },
+  {
+    "function": "rstrip",
+    "input": "abc\t",
+    "expected": "abc\t"
+  },
+  {
+    "function": "rstrip",
+    "input": "abc ",
+    "expected": "abc"
+  },
+  {
+    "function": "rstrip",
+    "input": "abc　",
+    "expected": "abc"
+  },
+  {
+    "function": "rstrip",
+    "input": "(of ",
+    "expected": "(of"
+  },
+  {
+    "function": "rstrip",
+    "input": "",
+    "expected": ""
+  },
+  {
+    "function": "rstrip",
+    "input": "abc $",
+    "expected": "abc $"
+  },
+  {
+    "function": "rstrip",
+    "input": "abc +",
+    "expected": "abc +"
+  },
+  {
+    "function": "rstrip",
+    "input": "abc “",
+    "expected": "abc “"
+  },
+  {
+    "function": "strip_internal",
+    "input": "lonely  cottage",
+    "expected": "lonely cottage"
+  },
+  {
+    "function": "strip_internal",
+    "input": "a \t b",
+    "expected": "a b"
+  },
+  {
+    "function": "strip_internal",
+    "input": "  lead",
+    "expected": " lead"
+  },
+  {
+    "function": "strip_internal",
+    "input": "trail  ",
+    "expected": "trail "
+  },
+  {
+    "function": "strip_internal",
+    "input": "a  b",
+    "expected": "a b"
+  },
+  {
+    "function": "strip_internal",
+    "input": "no-space",
+    "expected": "no-space"
+  },
+  {
+    "function": "strip_internal",
+    "input": "a\n\nb",
+    "expected": "a\nb"
+  },
+  {
+    "function": "split_replacement",
+    "input": "title+ - ",
+    "expected": [
+      "title",
+      "+",
+      " - "
+    ]
+  },
+  {
+    "function": "split_replacement",
+    "input": "price-0",
+    "expected": [
+      "price",
+      "-",
+      "0"
+    ]
+  },
+  {
+    "function": "split_replacement",
+    "input": "year+",
+    "expected": [
+      "year",
+      "+",
+      ""
+    ]
+  },
+  {
+    "function": "split_replacement",
+    "input": "year",
+    "expected": [
+      "year",
+      "",
+      ""
+    ]
+  },
+  {
+    "function": "split_replacement",
+    "input": "a-b+c",
+    "expected": [
+      "a",
+      "-",
+      "b+c"
+    ]
+  },
+  {
+    "function": "split_replacement",
+    "input": "a+b-c",
+    "expected": [
+      "a",
+      "+",
+      "b-c"
+    ]
+  },
+  {
+    "function": "split_replacement",
+    "input": "credit_co-writer",
+    "expected": [
+      "credit_co",
+      "-",
+      "writer"
+    ]
+  },
+  {
+    "function": "split_replacement",
+    "input": "+x",
+    "expected": [
+      "",
+      "+",
+      "x"
+    ]
+  },
+  {
+    "function": "split_replacement",
+    "input": "-",
+    "expected": [
+      "",
+      "-",
+      ""
+    ]
+  },
+  {
+    "function": "is_strict",
+    "input": "universal",
+    "expected": true
+  },
+  {
+    "function": "is_strict",
+    "input": "windows",
+    "expected": true
+  },
+  {
+    "function": "is_strict",
+    "input": "Windows",
+    "expected": true
+  },
+  {
+    "function": "is_strict",
+    "input": "linux",
+    "expected": false
+  },
+  {
+    "function": "is_strict",
+    "input": "posix",
+    "expected": false
+  },
+  {
+    "function": "is_strict",
+    "input": "macos",
+    "expected": false
+  },
+  {
+    "function": "handle_replacements(format_value)",
+    "platform": "universal",
+    "input": "a: b",
+    "expected": "a - b"
+  },
+  {
+    "function": "handle_replacements(literal_text)",
+    "platform": "universal",
+    "input": "a: b",
+    "expected": "a - b"
+  },
+  {
+    "function": "handle_replacements(format_value)",
+    "platform": "universal",
+    "input": "a:b/c//d\\e",
+    "expected": "a-b-c--d-e"
+  },
+  {
+    "function": "handle_replacements(literal_text)",
+    "platform": "universal",
+    "input": "a:b/c//d\\e",
+    "expected": "a-b/c//d\\e"
+  },
+  {
+    "function": "handle_replacements(format_value)",
+    "platform": "linux",
+    "input": "a:b/c//d\\e",
+    "expected": "a:b-c--d\\e"
+  },
+  {
+    "function": "handle_replacements(literal_text)",
+    "platform": "linux",
+    "input": "a:b/c//d\\e",
+    "expected": "a:b/c//d\\e"
+  },
+  {
+    "function": "convert_field",
+    "input": "cORY doctorow's 1st",
+    "input_type": "str",
+    "conversion": "c",
+    "expected": "Cory doctorow's 1st"
+  },
+  {
+    "function": "convert_field",
+    "input": "they're 1st",
+    "input_type": "str",
+    "conversion": "t",
+    "expected": "They'Re 1St"
+  },
+  {
+    "function": "convert_field",
+    "input": "Straße",
+    "input_type": "str",
+    "conversion": "l",
+    "expected": "strasse"
+  },
+  {
+    "function": "convert_field",
+    "input": "Straße",
+    "input_type": "str",
+    "conversion": "u",
+    "expected": "STRASSE"
+  },
+  {
+    "function": "convert_field",
+    "input": "ABC def",
+    "input_type": "str",
+    "conversion": "S",
+    "expected": "abc DEF"
+  },
+  {
+    "function": "convert_field",
+    "input": "x",
+    "input_type": "str",
+    "conversion": null,
+    "expected": "x"
+  },
+  {
+    "function": "convert_field",
+    "input": null,
+    "input_type": "NoneType",
+    "conversion": "u",
+    "expected": ""
+  },
+  {
+    "function": "convert_field",
+    "input": [
+      3,
+      1,
+      2
+    ],
+    "input_type": "list",
+    "conversion": null,
+    "expected": "1, 2, 3"
+  },
+  {
+    "function": "convert_field",
+    "input": [
+      3,
+      1,
+      2
+    ],
+    "input_type": "list",
+    "conversion": "R",
+    "expected": "3, 2, 1"
+  },
+  {
+    "function": "convert_field",
+    "input": [
+      "b",
+      "a"
+    ],
+    "input_type": "list",
+    "conversion": "0",
+    "expected": "a"
+  },
+  {
+    "function": "convert_field",
+    "input": [
+      "b",
+      "a"
+    ],
+    "input_type": "list",
+    "conversion": "C",
+    "expected": "2"
+  },
+  {
+    "function": "convert_field",
+    "input": [
+      "t",
+      "u"
+    ],
+    "input_type": "tuple",
+    "conversion": "u",
+    "expected": "('T', 'U')"
+  },
+  {
+    "function": "convert_field",
+    "input": "abc",
+    "input_type": "str",
+    "conversion": "5",
+    "expected": ""
+  },
+  {
+    "function": "convert_field",
+    "input": [
+      "A",
+      "a",
+      "b"
+    ],
+    "input_type": "set",
+    "conversion": "j",
+    "expected": "A, a, b"
+  },
+  {
+    "function": "log.get_filename",
+    "input": "ComicTagger.log.1",
+    "expected": "ComicTagger.1.log"
+  },
+  {
+    "function": "log.get_filename",
+    "input": "ComicTagger.log.10",
+    "expected": "ComicTagger.10.log"
+  },
+  {
+    "function": "log.get_filename",
+    "input": "x.log",
+    "expected": "xlog.log"
+  },
+  {
+    "function": "IssueString.as_string",
+    "input": "1",
+    "pad": 3,
+    "expected": "001"
+  },
+  {
+    "function": "IssueString.as_string",
+    "input": "1.5",
+    "pad": 3,
+    "expected": "001.5"
+  },
+  {
+    "function": "IssueString.as_string",
+    "input": "-1",
+    "pad": 3,
+    "expected": "-001"
+  },
+  {
+    "function": "IssueString.as_string",
+    "input": "12AU",
+    "pad": 3,
+    "expected": "012AU"
+  },
+  {
+    "function": "IssueString.as_string",
+    "input": null,
+    "pad": 3,
+    "expected": ""
+  },
+  {
+    "function": "IssueString.as_string",
+    "input": "½",
+    "pad": 3,
+    "expected": "½"
+  },
+  {
+    "function": "IssueString.as_string",
+    "input": "1000",
+    "pad": 3,
+    "expected": "1000"
+  },
+  {
+    "function": "IssueString.as_string",
+    "input": "0",
+    "pad": 3,
+    "expected": "000"
+  },
+  {
+    "function": "IssueString.as_string",
+    "input": "0.5",
+    "pad": 2,
+    "expected": "00.5"
+  },
+  {
+    "function": "IssueString.as_string",
+    "input": "X01",
+    "pad": 3,
+    "expected": "X001"
+  },
+  {
+    "function": "IssueString.as_string",
+    "input": "1.",
+    "pad": 3,
+    "expected": "001"
+  },
+  {
+    "function": "IssueString.as_string",
+    "input": "1.0",
+    "pad": 3,
+    "expected": "001"
+  },
+  {
+    "function": "IssueString.as_string",
+    "input": "-",
+    "pad": 3,
+    "expected": null,
+    "expected_exception": "IndexError: string index out of range",
+    "note": "bug R-13: crashes the renamer"
+  },
+  {
+    "function": "IssueString.as_string",
+    "input": "+",
+    "pad": 3,
+    "expected": null,
+    "expected_exception": "IndexError: string index out of range",
+    "note": "bug R-13: crashes the renamer"
+  },
+  {
+    "function": "IssueString.as_string",
+    "input": "-5",
+    "pad": 2,
+    "expected": "-05"
+  },
+  {
+    "function": "IssueString.as_string",
+    "input": "AB",
+    "pad": 3,
+    "expected": "AB"
+  }
+]

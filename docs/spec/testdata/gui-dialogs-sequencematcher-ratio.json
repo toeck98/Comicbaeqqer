@@ -1,0 +1,288 @@
+[
+  {
+    "a": "batman",
+    "b": "batman",
+    "ratio": 1.0,
+    "quickRatio": 1.0,
+    "realQuickRatio": 1.0,
+    "matchingBlocks": [
+      [
+        0,
+        0,
+        6
+      ],
+      [
+        6,
+        6,
+        0
+      ]
+    ]
+  },
+  {
+    "a": "the batman",
+    "b": "batman",
+    "ratio": 0.75,
+    "quickRatio": 0.75,
+    "realQuickRatio": 0.75,
+    "matchingBlocks": [
+      [
+        4,
+        0,
+        6
+      ],
+      [
+        10,
+        6,
+        0
+      ]
+    ]
+  },
+  {
+    "a": "batman",
+    "b": "batman-dark knight",
+    "ratio": 0.5,
+    "quickRatio": 0.5,
+    "realQuickRatio": 0.5,
+    "matchingBlocks": [
+      [
+        0,
+        0,
+        6
+      ],
+      [
+        6,
+        18,
+        0
+      ]
+    ]
+  },
+  {
+    "a": "joker",
+    "b": "the joker",
+    "ratio": 0.7142857142857143,
+    "quickRatio": 0.7142857142857143,
+    "realQuickRatio": 0.7142857142857143,
+    "matchingBlocks": [
+      [
+        0,
+        4,
+        5
+      ],
+      [
+        5,
+        9,
+        0
+      ]
+    ]
+  },
+  {
+    "a": "x-men",
+    "b": "x-men-ff",
+    "ratio": 0.7692307692307693,
+    "quickRatio": 0.7692307692307693,
+    "realQuickRatio": 0.7692307692307693,
+    "matchingBlocks": [
+      [
+        0,
+        0,
+        5
+      ],
+      [
+        5,
+        8,
+        0
+      ]
+    ]
+  },
+  {
+    "a": "x-men",
+    "b": "uncanny x-men",
+    "ratio": 0.5555555555555556,
+    "quickRatio": 0.5555555555555556,
+    "realQuickRatio": 0.5555555555555556,
+    "matchingBlocks": [
+      [
+        0,
+        8,
+        5
+      ],
+      [
+        5,
+        13,
+        0
+      ]
+    ]
+  },
+  {
+    "a": "",
+    "b": "",
+    "ratio": 1.0,
+    "quickRatio": 1.0,
+    "realQuickRatio": 1.0,
+    "matchingBlocks": [
+      [
+        0,
+        0,
+        0
+      ]
+    ]
+  },
+  {
+    "a": "abc",
+    "b": "",
+    "ratio": 0.0,
+    "quickRatio": 0.0,
+    "realQuickRatio": 0.0,
+    "matchingBlocks": [
+      [
+        3,
+        0,
+        0
+      ]
+    ]
+  },
+  {
+    "a": "spider-man",
+    "b": "spiderman",
+    "ratio": 0.9473684210526315,
+    "quickRatio": 0.9473684210526315,
+    "realQuickRatio": 0.9473684210526315,
+    "matchingBlocks": [
+      [
+        0,
+        0,
+        6
+      ],
+      [
+        7,
+        6,
+        3
+      ],
+      [
+        10,
+        9,
+        0
+      ]
+    ]
+  },
+  {
+    "a": "conan el barbaro",
+    "b": "conan el barbaro",
+    "ratio": 1.0,
+    "quickRatio": 1.0,
+    "realQuickRatio": 1.0,
+    "matchingBlocks": [
+      [
+        0,
+        0,
+        16
+      ],
+      [
+        16,
+        16,
+        0
+      ]
+    ]
+  },
+  {
+    "a": "batmans grave",
+    "b": "batmans grave",
+    "ratio": 1.0,
+    "quickRatio": 1.0,
+    "realQuickRatio": 1.0,
+    "matchingBlocks": [
+      [
+        0,
+        0,
+        13
+      ],
+      [
+        13,
+        13,
+        0
+      ]
+    ]
+  },
+  {
+    "a": "abcd",
+    "b": "bcda",
+    "ratio": 0.75,
+    "quickRatio": 1.0,
+    "realQuickRatio": 1.0,
+    "matchingBlocks": [
+      [
+        1,
+        0,
+        3
+      ],
+      [
+        4,
+        4,
+        0
+      ]
+    ]
+  },
+  {
+    "a": "private eye",
+    "b": "privateeye",
+    "ratio": 0.9523809523809523,
+    "quickRatio": 0.9523809523809523,
+    "realQuickRatio": 0.9523809523809523,
+    "matchingBlocks": [
+      [
+        0,
+        0,
+        7
+      ],
+      [
+        8,
+        7,
+        3
+      ],
+      [
+        11,
+        10,
+        0
+      ]
+    ]
+  },
+  {
+    "a": "aaaaabbbbb",
+    "b": "ababababab",
+    "ratio": 0.6,
+    "quickRatio": 1.0,
+    "realQuickRatio": 1.0,
+    "matchingBlocks": [
+      [
+        4,
+        0,
+        2
+      ],
+      [
+        6,
+        3,
+        1
+      ],
+      [
+        7,
+        5,
+        1
+      ],
+      [
+        8,
+        7,
+        1
+      ],
+      [
+        9,
+        9,
+        1
+      ],
+      [
+        10,
+        10,
+        0
+      ]
+    ]
+  }
+]

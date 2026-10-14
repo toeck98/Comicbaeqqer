@@ -1,0 +1,479 @@
+[
+ {
+  "name": "no issues",
+  "round1": [],
+  "round2": null,
+  "expectedResult": "no_matches",
+  "expectedIds": [],
+  "round2Consulted": false
+ },
+ {
+  "name": "single strong",
+  "round1": [
+   {
+    "id": "i0",
+    "distance": 0
+   }
+  ],
+  "round2": null,
+  "expectedResult": "single_good_match",
+  "expectedIds": [
+   "i0"
+  ],
+  "round2Consulted": false
+ },
+ {
+  "name": "single weak, round2 nothing",
+  "round1": [
+   {
+    "id": "i0",
+    "distance": 30
+   }
+  ],
+  "round2": [
+   {
+    "id": "i0",
+    "distance": 30
+   }
+  ],
+  "expectedResult": "single_bad_cover_score",
+  "expectedIds": [
+   "i0"
+  ],
+  "round2Consulted": true
+ },
+ {
+  "name": "single weak, round2 rescues",
+  "round1": [
+   {
+    "id": "i0",
+    "distance": 30
+   }
+  ],
+  "round2": [
+   {
+    "id": "i0",
+    "distance": 11
+   }
+  ],
+  "expectedResult": "single_good_match",
+  "expectedIds": [
+   "i0"
+  ],
+  "round2Consulted": true
+ },
+ {
+  "name": "round2 at 12 is not < 12",
+  "round1": [
+   {
+    "id": "i0",
+    "distance": 30
+   }
+  ],
+  "round2": [
+   {
+    "id": "i0",
+    "distance": 12
+   }
+  ],
+  "expectedResult": "single_bad_cover_score",
+  "expectedIds": [
+   "i0"
+  ],
+  "round2Consulted": true
+ },
+ {
+  "name": "two good separated",
+  "round1": [
+   {
+    "id": "i0",
+    "distance": 3
+   },
+   {
+    "id": "i1",
+    "distance": 10
+   }
+  ],
+  "round2": null,
+  "expectedResult": "single_good_match",
+  "expectedIds": [
+   "i0"
+  ],
+  "round2Consulted": false
+ },
+ {
+  "name": "two good within 4",
+  "round1": [
+   {
+    "id": "i0",
+    "distance": 3
+   },
+   {
+    "id": "i1",
+    "distance": 7
+   }
+  ],
+  "round2": null,
+  "expectedResult": "multiple_good_matches",
+  "expectedIds": [
+   "i0",
+   "i1"
+  ],
+  "round2Consulted": false
+ },
+ {
+  "name": "two good exactly 4 apart kept",
+  "round1": [
+   {
+    "id": "i0",
+    "distance": 5
+   },
+   {
+    "id": "i1",
+    "distance": 9
+   },
+   {
+    "id": "i2",
+    "distance": 10
+   }
+  ],
+  "round2": null,
+  "expectedResult": "multiple_good_matches",
+  "expectedIds": [
+   "i0",
+   "i1",
+   "i2"
+  ],
+  "round2Consulted": false
+ },
+ {
+  "name": "best 15 is good",
+  "round1": [
+   {
+    "id": "i0",
+    "distance": 15
+   },
+   {
+    "id": "i1",
+    "distance": 40
+   }
+  ],
+  "round2": null,
+  "expectedResult": "single_good_match",
+  "expectedIds": [
+   "i0"
+  ],
+  "round2Consulted": false
+ },
+ {
+  "name": "best 16 is bad -> round2",
+  "round1": [
+   {
+    "id": "i0",
+    "distance": 16
+   },
+   {
+    "id": "i1",
+    "distance": 17
+   }
+  ],
+  "round2": [
+   {
+    "id": "i0",
+    "distance": 16
+   },
+   {
+    "id": "i1",
+    "distance": 17
+   }
+  ],
+  "expectedResult": "multiple_bad_cover_scores",
+  "expectedIds": [
+   "i0",
+   "i1"
+  ],
+  "round2Consulted": true
+ },
+ {
+  "name": "multiple bad",
+  "round1": [
+   {
+    "id": "i0",
+    "distance": 20
+   },
+   {
+    "id": "i1",
+    "distance": 22
+   },
+   {
+    "id": "i2",
+    "distance": 50
+   }
+  ],
+  "round2": [
+   {
+    "id": "i0",
+    "distance": 20
+   },
+   {
+    "id": "i1",
+    "distance": 22
+   },
+   {
+    "id": "i2",
+    "distance": 50
+   }
+  ],
+  "expectedResult": "multiple_bad_cover_scores",
+  "expectedIds": [
+   "i0",
+   "i1"
+  ],
+  "round2Consulted": true
+ },
+ {
+  "name": "stable sort ties (talker order kept)",
+  "round1": [
+   {
+    "id": "i0",
+    "distance": 7
+   },
+   {
+    "id": "i1",
+    "distance": 3
+   },
+   {
+    "id": "i2",
+    "distance": 3
+   },
+   {
+    "id": "i3",
+    "distance": 9
+   },
+   {
+    "id": "i4",
+    "distance": 3
+   }
+  ],
+  "round2": null,
+  "expectedResult": "multiple_good_matches",
+  "expectedIds": [
+   "i1",
+   "i2",
+   "i4",
+   "i0",
+   "i3"
+  ],
+  "round2Consulted": false
+ },
+ {
+  "name": "multiple good <=5 pared -> full list returned",
+  "round1": [
+   {
+    "id": "i0",
+    "distance": 2
+   },
+   {
+    "id": "i1",
+    "distance": 4
+   },
+   {
+    "id": "i2",
+    "distance": 30
+   },
+   {
+    "id": "i3",
+    "distance": 40
+   },
+   {
+    "id": "i4",
+    "distance": 100
+   },
+   {
+    "id": "i5",
+    "distance": 6
+   }
+  ],
+  "round2": null,
+  "expectedResult": "multiple_good_matches",
+  "expectedIds": [
+   "i0",
+   "i1",
+   "i5",
+   "i2",
+   "i3",
+   "i4"
+  ],
+  "round2Consulted": false
+ },
+ {
+  "name": "multiple good >5 pared -> pared list returned",
+  "round1": [
+   {
+    "id": "i0",
+    "distance": 1
+   },
+   {
+    "id": "i1",
+    "distance": 2
+   },
+   {
+    "id": "i2",
+    "distance": 3
+   },
+   {
+    "id": "i3",
+    "distance": 4
+   },
+   {
+    "id": "i4",
+    "distance": 5
+   },
+   {
+    "id": "i5",
+    "distance": 2
+   },
+   {
+    "id": "i6",
+    "distance": 50
+   },
+   {
+    "id": "i7",
+    "distance": 60
+   }
+  ],
+  "round2": null,
+  "expectedResult": "multiple_good_matches",
+  "expectedIds": [
+   "i0",
+   "i1",
+   "i5",
+   "i2",
+   "i3",
+   "i4"
+  ],
+  "round2Consulted": false
+ },
+ {
+  "name": "round2 multiple good",
+  "round1": [
+   {
+    "id": "i0",
+    "distance": 40
+   },
+   {
+    "id": "i1",
+    "distance": 50
+   },
+   {
+    "id": "i2",
+    "distance": 60
+   }
+  ],
+  "round2": [
+   {
+    "id": "i0",
+    "distance": 8
+   },
+   {
+    "id": "i1",
+    "distance": 9
+   },
+   {
+    "id": "i2",
+    "distance": 30
+   }
+  ],
+  "expectedResult": "multiple_good_matches",
+  "expectedIds": [
+   "i0",
+   "i1"
+  ],
+  "round2Consulted": true
+ },
+ {
+  "name": "round2 single good",
+  "round1": [
+   {
+    "id": "i0",
+    "distance": 40
+   },
+   {
+    "id": "i1",
+    "distance": 50
+   },
+   {
+    "id": "i2",
+    "distance": 60
+   }
+  ],
+  "round2": [
+   {
+    "id": "i0",
+    "distance": 8
+   },
+   {
+    "id": "i1",
+    "distance": 20
+   },
+   {
+    "id": "i2",
+    "distance": 30
+   }
+  ],
+  "expectedResult": "single_good_match",
+  "expectedIds": [
+   "i0"
+  ],
+  "round2Consulted": true
+ },
+ {
+  "name": "no local hashes -> all 100",
+  "round1": [
+   {
+    "id": "i0",
+    "distance": 100
+   },
+   {
+    "id": "i1",
+    "distance": 100
+   }
+  ],
+  "round2": [
+   {
+    "id": "i0",
+    "distance": 100
+   },
+   {
+    "id": "i1",
+    "distance": 100
+   }
+  ],
+  "expectedResult": "multiple_bad_cover_scores",
+  "expectedIds": [
+   "i0",
+   "i1"
+  ],
+  "round2Consulted": true
+ },
+ {
+  "name": "one 100",
+  "round1": [
+   {
+    "id": "i0",
+    "distance": 100
+   }
+  ],
+  "round2": [
+   {
+    "id": "i0",
+    "distance": 100
+   }
+  ],
+  "expectedResult": "single_bad_cover_score",
+  "expectedIds": [
+   "i0"
+  ],
+  "round2Consulted": true
+ }
+]

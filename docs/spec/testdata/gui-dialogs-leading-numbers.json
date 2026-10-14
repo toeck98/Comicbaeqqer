@@ -1,0 +1,80 @@
+[
+  {
+    "input": "01 Batman",
+    "afterAutoTagThread": " Batman",
+    "afterIdentifyComic": " Batman",
+    "recommended": "Batman"
+  },
+  {
+    "input": "001. Batman",
+    "afterAutoTagThread": " Batman",
+    "afterIdentifyComic": " Batman",
+    "recommended": "Batman"
+  },
+  {
+    "input": "1.2.3Batman",
+    "afterAutoTagThread": "Batman",
+    "afterIdentifyComic": "Batman",
+    "recommended": "Batman"
+  },
+  {
+    "input": "Batman 01",
+    "afterAutoTagThread": "Batman 01",
+    "afterIdentifyComic": "Batman 01",
+    "recommended": "Batman 01"
+  },
+  {
+    "input": "100 Bullets",
+    "afterAutoTagThread": " Bullets",
+    "afterIdentifyComic": " Bullets",
+    "recommended": "Bullets"
+  },
+  {
+    "input": "2000 AD",
+    "afterAutoTagThread": " AD",
+    "afterIdentifyComic": " AD",
+    "recommended": "AD"
+  },
+  {
+    "input": "   12 Spaces",
+    "afterAutoTagThread": "   12 Spaces",
+    "afterIdentifyComic": "   12 Spaces",
+    "recommended": "Spaces"
+  },
+  {
+    "input": "",
+    "afterAutoTagThread": "",
+    "afterIdentifyComic": "",
+    "recommended": ""
+  },
+  {
+    "input": "...Dots",
+    "afterAutoTagThread": "Dots",
+    "afterIdentifyComic": "Dots",
+    "recommended": "Dots"
+  },
+  {
+    "input": "١٢ Arabic digits",
+    "afterAutoTagThread": " Arabic digits",
+    "afterIdentifyComic": " Arabic digits",
+    "recommended": "Arabic digits"
+  },
+  {
+    "input": "12",
+    "afterAutoTagThread": "",
+    "afterIdentifyComic": "",
+    "recommended": "12"
+  },
+  {
+    "input": "300",
+    "afterAutoTagThread": "",
+    "afterIdentifyComic": "",
+    "recommended": "300"
+  },
+  {
+    "input": "1602 Witch Hunter Angela",
+    "afterAutoTagThread": " Witch Hunter Angela",
+    "afterIdentifyComic": " Witch Hunter Angela",
+    "recommended": "Witch Hunter Angela"
+  }
+]

@@ -1,0 +1,100 @@
+[
+  {
+    "source": "tests/utils_test.py",
+    "existing_notes": "hello",
+    "new_notes": "english",
+    "split": "en",
+    "expected": "hello\nenglish"
+  },
+  {
+    "source": "tests/utils_test.py",
+    "existing_notes": "hello en",
+    "new_notes": "english",
+    "split": "en",
+    "expected": "hello english"
+  },
+  {
+    "source": "tests/utils_test.py",
+    "existing_notes": "hello en goodbye",
+    "new_notes": "english",
+    "split": "en",
+    "expected": "hello english"
+  },
+  {
+    "source": "tests/utils_test.py",
+    "existing_notes": "hello en en goodbye",
+    "new_notes": "english",
+    "split": "en",
+    "expected": "hello en english"
+  },
+  {
+    "source": "tests/utils_test.py",
+    "existing_notes": "",
+    "new_notes": "english",
+    "split": "en",
+    "expected": "english"
+  },
+  {
+    "source": "tests/utils_test.py",
+    "existing_notes": null,
+    "new_notes": "english",
+    "split": "en",
+    "expected": "english"
+  },
+  {
+    "source": "tests/utils_test.py",
+    "existing_notes": "hello",
+    "new_notes": "",
+    "split": "en",
+    "expected": "hello"
+  },
+  {
+    "source": "tests/utils_test.py",
+    "existing_notes": "hello",
+    "new_notes": null,
+    "split": "en",
+    "expected": "hello"
+  },
+  {
+    "source": "tests/utils_test.py",
+    "existing_notes": "hello",
+    "new_notes": "hello",
+    "split": "hel",
+    "expected": "hello"
+  },
+  {
+    "source": "generated from reference implementation (Python 3.13)",
+    "existing_notes": "My notes",
+    "new_notes": "Tagged with ComicTagger 1.6.0 using info from Comic Vine on 2024-01-01 10:00:00. [Issue ID 1]",
+    "split": "Tagged with ComicTagger",
+    "expected": "My notes\nTagged with ComicTagger 1.6.0 using info from Comic Vine on 2024-01-01 10:00:00. [Issue ID 1]"
+  },
+  {
+    "source": "generated from reference implementation (Python 3.13)",
+    "existing_notes": "My notes\nTagged with ComicTagger 1.5 on 2023-01-01. [Issue ID 9]\nUser text after",
+    "new_notes": "Tagged with ComicTagger 1.6.0 on 2024-01-01 10:00:00. [Issue ID 1]",
+    "split": "Tagged with ComicTagger",
+    "expected": "My notes\nTagged with ComicTagger 1.6.0 on 2024-01-01 10:00:00. [Issue ID 1]"
+  },
+  {
+    "source": "generated from reference implementation (Python 3.13)",
+    "existing_notes": null,
+    "new_notes": null,
+    "split": "x",
+    "expected": ""
+  },
+  {
+    "source": "generated from reference implementation (Python 3.13)",
+    "existing_notes": "  a  ",
+    "new_notes": "  b  ",
+    "split": "x",
+    "expected": "a  \n  b"
+  },
+  {
+    "source": "generated from reference implementation (Python 3.13)",
+    "existing_notes": "a",
+    "new_notes": "b",
+    "split": "",
+    "exception": "ValueError"
+  }
+]

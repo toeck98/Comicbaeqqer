@@ -1,0 +1,422 @@
+[
+  {
+    "kind": "get_primary_credit",
+    "source": "testing/comicdata.py credits[0]",
+    "credits": [
+      {
+        "person": "Dara Naraghi",
+        "role": "Writer",
+        "primary": false,
+        "language": ""
+      },
+      {
+        "person": "Esteve Polls",
+        "role": "Penciller",
+        "primary": false,
+        "language": ""
+      },
+      {
+        "person": "Esteve Polls",
+        "role": "Inker",
+        "primary": false,
+        "language": ""
+      },
+      {
+        "person": "Neil Uyetake",
+        "role": "Letterer",
+        "primary": false,
+        "language": ""
+      },
+      {
+        "person": "Sam Kieth",
+        "role": "Cover",
+        "primary": false,
+        "language": ""
+      },
+      {
+        "person": "Ted Adams",
+        "role": "Editor",
+        "primary": false,
+        "language": ""
+      }
+    ],
+    "role": "writer",
+    "expected": {
+      "person": "Dara Naraghi",
+      "role": "Writer",
+      "primary": false,
+      "language": ""
+    }
+  },
+  {
+    "kind": "get_primary_credit",
+    "source": "testing/comicdata.py credits[1]",
+    "credits": [
+      {
+        "person": "Dara Naraghi",
+        "role": "Writer",
+        "primary": false,
+        "language": ""
+      },
+      {
+        "person": "Esteve Polls",
+        "role": "Penciller",
+        "primary": false,
+        "language": ""
+      },
+      {
+        "person": "Esteve Polls",
+        "role": "Inker",
+        "primary": false,
+        "language": ""
+      },
+      {
+        "person": "Neil Uyetake",
+        "role": "Letterer",
+        "primary": false,
+        "language": ""
+      },
+      {
+        "person": "Sam Kieth",
+        "role": "Cover",
+        "primary": false,
+        "language": ""
+      },
+      {
+        "person": "Ted Adams",
+        "role": "Editor",
+        "primary": false,
+        "language": ""
+      }
+    ],
+    "role": "writeR",
+    "expected": {
+      "person": "Dara Naraghi",
+      "role": "Writer",
+      "primary": false,
+      "language": ""
+    }
+  },
+  {
+    "kind": "get_primary_credit",
+    "source": "testing/comicdata.py credits[2]",
+    "credits": [
+      {
+        "person": "Dara Naraghi",
+        "role": "writer",
+        "primary": false,
+        "language": ""
+      },
+      {
+        "person": "Dara Naraghi",
+        "role": "writer",
+        "primary": false,
+        "language": ""
+      }
+    ],
+    "role": "writeR",
+    "expected": {
+      "person": "Dara Naraghi",
+      "role": "writer",
+      "primary": false,
+      "language": ""
+    }
+  },
+  {
+    "kind": "get_primary_credit",
+    "source": "generated from reference implementation",
+    "credits": [
+      {
+        "person": "A",
+        "role": "Writer",
+        "primary": false,
+        "language": ""
+      },
+      {
+        "person": "B",
+        "role": "Writer",
+        "primary": true,
+        "language": ""
+      },
+      {
+        "person": "C",
+        "role": "Writer",
+        "primary": true,
+        "language": ""
+      }
+    ],
+    "role": "writer",
+    "expected": {
+      "person": "C",
+      "role": "Writer",
+      "primary": true,
+      "language": ""
+    }
+  },
+  {
+    "kind": "get_primary_credit",
+    "source": "generated from reference implementation",
+    "credits": [
+      {
+        "person": "A",
+        "role": "Writer",
+        "primary": false,
+        "language": ""
+      },
+      {
+        "person": "B",
+        "role": "Penciller",
+        "primary": false,
+        "language": ""
+      }
+    ],
+    "role": "inker",
+    "expected": null
+  },
+  {
+    "kind": "get_primary_credit",
+    "source": "generated from reference implementation",
+    "credits": [],
+    "role": "writer",
+    "expected": null
+  },
+  {
+    "kind": "add_credit",
+    "source": "tests/genericmetadata_test.py test_add_credit",
+    "calls": [
+      {
+        "person": "test",
+        "role": "writer",
+        "primary": false,
+        "language": ""
+      }
+    ],
+    "expected_original": [
+      {
+        "person": "test",
+        "role": "writer",
+        "primary": false,
+        "language": ""
+      }
+    ]
+  },
+  {
+    "kind": "add_credit",
+    "source": "tests/genericmetadata_test.py test_add_credit_primary",
+    "calls": [
+      {
+        "person": "test",
+        "role": "writer",
+        "primary": false,
+        "language": ""
+      },
+      {
+        "person": "test",
+        "role": "writer",
+        "primary": true,
+        "language": ""
+      }
+    ],
+    "expected_original": [
+      {
+        "person": "test",
+        "role": "writer",
+        "primary": true,
+        "language": ""
+      }
+    ]
+  },
+  {
+    "kind": "add_credit",
+    "source": "generated: empty person is dropped",
+    "calls": [
+      {
+        "person": "",
+        "role": "writer",
+        "primary": false,
+        "language": ""
+      }
+    ],
+    "expected_original": []
+  },
+  {
+    "kind": "add_credit",
+    "source": "generated: dedupe is case-insensitive (norm_fold)",
+    "calls": [
+      {
+        "person": "Test",
+        "role": "Writer",
+        "primary": false,
+        "language": ""
+      },
+      {
+        "person": "test",
+        "role": "WRITER",
+        "primary": false,
+        "language": ""
+      }
+    ],
+    "expected_original": [
+      {
+        "person": "Test",
+        "role": "Writer",
+        "primary": false,
+        "language": ""
+      }
+    ]
+  },
+  {
+    "kind": "add_credit",
+    "source": "generated: dedupe uses NFKD (composed == decomposed)",
+    "calls": [
+      {
+        "person": "José",
+        "role": "Writer",
+        "primary": false,
+        "language": ""
+      },
+      {
+        "person": "José",
+        "role": "writer",
+        "primary": false,
+        "language": ""
+      }
+    ],
+    "expected_original": [
+      {
+        "person": "José",
+        "role": "Writer",
+        "primary": false,
+        "language": ""
+      }
+    ]
+  },
+  {
+    "kind": "add_credit",
+    "source": "generated: NFKD does not strip ø",
+    "calls": [
+      {
+        "person": "Søren",
+        "role": "Writer",
+        "primary": false,
+        "language": ""
+      },
+      {
+        "person": "Soren",
+        "role": "writer",
+        "primary": false,
+        "language": ""
+      }
+    ],
+    "expected_original": [
+      {
+        "person": "Søren",
+        "role": "Writer",
+        "primary": false,
+        "language": ""
+      },
+      {
+        "person": "Soren",
+        "role": "writer",
+        "primary": false,
+        "language": ""
+      }
+    ]
+  },
+  {
+    "kind": "add_credit",
+    "source": "generated: same person different role kept",
+    "calls": [
+      {
+        "person": "A",
+        "role": "Writer",
+        "primary": false,
+        "language": ""
+      },
+      {
+        "person": "A",
+        "role": "Penciller",
+        "primary": false,
+        "language": ""
+      }
+    ],
+    "expected_original": [
+      {
+        "person": "A",
+        "role": "Writer",
+        "primary": false,
+        "language": ""
+      },
+      {
+        "person": "A",
+        "role": "Penciller",
+        "primary": false,
+        "language": ""
+      }
+    ]
+  },
+  {
+    "kind": "add_credit",
+    "source": "generated: language is ignored by dedupe",
+    "calls": [
+      {
+        "person": "A",
+        "role": "Writer",
+        "primary": false,
+        "language": "en"
+      },
+      {
+        "person": "A",
+        "role": "Writer",
+        "primary": false,
+        "language": "de"
+      }
+    ],
+    "expected_original": [
+      {
+        "person": "A",
+        "role": "Writer",
+        "primary": false,
+        "language": "en"
+      }
+    ]
+  },
+  {
+    "kind": "add_credit",
+    "source": "generated: BUG - primary flag of a duplicate passed as a Credit object is ignored",
+    "calls": [
+      {
+        "credit": {
+          "person": "A",
+          "role": "Writer",
+          "primary": false,
+          "language": ""
+        }
+      },
+      {
+        "credit": {
+          "person": "a",
+          "role": "writer",
+          "primary": true,
+          "language": ""
+        }
+      }
+    ],
+    "expected_original": [
+      {
+        "person": "A",
+        "role": "Writer",
+        "primary": false,
+        "language": ""
+      }
+    ],
+    "expected_port": [
+      {
+        "person": "A",
+        "role": "Writer",
+        "primary": true,
+        "language": ""
+      }
+    ]
+  }
+]

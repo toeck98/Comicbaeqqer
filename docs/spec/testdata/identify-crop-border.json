@@ -1,0 +1,328 @@
+[
+ {
+  "name": "tests/issueidentifier_test.py test_crop_border",
+  "width": 100,
+  "height": 100,
+  "background": [
+   0,
+   0,
+   0
+  ],
+  "rects": [
+   [
+    25,
+    25,
+    75,
+    75,
+    [
+     255,
+     255,
+     255
+    ]
+   ]
+  ],
+  "ratio": 49,
+  "expectedBBox": [
+   25,
+   25,
+   75,
+   75
+  ],
+  "widthPercent": 50,
+  "heightPercent": 50,
+  "expectedCrop": [
+   25,
+   25,
+   75,
+   75
+  ]
+ },
+ {
+  "name": "same at default ratio 10",
+  "width": 100,
+  "height": 100,
+  "background": [
+   0,
+   0,
+   0
+  ],
+  "rects": [
+   [
+    25,
+    25,
+    75,
+    75,
+    [
+     255,
+     255,
+     255
+    ]
+   ]
+  ],
+  "ratio": 10,
+  "expectedBBox": [
+   25,
+   25,
+   75,
+   75
+  ],
+  "widthPercent": 50,
+  "heightPercent": 50,
+  "expectedCrop": [
+   25,
+   25,
+   75,
+   75
+  ]
+ },
+ {
+  "name": "all black",
+  "width": 50,
+  "height": 80,
+  "background": [
+   0,
+   0,
+   0
+  ],
+  "rects": [],
+  "ratio": 10,
+  "expectedBBox": null,
+  "widthPercent": 0,
+  "heightPercent": 0,
+  "expectedCrop": null
+ },
+ {
+  "name": "dark grey 100 counts as border",
+  "width": 50,
+  "height": 80,
+  "background": [
+   100,
+   100,
+   100
+  ],
+  "rects": [
+   [
+    10,
+    10,
+    40,
+    70,
+    [
+     101,
+     0,
+     0
+    ]
+   ]
+  ],
+  "ratio": 10,
+  "expectedBBox": [
+   10,
+   10,
+   40,
+   70
+  ],
+  "widthPercent": 40,
+  "heightPercent": 25,
+  "expectedCrop": [
+   10,
+   10,
+   40,
+   70
+  ]
+ },
+ {
+  "name": "no border",
+  "width": 50,
+  "height": 80,
+  "background": [
+   200,
+   10,
+   10
+  ],
+  "rects": [],
+  "ratio": 10,
+  "expectedBBox": [
+   0,
+   0,
+   50,
+   80
+  ],
+  "widthPercent": 0,
+  "heightPercent": 0,
+  "expectedCrop": null
+ },
+ {
+  "name": "thin border below ratio",
+  "width": 100,
+  "height": 100,
+  "background": [
+   0,
+   0,
+   0
+  ],
+  "rects": [
+   [
+    5,
+    5,
+    95,
+    95,
+    [
+     180,
+     180,
+     180
+    ]
+   ]
+  ],
+  "ratio": 10,
+  "expectedBBox": [
+   5,
+   5,
+   95,
+   95
+  ],
+  "widthPercent": 10,
+  "heightPercent": 10,
+  "expectedCrop": null
+ },
+ {
+  "name": "border exactly 10 percent width not > 10",
+  "width": 100,
+  "height": 100,
+  "background": [
+   0,
+   0,
+   0
+  ],
+  "rects": [
+   [
+    5,
+    0,
+    95,
+    100,
+    [
+     180,
+     180,
+     180
+    ]
+   ]
+  ],
+  "ratio": 10,
+  "expectedBBox": [
+   5,
+   0,
+   95,
+   100
+  ],
+  "widthPercent": 10,
+  "heightPercent": 0,
+  "expectedCrop": null
+ },
+ {
+  "name": "border 11 percent",
+  "width": 100,
+  "height": 100,
+  "background": [
+   0,
+   0,
+   0
+  ],
+  "rects": [
+   [
+    6,
+    0,
+    95,
+    100,
+    [
+     180,
+     180,
+     180
+    ]
+   ]
+  ],
+  "ratio": 10,
+  "expectedBBox": [
+   6,
+   0,
+   95,
+   100
+  ],
+  "widthPercent": 11,
+  "heightPercent": 0,
+  "expectedCrop": [
+   6,
+   0,
+   95,
+   100
+  ]
+ },
+ {
+  "name": "height only",
+  "width": 100,
+  "height": 200,
+  "background": [
+   0,
+   0,
+   0
+  ],
+  "rects": [
+   [
+    0,
+    30,
+    100,
+    170,
+    [
+     0,
+     0,
+     250
+    ]
+   ]
+  ],
+  "ratio": 10,
+  "expectedBBox": [
+   0,
+   30,
+   100,
+   170
+  ],
+  "widthPercent": 0,
+  "heightPercent": 30,
+  "expectedCrop": [
+   0,
+   30,
+   100,
+   170
+  ]
+ },
+ {
+  "name": "truncation of percent",
+  "width": 300,
+  "height": 300,
+  "background": [
+   0,
+   0,
+   0
+  ],
+  "rects": [
+   [
+    0,
+    0,
+    268,
+    300,
+    [
+     255,
+     255,
+     255
+    ]
+   ]
+  ],
+  "ratio": 10,
+  "expectedBBox": [
+   0,
+   0,
+   268,
+   300
+  ],
+  "widthPercent": 10,
+  "heightPercent": 0,
+  "expectedCrop": null
+ }
+]

@@ -1,0 +1,140 @@
+[
+ {
+  "title": null,
+  "format": null,
+  "pageCount": 0,
+  "expectedOriginal": false
+ },
+ {
+  "title": "TPB",
+  "format": null,
+  "pageCount": 0,
+  "expectedOriginal": true
+ },
+ {
+  "title": "Vol. 1 TPB",
+  "format": null,
+  "pageCount": 0,
+  "expectedOriginal": true
+ },
+ {
+  "title": "Trade Paperback",
+  "format": null,
+  "pageCount": 0,
+  "expectedOriginal": true
+ },
+ {
+  "title": "Trade Paper",
+  "format": null,
+  "pageCount": 0,
+  "expectedOriginal": true
+ },
+ {
+  "title": "Trade",
+  "format": null,
+  "pageCount": 0,
+  "expectedOriginal": true
+ },
+ {
+  "title": "Trade Paperback Vol 2",
+  "format": null,
+  "pageCount": 0,
+  "expectedOriginal": false
+ },
+ {
+  "title": "The Trade",
+  "format": null,
+  "pageCount": 0,
+  "expectedOriginal": false
+ },
+ {
+  "title": "tpb.",
+  "format": null,
+  "pageCount": 0,
+  "expectedOriginal": false
+ },
+ {
+  "title": "Anda's Game",
+  "format": "Series",
+  "pageCount": 24,
+  "expectedOriginal": false
+ },
+ {
+  "title": "Anda's Game",
+  "format": "Annual",
+  "pageCount": 24,
+  "expectedOriginal": true
+ },
+ {
+  "title": "Anda's Game",
+  "format": " One-Shot ",
+  "pageCount": 24,
+  "expectedOriginal": true
+ },
+ {
+  "title": "Anda's Game",
+  "format": "One Shot",
+  "pageCount": 24,
+  "expectedOriginal": true
+ },
+ {
+  "title": "Anda's Game",
+  "format": "Giant-Size",
+  "pageCount": 24,
+  "expectedOriginal": true
+ },
+ {
+  "title": "Anda's Game",
+  "format": "Graphic Novel",
+  "pageCount": 24,
+  "expectedOriginal": false
+ },
+ {
+  "title": "Anda's Game",
+  "format": "Trade Paperback",
+  "pageCount": 24,
+  "expectedOriginal": false
+ },
+ {
+  "title": "Anda's Game",
+  "format": "Hardcover",
+  "pageCount": 24,
+  "expectedOriginal": true
+ },
+ {
+  "title": "Anda's Game",
+  "format": "Director's Cut",
+  "pageCount": 24,
+  "expectedOriginal": true
+ },
+ {
+  "title": "Anda's Game",
+  "format": "Directors Cut",
+  "pageCount": 24,
+  "expectedOriginal": true
+ },
+ {
+  "title": "Anda's Game",
+  "format": "  ",
+  "pageCount": 24,
+  "expectedOriginal": false
+ },
+ {
+  "title": "Anda's Game",
+  "format": null,
+  "pageCount": 100,
+  "expectedOriginal": false
+ },
+ {
+  "title": "Anda's Game",
+  "format": null,
+  "pageCount": 101,
+  "expectedOriginal": true
+ },
+ {
+  "title": "ＴＰＢ",
+  "format": null,
+  "pageCount": 0,
+  "expectedOriginal": true
+ }
+]

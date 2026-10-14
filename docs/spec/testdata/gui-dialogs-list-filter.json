@@ -1,0 +1,520 @@
+[
+  {
+    "rows": [
+      [
+        "Batman",
+        "2016",
+        "158",
+        "DC Comics"
+      ],
+      [
+        "The Batman Adventures",
+        "1992",
+        "36",
+        "DC Comics"
+      ],
+      [
+        "Batman",
+        "2004",
+        "12",
+        "Panini Comics"
+      ],
+      [
+        "Superman",
+        "1987",
+        "",
+        ""
+      ],
+      [
+        "Spider-Man 2099",
+        "1992",
+        "46",
+        "Marvel"
+      ]
+    ],
+    "filter": "",
+    "expectedVisibleRows": [
+      0,
+      1,
+      2,
+      3,
+      4
+    ],
+    "originalBehaviour": [
+      0,
+      1,
+      2,
+      3,
+      4
+    ]
+  },
+  {
+    "rows": [
+      [
+        "Batman",
+        "2016",
+        "158",
+        "DC Comics"
+      ],
+      [
+        "The Batman Adventures",
+        "1992",
+        "36",
+        "DC Comics"
+      ],
+      [
+        "Batman",
+        "2004",
+        "12",
+        "Panini Comics"
+      ],
+      [
+        "Superman",
+        "1987",
+        "",
+        ""
+      ],
+      [
+        "Spider-Man 2099",
+        "1992",
+        "46",
+        "Marvel"
+      ]
+    ],
+    "filter": "   ",
+    "expectedVisibleRows": [
+      0,
+      1,
+      2,
+      3,
+      4
+    ],
+    "originalBehaviour": [
+      0,
+      1,
+      2,
+      3,
+      4
+    ]
+  },
+  {
+    "rows": [
+      [
+        "Batman",
+        "2016",
+        "158",
+        "DC Comics"
+      ],
+      [
+        "The Batman Adventures",
+        "1992",
+        "36",
+        "DC Comics"
+      ],
+      [
+        "Batman",
+        "2004",
+        "12",
+        "Panini Comics"
+      ],
+      [
+        "Superman",
+        "1987",
+        "",
+        ""
+      ],
+      [
+        "Spider-Man 2099",
+        "1992",
+        "46",
+        "Marvel"
+      ]
+    ],
+    "filter": "bat",
+    "expectedVisibleRows": [
+      0,
+      1,
+      2
+    ],
+    "originalBehaviour": [
+      0,
+      1,
+      2
+    ]
+  },
+  {
+    "rows": [
+      [
+        "Batman",
+        "2016",
+        "158",
+        "DC Comics"
+      ],
+      [
+        "The Batman Adventures",
+        "1992",
+        "36",
+        "DC Comics"
+      ],
+      [
+        "Batman",
+        "2004",
+        "12",
+        "Panini Comics"
+      ],
+      [
+        "Superman",
+        "1987",
+        "",
+        ""
+      ],
+      [
+        "Spider-Man 2099",
+        "1992",
+        "46",
+        "Marvel"
+      ]
+    ],
+    "filter": "BAT",
+    "expectedVisibleRows": [
+      0,
+      1,
+      2
+    ],
+    "originalBehaviour": [
+      0,
+      1,
+      2
+    ]
+  },
+  {
+    "rows": [
+      [
+        "Batman",
+        "2016",
+        "158",
+        "DC Comics"
+      ],
+      [
+        "The Batman Adventures",
+        "1992",
+        "36",
+        "DC Comics"
+      ],
+      [
+        "Batman",
+        "2004",
+        "12",
+        "Panini Comics"
+      ],
+      [
+        "Superman",
+        "1987",
+        "",
+        ""
+      ],
+      [
+        "Spider-Man 2099",
+        "1992",
+        "46",
+        "Marvel"
+      ]
+    ],
+    "filter": "dc",
+    "expectedVisibleRows": [
+      0,
+      1
+    ],
+    "originalBehaviour": [
+      0,
+      1
+    ]
+  },
+  {
+    "rows": [
+      [
+        "Batman",
+        "2016",
+        "158",
+        "DC Comics"
+      ],
+      [
+        "The Batman Adventures",
+        "1992",
+        "36",
+        "DC Comics"
+      ],
+      [
+        "Batman",
+        "2004",
+        "12",
+        "Panini Comics"
+      ],
+      [
+        "Superman",
+        "1987",
+        "",
+        ""
+      ],
+      [
+        "Spider-Man 2099",
+        "1992",
+        "46",
+        "Marvel"
+      ]
+    ],
+    "filter": "1992",
+    "expectedVisibleRows": [
+      1,
+      4
+    ],
+    "originalBehaviour": [
+      1,
+      4
+    ]
+  },
+  {
+    "rows": [
+      [
+        "Batman",
+        "2016",
+        "158",
+        "DC Comics"
+      ],
+      [
+        "The Batman Adventures",
+        "1992",
+        "36",
+        "DC Comics"
+      ],
+      [
+        "Batman",
+        "2004",
+        "12",
+        "Panini Comics"
+      ],
+      [
+        "Superman",
+        "1987",
+        "",
+        ""
+      ],
+      [
+        "Spider-Man 2099",
+        "1992",
+        "46",
+        "Marvel"
+      ]
+    ],
+    "filter": "12",
+    "expectedVisibleRows": [
+      2
+    ],
+    "originalBehaviour": [
+      2
+    ]
+  },
+  {
+    "rows": [
+      [
+        "Batman",
+        "2016",
+        "158",
+        "DC Comics"
+      ],
+      [
+        "The Batman Adventures",
+        "1992",
+        "36",
+        "DC Comics"
+      ],
+      [
+        "Batman",
+        "2004",
+        "12",
+        "Panini Comics"
+      ],
+      [
+        "Superman",
+        "1987",
+        "",
+        ""
+      ],
+      [
+        "Spider-Man 2099",
+        "1992",
+        "46",
+        "Marvel"
+      ]
+    ],
+    "filter": "man 2",
+    "expectedVisibleRows": [
+      4
+    ],
+    "originalBehaviour": [
+      4
+    ]
+  },
+  {
+    "rows": [
+      [
+        "Batman",
+        "2016",
+        "158",
+        "DC Comics"
+      ],
+      [
+        "The Batman Adventures",
+        "1992",
+        "36",
+        "DC Comics"
+      ],
+      [
+        "Batman",
+        "2004",
+        "12",
+        "Panini Comics"
+      ],
+      [
+        "Superman",
+        "1987",
+        "",
+        ""
+      ],
+      [
+        "Spider-Man 2099",
+        "1992",
+        "46",
+        "Marvel"
+      ]
+    ],
+    "filter": "panini",
+    "expectedVisibleRows": [
+      2
+    ],
+    "originalBehaviour": [
+      2
+    ]
+  },
+  {
+    "rows": [
+      [
+        "Batman",
+        "2016",
+        "158",
+        "DC Comics"
+      ],
+      [
+        "The Batman Adventures",
+        "1992",
+        "36",
+        "DC Comics"
+      ],
+      [
+        "Batman",
+        "2004",
+        "12",
+        "Panini Comics"
+      ],
+      [
+        "Superman",
+        "1987",
+        "",
+        ""
+      ],
+      [
+        "Spider-Man 2099",
+        "1992",
+        "46",
+        "Marvel"
+      ]
+    ],
+    "filter": "zzz",
+    "expectedVisibleRows": [],
+    "originalBehaviour": []
+  },
+  {
+    "rows": [
+      [
+        "Batman",
+        "2016",
+        "158",
+        "DC Comics"
+      ],
+      [
+        "The Batman Adventures",
+        "1992",
+        "36",
+        "DC Comics"
+      ],
+      [
+        "Batman",
+        "2004",
+        "12",
+        "Panini Comics"
+      ],
+      [
+        "Superman",
+        "1987",
+        "",
+        ""
+      ],
+      [
+        "Spider-Man 2099",
+        "1992",
+        "46",
+        "Marvel"
+      ]
+    ],
+    "filter": "bat ",
+    "expectedVisibleRows": [
+      0,
+      1,
+      2
+    ],
+    "originalBehaviour": []
+  },
+  {
+    "rows": [
+      [
+        "Batman",
+        "2016",
+        "158",
+        "DC Comics"
+      ],
+      [
+        "The Batman Adventures",
+        "1992",
+        "36",
+        "DC Comics"
+      ],
+      [
+        "Batman",
+        "2004",
+        "12",
+        "Panini Comics"
+      ],
+      [
+        "Superman",
+        "1987",
+        "",
+        ""
+      ],
+      [
+        "Spider-Man 2099",
+        "1992",
+        "46",
+        "Marvel"
+      ]
+    ],
+    "filter": " bat",
+    "expectedVisibleRows": [
+      0,
+      1,
+      2
+    ],
+    "originalBehaviour": [
+      1
+    ]
+  }
+]
