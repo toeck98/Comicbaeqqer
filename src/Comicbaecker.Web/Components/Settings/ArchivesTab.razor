@@ -1,0 +1,17 @@
+@* Settings tab "Archive & 7-Zip" (module web-dialogs). Spec: docs/plans/01-7zip-integration.md (Konfiguration: status, Benutzereinstellung).
+   7-Zip status (path, version, variant, green/red) from ISevenZipRunner.Status + button "Erneut prüfen" (CheckAsync, admin);
+   conversion target format (CBZ/CB7), delete original after conversion, embedding hashes + algorithm, preserve last write time,
+   image/comic extensions (read-only display), explorer limits and bulk-edit undo retention.
+   CONTRACT (frozen): parameters Settings (editable clone, bind directly) and Validation (errors keyed by property path). *@
+
+<MudText Class="cb-placeholder">Platzhalter: Einstellungen – Archive &amp; 7-Zip – wird im Modul web-dialogs implementiert.</MudText>
+
+@code {
+    /// <summary>Editable settings clone owned by the settings page.</summary>
+    [Parameter]
+    public AppSettings Settings { get; set; } = new();
+
+    /// <summary>Validation result of the last save attempt (null = not validated yet).</summary>
+    [Parameter]
+    public SettingsValidationResult? Validation { get; set; }
+}

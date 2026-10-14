@@ -1,0 +1,26 @@
+@* Als CBZ exportieren / konvertieren (module web-dialogs). Spec: docs/spec/08-gui-main-window.md §8 (ExportWindow), §1.15; docs/plans/01-7zip-integration.md.
+   CONTRACT (frozen): opened only via IDialogLauncher; parameter Request (ConvertDialogRequest); closes with
+   MudDialog.Close(DialogResult.Ok<ConvertDialogResult>(...)) or MudDialog.Cancel().
+   Target format (CBZ default / CB7), conflict policy (überspringen nur wenn vorhanden / eindeutiger Name), delete original (extra confirmation),
+   fix extension only (#820), target folder via IDialogLauncher.ShowFolderPickerAsync (required for read-only roots). *@
+
+<MudDialog>
+    <DialogContent>
+        <MudText Class="cb-placeholder">Platzhalter: Als CBZ exportieren / konvertieren – wird im Modul web-dialogs implementiert.</MudText>
+    </DialogContent>
+    <DialogActions>
+        <MudButton OnClick="Cancel">Abbrechen</MudButton>
+    </DialogActions>
+</MudDialog>
+
+@code {
+    /// <summary>Dialog instance (cascaded by MudBlazor).</summary>
+    [CascadingParameter]
+    private IMudDialogInstance MudDialog { get; set; } = default!;
+
+    /// <summary>Request (set by IDialogLauncher).</summary>
+    [Parameter]
+    public ConvertDialogRequest Request { get; set; } = default!;
+
+    private void Cancel() => MudDialog.Cancel();
+}

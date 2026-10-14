@@ -1,0 +1,25 @@
+@* Mitwirkende bearbeiten (module web-editor). Spec: docs/spec/08-gui-main-window.md §7 (CreditEditorWindow).
+   CONTRACT (frozen): opened only via IDialogLauncher; parameter Request (CreditEditorRequest); closes with
+   MudDialog.Close(DialogResult.Ok<Credit>(...)) or MudDialog.Cancel().
+   Role combo (CreditRoles.EditorChoices, free text), person, language (IsoCodes, typed text wins, GM-38), primary; OK disabled while person/role empty. *@
+
+<MudDialog>
+    <DialogContent>
+        <MudText Class="cb-placeholder">Platzhalter: Mitwirkende bearbeiten – wird im Modul web-editor implementiert.</MudText>
+    </DialogContent>
+    <DialogActions>
+        <MudButton OnClick="Cancel">Abbrechen</MudButton>
+    </DialogActions>
+</MudDialog>
+
+@code {
+    /// <summary>Dialog instance (cascaded by MudBlazor).</summary>
+    [CascadingParameter]
+    private IMudDialogInstance MudDialog { get; set; } = default!;
+
+    /// <summary>Request (set by IDialogLauncher).</summary>
+    [Parameter]
+    public CreditEditorRequest Request { get; set; } = default!;
+
+    private void Cancel() => MudDialog.Cancel();
+}

@@ -1,0 +1,16 @@
+@* Settings tab "Metadaten-Optionen" (module web-dialogs). Spec: docs/spec/09-gui-dialogs.md §11.6.
+   Short tag names, clear tags on download, remove HTML tables, merge modes + lists with the explanation texts, CBL options/transforms,
+   embedding hashes + algorithm, preserve last write time.
+   CONTRACT (frozen): parameters Settings (editable clone, bind directly) and Validation (errors keyed by property path). *@
+
+<MudText Class="cb-placeholder">Platzhalter: Einstellungen – Metadaten-Optionen – wird im Modul web-dialogs implementiert.</MudText>
+
+@code {
+    /// <summary>Editable settings clone owned by the settings page.</summary>
+    [Parameter]
+    public AppSettings Settings { get; set; } = new();
+
+    /// <summary>Validation result of the last save attempt (null = not validated yet).</summary>
+    [Parameter]
+    public SettingsValidationResult? Validation { get; set; }
+}

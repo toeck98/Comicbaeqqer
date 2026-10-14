@@ -13,7 +13,7 @@ are fixed; the requirements are collected in `docs/spec/*.md` (porting specs per
 | Runtime | .NET 10 (`net10.0`), C# latest, `Nullable` enabled, `TreatWarningsAsErrors` for src projects, invariant culture for all parsing/formatting of data |
 | Solution | `Comicbaecker.slnx` at repo root; ASCII namespace `Comicbaecker.*` |
 | Web | Blazor Web App, **Interactive Server** render mode only (no WASM). UI library **MudBlazor** (MIT). UI language **German** (labels/messages); code, logs and docs in English |
-| Archives | ZIP/CBZ read+write via `System.IO.Compression` (own atomic rewrite); RAR/CBR, 7z/CB7, TAR/CBT read-only via **SharpCompress** (MIT). No external `rar` tool. Writing to non-ZIP formats = explicit, confirmed conversion to CBZ (KI-REQ-10). Folders as archives supported read+write (ComicInfo.xml file in folder) |
+| Archives | ZIP/CBZ read+write in-process via `System.IO.Compression` (own atomic rewrite). RAR/CBR, 7z/CB7, TAR/CBT via the **7-Zip console tool** configured by the admin (`Comicbaecker:Tools:SevenZip:Path`): 7z/CB7 and TAR/CBT read+write, RAR/CBR read-only (7-Zip cannot create RAR) -> writing to CBR = confirmed conversion to CBZ (default) or CB7. **No SharpCompress.** Details: `docs/plans/01-7zip-integration.md`. Folders as archives read+write |
 | Images | **SkiaSharp** (MIT) for decoding/encoding/thumbnails (+ `SkiaSharp.NativeAssets.Linux.NoDependencies` for Linux hosts). ImageSharp is NOT used (Split License, commercial restriction). Image hashes use our own Pillow-compatible resize/grayscale implementation on raw pixel buffers so hashes match the original |
 | HTML | **AngleSharp** (MIT) for HTML→text of online descriptions (KI-REQ-14) |
 | Database | **Microsoft.Data.Sqlite** for the online cache (WAL, short-lived connections, self-healing schema) |
@@ -72,7 +72,11 @@ Two levels:
     "FollowSymlinksOutsideRoots": false,   // symlinks/junctions resolving outside the roots are denied
     "ShowHiddenFiles": false
   },
-  "DataDirectory": "data",                 // settings.json, cache.db, image cache, logs
+  "Tools": {
+    "SevenZip": { "Path": "C:\\Program Files\\7-Zip\\7z.exe", "TimeoutSeconds": 120, "MaxParallelProcesses": 4,
+                  "ExtractCacheDirectory": "", "ExtractCacheMaxMB": 2048 }
+  },
+  "DataDirectory": "data",                 // settings.json, comicbaecker.db (index+projects), cache.db, caches, logs
   "Security": { "Authentication": "None" } // "None" | "Windows" (Negotiate)
 }
 ```
@@ -98,16 +102,25 @@ Two levels:
 
 ## UI (German)
 
-Desktop-like layout (MudBlazor):
+The UI is **explorer-first** (no separate "load files" step) with persistent **projects**. Binding plans:
+`docs/plans/02-dateiexplorer.md`, `docs/plans/03-projektansicht.md` and `docs/plans/04-massenbearbeitung.md`
+(bulk edit with variables such as `{n}`, preview, undo journal, presets; reuses the renamer `TemplateEngine`),
+and `docs/plans/05-autotag-volume-id.md` (auto-tag / online search restricted to given Comic Vine volume ids,
+remembered per folder/project).
 
-* **Top bar**: Ordner/Dateien hinzufügen (server-side browser restricted to roots), Speichern,
-  Tags löschen, Tags kopieren, Online suchen, Auto-Tag, Umbenennen, Als CBZ exportieren,
-  Dateiname parsen, Jobs, Protokoll, Einstellungen. Lese-/Schreibformat selection.
-* **Left**: file list (multi-select, sortable columns incl. "hat ComicInfo", format, extension mismatch,
-  read-only, status), filter.
-* **Center**: metadata editor (tabs: Details, Mitwirkende, Notizen/Sonstiges, Seiten), dirty tracking,
-  bulk edit when several files are selected (only changed fields applied).
-* **Right**: cover / page viewer (page browser, zoom popup).
+* **Left**: tree of the configured roots ("Freigaben", lazy, read-only roots marked) and the projects panel.
+* **Center**: file list of the active `IFileSet` – either a folder (`/explorer/{root}/{**path}`, optionally
+  recursive) or a project (`/projekt/{id}`, grouping by folder, custom order, per-file last status).
+  Virtualized list or cover tiles; columns filled progressively from the metadata index
+  (`IMetadataIndex`, SQLite, keyed by path+size+mtime); multi-select drives all actions.
+* **Right**: cover / page viewer and metadata editor (tabs: Details, Mitwirkende, Notizen/Sonstiges, Seiten);
+  one file = direct edit with dirty guard and concurrent-change check (size+mtime); several files = bulk edit
+  (per-field modes, variables `{n}`/`{total}`/`{fn.*}`/field values, preview, undo; plan 04).
+* **Toolbar / context menu** on the selection: Online suchen, Auto-Tag, Umbenennen, Als CBZ exportieren/konvertieren,
+  Tags löschen, Tags kopieren, Dateiname parsen, CBL-Transformation, Zu Projekt hinzufügen, Pfad kopieren.
 * **Dialogs**: series search → issue selection (cover preview), match selection, auto-tag start options,
-  low-confidence review, rename preview, export options, credit editor, settings (all tabs), template help.
-* **Jobs panel**: background batch jobs with progress, per-file results, cancel, retry failed.
+  low-confidence review, rename preview, export/convert options, credit editor, add-to-project, folder picker
+  (only for target folders), settings (all tabs incl. 7-Zip status), template help.
+* **Jobs panel**: background batch jobs with progress, per-file results (written back to project items), cancel,
+  retry failed. File moves/renames/conversions are published on `IFileEventBus` so projects, index and open
+  views stay consistent.

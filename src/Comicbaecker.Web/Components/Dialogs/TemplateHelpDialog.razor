@@ -1,0 +1,19 @@
+@* Template help (module web-dialogs). Spec: docs/spec/09-gui-dialogs.md §13, §11.9 (template_tooltip), docs/spec/07-renamer-cbl-cli-settings.md §1.10.
+   Opened via IDialogLauncher.ShowTemplateHelpAsync (no Request parameter). Markdown rendered with Markdig (sanitised). *@
+
+<MudDialog>
+    <DialogContent>
+        <MudText Class="cb-placeholder">Platzhalter: Hilfe zu Umbenennungsvorlagen – wird im Modul web-dialogs implementiert.</MudText>
+    </DialogContent>
+    <DialogActions>
+        <MudButton OnClick="Close">Schließen</MudButton>
+    </DialogActions>
+</MudDialog>
+
+@code {
+    /// <summary>Dialog instance (cascaded by MudBlazor).</summary>
+    [CascadingParameter]
+    private IMudDialogInstance MudDialog { get; set; } = default!;
+
+    private void Close() => MudDialog.Close();
+}

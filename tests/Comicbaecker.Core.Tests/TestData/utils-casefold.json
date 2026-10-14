@@ -1,0 +1,486 @@
+[
+  {
+    "source": "generated from reference implementation (Python 3.13)",
+    "input": "Straße",
+    "inputCodePoints": [
+      "U+0053",
+      "U+0074",
+      "U+0072",
+      "U+0061",
+      "U+00DF",
+      "U+0065"
+    ],
+    "casefold": "strasse",
+    "lower": "straße",
+    "normFold": "strasse",
+    "normFoldCodePoints": [
+      "U+0073",
+      "U+0074",
+      "U+0072",
+      "U+0061",
+      "U+0073",
+      "U+0073",
+      "U+0065"
+    ]
+  },
+  {
+    "source": "generated from reference implementation (Python 3.13)",
+    "input": "ẞ",
+    "inputCodePoints": [
+      "U+1E9E"
+    ],
+    "casefold": "ss",
+    "lower": "ß",
+    "normFold": "ss",
+    "normFoldCodePoints": [
+      "U+0073",
+      "U+0073"
+    ]
+  },
+  {
+    "source": "generated from reference implementation (Python 3.13)",
+    "input": "ΣΊΣΥΦΟΣ",
+    "inputCodePoints": [
+      "U+03A3",
+      "U+038A",
+      "U+03A3",
+      "U+03A5",
+      "U+03A6",
+      "U+039F",
+      "U+03A3"
+    ],
+    "casefold": "σίσυφοσ",
+    "lower": "σίσυφος",
+    "normFold": "σίσυφοσ",
+    "normFoldCodePoints": [
+      "U+03C3",
+      "U+03B9",
+      "U+0301",
+      "U+03C3",
+      "U+03C5",
+      "U+03C6",
+      "U+03BF",
+      "U+03C3"
+    ]
+  },
+  {
+    "source": "generated from reference implementation (Python 3.13)",
+    "input": "ς",
+    "inputCodePoints": [
+      "U+03C2"
+    ],
+    "casefold": "σ",
+    "lower": "ς",
+    "normFold": "σ",
+    "normFoldCodePoints": [
+      "U+03C3"
+    ]
+  },
+  {
+    "source": "generated from reference implementation (Python 3.13)",
+    "input": "ŉ",
+    "inputCodePoints": [
+      "U+0149"
+    ],
+    "casefold": "ʼn",
+    "lower": "ŉ",
+    "normFold": "ʼn",
+    "normFoldCodePoints": [
+      "U+02BC",
+      "U+006E"
+    ]
+  },
+  {
+    "source": "generated from reference implementation (Python 3.13)",
+    "input": "İstanbul",
+    "inputCodePoints": [
+      "U+0130",
+      "U+0073",
+      "U+0074",
+      "U+0061",
+      "U+006E",
+      "U+0062",
+      "U+0075",
+      "U+006C"
+    ],
+    "casefold": "i̇stanbul",
+    "lower": "i̇stanbul",
+    "normFold": "i̇stanbul",
+    "normFoldCodePoints": [
+      "U+0069",
+      "U+0307",
+      "U+0073",
+      "U+0074",
+      "U+0061",
+      "U+006E",
+      "U+0062",
+      "U+0075",
+      "U+006C"
+    ]
+  },
+  {
+    "source": "generated from reference implementation (Python 3.13)",
+    "input": "ﬁ",
+    "inputCodePoints": [
+      "U+FB01"
+    ],
+    "casefold": "fi",
+    "lower": "ﬁ",
+    "normFold": "fi",
+    "normFoldCodePoints": [
+      "U+0066",
+      "U+0069"
+    ]
+  },
+  {
+    "source": "generated from reference implementation (Python 3.13)",
+    "input": "Ꭰ",
+    "inputCodePoints": [
+      "U+13A0"
+    ],
+    "casefold": "Ꭰ",
+    "lower": "ꭰ",
+    "normFold": "Ꭰ",
+    "normFoldCodePoints": [
+      "U+13A0"
+    ]
+  },
+  {
+    "source": "generated from reference implementation (Python 3.13)",
+    "input": "ǅ",
+    "inputCodePoints": [
+      "U+01C5"
+    ],
+    "casefold": "ǆ",
+    "lower": "ǆ",
+    "normFold": "dž",
+    "normFoldCodePoints": [
+      "U+0064",
+      "U+007A",
+      "U+030C"
+    ]
+  },
+  {
+    "source": "generated from reference implementation (Python 3.13)",
+    "input": "ΐ",
+    "inputCodePoints": [
+      "U+0390"
+    ],
+    "casefold": "ΐ",
+    "lower": "ΐ",
+    "normFold": "ΐ",
+    "normFoldCodePoints": [
+      "U+03B9",
+      "U+0308",
+      "U+0301"
+    ]
+  },
+  {
+    "source": "generated from reference implementation (Python 3.13)",
+    "input": "Ｂａｔｍａｎ",
+    "inputCodePoints": [
+      "U+FF22",
+      "U+FF41",
+      "U+FF54",
+      "U+FF4D",
+      "U+FF41",
+      "U+FF4E"
+    ],
+    "casefold": "ｂａｔｍａｎ",
+    "lower": "ｂａｔｍａｎ",
+    "normFold": "batman",
+    "normFoldCodePoints": [
+      "U+0062",
+      "U+0061",
+      "U+0074",
+      "U+006D",
+      "U+0061",
+      "U+006E"
+    ]
+  },
+  {
+    "source": "generated from reference implementation (Python 3.13)",
+    "input": "Søren Kierkegaard",
+    "inputCodePoints": [
+      "U+0053",
+      "U+00F8",
+      "U+0072",
+      "U+0065",
+      "U+006E",
+      "U+0020",
+      "U+004B",
+      "U+0069",
+      "U+0065",
+      "U+0072",
+      "U+006B",
+      "U+0065",
+      "U+0067",
+      "U+0061",
+      "U+0061",
+      "U+0072",
+      "U+0064"
+    ],
+    "casefold": "søren kierkegaard",
+    "lower": "søren kierkegaard",
+    "normFold": "søren kierkegaard",
+    "normFoldCodePoints": [
+      "U+0073",
+      "U+00F8",
+      "U+0072",
+      "U+0065",
+      "U+006E",
+      "U+0020",
+      "U+006B",
+      "U+0069",
+      "U+0065",
+      "U+0072",
+      "U+006B",
+      "U+0065",
+      "U+0067",
+      "U+0061",
+      "U+0061",
+      "U+0072",
+      "U+0064"
+    ]
+  },
+  {
+    "source": "generated from reference implementation (Python 3.13)",
+    "input": "Soren Kierkegaard",
+    "inputCodePoints": [
+      "U+0053",
+      "U+006F",
+      "U+0072",
+      "U+0065",
+      "U+006E",
+      "U+0020",
+      "U+004B",
+      "U+0069",
+      "U+0065",
+      "U+0072",
+      "U+006B",
+      "U+0065",
+      "U+0067",
+      "U+0061",
+      "U+0061",
+      "U+0072",
+      "U+0064"
+    ],
+    "casefold": "soren kierkegaard",
+    "lower": "soren kierkegaard",
+    "normFold": "soren kierkegaard",
+    "normFoldCodePoints": [
+      "U+0073",
+      "U+006F",
+      "U+0072",
+      "U+0065",
+      "U+006E",
+      "U+0020",
+      "U+006B",
+      "U+0069",
+      "U+0065",
+      "U+0072",
+      "U+006B",
+      "U+0065",
+      "U+0067",
+      "U+0061",
+      "U+0061",
+      "U+0072",
+      "U+0064"
+    ]
+  },
+  {
+    "source": "generated from reference implementation (Python 3.13)",
+    "input": "MacIntosh",
+    "inputCodePoints": [
+      "U+004D",
+      "U+0061",
+      "U+0063",
+      "U+0049",
+      "U+006E",
+      "U+0074",
+      "U+006F",
+      "U+0073",
+      "U+0068"
+    ],
+    "casefold": "macintosh",
+    "lower": "macintosh",
+    "normFold": "macintosh",
+    "normFoldCodePoints": [
+      "U+006D",
+      "U+0061",
+      "U+0063",
+      "U+0069",
+      "U+006E",
+      "U+0074",
+      "U+006F",
+      "U+0073",
+      "U+0068"
+    ]
+  },
+  {
+    "source": "generated from reference implementation (Python 3.13)",
+    "input": "Macintosh",
+    "inputCodePoints": [
+      "U+004D",
+      "U+0061",
+      "U+0063",
+      "U+0069",
+      "U+006E",
+      "U+0074",
+      "U+006F",
+      "U+0073",
+      "U+0068"
+    ],
+    "casefold": "macintosh",
+    "lower": "macintosh",
+    "normFold": "macintosh",
+    "normFoldCodePoints": [
+      "U+006D",
+      "U+0061",
+      "U+0063",
+      "U+0069",
+      "U+006E",
+      "U+0074",
+      "U+006F",
+      "U+0073",
+      "U+0068"
+    ]
+  },
+  {
+    "source": "generated from reference implementation (Python 3.13)",
+    "input": "Ⅻ",
+    "inputCodePoints": [
+      "U+216B"
+    ],
+    "casefold": "ⅻ",
+    "lower": "ⅻ",
+    "normFold": "xii",
+    "normFoldCodePoints": [
+      "U+0078",
+      "U+0069",
+      "U+0069"
+    ]
+  },
+  {
+    "source": "generated from reference implementation (Python 3.13)",
+    "input": "½",
+    "inputCodePoints": [
+      "U+00BD"
+    ],
+    "casefold": "½",
+    "lower": "½",
+    "normFold": "1⁄2",
+    "normFoldCodePoints": [
+      "U+0031",
+      "U+2044",
+      "U+0032"
+    ]
+  },
+  {
+    "source": "generated from reference implementation (Python 3.13)",
+    "input": "Café",
+    "inputCodePoints": [
+      "U+0043",
+      "U+0061",
+      "U+0066",
+      "U+00E9"
+    ],
+    "casefold": "café",
+    "lower": "café",
+    "normFold": "café",
+    "normFoldCodePoints": [
+      "U+0063",
+      "U+0061",
+      "U+0066",
+      "U+0065",
+      "U+0301"
+    ]
+  },
+  {
+    "source": "generated from reference implementation (Python 3.13)",
+    "input": "Café",
+    "inputCodePoints": [
+      "U+0043",
+      "U+0061",
+      "U+0066",
+      "U+00E9"
+    ],
+    "casefold": "café",
+    "lower": "café",
+    "normFold": "café",
+    "normFoldCodePoints": [
+      "U+0063",
+      "U+0061",
+      "U+0066",
+      "U+0065",
+      "U+0301"
+    ]
+  },
+  {
+    "source": "generated from reference implementation (Python 3.13)",
+    "input": "ﬀ",
+    "inputCodePoints": [
+      "U+FB00"
+    ],
+    "casefold": "ff",
+    "lower": "ﬀ",
+    "normFold": "ff",
+    "normFoldCodePoints": [
+      "U+0066",
+      "U+0066"
+    ]
+  },
+  {
+    "source": "generated from reference implementation (Python 3.13)",
+    "input": "K",
+    "inputCodePoints": [
+      "U+004B"
+    ],
+    "casefold": "k",
+    "lower": "k",
+    "normFold": "k",
+    "normFoldCodePoints": [
+      "U+006B"
+    ]
+  },
+  {
+    "source": "generated from reference implementation (Python 3.13)",
+    "input": "Å",
+    "inputCodePoints": [
+      "U+00C5"
+    ],
+    "casefold": "å",
+    "lower": "å",
+    "normFold": "å",
+    "normFoldCodePoints": [
+      "U+0061",
+      "U+030A"
+    ]
+  },
+  {
+    "source": "generated from reference implementation (Python 3.13)",
+    "input": "µ",
+    "inputCodePoints": [
+      "U+00B5"
+    ],
+    "casefold": "μ",
+    "lower": "µ",
+    "normFold": "μ",
+    "normFoldCodePoints": [
+      "U+03BC"
+    ]
+  },
+  {
+    "source": "generated from reference implementation (Python 3.13)",
+    "input": "ſ",
+    "inputCodePoints": [
+      "U+017F"
+    ],
+    "casefold": "s",
+    "lower": "ſ",
+    "normFold": "s",
+    "normFoldCodePoints": [
+      "U+0073"
+    ]
+  }
+]

@@ -1,0 +1,90 @@
+[
+  {
+    "input": "",
+    "expected": "",
+    "source": "tests/utils_test.py::test_fix_url"
+  },
+  {
+    "input": "http://test.test",
+    "expected": "http://test.test/",
+    "source": "tests/utils_test.py::test_fix_url"
+  },
+  {
+    "input": "http://test.test/",
+    "expected": "http://test.test/",
+    "source": "tests/utils_test.py::test_fix_url"
+  },
+  {
+    "input": "http://test.test/..",
+    "expected": "http://test.test/",
+    "source": "tests/utils_test.py::test_fix_url"
+  },
+  {
+    "input": "http://test.test/../hello",
+    "expected": "http://test.test/hello/",
+    "source": "tests/utils_test.py::test_fix_url"
+  },
+  {
+    "input": "http://test.test/../hello/",
+    "expected": "http://test.test/hello/",
+    "source": "tests/utils_test.py::test_fix_url"
+  },
+  {
+    "input": "http://test.test/../hello/..",
+    "expected": "http://test.test/",
+    "source": "tests/utils_test.py::test_fix_url"
+  },
+  {
+    "input": "http://test.test/../hello/../",
+    "expected": "http://test.test/",
+    "source": "tests/utils_test.py::test_fix_url"
+  },
+  {
+    "input": null,
+    "expected": "",
+    "source": "computed with reference implementation (Python 3.13 urlsplit+posixpath.normpath)",
+    "note": null
+  },
+  {
+    "input": "https://comicvine.gamespot.com/api",
+    "expected": "https://comicvine.gamespot.com/api/",
+    "source": "computed with reference implementation (Python 3.13 urlsplit+posixpath.normpath)",
+    "note": null
+  },
+  {
+    "input": "https://comicvine.gamespot.com/api/",
+    "expected": "https://comicvine.gamespot.com/api/",
+    "source": "computed with reference implementation (Python 3.13 urlsplit+posixpath.normpath)",
+    "note": null
+  },
+  {
+    "input": "https://x.y/api?a=1#f",
+    "expected": "https://x.y/api/?a=1#f",
+    "source": "computed with reference implementation (Python 3.13 urlsplit+posixpath.normpath)",
+    "note": null
+  },
+  {
+    "input": "https://x.y/./a/./b/",
+    "expected": "https://x.y/a/b/",
+    "source": "computed with reference implementation (Python 3.13 urlsplit+posixpath.normpath)",
+    "note": null
+  },
+  {
+    "input": "HTTPS://X.Y/A",
+    "expected": "https://X.Y/A/",
+    "source": "computed with reference implementation (Python 3.13 urlsplit+posixpath.normpath)",
+    "note": null
+  },
+  {
+    "input": "https://x.y//api//v1",
+    "expected": "https://x.y//api/v1/",
+    "source": "computed with reference implementation (Python 3.13 urlsplit+posixpath.normpath)",
+    "note": null
+  },
+  {
+    "input": "comicvine.gamespot.com/api",
+    "expected": "comicvine.gamespot.com/api/",
+    "source": "computed with reference implementation (Python 3.13 urlsplit+posixpath.normpath)",
+    "note": "port should reject: no scheme -> relative URL"
+  }
+]

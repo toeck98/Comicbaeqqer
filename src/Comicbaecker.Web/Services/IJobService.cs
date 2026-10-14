@@ -1,0 +1,153 @@
+using Comicbaecker.Core.Results;
+using Comicbaecker.Online.Models;
+using Comicbaecker.Tagging.Batch;
+
+namespace Comicbaecker.Web.Services;
+
+/// <summary>Job lifecycle.</summary>
+public enum JobState
+{
+    /// <summary>Waiting in the queue.</summary>
+    Queued,
+
+    /// <summary>Running.</summary>
+    Running,
+
+    /// <summary>Cancel requested, stops after the current file.</summary>
+    Cancelling,
+
+    /// <summary>Every file Success/Skipped.</summary>
+    Succeeded,
+
+    /// <summary>Finished with failures (see results).</summary>
+    CompletedWithErrors,
+
+    /// <summary>Could not run.</summary>
+    Failed,
+
+    /// <summary>Cancelled.</summary>
+    Cancelled,
+}
+
+/// <summary>A job to enqueue. <see cref="Run"/> is invoked on a background thread with the paths (also for "retry failed").</summary>
+public sealed record JobRequest
+{
+    /// <summary>German title shown in the jobs panel, e.g. "Auto-Tag (12 Dateien)".</summary>
+    public required string Title { get; init; }
+
+    /// <summary>Operation kind.</summary>
+    public required BatchKind Kind { get; init; }
+
+    /// <summary>Input paths.</summary>
+    public required IReadOnlyList<string> Paths { get; init; }
+
+    /// <summary>The work: typically <c>(paths, progress, ct) =&gt; operation.RunAsync(paths, options, progress, ct)</c>.</summary>
+    public required Func<IReadOnlyList<string>, IProgress<BatchProgress>, CancellationToken, Task<BatchResult>> Run { get; init; }
+
+    /// <summary>Owner (user name, IUserContext) – jobs are visible to everyone, owners are displayed.</summary>
+    public string Owner { get; init; } = "";
+
+    /// <summary>Job id (pre-assigned for bulk edits: the id is also the undo journal id, plan 04).</summary>
+    public Guid Id { get; init; } = Guid.NewGuid();
+
+    /// <summary>When started from a project: per-file results are written to the project items (IProjectStore.UpdateStatusesAsync, plan 03).</summary>
+    public Guid? ProjectId { get; init; }
+}
+
+/// <summary>Immutable snapshot of a job for the UI.</summary>
+public sealed record JobSnapshot
+{
+    /// <summary>Id.</summary>
+    public required Guid Id { get; init; }
+
+    /// <summary>Title.</summary>
+    public required string Title { get; init; }
+
+    /// <summary>Kind.</summary>
+    public required BatchKind Kind { get; init; }
+
+    /// <summary>State.</summary>
+    public required JobState State { get; init; }
+
+    /// <summary>Owner.</summary>
+    public string Owner { get; init; } = "";
+
+    /// <summary>Project whose items receive the statuses, if any.</summary>
+    public Guid? ProjectId { get; init; }
+
+    /// <summary>True if the job can be undone (bulk edit with journal, plan 04).</summary>
+    public bool CanUndo { get; init; }
+
+    /// <summary>Input paths.</summary>
+    public IReadOnlyList<string> Paths { get; init; } = [];
+
+    /// <summary>Files finished.</summary>
+    public int Done { get; init; }
+
+    /// <summary>Total files.</summary>
+    public int Total { get; init; }
+
+    /// <summary>File in progress.</summary>
+    public string? CurrentPath { get; init; }
+
+    /// <summary>Per-file results so far (in completion order).</summary>
+    public IReadOnlyList<FileResult> Results { get; init; } = [];
+
+    /// <summary>Log lines (capped, e.g. 10 000).</summary>
+    public IReadOnlyList<string> Log { get; init; } = [];
+
+    /// <summary>Current rate-limit wait ("Warte auf Rate-Limit"), null if none.</summary>
+    public RateLimitWait? RateLimit { get; init; }
+
+    /// <summary>Candidate cover currently compared (auto-tag).</summary>
+    public string? CandidateCoverUrl { get; init; }
+
+    /// <summary>Final result (when finished).</summary>
+    public BatchResult? Result { get; init; }
+
+    /// <summary>Message (failure reason).</summary>
+    public string? Message { get; init; }
+
+    /// <summary>Creation time.</summary>
+    public DateTimeOffset CreatedUtc { get; init; }
+
+    /// <summary>Start time.</summary>
+    public DateTimeOffset? StartedUtc { get; init; }
+
+    /// <summary>End time.</summary>
+    public DateTimeOffset? FinishedUtc { get; init; }
+
+    /// <summary>True when finished (any terminal state).</summary>
+    public bool IsFinished => State is JobState.Succeeded or JobState.CompletedWithErrors or JobState.Failed or JobState.Cancelled;
+}
+
+/// <summary>
+/// Background job queue for batch operations (docs/ARCHITECTURE.md "Jobs panel", spec 09 §5 "Port requirements", spec 07
+/// §6.14): hosted service fed by a Channel; jobs survive circuit disconnects; progress throttled (≤ 10 updates/s) and
+/// published to subscribers; cancel between files; "retry failed" creates a new job with the failed paths only
+/// (BatchResult.FailedPaths); per-file results of project jobs are written to IProjectStore (plan 03); finished jobs kept in
+/// memory (bounded, e.g. last 50). Thread-safe singleton. Module web-shell.
+/// </summary>
+public interface IJobService
+{
+    /// <summary>Enqueues a job.</summary>
+    JobSnapshot Enqueue(JobRequest request);
+
+    /// <summary>All known jobs, newest first.</summary>
+    IReadOnlyList<JobSnapshot> GetJobs();
+
+    /// <summary>One job or null.</summary>
+    JobSnapshot? Get(Guid id);
+
+    /// <summary>Requests cancellation; false if unknown/finished.</summary>
+    bool Cancel(Guid id);
+
+    /// <summary>Enqueues a new job with the failed paths of a finished job; null if nothing to retry.</summary>
+    JobSnapshot? RetryFailed(Guid id);
+
+    /// <summary>Removes a finished job from the list.</summary>
+    bool Remove(Guid id);
+
+    /// <summary>Subscribes to job changes (handler is called on a background thread; UI must InvokeAsync). Dispose to unsubscribe.</summary>
+    IDisposable Subscribe(Action<JobSnapshot> onChanged);
+}

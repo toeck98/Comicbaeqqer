@@ -1,0 +1,34 @@
+[
+ {
+  "source": "testing/comicdata.py metadata_prepared",
+  "local": {},
+  "online": {},
+  "version": "1.3.2a5",
+  "now": "2022-04-16T15:52:26",
+  "expectedNotes": "Tagged with ComicTagger 1.3.2a5 on 2022-04-16 15:52:26."
+ },
+ {
+  "source": "testing/comicdata.py metadata_prepared",
+  "local": {
+   "issue_id": "123"
+  },
+  "online": {},
+  "version": "1.3.2a5",
+  "now": "2022-04-16T15:52:26",
+  "expectedNotes": "Tagged with ComicTagger 1.3.2a5 on 2022-04-16 15:52:26. [Issue ID 123]"
+ },
+ {
+  "source": "testing/comicdata.py metadata_prepared",
+  "local": {
+   "issue_id": "123",
+   "data_origin": {
+    "id": "SOURCE",
+    "name": "Source"
+   }
+  },
+  "online": {},
+  "version": "1.3.2a5",
+  "now": "2022-04-16T15:52:26",
+  "expectedNotes": "Tagged with ComicTagger 1.3.2a5 using info from Source on 2022-04-16 15:52:26. [Issue ID 123]"
+ }
+]

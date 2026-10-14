@@ -1,0 +1,403 @@
+[
+  {
+    "source": "generated from reference implementation (Python 3.13)",
+    "input": null,
+    "expected": []
+  },
+  {
+    "source": "generated from reference implementation (Python 3.13)",
+    "input": "",
+    "expected": [
+      {
+        "scheme": null,
+        "auth": null,
+        "host": null,
+        "port": null,
+        "path": null,
+        "query": null,
+        "fragment": null,
+        "url": ""
+      }
+    ]
+  },
+  {
+    "source": "generated from reference implementation (Python 3.13)",
+    "input": "http://a.com",
+    "expected": [
+      {
+        "scheme": "http",
+        "auth": null,
+        "host": "a.com",
+        "port": null,
+        "path": null,
+        "query": null,
+        "fragment": null,
+        "url": "http://a.com"
+      }
+    ]
+  },
+  {
+    "source": "generated from reference implementation (Python 3.13)",
+    "input": "https://comicvine.gamespot.com/batman-1/4000-1/",
+    "expected": [
+      {
+        "scheme": "https",
+        "auth": null,
+        "host": "comicvine.gamespot.com",
+        "port": null,
+        "path": "/batman-1/4000-1/",
+        "query": null,
+        "fragment": null,
+        "url": "https://comicvine.gamespot.com/batman-1/4000-1/"
+      }
+    ]
+  },
+  {
+    "source": "generated from reference implementation (Python 3.13)",
+    "input": "http://a.com http://b.com",
+    "expected": [
+      {
+        "scheme": "http",
+        "auth": null,
+        "host": "a.com",
+        "port": null,
+        "path": null,
+        "query": null,
+        "fragment": null,
+        "url": "http://a.com"
+      },
+      {
+        "scheme": "http",
+        "auth": null,
+        "host": "b.com",
+        "port": null,
+        "path": null,
+        "query": null,
+        "fragment": null,
+        "url": "http://b.com"
+      }
+    ]
+  },
+  {
+    "source": "generated from reference implementation (Python 3.13)",
+    "input": "http://a.com http://b.com http://c.com",
+    "expected": [
+      {
+        "scheme": "http",
+        "auth": null,
+        "host": "a.com",
+        "port": null,
+        "path": null,
+        "query": null,
+        "fragment": null,
+        "url": "http://a.com"
+      },
+      {
+        "scheme": "http",
+        "auth": null,
+        "host": "b.com",
+        "port": null,
+        "path": null,
+        "query": null,
+        "fragment": null,
+        "url": "http://b.com"
+      },
+      {
+        "scheme": "http",
+        "auth": null,
+        "host": "c.com",
+        "port": null,
+        "path": null,
+        "query": null,
+        "fragment": null,
+        "url": "http://c.com"
+      }
+    ]
+  },
+  {
+    "source": "generated from reference implementation (Python 3.13)",
+    "input": "https://a.com https://b.com/x",
+    "expected": [
+      {
+        "scheme": "https",
+        "auth": null,
+        "host": "a.com",
+        "port": null,
+        "path": null,
+        "query": null,
+        "fragment": null,
+        "url": "https://a.com"
+      },
+      {
+        "scheme": "https",
+        "auth": null,
+        "host": "b.com",
+        "port": null,
+        "path": "/x",
+        "query": null,
+        "fragment": null,
+        "url": "https://b.com/x"
+      }
+    ]
+  },
+  {
+    "source": "generated from reference implementation (Python 3.13)",
+    "input": "http://a.com/?u=http://b.com",
+    "expected": [
+      {
+        "scheme": "http",
+        "auth": null,
+        "host": "a.com",
+        "port": null,
+        "path": "/",
+        "query": "u=http://b.com",
+        "fragment": null,
+        "url": "http://a.com/?u=http://b.com"
+      }
+    ]
+  },
+  {
+    "source": "generated from reference implementation (Python 3.13)",
+    "input": "http://a.com  http://b.com",
+    "expected": [
+      {
+        "scheme": "http",
+        "auth": null,
+        "host": "a.com",
+        "port": null,
+        "path": null,
+        "query": null,
+        "fragment": null,
+        "url": "http://a.com"
+      },
+      {
+        "scheme": "http",
+        "auth": null,
+        "host": "b.com",
+        "port": null,
+        "path": null,
+        "query": null,
+        "fragment": null,
+        "url": "http://b.com"
+      }
+    ]
+  },
+  {
+    "source": "generated from reference implementation (Python 3.13)",
+    "input": "http://a.com\nhttp://b.com",
+    "expected": [
+      {
+        "scheme": "http",
+        "auth": null,
+        "host": "a.com\nhttp",
+        "port": null,
+        "path": "//b.com",
+        "query": null,
+        "fragment": null,
+        "url": "http://a.com\nhttp//b.com"
+      }
+    ]
+  },
+  {
+    "source": "generated from reference implementation (Python 3.13)",
+    "input": "http://a.com, http://b.com",
+    "expected": [
+      {
+        "scheme": "http",
+        "auth": null,
+        "host": "a.com,",
+        "port": null,
+        "path": null,
+        "query": null,
+        "fragment": null,
+        "url": "http://a.com,"
+      },
+      {
+        "scheme": "http",
+        "auth": null,
+        "host": "b.com",
+        "port": null,
+        "path": null,
+        "query": null,
+        "fragment": null,
+        "url": "http://b.com"
+      }
+    ]
+  },
+  {
+    "source": "generated from reference implementation (Python 3.13)",
+    "input": "x http://a.com/http",
+    "expected": [
+      {
+        "scheme": null,
+        "auth": null,
+        "host": "httpx",
+        "port": null,
+        "path": null,
+        "query": null,
+        "fragment": null,
+        "url": "httpx"
+      },
+      {
+        "scheme": "http",
+        "auth": null,
+        "host": "a.com",
+        "port": null,
+        "path": "/http",
+        "query": null,
+        "fragment": null,
+        "url": "http://a.com/http"
+      }
+    ]
+  },
+  {
+    "source": "generated from reference implementation (Python 3.13)",
+    "input": "see http://a.com",
+    "expected": [
+      {
+        "scheme": null,
+        "auth": null,
+        "host": "see http",
+        "port": null,
+        "path": "//a.com",
+        "query": null,
+        "fragment": null,
+        "url": "see http//a.com"
+      }
+    ]
+  },
+  {
+    "source": "generated from reference implementation (Python 3.13)",
+    "input": "foo bar",
+    "expected": [
+      {
+        "scheme": null,
+        "auth": null,
+        "host": "foo bar",
+        "port": null,
+        "path": null,
+        "query": null,
+        "fragment": null,
+        "url": "foo bar"
+      }
+    ]
+  },
+  {
+    "source": "generated from reference implementation (Python 3.13)",
+    "input": "http://a.com:99999",
+    "exception": "LocationParseError",
+    "message": "Failed to parse: http://a.com:99999"
+  },
+  {
+    "source": "generated from reference implementation (Python 3.13)",
+    "input": "http://a.com/a b",
+    "expected": [
+      {
+        "scheme": "http",
+        "auth": null,
+        "host": "a.com",
+        "port": null,
+        "path": "/a%20b",
+        "query": null,
+        "fragment": null,
+        "url": "http://a.com/a%20b"
+      }
+    ]
+  },
+  {
+    "source": "generated from reference implementation (Python 3.13)",
+    "input": "HTTP://A.COM/X",
+    "expected": [
+      {
+        "scheme": "http",
+        "auth": null,
+        "host": "a.com",
+        "port": null,
+        "path": "/X",
+        "query": null,
+        "fragment": null,
+        "url": "http://a.com/X"
+      }
+    ]
+  },
+  {
+    "source": "generated from reference implementation (Python 3.13)",
+    "input": "http://a.com/./b/../c",
+    "expected": [
+      {
+        "scheme": "http",
+        "auth": null,
+        "host": "a.com",
+        "port": null,
+        "path": "/c",
+        "query": null,
+        "fragment": null,
+        "url": "http://a.com/c"
+      }
+    ]
+  },
+  {
+    "source": "generated from reference implementation (Python 3.13)",
+    "input": "google.com:80",
+    "expected": [
+      {
+        "scheme": null,
+        "auth": null,
+        "host": "google.com",
+        "port": 80,
+        "path": null,
+        "query": null,
+        "fragment": null,
+        "url": "google.com:80"
+      }
+    ]
+  },
+  {
+    "source": "generated from reference implementation (Python 3.13)",
+    "input": "/foo?bar",
+    "expected": [
+      {
+        "scheme": null,
+        "auth": null,
+        "host": null,
+        "port": null,
+        "path": "/foo",
+        "query": "bar",
+        "fragment": null,
+        "url": "/foo?bar"
+      }
+    ]
+  },
+  {
+    "source": "generated from reference implementation (Python 3.13)",
+    "input": "http://test.test",
+    "expected": [
+      {
+        "scheme": "http",
+        "auth": null,
+        "host": "test.test",
+        "port": null,
+        "path": null,
+        "query": null,
+        "fragment": null,
+        "url": "http://test.test"
+      }
+    ]
+  },
+  {
+    "source": "generated from reference implementation (Python 3.13)",
+    "input": "http://user:pw@host.com:80/path?query#fragment",
+    "expected": [
+      {
+        "scheme": "http",
+        "auth": "user:pw",
+        "host": "host.com",
+        "port": 80,
+        "path": "/path",
+        "query": "query",
+        "fragment": "fragment",
+        "url": "http://user:pw@host.com:80/path?query#fragment"
+      }
+    ]
+  }
+]

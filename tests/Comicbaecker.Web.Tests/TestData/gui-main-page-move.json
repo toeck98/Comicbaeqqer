@@ -1,0 +1,664 @@
+[
+  {
+    "count": 5,
+    "selectedRows": [
+      2
+    ],
+    "movement": -1,
+    "expectedPairs_newOld": [
+      [
+        1,
+        2
+      ]
+    ],
+    "expectedOrderAfter": [
+      "p0",
+      "p2",
+      "p1",
+      "p3",
+      "p4"
+    ],
+    "expectedSelectedRowsAfter": [
+      1
+    ],
+    "expectedSelectionRanges": [
+      [
+        1,
+        1
+      ]
+    ]
+  },
+  {
+    "count": 5,
+    "selectedRows": [
+      0
+    ],
+    "movement": -1,
+    "expectedPairs_newOld": [
+      [
+        0,
+        0
+      ]
+    ],
+    "expectedOrderAfter": [
+      "p0",
+      "p1",
+      "p2",
+      "p3",
+      "p4"
+    ],
+    "expectedSelectedRowsAfter": [
+      0
+    ],
+    "expectedSelectionRanges": [
+      [
+        0,
+        0
+      ]
+    ]
+  },
+  {
+    "count": 5,
+    "selectedRows": [
+      4
+    ],
+    "movement": 1,
+    "expectedPairs_newOld": [
+      [
+        4,
+        4
+      ]
+    ],
+    "expectedOrderAfter": [
+      "p0",
+      "p1",
+      "p2",
+      "p3",
+      "p4"
+    ],
+    "expectedSelectedRowsAfter": [
+      4
+    ],
+    "expectedSelectionRanges": [
+      [
+        4,
+        4
+      ]
+    ]
+  },
+  {
+    "count": 5,
+    "selectedRows": [
+      2
+    ],
+    "movement": 1,
+    "expectedPairs_newOld": [
+      [
+        3,
+        2
+      ]
+    ],
+    "expectedOrderAfter": [
+      "p0",
+      "p1",
+      "p3",
+      "p2",
+      "p4"
+    ],
+    "expectedSelectedRowsAfter": [
+      3
+    ],
+    "expectedSelectionRanges": [
+      [
+        3,
+        3
+      ]
+    ]
+  },
+  {
+    "count": 5,
+    "selectedRows": [
+      1,
+      2
+    ],
+    "movement": -1,
+    "expectedPairs_newOld": [
+      [
+        0,
+        1
+      ],
+      [
+        1,
+        2
+      ]
+    ],
+    "expectedOrderAfter": [
+      "p1",
+      "p2",
+      "p0",
+      "p3",
+      "p4"
+    ],
+    "expectedSelectedRowsAfter": [
+      0,
+      1
+    ],
+    "expectedSelectionRanges": [
+      [
+        0,
+        1
+      ]
+    ]
+  },
+  {
+    "count": 5,
+    "selectedRows": [
+      0,
+      1
+    ],
+    "movement": -1,
+    "expectedPairs_newOld": [
+      [
+        0,
+        0
+      ],
+      [
+        1,
+        1
+      ]
+    ],
+    "expectedOrderAfter": [
+      "p0",
+      "p1",
+      "p2",
+      "p3",
+      "p4"
+    ],
+    "expectedSelectedRowsAfter": [
+      0,
+      1
+    ],
+    "expectedSelectionRanges": [
+      [
+        0,
+        1
+      ]
+    ]
+  },
+  {
+    "count": 5,
+    "selectedRows": [
+      0,
+      2
+    ],
+    "movement": -1,
+    "expectedPairs_newOld": [
+      [
+        0,
+        0
+      ],
+      [
+        1,
+        2
+      ]
+    ],
+    "expectedOrderAfter": [
+      "p0",
+      "p2",
+      "p1",
+      "p3",
+      "p4"
+    ],
+    "expectedSelectedRowsAfter": [
+      0,
+      1
+    ],
+    "expectedSelectionRanges": [
+      [
+        0,
+        1
+      ]
+    ]
+  },
+  {
+    "count": 5,
+    "selectedRows": [
+      1,
+      3
+    ],
+    "movement": -1,
+    "expectedPairs_newOld": [
+      [
+        0,
+        1
+      ],
+      [
+        2,
+        3
+      ]
+    ],
+    "expectedOrderAfter": [
+      "p1",
+      "p0",
+      "p3",
+      "p2",
+      "p4"
+    ],
+    "expectedSelectedRowsAfter": [
+      0,
+      2
+    ],
+    "expectedSelectionRanges": [
+      [
+        0,
+        0
+      ],
+      [
+        2,
+        2
+      ]
+    ]
+  },
+  {
+    "count": 5,
+    "selectedRows": [
+      3,
+      4
+    ],
+    "movement": 1,
+    "expectedPairs_newOld": [
+      [
+        3,
+        3
+      ],
+      [
+        4,
+        4
+      ]
+    ],
+    "expectedOrderAfter": [
+      "p0",
+      "p1",
+      "p2",
+      "p3",
+      "p4"
+    ],
+    "expectedSelectedRowsAfter": [
+      3,
+      4
+    ],
+    "expectedSelectionRanges": [
+      [
+        3,
+        4
+      ]
+    ]
+  },
+  {
+    "count": 5,
+    "selectedRows": [
+      2,
+      4
+    ],
+    "movement": 1,
+    "expectedPairs_newOld": [
+      [
+        3,
+        2
+      ],
+      [
+        4,
+        4
+      ]
+    ],
+    "expectedOrderAfter": [
+      "p0",
+      "p1",
+      "p3",
+      "p2",
+      "p4"
+    ],
+    "expectedSelectedRowsAfter": [
+      3,
+      4
+    ],
+    "expectedSelectionRanges": [
+      [
+        3,
+        4
+      ]
+    ]
+  },
+  {
+    "count": 5,
+    "selectedRows": [
+      0,
+      4
+    ],
+    "movement": 1,
+    "expectedPairs_newOld": [
+      [
+        1,
+        0
+      ],
+      [
+        4,
+        4
+      ]
+    ],
+    "expectedOrderAfter": [
+      "p1",
+      "p0",
+      "p2",
+      "p3",
+      "p4"
+    ],
+    "expectedSelectedRowsAfter": [
+      1,
+      4
+    ],
+    "expectedSelectionRanges": [
+      [
+        1,
+        1
+      ],
+      [
+        4,
+        4
+      ]
+    ]
+  },
+  {
+    "count": 5,
+    "selectedRows": [
+      0,
+      4
+    ],
+    "movement": -1,
+    "expectedPairs_newOld": [
+      [
+        0,
+        0
+      ],
+      [
+        3,
+        4
+      ]
+    ],
+    "expectedOrderAfter": [
+      "p0",
+      "p1",
+      "p2",
+      "p4",
+      "p3"
+    ],
+    "expectedSelectedRowsAfter": [
+      0,
+      3
+    ],
+    "expectedSelectionRanges": [
+      [
+        0,
+        0
+      ],
+      [
+        3,
+        3
+      ]
+    ]
+  },
+  {
+    "count": 6,
+    "selectedRows": [
+      0,
+      1,
+      3
+    ],
+    "movement": -1,
+    "expectedPairs_newOld": [
+      [
+        0,
+        0
+      ],
+      [
+        1,
+        1
+      ],
+      [
+        2,
+        3
+      ]
+    ],
+    "expectedOrderAfter": [
+      "p0",
+      "p1",
+      "p3",
+      "p2",
+      "p4",
+      "p5"
+    ],
+    "expectedSelectedRowsAfter": [
+      0,
+      1,
+      2
+    ],
+    "expectedSelectionRanges": [
+      [
+        0,
+        2
+      ]
+    ]
+  },
+  {
+    "count": 6,
+    "selectedRows": [
+      2,
+      4,
+      5
+    ],
+    "movement": 1,
+    "expectedPairs_newOld": [
+      [
+        3,
+        2
+      ],
+      [
+        4,
+        4
+      ],
+      [
+        5,
+        5
+      ]
+    ],
+    "expectedOrderAfter": [
+      "p0",
+      "p1",
+      "p3",
+      "p2",
+      "p4",
+      "p5"
+    ],
+    "expectedSelectedRowsAfter": [
+      3,
+      4,
+      5
+    ],
+    "expectedSelectionRanges": [
+      [
+        3,
+        5
+      ]
+    ]
+  },
+  {
+    "count": 6,
+    "selectedRows": [
+      1,
+      2,
+      3
+    ],
+    "movement": 1,
+    "expectedPairs_newOld": [
+      [
+        2,
+        1
+      ],
+      [
+        3,
+        2
+      ],
+      [
+        4,
+        3
+      ]
+    ],
+    "expectedOrderAfter": [
+      "p0",
+      "p4",
+      "p1",
+      "p2",
+      "p3",
+      "p5"
+    ],
+    "expectedSelectedRowsAfter": [
+      2,
+      3,
+      4
+    ],
+    "expectedSelectionRanges": [
+      [
+        2,
+        4
+      ]
+    ]
+  },
+  {
+    "count": 1,
+    "selectedRows": [
+      0
+    ],
+    "movement": 1,
+    "expectedPairs_newOld": [
+      [
+        0,
+        0
+      ]
+    ],
+    "expectedOrderAfter": [
+      "p0"
+    ],
+    "expectedSelectedRowsAfter": [
+      0
+    ],
+    "expectedSelectionRanges": [
+      [
+        0,
+        0
+      ]
+    ]
+  },
+  {
+    "count": 1,
+    "selectedRows": [
+      0
+    ],
+    "movement": -1,
+    "expectedPairs_newOld": [
+      [
+        0,
+        0
+      ]
+    ],
+    "expectedOrderAfter": [
+      "p0"
+    ],
+    "expectedSelectedRowsAfter": [
+      0
+    ],
+    "expectedSelectionRanges": [
+      [
+        0,
+        0
+      ]
+    ]
+  },
+  {
+    "count": 3,
+    "selectedRows": [
+      0,
+      1,
+      2
+    ],
+    "movement": -1,
+    "expectedPairs_newOld": [
+      [
+        0,
+        0
+      ],
+      [
+        1,
+        1
+      ],
+      [
+        2,
+        2
+      ]
+    ],
+    "expectedOrderAfter": [
+      "p0",
+      "p1",
+      "p2"
+    ],
+    "expectedSelectedRowsAfter": [
+      0,
+      1,
+      2
+    ],
+    "expectedSelectionRanges": [
+      [
+        0,
+        2
+      ]
+    ]
+  },
+  {
+    "count": 3,
+    "selectedRows": [
+      0,
+      1,
+      2
+    ],
+    "movement": 1,
+    "expectedPairs_newOld": [
+      [
+        0,
+        0
+      ],
+      [
+        1,
+        1
+      ],
+      [
+        2,
+        2
+      ]
+    ],
+    "expectedOrderAfter": [
+      "p0",
+      "p1",
+      "p2"
+    ],
+    "expectedSelectedRowsAfter": [
+      0,
+      1,
+      2
+    ],
+    "expectedSelectionRanges": [
+      [
+        0,
+        2
+      ]
+    ]
+  }
+]

@@ -1,0 +1,165 @@
+[
+  {
+    "xlate": [
+      {
+        "input": "",
+        "expected": null
+      },
+      {
+        "input": null,
+        "expected": null
+      },
+      {
+        "input": "9",
+        "expected": "9"
+      },
+      {
+        "input": 9,
+        "expected": "9"
+      },
+      {
+        "input": "  x  ",
+        "expected": "x"
+      },
+      {
+        "input": " ",
+        "expected": null
+      }
+    ],
+    "xlate_int": [
+      {
+        "input": null,
+        "expected": null
+      },
+      {
+        "input": " ",
+        "expected": null
+      },
+      {
+        "input": "",
+        "expected": null
+      },
+      {
+        "input": "9..",
+        "expected": null
+      },
+      {
+        "input": 9,
+        "expected": 9
+      },
+      {
+        "input": "9",
+        "expected": 9
+      },
+      {
+        "input": 9.3,
+        "expected": 9
+      },
+      {
+        "input": "9.3",
+        "expected": 9
+      },
+      {
+        "input": "9.",
+        "expected": 9
+      },
+      {
+        "input": " 9 . 3 l",
+        "expected": 9
+      }
+    ],
+    "xlate_float": [
+      {
+        "input": 9,
+        "expected": 9.0
+      },
+      {
+        "input": "9",
+        "expected": 9.0
+      },
+      {
+        "input": 9.3,
+        "expected": 9.3
+      },
+      {
+        "input": "9.3",
+        "expected": 9.3
+      },
+      {
+        "input": "9.",
+        "expected": 9.0
+      },
+      {
+        "input": " 9 . 3 l",
+        "expected": 9.3
+      }
+    ],
+    "split": [
+      {
+        "input": "1,2,,3",
+        "sep": ",",
+        "expected": [
+          "1",
+          "2",
+          "3"
+        ]
+      },
+      {
+        "input": "1 ,2,,3",
+        "sep": ",",
+        "expected": [
+          "1",
+          "2",
+          "3"
+        ]
+      },
+      {
+        "input": "1 ,2,,3 ",
+        "sep": ",",
+        "expected": [
+          "1",
+          "2",
+          "3"
+        ]
+      },
+      {
+        "input": "\n1 \n2\n\n3 ",
+        "sep": ",",
+        "expected": [
+          "1 \n2\n\n3"
+        ]
+      },
+      {
+        "input": "\n1 \n2\n\n3 ",
+        "sep": "\n",
+        "expected": [
+          "1",
+          "2",
+          "3"
+        ]
+      },
+      {
+        "input": null,
+        "sep": ",",
+        "expected": []
+      }
+    ],
+    "xlate_original_quirks_not_to_port": [
+      {
+        "input": "-1",
+        "xlate_int_original": 1,
+        "port_comicinfo_int": null
+      },
+      {
+        "input": "4,5",
+        "xlate_float_original": 45.0,
+        "port_comicinfo_rating": 4.5
+      },
+      {
+        "input": "1e3",
+        "xlate_int_original": 13
+      }
+    ],
+    "source": "tests/utils_test.py (xlate_values, xlate_int_values, xlate_float_values, split) + generated"
+  }
+]

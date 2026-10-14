@@ -1,0 +1,25 @@
+@* Three-column workspace frame (module web-shell; docs/ARCHITECTURE.md "UI", plan 02 layout sketch):
+   left = RootsTree ("Freigaben") + ProjectsPanel; center = CenterContent (file list of the active IFileSet + SelectionToolbar);
+   right = CoverViewer + MetadataEditor (single file) / bulk editor (several files). Used by ExplorerPage and ProjectPage. *@
+
+<div class="cb-workspace">
+    <MudPaper Class="cb-panel pa-2" Elevation="1">
+        <RootsTree />
+        <MudDivider Class="my-2" />
+        <ProjectsPanel />
+    </MudPaper>
+    <MudPaper Class="cb-panel pa-2" Elevation="1">
+        <SelectionToolbar />
+        @CenterContent
+    </MudPaper>
+    <MudPaper Class="cb-panel pa-2" Elevation="1">
+        <CoverViewer />
+        <MetadataEditor />
+    </MudPaper>
+</div>
+
+@code {
+    /// <summary>Center column content (breadcrumb + file list, or project header + file list).</summary>
+    [Parameter]
+    public RenderFragment? CenterContent { get; set; }
+}

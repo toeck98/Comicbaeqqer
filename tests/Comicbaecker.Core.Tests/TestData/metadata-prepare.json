@@ -1,0 +1,52 @@
+[
+  {
+    "source": "testing/comicdata.py metadata_prepared[0]",
+    "version": "1.3.2a5",
+    "now": "2022-04-16T15:52:26",
+    "config": "defaults (no transform, no clear_tags, metadata_merge=overlay, metadata_merge_lists=true, auto_imprint=false, remove_html_tables=false)",
+    "md": {},
+    "new_md": {},
+    "expected": {
+      "notes": "Tagged with ComicTagger 1.3.2a5 on 2022-04-16 15:52:26.",
+      "$is_empty": false
+    }
+  },
+  {
+    "source": "testing/comicdata.py metadata_prepared[1]",
+    "version": "1.3.2a5",
+    "now": "2022-04-16T15:52:26",
+    "config": "defaults",
+    "md": {
+      "issue_id": "123"
+    },
+    "new_md": {},
+    "expected": {
+      "issue_id": "123",
+      "notes": "Tagged with ComicTagger 1.3.2a5 on 2022-04-16 15:52:26. [Issue ID 123]",
+      "$is_empty": false
+    }
+  },
+  {
+    "source": "testing/comicdata.py metadata_prepared[2]",
+    "version": "1.3.2a5",
+    "now": "2022-04-16T15:52:26",
+    "config": "defaults",
+    "md": {
+      "issue_id": "123",
+      "data_origin": {
+        "id": "SOURCE",
+        "name": "Source"
+      }
+    },
+    "new_md": {},
+    "expected": {
+      "issue_id": "123",
+      "data_origin": {
+        "id": "SOURCE",
+        "name": "Source"
+      },
+      "notes": "Tagged with ComicTagger 1.3.2a5 using info from Source on 2022-04-16 15:52:26. [Issue ID 123]",
+      "$is_empty": false
+    }
+  }
+]

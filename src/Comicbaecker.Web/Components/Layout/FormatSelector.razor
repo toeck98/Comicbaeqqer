@@ -1,0 +1,8 @@
+@* Read/write tag format selection ("Lese-/Schreibformat", spec 08 §1.10) – module web-shell.
+   Read formats: ordered list with checkboxes (later overlays earlier); write formats: checkbox list. Changing read formats
+   asks the dirty question (GM-25: only when the list really changed). Placeholder until implemented. *@
+@inject IWorkspace Workspace
+
+<MudText Typo="Typo.caption" Class="ml-2 cb-placeholder">
+    Lesen: @string.Join(", ", Workspace.ReadFormats) · Schreiben: @string.Join(", ", Workspace.WriteFormats)
+</MudText>

@@ -1,0 +1,26 @@
+@* Ausgabe auswählen (module web-dialogs). Spec: docs/spec/09-gui-dialogs.md §2.
+   CONTRACT (frozen): opened only via IDialogLauncher; parameter Request (IssueSelectionRequest); closes with
+   MudDialog.Close(DialogResult.Ok<IssueSelectionResult>(...)) or MudDialog.Cancel().
+   Issues of the series (IMetadataSource.FetchIssuesInSeriesAsync), natural issue sort (IssueNumberComparer, gui-dialogs-issue-sort.json),
+   date column (gui-dialogs-date-column.json), preselect (gui-dialogs-issue-preselect.json), cover + description of the selected issue. *@
+
+<MudDialog>
+    <DialogContent>
+        <MudText Class="cb-placeholder">Platzhalter: Ausgabe auswählen – wird im Modul web-dialogs implementiert.</MudText>
+    </DialogContent>
+    <DialogActions>
+        <MudButton OnClick="Cancel">Abbrechen</MudButton>
+    </DialogActions>
+</MudDialog>
+
+@code {
+    /// <summary>Dialog instance (cascaded by MudBlazor).</summary>
+    [CascadingParameter]
+    private IMudDialogInstance MudDialog { get; set; } = default!;
+
+    /// <summary>Request (set by IDialogLauncher).</summary>
+    [Parameter]
+    public IssueSelectionRequest Request { get; set; } = default!;
+
+    private void Cancel() => MudDialog.Cancel();
+}

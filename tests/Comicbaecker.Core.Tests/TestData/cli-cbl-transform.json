@@ -1,0 +1,437 @@
+[
+  {
+    "id": "lone-writer",
+    "options": {
+      "assume_lone_credit_is_primary": true
+    },
+    "input": {
+      "credits": [
+        {
+          "person": "A",
+          "role": "Writer",
+          "primary": false,
+          "language": ""
+        },
+        {
+          "person": "B",
+          "role": "Penciller",
+          "primary": false,
+          "language": ""
+        },
+        {
+          "person": "B",
+          "role": "Inker",
+          "primary": false,
+          "language": ""
+        }
+      ]
+    },
+    "expected_original": {
+      "credits": [
+        {
+          "person": "A",
+          "role": "Writer",
+          "primary": true,
+          "language": ""
+        },
+        {
+          "person": "B",
+          "role": "Penciller",
+          "primary": false,
+          "language": ""
+        },
+        {
+          "person": "B",
+          "role": "Inker",
+          "primary": false,
+          "language": ""
+        },
+        {
+          "person": "B",
+          "role": "Artist",
+          "primary": true,
+          "language": ""
+        }
+      ]
+    },
+    "note": "single writer and single penciller (no artist): writer primary, penciller stays non-primary, 'Artist' credit added as primary"
+  },
+  {
+    "id": "two-writers",
+    "options": {
+      "assume_lone_credit_is_primary": true
+    },
+    "input": {
+      "credits": [
+        {
+          "person": "A",
+          "role": "Writer",
+          "primary": false,
+          "language": ""
+        },
+        {
+          "person": "B",
+          "role": "writer",
+          "primary": false,
+          "language": ""
+        }
+      ]
+    },
+    "expected_original": {
+      "credits": [
+        {
+          "person": "A",
+          "role": "Writer",
+          "primary": false,
+          "language": ""
+        },
+        {
+          "person": "B",
+          "role": "writer",
+          "primary": false,
+          "language": ""
+        }
+      ]
+    },
+    "note": "two writers: nothing primary"
+  },
+  {
+    "id": "artist-present",
+    "options": {
+      "assume_lone_credit_is_primary": true
+    },
+    "input": {
+      "credits": [
+        {
+          "person": "A",
+          "role": "Artist",
+          "primary": false,
+          "language": ""
+        },
+        {
+          "person": "B",
+          "role": "Penciller",
+          "primary": false,
+          "language": ""
+        }
+      ]
+    },
+    "expected_original": {
+      "credits": [
+        {
+          "person": "A",
+          "role": "Artist",
+          "primary": true,
+          "language": ""
+        },
+        {
+          "person": "B",
+          "role": "Penciller",
+          "primary": false,
+          "language": ""
+        }
+      ]
+    },
+    "note": "lone artist made primary; penciller ignored"
+  },
+  {
+    "id": "two-artists",
+    "options": {
+      "assume_lone_credit_is_primary": true
+    },
+    "input": {
+      "credits": [
+        {
+          "person": "A",
+          "role": "Artist",
+          "primary": false,
+          "language": ""
+        },
+        {
+          "person": "B",
+          "role": "Artist",
+          "primary": false,
+          "language": ""
+        },
+        {
+          "person": "C",
+          "role": "Penciller",
+          "primary": false,
+          "language": ""
+        }
+      ]
+    },
+    "expected_original": {
+      "credits": [
+        {
+          "person": "A",
+          "role": "Artist",
+          "primary": false,
+          "language": ""
+        },
+        {
+          "person": "B",
+          "role": "Artist",
+          "primary": false,
+          "language": ""
+        },
+        {
+          "person": "C",
+          "role": "Penciller",
+          "primary": false,
+          "language": ""
+        }
+      ]
+    },
+    "note": "two artists: count>0 so penciller branch skipped"
+  },
+  {
+    "id": "primary-penciller-reset",
+    "options": {
+      "assume_lone_credit_is_primary": true
+    },
+    "input": {
+      "credits": [
+        {
+          "person": "B",
+          "role": "Penciler",
+          "primary": true,
+          "language": ""
+        }
+      ]
+    },
+    "expected_original": {
+      "credits": [
+        {
+          "person": "B",
+          "role": "Penciler",
+          "primary": false,
+          "language": ""
+        },
+        {
+          "person": "B",
+          "role": "Artist",
+          "primary": true,
+          "language": ""
+        }
+      ]
+    },
+    "note": "bug C-2: an originally primary penciller loses its primary flag",
+    "expected_fixed": {
+      "credits": [
+        {
+          "person": "B",
+          "role": "Penciler",
+          "primary": true,
+          "language": ""
+        },
+        {
+          "person": "B",
+          "role": "Artist",
+          "primary": true,
+          "language": ""
+        }
+      ]
+    }
+  },
+  {
+    "id": "copy-to-tags",
+    "options": {
+      "copy_characters_to_tags": true,
+      "copy_teams_to_tags": true,
+      "copy_locations_to_tags": true,
+      "copy_storyarcs_to_tags": true
+    },
+    "input": {
+      "story_arcs": [
+        "Arc 1",
+        "Arc 2"
+      ],
+      "tags": [
+        "existing"
+      ],
+      "characters": [
+        "Batman",
+        "Robin"
+      ],
+      "teams": [
+        "JLA"
+      ],
+      "locations": [
+        "Gotham"
+      ]
+    },
+    "expected_original": {
+      "story_arcs": [
+        "Arc 1",
+        "Arc 2"
+      ],
+      "tags": [
+        "Arc 1",
+        "Arc 2",
+        "Batman",
+        "Gotham",
+        "JLA",
+        "Robin",
+        "existing"
+      ],
+      "characters": [
+        "Batman",
+        "Robin"
+      ],
+      "teams": [
+        "JLA"
+      ],
+      "locations": [
+        "Gotham"
+      ]
+    },
+    "note": "all copies into tags set"
+  },
+  {
+    "id": "notes-into-none-description",
+    "options": {
+      "copy_notes_to_comments": true
+    },
+    "input": {
+      "notes": "Tagged with X"
+    },
+    "expected_original": {
+      "description": "Tagged with X",
+      "notes": "Tagged with X"
+    },
+    "note": "description None -> notes"
+  },
+  {
+    "id": "notes-appended",
+    "options": {
+      "copy_notes_to_comments": true
+    },
+    "input": {
+      "description": "Desc",
+      "notes": "Tagged with X"
+    },
+    "expected_original": {
+      "description": "Desc\n\nTagged with X",
+      "notes": "Tagged with X"
+    },
+    "note": "separator + notes"
+  },
+  {
+    "id": "notes-already-present",
+    "options": {
+      "copy_notes_to_comments": true
+    },
+    "input": {
+      "description": "Desc\n\nTagged with X",
+      "notes": "Tagged with X"
+    },
+    "expected_original": {
+      "description": "Desc\n\nTagged with X\n\n",
+      "notes": "Tagged with X"
+    },
+    "note": "bug C-3: separator appended although notes already contained",
+    "expected_fixed": {
+      "notes": "Tagged with X",
+      "description": "Desc\n\nTagged with X"
+    }
+  },
+  {
+    "id": "notes-empty-description",
+    "options": {
+      "copy_notes_to_comments": true
+    },
+    "input": {
+      "notes": "N"
+    },
+    "expected_original": {
+      "description": "\n\nN",
+      "notes": "N"
+    },
+    "note": "empty-string description gets leading separator"
+  },
+  {
+    "id": "weblinks",
+    "options": {
+      "copy_weblink_to_comments": true
+    },
+    "input": {
+      "description": "Desc",
+      "web_links": [
+        "https://a.example/1",
+        "https://a.example/2"
+      ]
+    },
+    "expected_original": {
+      "description": "Desc\n\nhttps://a.example/1\n\nhttps://a.example/2",
+      "web_links": [
+        "https://a.example/1",
+        "https://a.example/2"
+      ]
+    },
+    "note": "each link appended with blank line"
+  },
+  {
+    "id": "weblink-present",
+    "options": {
+      "copy_weblink_to_comments": true
+    },
+    "input": {
+      "description": "Desc\n\nhttps://a.example/1",
+      "web_links": [
+        "https://a.example/1"
+      ]
+    },
+    "expected_original": {
+      "description": "Desc\n\nhttps://a.example/1",
+      "web_links": [
+        "https://a.example/1"
+      ]
+    },
+    "note": "link already contained: unchanged"
+  },
+  {
+    "id": "weblink-substring",
+    "options": {
+      "copy_weblink_to_comments": true
+    },
+    "input": {
+      "description": "see https://a.example/12",
+      "web_links": [
+        "https://a.example/1"
+      ]
+    },
+    "expected_original": {
+      "description": "see https://a.example/12",
+      "web_links": [
+        "https://a.example/1"
+      ]
+    },
+    "note": "substring false positive: /1 is contained in /12 so it is not appended",
+    "expected_fixed": {
+      "description": "see https://a.example/12\n\nhttps://a.example/1",
+      "web_links": [
+        "https://a.example/1"
+      ]
+    }
+  },
+  {
+    "id": "nothing-enabled",
+    "options": {},
+    "input": {
+      "series": "X",
+      "notes": "N",
+      "characters": [
+        "A"
+      ]
+    },
+    "expected_original": {
+      "series": "X",
+      "notes": "N",
+      "characters": [
+        "A"
+      ]
+    },
+    "note": "no option: unchanged copy"
+  }
+]

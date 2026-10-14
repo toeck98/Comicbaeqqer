@@ -1,0 +1,700 @@
+[
+  {
+    "source": "testing/data/*.cbz ComicInfo.xml (tests/comicarchive_test.py test_read_tags)",
+    "xml": "<?xml version='1.0' encoding='utf-8'?>\n<ComicInfo>\n  <Title>Anda's Game</Title>\n  <Series>Cory Doctorow's Futuristic Tales of the Here and Now</Series>\n  <Number>1</Number>\n  <Summary>For 12-year-old Anda, getting paid real money to kill the characters of players who were cheating in her favorite online computer game was a win-win situation. Until she found out who was paying her, and what those characters meant to the livelihood of children around the world.</Summary>\n  <Notes>Tagged with ComicTagger 1.3.2a5 using info from Comic Vine on 2022-04-16 15:52:26. [Issue ID 140529]</Notes>\n  <Year>2007</Year>\n  <Month>10</Month>\n  <Day>1</Day>\n  <Writer>Dara Naraghi</Writer>\n  <Penciller>Esteve Polls</Penciller>\n  <Inker>Esteve Polls</Inker>\n  <Letterer>Neil Uyetake</Letterer>\n  <CoverArtist>Sam Kieth</CoverArtist>\n  <Editor>Ted Adams</Editor>\n  <Publisher>IDW Publishing</Publisher>\n  <Web>https://comicvine.gamespot.com/cory-doctorows-futuristic-tales-of-the-here-and-no/4000-140529/</Web>\n  <PageCount>24</PageCount>\n  <Pages>\n    <Page Image=\"0\" ImageHeight=\"1280\" ImageSize=\"195977\" ImageWidth=\"800\" Type=\"FrontCover\" />\n    <Page Image=\"1\" ImageHeight=\"2039\" ImageSize=\"611993\" ImageWidth=\"1327\" />\n    <Page Image=\"2\" ImageHeight=\"2039\" ImageSize=\"783726\" ImageWidth=\"1327\" />\n    <Page Image=\"3\" ImageHeight=\"2039\" ImageSize=\"679584\" ImageWidth=\"1327\" />\n    <Page Image=\"4\" ImageHeight=\"2039\" ImageSize=\"788179\" ImageWidth=\"1327\" />\n    <Page Image=\"5\" ImageHeight=\"2039\" ImageSize=\"864433\" ImageWidth=\"1327\" />\n    <Page Image=\"6\" ImageHeight=\"2039\" ImageSize=\"765606\" ImageWidth=\"1327\" />\n    <Page Image=\"7\" ImageHeight=\"2039\" ImageSize=\"876427\" ImageWidth=\"1327\" />\n    <Page Image=\"8\" ImageHeight=\"2039\" ImageSize=\"852622\" ImageWidth=\"1327\" />\n    <Page Image=\"9\" ImageHeight=\"2039\" ImageSize=\"800205\" ImageWidth=\"1327\" />\n    <Page Image=\"10\" ImageHeight=\"2039\" ImageSize=\"746243\" ImageWidth=\"1326\" />\n    <Page Image=\"11\" ImageHeight=\"2039\" ImageSize=\"718062\" ImageWidth=\"1327\" />\n    <Page Image=\"12\" ImageHeight=\"2039\" ImageSize=\"532179\" ImageWidth=\"1326\" />\n    <Page Image=\"13\" ImageHeight=\"2039\" ImageSize=\"686708\" ImageWidth=\"1327\" />\n    <Page Image=\"14\" ImageHeight=\"2039\" ImageSize=\"641907\" ImageWidth=\"1327\" />\n    <Page Image=\"15\" ImageHeight=\"2039\" ImageSize=\"805388\" ImageWidth=\"1327\" />\n    <Page Image=\"16\" ImageHeight=\"2039\" ImageSize=\"668927\" ImageWidth=\"1326\" />\n    <Page Image=\"17\" ImageHeight=\"2039\" ImageSize=\"710605\" ImageWidth=\"1327\" />\n    <Page Image=\"18\" ImageHeight=\"2039\" ImageSize=\"761398\" ImageWidth=\"1326\" />\n    <Page Image=\"19\" ImageHeight=\"2039\" ImageSize=\"743807\" ImageWidth=\"1327\" />\n    <Page Image=\"20\" ImageHeight=\"2039\" ImageSize=\"552911\" ImageWidth=\"1326\" />\n    <Page Image=\"21\" ImageHeight=\"2039\" ImageSize=\"556827\" ImageWidth=\"1327\" />\n    <Page Image=\"22\" ImageHeight=\"2039\" ImageSize=\"675078\" ImageWidth=\"1326\" />\n    <Page Bookmark=\"Interview\" Image=\"23\" ImageHeight=\"2032\" ImageSize=\"800965\" ImageWidth=\"1338\" Type=\"Letters\" />\n  </Pages>\n  <Count>6</Count>\n  <Volume>1</Volume>\n  <AlternateSeries>Tales</AlternateSeries>\n  <AlternateNumber>2</AlternateNumber>\n  <AlternateCount>7</AlternateCount>\n  <Imprint>craphound.com</Imprint>\n  <Genre>Sci-Fi</Genre>\n  <LanguageISO>en</LanguageISO>\n  <Format>Series</Format>\n  <AgeRating>Everyone 10+</AgeRating>\n  <Manga>No</Manga>\n  <Characters>Anda</Characters>\n  <Teams>Fahrenheit</Teams>\n  <Locations>lonely  cottage </Locations>\n  <ScanInformation>(CC BY-NC-SA 3.0)</ScanInformation>\n  <StoryArc>Here and Now</StoryArc>\n  <SeriesGroup>Futuristic Tales</SeriesGroup>\n  <CommunityRating>3.0</CommunityRating>\n</ComicInfo>",
+    "expected_raw_read": {
+      "series": "Cory Doctorow's Futuristic Tales of the Here and Now",
+      "issue": "1",
+      "issue_count": 6,
+      "title": "Anda's Game",
+      "volume": 1,
+      "genres": [
+        "Sci-Fi"
+      ],
+      "description": "For 12-year-old Anda, getting paid real money to kill the characters of players who were cheating in her favorite online computer game was a win-win situation. Until she found out who was paying her, and what those characters meant to the livelihood of children around the world.",
+      "notes": "Tagged with ComicTagger 1.3.2a5 using info from Comic Vine on 2022-04-16 15:52:26. [Issue ID 140529]",
+      "alternate_series": "Tales",
+      "alternate_number": "2",
+      "alternate_count": 7,
+      "story_arcs": [
+        "Here and Now"
+      ],
+      "series_groups": [
+        "Futuristic Tales"
+      ],
+      "publisher": "IDW Publishing",
+      "imprint": "craphound.com",
+      "day": 1,
+      "month": 10,
+      "year": 2007,
+      "language": "en",
+      "web_links": [
+        "https://comicvine.gamespot.com/cory-doctorows-futuristic-tales-of-the-here-and-no/4000-140529/"
+      ],
+      "format": "Series",
+      "manga": "No",
+      "maturity_rating": "Everyone 10+",
+      "critical_rating": 3.0,
+      "scan_info": "(CC BY-NC-SA 3.0)",
+      "pages": [
+        {
+          "filename": "",
+          "type": "FrontCover",
+          "bookmark": "",
+          "display_index": 0,
+          "archive_index": 0,
+          "byte_size": 195977,
+          "height": 1280,
+          "width": 800
+        },
+        {
+          "filename": "",
+          "type": "",
+          "bookmark": "",
+          "display_index": 1,
+          "archive_index": 1,
+          "byte_size": 611993,
+          "height": 2039,
+          "width": 1327
+        },
+        {
+          "filename": "",
+          "type": "",
+          "bookmark": "",
+          "display_index": 2,
+          "archive_index": 2,
+          "byte_size": 783726,
+          "height": 2039,
+          "width": 1327
+        },
+        {
+          "filename": "",
+          "type": "",
+          "bookmark": "",
+          "display_index": 3,
+          "archive_index": 3,
+          "byte_size": 679584,
+          "height": 2039,
+          "width": 1327
+        },
+        {
+          "filename": "",
+          "type": "",
+          "bookmark": "",
+          "display_index": 4,
+          "archive_index": 4,
+          "byte_size": 788179,
+          "height": 2039,
+          "width": 1327
+        },
+        {
+          "filename": "",
+          "type": "",
+          "bookmark": "",
+          "display_index": 5,
+          "archive_index": 5,
+          "byte_size": 864433,
+          "height": 2039,
+          "width": 1327
+        },
+        {
+          "filename": "",
+          "type": "",
+          "bookmark": "",
+          "display_index": 6,
+          "archive_index": 6,
+          "byte_size": 765606,
+          "height": 2039,
+          "width": 1327
+        },
+        {
+          "filename": "",
+          "type": "",
+          "bookmark": "",
+          "display_index": 7,
+          "archive_index": 7,
+          "byte_size": 876427,
+          "height": 2039,
+          "width": 1327
+        },
+        {
+          "filename": "",
+          "type": "",
+          "bookmark": "",
+          "display_index": 8,
+          "archive_index": 8,
+          "byte_size": 852622,
+          "height": 2039,
+          "width": 1327
+        },
+        {
+          "filename": "",
+          "type": "",
+          "bookmark": "",
+          "display_index": 9,
+          "archive_index": 9,
+          "byte_size": 800205,
+          "height": 2039,
+          "width": 1327
+        },
+        {
+          "filename": "",
+          "type": "",
+          "bookmark": "",
+          "display_index": 10,
+          "archive_index": 10,
+          "byte_size": 746243,
+          "height": 2039,
+          "width": 1326
+        },
+        {
+          "filename": "",
+          "type": "",
+          "bookmark": "",
+          "display_index": 11,
+          "archive_index": 11,
+          "byte_size": 718062,
+          "height": 2039,
+          "width": 1327
+        },
+        {
+          "filename": "",
+          "type": "",
+          "bookmark": "",
+          "display_index": 12,
+          "archive_index": 12,
+          "byte_size": 532179,
+          "height": 2039,
+          "width": 1326
+        },
+        {
+          "filename": "",
+          "type": "",
+          "bookmark": "",
+          "display_index": 13,
+          "archive_index": 13,
+          "byte_size": 686708,
+          "height": 2039,
+          "width": 1327
+        },
+        {
+          "filename": "",
+          "type": "",
+          "bookmark": "",
+          "display_index": 14,
+          "archive_index": 14,
+          "byte_size": 641907,
+          "height": 2039,
+          "width": 1327
+        },
+        {
+          "filename": "",
+          "type": "",
+          "bookmark": "",
+          "display_index": 15,
+          "archive_index": 15,
+          "byte_size": 805388,
+          "height": 2039,
+          "width": 1327
+        },
+        {
+          "filename": "",
+          "type": "",
+          "bookmark": "",
+          "display_index": 16,
+          "archive_index": 16,
+          "byte_size": 668927,
+          "height": 2039,
+          "width": 1326
+        },
+        {
+          "filename": "",
+          "type": "",
+          "bookmark": "",
+          "display_index": 17,
+          "archive_index": 17,
+          "byte_size": 710605,
+          "height": 2039,
+          "width": 1327
+        },
+        {
+          "filename": "",
+          "type": "",
+          "bookmark": "",
+          "display_index": 18,
+          "archive_index": 18,
+          "byte_size": 761398,
+          "height": 2039,
+          "width": 1326
+        },
+        {
+          "filename": "",
+          "type": "",
+          "bookmark": "",
+          "display_index": 19,
+          "archive_index": 19,
+          "byte_size": 743807,
+          "height": 2039,
+          "width": 1327
+        },
+        {
+          "filename": "",
+          "type": "",
+          "bookmark": "",
+          "display_index": 20,
+          "archive_index": 20,
+          "byte_size": 552911,
+          "height": 2039,
+          "width": 1326
+        },
+        {
+          "filename": "",
+          "type": "",
+          "bookmark": "",
+          "display_index": 21,
+          "archive_index": 21,
+          "byte_size": 556827,
+          "height": 2039,
+          "width": 1327
+        },
+        {
+          "filename": "",
+          "type": "",
+          "bookmark": "",
+          "display_index": 22,
+          "archive_index": 22,
+          "byte_size": 675078,
+          "height": 2039,
+          "width": 1326
+        },
+        {
+          "filename": "",
+          "type": "Letters",
+          "bookmark": "Interview",
+          "display_index": 23,
+          "archive_index": 23,
+          "byte_size": 800965,
+          "height": 2032,
+          "width": 1338
+        }
+      ],
+      "page_count": 24,
+      "characters": [
+        "Anda"
+      ],
+      "teams": [
+        "Fahrenheit"
+      ],
+      "locations": [
+        "lonely  cottage"
+      ],
+      "credits": [
+        {
+          "person": "Dara Naraghi",
+          "role": "Writer",
+          "primary": false,
+          "language": ""
+        },
+        {
+          "person": "Esteve Polls",
+          "role": "Penciller",
+          "primary": false,
+          "language": ""
+        },
+        {
+          "person": "Esteve Polls",
+          "role": "Inker",
+          "primary": false,
+          "language": ""
+        },
+        {
+          "person": "Neil Uyetake",
+          "role": "Letterer",
+          "primary": false,
+          "language": ""
+        },
+        {
+          "person": "Sam Kieth",
+          "role": "Cover",
+          "primary": false,
+          "language": ""
+        },
+        {
+          "person": "Ted Adams",
+          "role": "Editor",
+          "primary": false,
+          "language": ""
+        }
+      ],
+      "$is_empty": false
+    },
+    "archive_image_list": [
+      "!cover.jpg",
+      "01.jpg",
+      "02.jpg",
+      "03.jpg",
+      "04.jpg",
+      "05.jpg",
+      "06.jpg",
+      "07.jpg",
+      "08.jpg",
+      "09.jpg",
+      "10.jpg",
+      "11.jpg",
+      "12.jpg",
+      "13.jpg",
+      "14.jpg",
+      "15.jpg",
+      "16.jpg",
+      "17.jpg",
+      "18.jpg",
+      "19.jpg",
+      "20.jpg",
+      "21.jpg",
+      "22.jpg",
+      "23.jpg"
+    ],
+    "expected_after_apply_default_page_list": {
+      "series": "Cory Doctorow's Futuristic Tales of the Here and Now",
+      "issue": "1",
+      "issue_count": 6,
+      "title": "Anda's Game",
+      "volume": 1,
+      "genres": [
+        "Sci-Fi"
+      ],
+      "description": "For 12-year-old Anda, getting paid real money to kill the characters of players who were cheating in her favorite online computer game was a win-win situation. Until she found out who was paying her, and what those characters meant to the livelihood of children around the world.",
+      "notes": "Tagged with ComicTagger 1.3.2a5 using info from Comic Vine on 2022-04-16 15:52:26. [Issue ID 140529]",
+      "alternate_series": "Tales",
+      "alternate_number": "2",
+      "alternate_count": 7,
+      "story_arcs": [
+        "Here and Now"
+      ],
+      "series_groups": [
+        "Futuristic Tales"
+      ],
+      "publisher": "IDW Publishing",
+      "imprint": "craphound.com",
+      "day": 1,
+      "month": 10,
+      "year": 2007,
+      "language": "en",
+      "web_links": [
+        "https://comicvine.gamespot.com/cory-doctorows-futuristic-tales-of-the-here-and-no/4000-140529/"
+      ],
+      "format": "Series",
+      "manga": "No",
+      "maturity_rating": "Everyone 10+",
+      "critical_rating": 3.0,
+      "scan_info": "(CC BY-NC-SA 3.0)",
+      "pages": [
+        {
+          "filename": "!cover.jpg",
+          "type": "FrontCover",
+          "bookmark": "",
+          "display_index": 0,
+          "archive_index": 0,
+          "byte_size": 195977,
+          "height": 1280,
+          "width": 800
+        },
+        {
+          "filename": "01.jpg",
+          "type": "",
+          "bookmark": "",
+          "display_index": 1,
+          "archive_index": 1,
+          "byte_size": 611993,
+          "height": 2039,
+          "width": 1327
+        },
+        {
+          "filename": "02.jpg",
+          "type": "",
+          "bookmark": "",
+          "display_index": 2,
+          "archive_index": 2,
+          "byte_size": 783726,
+          "height": 2039,
+          "width": 1327
+        },
+        {
+          "filename": "03.jpg",
+          "type": "",
+          "bookmark": "",
+          "display_index": 3,
+          "archive_index": 3,
+          "byte_size": 679584,
+          "height": 2039,
+          "width": 1327
+        },
+        {
+          "filename": "04.jpg",
+          "type": "",
+          "bookmark": "",
+          "display_index": 4,
+          "archive_index": 4,
+          "byte_size": 788179,
+          "height": 2039,
+          "width": 1327
+        },
+        {
+          "filename": "05.jpg",
+          "type": "",
+          "bookmark": "",
+          "display_index": 5,
+          "archive_index": 5,
+          "byte_size": 864433,
+          "height": 2039,
+          "width": 1327
+        },
+        {
+          "filename": "06.jpg",
+          "type": "",
+          "bookmark": "",
+          "display_index": 6,
+          "archive_index": 6,
+          "byte_size": 765606,
+          "height": 2039,
+          "width": 1327
+        },
+        {
+          "filename": "07.jpg",
+          "type": "",
+          "bookmark": "",
+          "display_index": 7,
+          "archive_index": 7,
+          "byte_size": 876427,
+          "height": 2039,
+          "width": 1327
+        },
+        {
+          "filename": "08.jpg",
+          "type": "",
+          "bookmark": "",
+          "display_index": 8,
+          "archive_index": 8,
+          "byte_size": 852622,
+          "height": 2039,
+          "width": 1327
+        },
+        {
+          "filename": "09.jpg",
+          "type": "",
+          "bookmark": "",
+          "display_index": 9,
+          "archive_index": 9,
+          "byte_size": 800205,
+          "height": 2039,
+          "width": 1327
+        },
+        {
+          "filename": "10.jpg",
+          "type": "",
+          "bookmark": "",
+          "display_index": 10,
+          "archive_index": 10,
+          "byte_size": 746243,
+          "height": 2039,
+          "width": 1326
+        },
+        {
+          "filename": "11.jpg",
+          "type": "",
+          "bookmark": "",
+          "display_index": 11,
+          "archive_index": 11,
+          "byte_size": 718062,
+          "height": 2039,
+          "width": 1327
+        },
+        {
+          "filename": "12.jpg",
+          "type": "",
+          "bookmark": "",
+          "display_index": 12,
+          "archive_index": 12,
+          "byte_size": 532179,
+          "height": 2039,
+          "width": 1326
+        },
+        {
+          "filename": "13.jpg",
+          "type": "",
+          "bookmark": "",
+          "display_index": 13,
+          "archive_index": 13,
+          "byte_size": 686708,
+          "height": 2039,
+          "width": 1327
+        },
+        {
+          "filename": "14.jpg",
+          "type": "",
+          "bookmark": "",
+          "display_index": 14,
+          "archive_index": 14,
+          "byte_size": 641907,
+          "height": 2039,
+          "width": 1327
+        },
+        {
+          "filename": "15.jpg",
+          "type": "",
+          "bookmark": "",
+          "display_index": 15,
+          "archive_index": 15,
+          "byte_size": 805388,
+          "height": 2039,
+          "width": 1327
+        },
+        {
+          "filename": "16.jpg",
+          "type": "",
+          "bookmark": "",
+          "display_index": 16,
+          "archive_index": 16,
+          "byte_size": 668927,
+          "height": 2039,
+          "width": 1326
+        },
+        {
+          "filename": "17.jpg",
+          "type": "",
+          "bookmark": "",
+          "display_index": 17,
+          "archive_index": 17,
+          "byte_size": 710605,
+          "height": 2039,
+          "width": 1327
+        },
+        {
+          "filename": "18.jpg",
+          "type": "",
+          "bookmark": "",
+          "display_index": 18,
+          "archive_index": 18,
+          "byte_size": 761398,
+          "height": 2039,
+          "width": 1326
+        },
+        {
+          "filename": "19.jpg",
+          "type": "",
+          "bookmark": "",
+          "display_index": 19,
+          "archive_index": 19,
+          "byte_size": 743807,
+          "height": 2039,
+          "width": 1327
+        },
+        {
+          "filename": "20.jpg",
+          "type": "",
+          "bookmark": "",
+          "display_index": 20,
+          "archive_index": 20,
+          "byte_size": 552911,
+          "height": 2039,
+          "width": 1326
+        },
+        {
+          "filename": "21.jpg",
+          "type": "",
+          "bookmark": "",
+          "display_index": 21,
+          "archive_index": 21,
+          "byte_size": 556827,
+          "height": 2039,
+          "width": 1327
+        },
+        {
+          "filename": "22.jpg",
+          "type": "",
+          "bookmark": "",
+          "display_index": 22,
+          "archive_index": 22,
+          "byte_size": 675078,
+          "height": 2039,
+          "width": 1326
+        },
+        {
+          "filename": "23.jpg",
+          "type": "Letters",
+          "bookmark": "Interview",
+          "display_index": 23,
+          "archive_index": 23,
+          "byte_size": 800965,
+          "height": 2032,
+          "width": 1338
+        }
+      ],
+      "page_count": 24,
+      "characters": [
+        "Anda"
+      ],
+      "teams": [
+        "Fahrenheit"
+      ],
+      "locations": [
+        "lonely  cottage"
+      ],
+      "credits": [
+        {
+          "person": "Dara Naraghi",
+          "role": "Writer",
+          "primary": false,
+          "language": ""
+        },
+        {
+          "person": "Esteve Polls",
+          "role": "Penciller",
+          "primary": false,
+          "language": ""
+        },
+        {
+          "person": "Esteve Polls",
+          "role": "Inker",
+          "primary": false,
+          "language": ""
+        },
+        {
+          "person": "Neil Uyetake",
+          "role": "Letterer",
+          "primary": false,
+          "language": ""
+        },
+        {
+          "person": "Sam Kieth",
+          "role": "Cover",
+          "primary": false,
+          "language": ""
+        },
+        {
+          "person": "Ted Adams",
+          "role": "Editor",
+          "primary": false,
+          "language": ""
+        }
+      ],
+      "$is_empty": false
+    },
+    "note": "expected_after_apply_default_page_list must equal fixture md_saved"
+  },
+  {
+    "source": "generated: ComicRack._bytes_from_metadata(md_test) with no existing XML (ORIGINAL output, not XSD ordered; see spec for the port's expected output)",
+    "metadata": {
+      "$base": "md_test"
+    },
+    "xml_original": "<?xml version='1.0' encoding='utf-8'?>\n<ComicInfo xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\" xmlns:xsd=\"http://www.w3.org/2001/XMLSchema\">\n  <Series>Cory Doctorow's Futuristic Tales of the Here and Now</Series>\n  <Number>1</Number>\n  <Count>6</Count>\n  <Title>Anda's Game</Title>\n  <Volume>1</Volume>\n  <Genre>Sci-Fi</Genre>\n  <Summary>For 12-year-old Anda, getting paid real money to kill the characters of players who were cheating in her favorite online computer game was a win-win situation. Until she found out who was paying her, and what those characters meant to the livelihood of children around the world.</Summary>\n  <Notes>Tagged with ComicTagger 1.3.2a5 using info from Comic Vine on 2022-04-16 15:52:26. [Issue ID 140529]</Notes>\n  <AlternateSeries>Tales</AlternateSeries>\n  <AlternateNumber>2</AlternateNumber>\n  <AlternateCount>7</AlternateCount>\n  <StoryArc>Here and Now</StoryArc>\n  <SeriesGroup>Futuristic Tales</SeriesGroup>\n  <Publisher>IDW Publishing</Publisher>\n  <Imprint>craphound.com</Imprint>\n  <Day>1</Day>\n  <Month>10</Month>\n  <Year>2007</Year>\n  <LanguageISO>en</LanguageISO>\n  <Web>https://comicvine.gamespot.com/cory-doctorows-futuristic-tales-of-the-here-and-no/4000-140529/</Web>\n  <Format>Series</Format>\n  <Manga>No</Manga>\n  <AgeRating>Everyone 10+</AgeRating>\n  <CommunityRating>3.0</CommunityRating>\n  <ScanInformation>(CC BY-NC-SA 3.0)</ScanInformation>\n  <PageCount>24</PageCount>\n  <Characters>Anda</Characters>\n  <Teams>Fahrenheit</Teams>\n  <Locations>lonely  cottage</Locations>\n  <Writer>Dara Naraghi</Writer>\n  <Penciller>Esteve Polls</Penciller>\n  <Inker>Esteve Polls</Inker>\n  <Letterer>Neil Uyetake</Letterer>\n  <CoverArtist>Sam Kieth</CoverArtist>\n  <Editor>Ted Adams</Editor>\n  <Pages>\n    <Page Image=\"0\" ImageHeight=\"1280\" ImageSize=\"195977\" ImageWidth=\"800\" Type=\"FrontCover\" />\n    <Page Image=\"1\" ImageHeight=\"2039\" ImageSize=\"611993\" ImageWidth=\"1327\" />\n    <Page Image=\"2\" ImageHeight=\"2039\" ImageSize=\"783726\" ImageWidth=\"1327\" />\n    <Page Image=\"3\" ImageHeight=\"2039\" ImageSize=\"679584\" ImageWidth=\"1327\" />\n    <Page Image=\"4\" ImageHeight=\"2039\" ImageSize=\"788179\" ImageWidth=\"1327\" />\n    <Page Image=\"5\" ImageHeight=\"2039\" ImageSize=\"864433\" ImageWidth=\"1327\" />\n    <Page Image=\"6\" ImageHeight=\"2039\" ImageSize=\"765606\" ImageWidth=\"1327\" />\n    <Page Image=\"7\" ImageHeight=\"2039\" ImageSize=\"876427\" ImageWidth=\"1327\" />\n    <Page Image=\"8\" ImageHeight=\"2039\" ImageSize=\"852622\" ImageWidth=\"1327\" />\n    <Page Image=\"9\" ImageHeight=\"2039\" ImageSize=\"800205\" ImageWidth=\"1327\" />\n    <Page Image=\"10\" ImageHeight=\"2039\" ImageSize=\"746243\" ImageWidth=\"1326\" />\n    <Page Image=\"11\" ImageHeight=\"2039\" ImageSize=\"718062\" ImageWidth=\"1327\" />\n    <Page Image=\"12\" ImageHeight=\"2039\" ImageSize=\"532179\" ImageWidth=\"1326\" />\n    <Page Image=\"13\" ImageHeight=\"2039\" ImageSize=\"686708\" ImageWidth=\"1327\" />\n    <Page Image=\"14\" ImageHeight=\"2039\" ImageSize=\"641907\" ImageWidth=\"1327\" />\n    <Page Image=\"15\" ImageHeight=\"2039\" ImageSize=\"805388\" ImageWidth=\"1327\" />\n    <Page Image=\"16\" ImageHeight=\"2039\" ImageSize=\"668927\" ImageWidth=\"1326\" />\n    <Page Image=\"17\" ImageHeight=\"2039\" ImageSize=\"710605\" ImageWidth=\"1327\" />\n    <Page Image=\"18\" ImageHeight=\"2039\" ImageSize=\"761398\" ImageWidth=\"1326\" />\n    <Page Image=\"19\" ImageHeight=\"2039\" ImageSize=\"743807\" ImageWidth=\"1327\" />\n    <Page Image=\"20\" ImageHeight=\"2039\" ImageSize=\"552911\" ImageWidth=\"1326\" />\n    <Page Image=\"21\" ImageHeight=\"2039\" ImageSize=\"556827\" ImageWidth=\"1327\" />\n    <Page Image=\"22\" ImageHeight=\"2039\" ImageSize=\"675078\" ImageWidth=\"1326\" />\n    <Page Bookmark=\"Interview\" Image=\"23\" ImageHeight=\"2032\" ImageSize=\"800965\" ImageWidth=\"1338\" Type=\"Letters\" />\n  </Pages>\n</ComicInfo>"
+  },
+  {
+    "source": "generated: ComicRack._bytes_from_metadata(md_saved, existing test XML) (ORIGINAL output)",
+    "metadata": {
+      "$base": "md_saved"
+    },
+    "existing_xml": "<?xml version='1.0' encoding='utf-8'?>\n<ComicInfo>\n  <Title>Anda's Game</Title>\n  <Series>Cory Doctorow's Futuristic Tales of the Here and Now</Series>\n  <Number>1</Number>\n  <Summary>For 12-year-old Anda, getting paid real money to kill the characters of players who were cheating in her favorite online computer game was a win-win situation. Until she found out who was paying her, and what those characters meant to the livelihood of children around the world.</Summary>\n  <Notes>Tagged with ComicTagger 1.3.2a5 using info from Comic Vine on 2022-04-16 15:52:26. [Issue ID 140529]</Notes>\n  <Year>2007</Year>\n  <Month>10</Month>\n  <Day>1</Day>\n  <Writer>Dara Naraghi</Writer>\n  <Penciller>Esteve Polls</Penciller>\n  <Inker>Esteve Polls</Inker>\n  <Letterer>Neil Uyetake</Letterer>\n  <CoverArtist>Sam Kieth</CoverArtist>\n  <Editor>Ted Adams</Editor>\n  <Publisher>IDW Publishing</Publisher>\n  <Web>https://comicvine.gamespot.com/cory-doctorows-futuristic-tales-of-the-here-and-no/4000-140529/</Web>\n  <PageCount>24</PageCount>\n  <Pages>\n    <Page Image=\"0\" ImageHeight=\"1280\" ImageSize=\"195977\" ImageWidth=\"800\" Type=\"FrontCover\" />\n    <Page Image=\"1\" ImageHeight=\"2039\" ImageSize=\"611993\" ImageWidth=\"1327\" />\n    <Page Image=\"2\" ImageHeight=\"2039\" ImageSize=\"783726\" ImageWidth=\"1327\" />\n    <Page Image=\"3\" ImageHeight=\"2039\" ImageSize=\"679584\" ImageWidth=\"1327\" />\n    <Page Image=\"4\" ImageHeight=\"2039\" ImageSize=\"788179\" ImageWidth=\"1327\" />\n    <Page Image=\"5\" ImageHeight=\"2039\" ImageSize=\"864433\" ImageWidth=\"1327\" />\n    <Page Image=\"6\" ImageHeight=\"2039\" ImageSize=\"765606\" ImageWidth=\"1327\" />\n    <Page Image=\"7\" ImageHeight=\"2039\" ImageSize=\"876427\" ImageWidth=\"1327\" />\n    <Page Image=\"8\" ImageHeight=\"2039\" ImageSize=\"852622\" ImageWidth=\"1327\" />\n    <Page Image=\"9\" ImageHeight=\"2039\" ImageSize=\"800205\" ImageWidth=\"1327\" />\n    <Page Image=\"10\" ImageHeight=\"2039\" ImageSize=\"746243\" ImageWidth=\"1326\" />\n    <Page Image=\"11\" ImageHeight=\"2039\" ImageSize=\"718062\" ImageWidth=\"1327\" />\n    <Page Image=\"12\" ImageHeight=\"2039\" ImageSize=\"532179\" ImageWidth=\"1326\" />\n    <Page Image=\"13\" ImageHeight=\"2039\" ImageSize=\"686708\" ImageWidth=\"1327\" />\n    <Page Image=\"14\" ImageHeight=\"2039\" ImageSize=\"641907\" ImageWidth=\"1327\" />\n    <Page Image=\"15\" ImageHeight=\"2039\" ImageSize=\"805388\" ImageWidth=\"1327\" />\n    <Page Image=\"16\" ImageHeight=\"2039\" ImageSize=\"668927\" ImageWidth=\"1326\" />\n    <Page Image=\"17\" ImageHeight=\"2039\" ImageSize=\"710605\" ImageWidth=\"1327\" />\n    <Page Image=\"18\" ImageHeight=\"2039\" ImageSize=\"761398\" ImageWidth=\"1326\" />\n    <Page Image=\"19\" ImageHeight=\"2039\" ImageSize=\"743807\" ImageWidth=\"1327\" />\n    <Page Image=\"20\" ImageHeight=\"2039\" ImageSize=\"552911\" ImageWidth=\"1326\" />\n    <Page Image=\"21\" ImageHeight=\"2039\" ImageSize=\"556827\" ImageWidth=\"1327\" />\n    <Page Image=\"22\" ImageHeight=\"2039\" ImageSize=\"675078\" ImageWidth=\"1326\" />\n    <Page Bookmark=\"Interview\" Image=\"23\" ImageHeight=\"2032\" ImageSize=\"800965\" ImageWidth=\"1338\" Type=\"Letters\" />\n  </Pages>\n  <Count>6</Count>\n  <Volume>1</Volume>\n  <AlternateSeries>Tales</AlternateSeries>\n  <AlternateNumber>2</AlternateNumber>\n  <AlternateCount>7</AlternateCount>\n  <Imprint>craphound.com</Imprint>\n  <Genre>Sci-Fi</Genre>\n  <LanguageISO>en</LanguageISO>\n  <Format>Series</Format>\n  <AgeRating>Everyone 10+</AgeRating>\n  <Manga>No</Manga>\n  <Characters>Anda</Characters>\n  <Teams>Fahrenheit</Teams>\n  <Locations>lonely  cottage </Locations>\n  <ScanInformation>(CC BY-NC-SA 3.0)</ScanInformation>\n  <StoryArc>Here and Now</StoryArc>\n  <SeriesGroup>Futuristic Tales</SeriesGroup>\n  <CommunityRating>3.0</CommunityRating>\n</ComicInfo>",
+    "xml_original": "<?xml version='1.0' encoding='utf-8'?>\n<ComicInfo>\n  <Title>Anda's Game</Title>\n  <Series>Cory Doctorow's Futuristic Tales of the Here and Now</Series>\n  <Number>1</Number>\n  <Summary>For 12-year-old Anda, getting paid real money to kill the characters of players who were cheating in her favorite online computer game was a win-win situation. Until she found out who was paying her, and what those characters meant to the livelihood of children around the world.</Summary>\n  <Notes>Tagged with ComicTagger 1.3.2a5 using info from Comic Vine on 2022-04-16 15:52:26. [Issue ID 140529]</Notes>\n  <Year>2007</Year>\n  <Month>10</Month>\n  <Day>1</Day>\n  <Writer>Dara Naraghi</Writer>\n  <Penciller>Esteve Polls</Penciller>\n  <Inker>Esteve Polls</Inker>\n  <Letterer>Neil Uyetake</Letterer>\n  <CoverArtist>Sam Kieth</CoverArtist>\n  <Editor>Ted Adams</Editor>\n  <Publisher>IDW Publishing</Publisher>\n  <Web>https://comicvine.gamespot.com/cory-doctorows-futuristic-tales-of-the-here-and-no/4000-140529/</Web>\n  <PageCount>24</PageCount>\n  <Pages>\n    <Page Image=\"0\" ImageHeight=\"1280\" ImageSize=\"195977\" ImageWidth=\"800\" Type=\"FrontCover\" />\n    <Page Image=\"1\" ImageHeight=\"2039\" ImageSize=\"611993\" ImageWidth=\"1327\" />\n    <Page Image=\"2\" ImageHeight=\"2039\" ImageSize=\"783726\" ImageWidth=\"1327\" />\n    <Page Image=\"3\" ImageHeight=\"2039\" ImageSize=\"679584\" ImageWidth=\"1327\" />\n    <Page Image=\"4\" ImageHeight=\"2039\" ImageSize=\"788179\" ImageWidth=\"1327\" />\n    <Page Image=\"5\" ImageHeight=\"2039\" ImageSize=\"864433\" ImageWidth=\"1327\" />\n    <Page Image=\"6\" ImageHeight=\"2039\" ImageSize=\"765606\" ImageWidth=\"1327\" />\n    <Page Image=\"7\" ImageHeight=\"2039\" ImageSize=\"876427\" ImageWidth=\"1327\" />\n    <Page Image=\"8\" ImageHeight=\"2039\" ImageSize=\"852622\" ImageWidth=\"1327\" />\n    <Page Image=\"9\" ImageHeight=\"2039\" ImageSize=\"800205\" ImageWidth=\"1327\" />\n    <Page Image=\"10\" ImageHeight=\"2039\" ImageSize=\"746243\" ImageWidth=\"1326\" />\n    <Page Image=\"11\" ImageHeight=\"2039\" ImageSize=\"718062\" ImageWidth=\"1327\" />\n    <Page Image=\"12\" ImageHeight=\"2039\" ImageSize=\"532179\" ImageWidth=\"1326\" />\n    <Page Image=\"13\" ImageHeight=\"2039\" ImageSize=\"686708\" ImageWidth=\"1327\" />\n    <Page Image=\"14\" ImageHeight=\"2039\" ImageSize=\"641907\" ImageWidth=\"1327\" />\n    <Page Image=\"15\" ImageHeight=\"2039\" ImageSize=\"805388\" ImageWidth=\"1327\" />\n    <Page Image=\"16\" ImageHeight=\"2039\" ImageSize=\"668927\" ImageWidth=\"1326\" />\n    <Page Image=\"17\" ImageHeight=\"2039\" ImageSize=\"710605\" ImageWidth=\"1327\" />\n    <Page Image=\"18\" ImageHeight=\"2039\" ImageSize=\"761398\" ImageWidth=\"1326\" />\n    <Page Image=\"19\" ImageHeight=\"2039\" ImageSize=\"743807\" ImageWidth=\"1327\" />\n    <Page Image=\"20\" ImageHeight=\"2039\" ImageSize=\"552911\" ImageWidth=\"1326\" />\n    <Page Image=\"21\" ImageHeight=\"2039\" ImageSize=\"556827\" ImageWidth=\"1327\" />\n    <Page Image=\"22\" ImageHeight=\"2039\" ImageSize=\"675078\" ImageWidth=\"1326\" />\n    <Page Bookmark=\"Interview\" Image=\"23\" ImageHeight=\"2032\" ImageSize=\"800965\" ImageWidth=\"1338\" Type=\"Letters\" />\n  </Pages>\n  <Count>6</Count>\n  <Volume>1</Volume>\n  <AlternateSeries>Tales</AlternateSeries>\n  <AlternateNumber>2</AlternateNumber>\n  <AlternateCount>7</AlternateCount>\n  <Imprint>craphound.com</Imprint>\n  <Genre>Sci-Fi</Genre>\n  <LanguageISO>en</LanguageISO>\n  <Format>Series</Format>\n  <AgeRating>Everyone 10+</AgeRating>\n  <Manga>No</Manga>\n  <Characters>Anda</Characters>\n  <Teams>Fahrenheit</Teams>\n  <Locations>lonely  cottage</Locations>\n  <ScanInformation>(CC BY-NC-SA 3.0)</ScanInformation>\n  <StoryArc>Here and Now</StoryArc>\n  <SeriesGroup>Futuristic Tales</SeriesGroup>\n  <CommunityRating>3.0</CommunityRating>\n</ComicInfo>"
+  }
+]

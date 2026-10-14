@@ -1,0 +1,860 @@
+[
+  {
+    "source": "tests/autoimprint_test.py::test_get_publisher_empty",
+    "publishersSeed": {},
+    "input": "marvel",
+    "expected": [
+      "",
+      "marvel"
+    ]
+  },
+  {
+    "source": "tests/autoimprint_test.py::test_get_publisher_empty",
+    "publishersSeed": {},
+    "input": "marvel comics",
+    "expected": [
+      "",
+      "marvel comics"
+    ]
+  },
+  {
+    "source": "tests/autoimprint_test.py::test_get_publisher_empty",
+    "publishersSeed": {},
+    "input": "aircel",
+    "expected": [
+      "",
+      "aircel"
+    ]
+  },
+  {
+    "source": "tests/autoimprint_test.py::test_get_publisher_empty",
+    "publishersSeed": {},
+    "input": "nothing",
+    "expected": [
+      "",
+      "nothing"
+    ]
+  },
+  {
+    "source": "tests/autoimprint_test.py::test_get_publisher / test_set_publisher",
+    "publishersSeed": {
+      "Marvel": {
+        "marvel comics": "",
+        "aircel": "Aircel Comics"
+      }
+    },
+    "input": "marvel",
+    "expected": [
+      "",
+      "Marvel"
+    ]
+  },
+  {
+    "source": "tests/autoimprint_test.py::test_get_publisher / test_set_publisher",
+    "publishersSeed": {
+      "Marvel": {
+        "marvel comics": "",
+        "aircel": "Aircel Comics"
+      }
+    },
+    "input": "marvel comics",
+    "expected": [
+      "",
+      "Marvel"
+    ]
+  },
+  {
+    "source": "tests/autoimprint_test.py::test_get_publisher / test_set_publisher",
+    "publishersSeed": {
+      "Marvel": {
+        "marvel comics": "",
+        "aircel": "Aircel Comics"
+      }
+    },
+    "input": "aircel",
+    "expected": [
+      "Aircel Comics",
+      "Marvel"
+    ]
+  },
+  {
+    "source": "tests/autoimprint_test.py::test_get_publisher / test_set_publisher",
+    "publishersSeed": {
+      "Marvel": {
+        "marvel comics": "",
+        "aircel": "Aircel Comics"
+      }
+    },
+    "input": "nothing",
+    "expected": [
+      "",
+      "nothing"
+    ]
+  },
+  {
+    "source": "tests/autoimprint_test.py::test_update_publisher",
+    "publishersSeed": {
+      "Marvel": {
+        "marvel comics": "",
+        "aircel": "Aircel Comics"
+      }
+    },
+    "update": {
+      "Marvel": {
+        "test": "Test"
+      },
+      "DC Comics": {
+        "temp": "Temp"
+      }
+    },
+    "input": "marvel",
+    "expected": [
+      "",
+      "Marvel"
+    ]
+  },
+  {
+    "source": "tests/autoimprint_test.py::test_update_publisher",
+    "publishersSeed": {
+      "Marvel": {
+        "marvel comics": "",
+        "aircel": "Aircel Comics"
+      }
+    },
+    "update": {
+      "Marvel": {
+        "test": "Test"
+      },
+      "DC Comics": {
+        "temp": "Temp"
+      }
+    },
+    "input": "marvel comics",
+    "expected": [
+      "",
+      "Marvel"
+    ]
+  },
+  {
+    "source": "tests/autoimprint_test.py::test_update_publisher",
+    "publishersSeed": {
+      "Marvel": {
+        "marvel comics": "",
+        "aircel": "Aircel Comics"
+      }
+    },
+    "update": {
+      "Marvel": {
+        "test": "Test"
+      },
+      "DC Comics": {
+        "temp": "Temp"
+      }
+    },
+    "input": "aircel",
+    "expected": [
+      "Aircel Comics",
+      "Marvel"
+    ]
+  },
+  {
+    "source": "tests/autoimprint_test.py::test_update_publisher",
+    "publishersSeed": {
+      "Marvel": {
+        "marvel comics": "",
+        "aircel": "Aircel Comics"
+      }
+    },
+    "update": {
+      "Marvel": {
+        "test": "Test"
+      },
+      "DC Comics": {
+        "temp": "Temp"
+      }
+    },
+    "input": "nothing",
+    "expected": [
+      "",
+      "nothing"
+    ]
+  },
+  {
+    "source": "tests/autoimprint_test.py::test_update_publisher",
+    "publishersSeed": {
+      "Marvel": {
+        "marvel comics": "",
+        "aircel": "Aircel Comics"
+      }
+    },
+    "update": {
+      "Marvel": {
+        "test": "Test"
+      },
+      "DC Comics": {
+        "temp": "Temp"
+      }
+    },
+    "input": "test",
+    "expected": [
+      "Test",
+      "Marvel"
+    ]
+  },
+  {
+    "source": "tests/autoimprint_test.py::test_update_publisher",
+    "publishersSeed": {
+      "Marvel": {
+        "marvel comics": "",
+        "aircel": "Aircel Comics"
+      }
+    },
+    "update": {
+      "Marvel": {
+        "test": "Test"
+      },
+      "DC Comics": {
+        "temp": "Temp"
+      }
+    },
+    "input": "temp",
+    "expected": [
+      "Temp",
+      "DC Comics"
+    ]
+  },
+  {
+    "source": "tests/autoimprint_test.py::test_conflict_publisher (before update)",
+    "publishersSeed": {
+      "Marvel": {
+        "marvel comics": "",
+        "aircel": "Aircel Comics",
+        "test": "Test"
+      },
+      "DC Comics": {
+        "temp": "Temp"
+      }
+    },
+    "input": "test",
+    "expected": [
+      "Test",
+      "Marvel"
+    ]
+  },
+  {
+    "source": "tests/autoimprint_test.py::test_conflict_publisher (after update)",
+    "publishersSeed": {
+      "Marvel": {
+        "marvel comics": "",
+        "aircel": "Aircel Comics",
+        "test": "Test"
+      },
+      "DC Comics": {
+        "temp": "Temp"
+      }
+    },
+    "update": {
+      "Marvel": {
+        "test": "Never"
+      }
+    },
+    "input": "test",
+    "expected": [
+      "Never",
+      "Marvel"
+    ]
+  },
+  {
+    "source": "generated from reference implementation (Python 3.13) with shipped comicapi/data/publishers.json",
+    "publishersSeed": "publishers.json",
+    "input": "marvel",
+    "expected": [
+      "",
+      "Marvel"
+    ]
+  },
+  {
+    "source": "generated from reference implementation (Python 3.13) with shipped comicapi/data/publishers.json",
+    "publishersSeed": "publishers.json",
+    "input": "Marvel",
+    "expected": [
+      "",
+      "Marvel"
+    ]
+  },
+  {
+    "source": "generated from reference implementation (Python 3.13) with shipped comicapi/data/publishers.json",
+    "publishersSeed": "publishers.json",
+    "input": "MARVEL",
+    "expected": [
+      "",
+      "Marvel"
+    ]
+  },
+  {
+    "source": "generated from reference implementation (Python 3.13) with shipped comicapi/data/publishers.json",
+    "publishersSeed": "publishers.json",
+    "input": "Marvel Comics",
+    "expected": [
+      "",
+      "Marvel"
+    ]
+  },
+  {
+    "source": "generated from reference implementation (Python 3.13) with shipped comicapi/data/publishers.json",
+    "publishersSeed": "publishers.json",
+    "input": "marvel comics",
+    "expected": [
+      "",
+      "Marvel"
+    ]
+  },
+  {
+    "source": "generated from reference implementation (Python 3.13) with shipped comicapi/data/publishers.json",
+    "publishersSeed": "publishers.json",
+    "input": "aircel",
+    "expected": [
+      "Aircel Comics",
+      "Marvel"
+    ]
+  },
+  {
+    "source": "generated from reference implementation (Python 3.13) with shipped comicapi/data/publishers.json",
+    "publishersSeed": "publishers.json",
+    "input": "Aircel",
+    "expected": [
+      "Aircel Comics",
+      "Marvel"
+    ]
+  },
+  {
+    "source": "generated from reference implementation (Python 3.13) with shipped comicapi/data/publishers.json",
+    "publishersSeed": "publishers.json",
+    "input": "max",
+    "expected": [
+      "MAX",
+      "Marvel"
+    ]
+  },
+  {
+    "source": "generated from reference implementation (Python 3.13) with shipped comicapi/data/publishers.json",
+    "publishersSeed": "publishers.json",
+    "input": "MAX",
+    "expected": [
+      "MAX",
+      "Marvel"
+    ]
+  },
+  {
+    "source": "generated from reference implementation (Python 3.13) with shipped comicapi/data/publishers.json",
+    "publishersSeed": "publishers.json",
+    "input": "epic",
+    "expected": [
+      "Epic Comics",
+      "Marvel"
+    ]
+  },
+  {
+    "source": "generated from reference implementation (Python 3.13) with shipped comicapi/data/publishers.json",
+    "publishersSeed": "publishers.json",
+    "input": "Epic Comics",
+    "expected": [
+      "Epic Comics",
+      "Marvel"
+    ]
+  },
+  {
+    "source": "generated from reference implementation (Python 3.13) with shipped comicapi/data/publishers.json",
+    "publishersSeed": "publishers.json",
+    "input": "crossgen",
+    "expected": [
+      "CrossGen comics",
+      "Marvel"
+    ]
+  },
+  {
+    "source": "generated from reference implementation (Python 3.13) with shipped comicapi/data/publishers.json",
+    "publishersSeed": "publishers.json",
+    "input": "timely",
+    "expected": [
+      "Timely Comics",
+      "Marvel"
+    ]
+  },
+  {
+    "source": "generated from reference implementation (Python 3.13) with shipped comicapi/data/publishers.json",
+    "publishersSeed": "publishers.json",
+    "input": "mc2",
+    "expected": [
+      "Marvel Comics 2",
+      "Marvel"
+    ]
+  },
+  {
+    "source": "generated from reference implementation (Python 3.13) with shipped comicapi/data/publishers.json",
+    "publishersSeed": "publishers.json",
+    "input": "dc",
+    "expected": [
+      "",
+      "DC Comics"
+    ]
+  },
+  {
+    "source": "generated from reference implementation (Python 3.13) with shipped comicapi/data/publishers.json",
+    "publishersSeed": "publishers.json",
+    "input": "DC",
+    "expected": [
+      "",
+      "DC Comics"
+    ]
+  },
+  {
+    "source": "generated from reference implementation (Python 3.13) with shipped comicapi/data/publishers.json",
+    "publishersSeed": "publishers.json",
+    "input": "dc comics",
+    "expected": [
+      "",
+      "DC Comics"
+    ]
+  },
+  {
+    "source": "generated from reference implementation (Python 3.13) with shipped comicapi/data/publishers.json",
+    "publishersSeed": "publishers.json",
+    "input": "DC Comics",
+    "expected": [
+      "",
+      "DC Comics"
+    ]
+  },
+  {
+    "source": "generated from reference implementation (Python 3.13) with shipped comicapi/data/publishers.json",
+    "publishersSeed": "publishers.json",
+    "input": "dccomics",
+    "expected": [
+      "",
+      "DC Comics"
+    ]
+  },
+  {
+    "source": "generated from reference implementation (Python 3.13) with shipped comicapi/data/publishers.json",
+    "publishersSeed": "publishers.json",
+    "input": "dc_comics",
+    "expected": [
+      "",
+      "DC Comics"
+    ]
+  },
+  {
+    "source": "generated from reference implementation (Python 3.13) with shipped comicapi/data/publishers.json",
+    "publishersSeed": "publishers.json",
+    "input": "Vertigo",
+    "expected": [
+      "Vertigo",
+      "DC Comics"
+    ]
+  },
+  {
+    "source": "generated from reference implementation (Python 3.13) with shipped comicapi/data/publishers.json",
+    "publishersSeed": "publishers.json",
+    "input": "vertigo",
+    "expected": [
+      "Vertigo",
+      "DC Comics"
+    ]
+  },
+  {
+    "source": "generated from reference implementation (Python 3.13) with shipped comicapi/data/publishers.json",
+    "publishersSeed": "publishers.json",
+    "input": "wildstorm",
+    "expected": [
+      "WildStorm Productions",
+      "DC Comics"
+    ]
+  },
+  {
+    "source": "generated from reference implementation (Python 3.13) with shipped comicapi/data/publishers.json",
+    "publishersSeed": "publishers.json",
+    "input": "black label",
+    "expected": [
+      "DC Black Label",
+      "DC Comics"
+    ]
+  },
+  {
+    "source": "generated from reference implementation (Python 3.13) with shipped comicapi/data/publishers.json",
+    "publishersSeed": "publishers.json",
+    "input": "all-star",
+    "expected": [
+      "All-Star",
+      "DC Comics"
+    ]
+  },
+  {
+    "source": "generated from reference implementation (Python 3.13) with shipped comicapi/data/publishers.json",
+    "publishersSeed": "publishers.json",
+    "input": "!mpact comics",
+    "expected": [
+      "Impact Comics",
+      "DC Comics"
+    ]
+  },
+  {
+    "source": "generated from reference implementation (Python 3.13) with shipped comicapi/data/publishers.json",
+    "publishersSeed": "publishers.json",
+    "input": "impact! comics",
+    "expected": [
+      "Impact Comics",
+      "DC Comics"
+    ]
+  },
+  {
+    "source": "generated from reference implementation (Python 3.13) with shipped comicapi/data/publishers.json",
+    "publishersSeed": "publishers.json",
+    "input": "eo",
+    "expected": [
+      "Earth One",
+      "DC Comics"
+    ]
+  },
+  {
+    "source": "generated from reference implementation (Python 3.13) with shipped comicapi/data/publishers.json",
+    "publishersSeed": "publishers.json",
+    "input": "focus",
+    "expected": [
+      "DC Focus",
+      "DC Comics"
+    ]
+  },
+  {
+    "source": "generated from reference implementation (Python 3.13) with shipped comicapi/data/publishers.json",
+    "publishersSeed": "publishers.json",
+    "input": "mad",
+    "expected": [
+      "Mad",
+      "DC Comics"
+    ]
+  },
+  {
+    "source": "generated from reference implementation (Python 3.13) with shipped comicapi/data/publishers.json",
+    "publishersSeed": "publishers.json",
+    "input": "Dark Horse Comics",
+    "expected": [
+      "",
+      "Dark Horse Comics"
+    ]
+  },
+  {
+    "source": "generated from reference implementation (Python 3.13) with shipped comicapi/data/publishers.json",
+    "publishersSeed": "publishers.json",
+    "input": "dark horse",
+    "expected": [
+      "",
+      "dark horse"
+    ]
+  },
+  {
+    "source": "generated from reference implementation (Python 3.13) with shipped comicapi/data/publishers.json",
+    "publishersSeed": "publishers.json",
+    "input": "legend",
+    "expected": [
+      "Legend",
+      "Dark Horse Comics"
+    ]
+  },
+  {
+    "source": "generated from reference implementation (Python 3.13) with shipped comicapi/data/publishers.json",
+    "publishersSeed": "publishers.json",
+    "input": "comics' greatest world",
+    "expected": [
+      "Dark Horse Heroes",
+      "Dark Horse Comics"
+    ]
+  },
+  {
+    "source": "generated from reference implementation (Python 3.13) with shipped comicapi/data/publishers.json",
+    "publishersSeed": "publishers.json",
+    "input": "Archie Comics",
+    "expected": [
+      "",
+      "Archie Comics"
+    ]
+  },
+  {
+    "source": "generated from reference implementation (Python 3.13) with shipped comicapi/data/publishers.json",
+    "publishersSeed": "publishers.json",
+    "input": "archie",
+    "expected": [
+      "",
+      "archie"
+    ]
+  },
+  {
+    "source": "generated from reference implementation (Python 3.13) with shipped comicapi/data/publishers.json",
+    "publishersSeed": "publishers.json",
+    "input": "archie action",
+    "expected": [
+      "Archie Action",
+      "Archie Comics"
+    ]
+  },
+  {
+    "source": "generated from reference implementation (Python 3.13) with shipped comicapi/data/publishers.json",
+    "publishersSeed": "publishers.json",
+    "input": "archie adventure series",
+    "expected": [
+      "",
+      "archie adventure series"
+    ],
+    "expectedFixed": [
+      "Archie Adventure Series",
+      "Archie Comics"
+    ],
+    "note": "differs once alias keys are case-folded on load (bug U-20)"
+  },
+  {
+    "source": "generated from reference implementation (Python 3.13) with shipped comicapi/data/publishers.json",
+    "publishersSeed": "publishers.json",
+    "input": "Archie Adventure Series",
+    "expected": [
+      "",
+      "Archie Adventure Series"
+    ],
+    "expectedFixed": [
+      "Archie Adventure Series",
+      "Archie Comics"
+    ],
+    "note": "differs once alias keys are case-folded on load (bug U-20)"
+  },
+  {
+    "source": "generated from reference implementation (Python 3.13) with shipped comicapi/data/publishers.json",
+    "publishersSeed": "publishers.json",
+    "input": "dark circle",
+    "expected": [
+      "Dark Circle Comics",
+      "Archie Comics"
+    ]
+  },
+  {
+    "source": "generated from reference implementation (Python 3.13) with shipped comicapi/data/publishers.json",
+    "publishersSeed": "publishers.json",
+    "input": "Dark Circle",
+    "expected": [
+      "Dark Circle Comics",
+      "Archie Comics"
+    ]
+  },
+  {
+    "source": "generated from reference implementation (Python 3.13) with shipped comicapi/data/publishers.json",
+    "publishersSeed": "publishers.json",
+    "input": "dark circle comics",
+    "expected": [
+      "",
+      "dark circle comics"
+    ],
+    "expectedFixed": [
+      "Dark Circle Comics",
+      "Archie Comics"
+    ],
+    "note": "differs once alias keys are case-folded on load (bug U-20)"
+  },
+  {
+    "source": "generated from reference implementation (Python 3.13) with shipped comicapi/data/publishers.json",
+    "publishersSeed": "publishers.json",
+    "input": "red circle",
+    "expected": [
+      "Dark Circle Comics",
+      "Archie Comics"
+    ]
+  },
+  {
+    "source": "generated from reference implementation (Python 3.13) with shipped comicapi/data/publishers.json",
+    "publishersSeed": "publishers.json",
+    "input": "red circle comics",
+    "expected": [
+      "",
+      "red circle comics"
+    ],
+    "expectedFixed": [
+      "Dark Circle Comics",
+      "Archie Comics"
+    ],
+    "note": "differs once alias keys are case-folded on load (bug U-20)"
+  },
+  {
+    "source": "generated from reference implementation (Python 3.13) with shipped comicapi/data/publishers.json",
+    "publishersSeed": "publishers.json",
+    "input": "radio comics",
+    "expected": [
+      "Mighty Comics Group",
+      "Archie Comics"
+    ]
+  },
+  {
+    "source": "generated from reference implementation (Python 3.13) with shipped comicapi/data/publishers.json",
+    "publishersSeed": "publishers.json",
+    "input": "mighty comics group",
+    "expected": [
+      "",
+      "mighty comics group"
+    ],
+    "expectedFixed": [
+      "Mighty Comics Group",
+      "Archie Comics"
+    ],
+    "note": "differs once alias keys are case-folded on load (bug U-20)"
+  },
+  {
+    "source": "generated from reference implementation (Python 3.13) with shipped comicapi/data/publishers.json",
+    "publishersSeed": "publishers.json",
+    "input": "Image",
+    "expected": [
+      "",
+      "Image"
+    ],
+    "expectedFixed": [
+      "",
+      "Image Comics"
+    ],
+    "note": "differs once alias keys are case-folded on load (bug U-20)"
+  },
+  {
+    "source": "generated from reference implementation (Python 3.13) with shipped comicapi/data/publishers.json",
+    "publishersSeed": "publishers.json",
+    "input": "image",
+    "expected": [
+      "",
+      "image"
+    ],
+    "expectedFixed": [
+      "",
+      "Image Comics"
+    ],
+    "note": "differs once alias keys are case-folded on load (bug U-20)"
+  },
+  {
+    "source": "generated from reference implementation (Python 3.13) with shipped comicapi/data/publishers.json",
+    "publishersSeed": "publishers.json",
+    "input": "Image Comics",
+    "expected": [
+      "",
+      "Image Comics"
+    ]
+  },
+  {
+    "source": "generated from reference implementation (Python 3.13) with shipped comicapi/data/publishers.json",
+    "publishersSeed": "publishers.json",
+    "input": "IMAGE COMICS",
+    "expected": [
+      "",
+      "Image Comics"
+    ]
+  },
+  {
+    "source": "generated from reference implementation (Python 3.13) with shipped comicapi/data/publishers.json",
+    "publishersSeed": "publishers.json",
+    "input": "shadowline",
+    "expected": [
+      "Shadowline",
+      "Image Comics"
+    ]
+  },
+  {
+    "source": "generated from reference implementation (Python 3.13) with shipped comicapi/data/publishers.json",
+    "publishersSeed": "publishers.json",
+    "input": "top cow productions",
+    "expected": [
+      "Top Cow Productions",
+      "Image Comics"
+    ]
+  },
+  {
+    "source": "generated from reference implementation (Python 3.13) with shipped comicapi/data/publishers.json",
+    "publishersSeed": "publishers.json",
+    "input": "Top Cow",
+    "expected": [
+      "",
+      "Top Cow"
+    ]
+  },
+  {
+    "source": "generated from reference implementation (Python 3.13) with shipped comicapi/data/publishers.json",
+    "publishersSeed": "publishers.json",
+    "input": "fawcett",
+    "expected": [
+      "",
+      "Fawcett"
+    ]
+  },
+  {
+    "source": "generated from reference implementation (Python 3.13) with shipped comicapi/data/publishers.json",
+    "publishersSeed": "publishers.json",
+    "input": "Fawcett",
+    "expected": [
+      "",
+      "Fawcett"
+    ]
+  },
+  {
+    "source": "generated from reference implementation (Python 3.13) with shipped comicapi/data/publishers.json",
+    "publishersSeed": "publishers.json",
+    "input": "FAWCETT",
+    "expected": [
+      "",
+      "Fawcett"
+    ]
+  },
+  {
+    "source": "generated from reference implementation (Python 3.13) with shipped comicapi/data/publishers.json",
+    "publishersSeed": "publishers.json",
+    "input": "nothing",
+    "expected": [
+      "",
+      "nothing"
+    ]
+  },
+  {
+    "source": "generated from reference implementation (Python 3.13) with shipped comicapi/data/publishers.json",
+    "publishersSeed": "publishers.json",
+    "input": "",
+    "expected": [
+      "",
+      ""
+    ]
+  },
+  {
+    "source": "generated from reference implementation (Python 3.13) with shipped comicapi/data/publishers.json",
+    "publishersSeed": "publishers.json",
+    "input": " marvel",
+    "expected": [
+      "",
+      " marvel"
+    ]
+  },
+  {
+    "source": "generated from reference implementation (Python 3.13) with shipped comicapi/data/publishers.json",
+    "publishersSeed": "publishers.json",
+    "input": "Marvel ",
+    "expected": [
+      "",
+      "Marvel "
+    ]
+  },
+  {
+    "source": "generated from reference implementation (Python 3.13) with shipped comicapi/data/publishers.json",
+    "publishersSeed": "publishers.json",
+    "input": "IDW Publishing",
+    "expected": [
+      "",
+      "IDW Publishing"
+    ]
+  },
+  {
+    "source": "generated from reference implementation (Python 3.13) with shipped comicapi/data/publishers.json",
+    "publishersSeed": "publishers.json",
+    "input": "Boom! Studios",
+    "expected": [
+      "",
+      "Boom! Studios"
+    ]
+  }
+]

@@ -1,0 +1,472 @@
+[
+  {
+    "xml": "<ComicInfo><Count>-1</Count><Volume>-1</Volume><Year>-1</Year><Month>-1</Month><Day>-1</Day><AlternateCount>-1</AlternateCount></ComicInfo>",
+    "original": {
+      "valid": true,
+      "metadata": {
+        "issue_count": 1,
+        "volume": 1,
+        "alternate_count": 1,
+        "day": 1,
+        "month": 1,
+        "year": 1,
+        "$is_empty": false
+      }
+    },
+    "port_expected": {
+      "$is_empty": false
+    },
+    "note": "BUG: schema default -1 means 'unset' but the original strips the minus sign and stores 1"
+  },
+  {
+    "xml": "<ComicInfo><CommunityRating>4,5</CommunityRating></ComicInfo>",
+    "original": {
+      "valid": true,
+      "metadata": {
+        "critical_rating": 45.0,
+        "$is_empty": false
+      }
+    },
+    "port_expected": {
+      "critical_rating": 4.5,
+      "$is_empty": false
+    },
+    "note": "BUG: decimal comma becomes 45.0"
+  },
+  {
+    "xml": "<ComicInfo><CommunityRating>4.5</CommunityRating></ComicInfo>",
+    "original": {
+      "valid": true,
+      "metadata": {
+        "critical_rating": 4.5,
+        "$is_empty": false
+      }
+    },
+    "port_expected": {
+      "critical_rating": 4.5,
+      "$is_empty": false
+    },
+    "note": "ok"
+  },
+  {
+    "xml": "<ComicInfo><BlackAndWhite>No</BlackAndWhite></ComicInfo>",
+    "original": {
+      "valid": true,
+      "metadata": {
+        "black_and_white": false,
+        "$is_empty": true
+      }
+    },
+    "port_expected": {
+      "black_and_white": false,
+      "$is_empty": true
+    },
+    "note": "No -> False (then dropped on write in the original)"
+  },
+  {
+    "xml": "<ComicInfo><BlackAndWhite>Unknown</BlackAndWhite></ComicInfo>",
+    "original": {
+      "valid": true,
+      "metadata": {
+        "black_and_white": false,
+        "$is_empty": true
+      }
+    },
+    "port_expected": {
+      "$is_empty": true
+    },
+    "note": "port: Unknown -> null"
+  },
+  {
+    "xml": "<ComicInfo><BlackAndWhite>Yes</BlackAndWhite></ComicInfo>",
+    "original": {
+      "valid": true,
+      "metadata": {
+        "black_and_white": true,
+        "$is_empty": false
+      }
+    },
+    "port_expected": {
+      "black_and_white": true,
+      "$is_empty": false
+    },
+    "note": "ok"
+  },
+  {
+    "xml": "<ComicInfo><ScanInformation>a  b\nc sum:sha256:abc</ScanInformation></ComicInfo>",
+    "original": {
+      "valid": true,
+      "metadata": {
+        "original_hash": {
+          "name": "sha256",
+          "hash": "abc"
+        },
+        "scan_info": "a b c",
+        "$is_empty": false
+      }
+    },
+    "port_expected": {
+      "original_hash": {
+        "name": "sha256",
+        "hash": "abc"
+      },
+      "scan_info": "a  b\nc",
+      "$is_empty": false
+    },
+    "note": "BUG: original collapses all whitespace"
+  },
+  {
+    "xml": "<ComicInfo><ScanInformation>sum:sha256:abc</ScanInformation></ComicInfo>",
+    "original": {
+      "valid": true,
+      "metadata": {
+        "original_hash": {
+          "name": "sha256",
+          "hash": "abc"
+        },
+        "$is_empty": false
+      }
+    },
+    "port_expected": {
+      "original_hash": {
+        "name": "sha256",
+        "hash": "abc"
+      },
+      "$is_empty": false
+    },
+    "note": "ok"
+  },
+  {
+    "xml": "<ComicInfo><ScanInformation>x sum:foo:abc</ScanInformation></ComicInfo>",
+    "original": {
+      "valid": true,
+      "metadata": {
+        "scan_info": "x sum:foo:abc",
+        "$is_empty": false
+      }
+    },
+    "port_expected": {
+      "scan_info": "x sum:foo:abc",
+      "$is_empty": false
+    },
+    "note": "unknown algorithm: token kept in scan_info"
+  },
+  {
+    "xml": "<ComicInfo><ScanInformation>x sum:SHA256:abc</ScanInformation></ComicInfo>",
+    "original": {
+      "valid": true,
+      "metadata": {
+        "scan_info": "x sum:SHA256:abc",
+        "$is_empty": false
+      }
+    },
+    "port_expected": {
+      "scan_info": "x sum:SHA256:abc",
+      "$is_empty": false
+    },
+    "note": "algorithm names are case-sensitive in the original; port keeps this"
+  },
+  {
+    "xml": "<ComicInfo><Series>S</Series><Web>http://host:99999/</Web></ComicInfo>",
+    "original": {
+      "valid": true,
+      "error": "LocationParseError"
+    },
+    "port_expected": {
+      "series": "S",
+      "web_links": [
+        "http://host:99999/"
+      ],
+      "$is_empty": false
+    },
+    "note": "BUG: one bad URL makes the whole read fail (empty metadata)"
+  },
+  {
+    "xml": "<ComicInfo><Series>S</Series><Web>N/A www.Example.COM/Path</Web></ComicInfo>",
+    "original": {
+      "valid": true,
+      "metadata": {
+        "series": "S",
+        "web_links": [
+          "n/A%20www.Example.COM/Path"
+        ],
+        "$is_empty": false
+      }
+    },
+    "port_expected": {
+      "series": "S",
+      "web_links": [
+        "N/A",
+        "www.Example.COM/Path"
+      ],
+      "$is_empty": false
+    },
+    "note": "BUG: original lower-cases host / percent-encodes and merges into one URL"
+  },
+  {
+    "xml": "<ComicInfo><Series>S</Series><Web>http://a.com, http://b.com</Web></ComicInfo>",
+    "original": {
+      "valid": true,
+      "metadata": {
+        "series": "S",
+        "web_links": [
+          "http://a.com,",
+          "http://b.com"
+        ],
+        "$is_empty": false
+      }
+    },
+    "port_expected": {
+      "series": "S",
+      "web_links": [
+        "http://a.com",
+        "http://b.com"
+      ],
+      "$is_empty": false
+    },
+    "note": "port: separators are whitespace (and a trailing comma is trimmed)"
+  },
+  {
+    "xml": "<ComicInfo><Series>S</Series><Web>http://a.com\nhttp://b.com</Web></ComicInfo>",
+    "original": {
+      "valid": true,
+      "metadata": {
+        "series": "S",
+        "web_links": [
+          "http://a.com\nhttp//b.com"
+        ],
+        "$is_empty": false
+      }
+    },
+    "port_expected": {
+      "series": "S",
+      "web_links": [
+        "http://a.com",
+        "http://b.com"
+      ],
+      "$is_empty": false
+    },
+    "note": "BUG: original mangles newline separated URLs"
+  },
+  {
+    "xml": "<ComicInfo><Series>S</Series><Pages><Page Image='1.0'/></Pages></ComicInfo>",
+    "original": {
+      "valid": true,
+      "error": "ValueError"
+    },
+    "port_expected": {
+      "series": "S",
+      "pages": [
+        {
+          "filename": "",
+          "type": "",
+          "bookmark": "",
+          "display_index": 0,
+          "archive_index": 1
+        }
+      ],
+      "$is_empty": false
+    },
+    "note": "BUG: non-integer Image aborts the whole read; port parses leniently"
+  },
+  {
+    "xml": "<ComicInfo><Series>S</Series><Pages><Page Image='0' ImageWidth='²'/></Pages></ComicInfo>",
+    "original": {
+      "valid": true,
+      "error": "ValueError"
+    },
+    "port_expected": {
+      "series": "S",
+      "pages": [
+        {
+          "filename": "",
+          "type": "",
+          "bookmark": "",
+          "display_index": 0,
+          "archive_index": 0
+        }
+      ],
+      "$is_empty": false
+    },
+    "note": "BUG: unicode digit passes isnumeric() then float() fails"
+  },
+  {
+    "xml": "<ComicInfo xmlns='http://example'><Series>S</Series></ComicInfo>",
+    "original": {
+      "valid": false
+    },
+    "port_expected": {
+      "series": "S",
+      "$is_empty": false
+    },
+    "note": "port: match by local name (default namespace tolerated)"
+  },
+  {
+    "xml": "<ComicInfo><Genre>B, A, C</Genre><Characters>Z, Y</Characters></ComicInfo>",
+    "original": {
+      "valid": true,
+      "metadata": {
+        "genres": [
+          "A",
+          "B",
+          "C"
+        ],
+        "characters": [
+          "Y",
+          "Z"
+        ],
+        "$is_empty": false
+      }
+    },
+    "port_expected": {
+      "genres": [
+        "B",
+        "A",
+        "C"
+      ],
+      "characters": [
+        "Z",
+        "Y"
+      ],
+      "$is_empty": false,
+      "$ordered": true
+    },
+    "note": "port: insertion order preserved (original uses unordered sets)"
+  },
+  {
+    "xml": "<ComicInfo><Writer>A, B</Writer><Writer>C</Writer><CoverArtist>D</CoverArtist><Translator>E</Translator></ComicInfo>",
+    "original": {
+      "valid": true,
+      "metadata": {
+        "credits": [
+          {
+            "person": "A",
+            "role": "Writer",
+            "primary": false,
+            "language": ""
+          },
+          {
+            "person": "B",
+            "role": "Writer",
+            "primary": false,
+            "language": ""
+          },
+          {
+            "person": "C",
+            "role": "Writer",
+            "primary": false,
+            "language": ""
+          },
+          {
+            "person": "D",
+            "role": "Cover",
+            "primary": false,
+            "language": ""
+          }
+        ],
+        "$is_empty": false
+      }
+    },
+    "port_expected": {
+      "credits": [
+        {
+          "person": "A",
+          "role": "Writer",
+          "primary": false,
+          "language": ""
+        },
+        {
+          "person": "B",
+          "role": "Writer",
+          "primary": false,
+          "language": ""
+        },
+        {
+          "person": "C",
+          "role": "Writer",
+          "primary": false,
+          "language": ""
+        },
+        {
+          "person": "D",
+          "role": "Cover",
+          "primary": false,
+          "language": ""
+        },
+        {
+          "person": "E",
+          "role": "Translator",
+          "primary": false,
+          "language": ""
+        }
+      ],
+      "$is_empty": false
+    },
+    "note": "credits; port additionally reads Translator (ComicInfo v2.1)"
+  },
+  {
+    "xml": "<ComicInfo><Pages><Page Image='0' DoublePage='True' Type='frontcover' ImageSize='12' ImageHeight='-1' Key='k'/></Pages></ComicInfo>",
+    "original": {
+      "valid": true,
+      "metadata": {
+        "pages": [
+          {
+            "filename": "",
+            "type": "FrontCover",
+            "bookmark": "",
+            "display_index": 0,
+            "archive_index": 0,
+            "double_page": true,
+            "byte_size": 12
+          }
+        ],
+        "$is_empty": false
+      }
+    },
+    "port_expected": {
+      "pages": [
+        {
+          "filename": "",
+          "type": "FrontCover",
+          "bookmark": "",
+          "display_index": 0,
+          "archive_index": 0,
+          "double_page": true,
+          "byte_size": 12
+        }
+      ],
+      "$is_empty": false
+    },
+    "note": "page attrs; -1 height ignored; type canonicalised; port also keeps Key in extra attributes"
+  },
+  {
+    "xml": "<NotComicInfo/>",
+    "original": {
+      "valid": false
+    },
+    "port_expected": {
+      "$valid": false
+    },
+    "note": "wrong root"
+  },
+  {
+    "xml": "",
+    "original": {
+      "valid": false
+    },
+    "port_expected": {
+      "$valid": false
+    },
+    "note": "empty"
+  },
+  {
+    "xml": "<ComicInfo><Series>unterminated",
+    "original": {
+      "valid": false
+    },
+    "port_expected": {
+      "$valid": false
+    },
+    "note": "malformed"
+  }
+]

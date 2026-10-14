@@ -1,0 +1,137 @@
+[
+  {
+    "source": "generated from reference implementation (Python 3.13)",
+    "input": null,
+    "expected": {
+      "day": null,
+      "month": null,
+      "year": null
+    }
+  },
+  {
+    "source": "generated from reference implementation (Python 3.13)",
+    "input": "",
+    "expected": {
+      "day": null,
+      "month": null,
+      "year": null
+    }
+  },
+  {
+    "source": "generated from reference implementation (Python 3.13)",
+    "input": "2020",
+    "expected": {
+      "day": null,
+      "month": null,
+      "year": 2020
+    }
+  },
+  {
+    "source": "generated from reference implementation (Python 3.13)",
+    "input": "2020-01",
+    "expected": {
+      "day": null,
+      "month": 1,
+      "year": 2020
+    }
+  },
+  {
+    "source": "generated from reference implementation (Python 3.13)",
+    "input": "2020-1",
+    "expected": {
+      "day": null,
+      "month": 1,
+      "year": 2020
+    }
+  },
+  {
+    "source": "generated from reference implementation (Python 3.13)",
+    "input": "2020-01-15",
+    "expected": {
+      "day": 15,
+      "month": 1,
+      "year": 2020
+    }
+  },
+  {
+    "source": "generated from reference implementation (Python 3.13)",
+    "input": "1998-07-01",
+    "expected": {
+      "day": 1,
+      "month": 7,
+      "year": 1998
+    }
+  },
+  {
+    "source": "generated from reference implementation (Python 3.13)",
+    "input": "1998-07-01 00:00:00",
+    "expected": {
+      "day": 1000000,
+      "month": 7,
+      "year": 1998
+    }
+  },
+  {
+    "source": "generated from reference implementation (Python 3.13)",
+    "input": "2020-00-00",
+    "expected": {
+      "day": 0,
+      "month": 0,
+      "year": 2020
+    }
+  },
+  {
+    "source": "generated from reference implementation (Python 3.13)",
+    "input": "2020-13-45",
+    "expected": {
+      "day": 45,
+      "month": 13,
+      "year": 2020
+    }
+  },
+  {
+    "source": "generated from reference implementation (Python 3.13)",
+    "input": "abc",
+    "expected": {
+      "day": null,
+      "month": null,
+      "year": null
+    }
+  },
+  {
+    "source": "generated from reference implementation (Python 3.13)",
+    "input": "July 2020",
+    "expected": {
+      "day": null,
+      "month": null,
+      "year": 2020
+    }
+  },
+  {
+    "source": "generated from reference implementation (Python 3.13)",
+    "input": "2020-01-15-99",
+    "expected": {
+      "day": 15,
+      "month": 1,
+      "year": 2020
+    }
+  },
+  {
+    "source": "generated from reference implementation (Python 3.13)",
+    "input": "-05",
+    "expected": {
+      "day": null,
+      "month": 5,
+      "year": null
+    }
+  },
+  {
+    "source": "generated from reference implementation (Python 3.13)",
+    "input": "2020--15",
+    "expected": {
+      "day": 15,
+      "month": null,
+      "year": 2020
+    }
+  }
+]

@@ -1,0 +1,32 @@
+[
+ {
+  "source": "tests/imagehasher_test.py",
+  "archive": "reference/comictagger/testing/data/Cory Doctorow's Futuristic Tales of the Here and Now #001 - Anda's Game (2007).cbz",
+  "page": "!cover.jpg (archive index 0, 800x1280 baseline JPEG, YCbCr 4:2:0, JFIF)",
+  "ahash": "212201432349720",
+  "ahashHex": "0000c0fefefefc18",
+  "dhash": "11278294082955047009",
+  "dhashHex": "9c848cb6a6ecf061",
+  "phash": "15307782992485167995",
+  "phashHex": "d4702b870dd8337b",
+  "note": "Values produced by Pillow (libjpeg-turbo ISLOW IDCT + fancy upsampling). A .NET decoder may differ by a few bits; assert exact equality only if the decoder is libjpeg-turbo compatible, otherwise assert hamming distance <= 2 and log the actual value."
+ },
+ {
+  "source": "tests/issueidentifier_test.py test_crop",
+  "description": "Build RGB image (2*w, h); paste last page at (0,0) and cover at (w,0); encode JPEG; _crop_double_page -> right half. ahash(right half) must equal ahash(cover).",
+  "expected": "equal ahash (after JPEG round trip)"
+ },
+ {
+  "source": "tests/issueidentifier_test.py test_search",
+  "description": "identify(cbz, cbz.read_tags('cr')) with mocked Comic Vine returns one IssueResult",
+  "expectedScore": {
+   "score": 0,
+   "url": "https://comicvine.gamespot.com/a/uploads/scale_large/0/574/585444-109004_20080707014047_large.jpg",
+   "remote_hash": "212201432349720",
+   "local_hash_name": "0",
+   "local_hash": "212201432349720"
+  },
+  "expectedSeriesId": "23437",
+  "expectedIssueId": "140529"
+ }
+]

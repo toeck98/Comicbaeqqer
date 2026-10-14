@@ -1,0 +1,1810 @@
+[
+  {
+    "source": "testing/comicdata.py metadata[0] / test_metadata_overlay",
+    "mode": "overlay",
+    "merge_lists": false,
+    "md": {
+      "data_origin": {
+        "id": "comicvine",
+        "name": "Comic Vine"
+      },
+      "issue_id": "140529",
+      "series_id": "23437",
+      "series": "Cory Doctorow's Futuristic Tales of the Here and Now",
+      "issue": "1",
+      "issue_count": 6,
+      "title": "Anda's Game",
+      "volume": 1,
+      "genres": [
+        "Sci-Fi"
+      ],
+      "description": "For 12-year-old Anda, getting paid real money to kill the characters of players who were cheating in her favorite online computer game was a win-win situation. Until she found out who was paying her, and what those characters meant to the livelihood of children around the world.",
+      "notes": "Tagged with ComicTagger 1.3.2a5 using info from Comic Vine on 2022-04-16 15:52:26. [Issue ID 140529]",
+      "alternate_series": "Tales",
+      "alternate_number": "2",
+      "alternate_count": 7,
+      "story_arcs": [
+        "Here and Now"
+      ],
+      "series_groups": [
+        "Futuristic Tales"
+      ],
+      "publisher": "IDW Publishing",
+      "imprint": "craphound.com",
+      "day": 1,
+      "month": 10,
+      "year": 2007,
+      "language": "en",
+      "web_links": [
+        "https://comicvine.gamespot.com/cory-doctorows-futuristic-tales-of-the-here-and-no/4000-140529/"
+      ],
+      "format": "Series",
+      "manga": "No",
+      "maturity_rating": "Everyone 10+",
+      "critical_rating": 3.0,
+      "scan_info": "(CC BY-NC-SA 3.0)",
+      "pages": [
+        {
+          "filename": "!cover.jpg",
+          "type": "FrontCover",
+          "bookmark": "",
+          "display_index": 0,
+          "archive_index": 0,
+          "byte_size": 195977,
+          "height": 1280,
+          "width": 800
+        },
+        {
+          "filename": "01.jpg",
+          "type": "",
+          "bookmark": "",
+          "display_index": 1,
+          "archive_index": 1,
+          "byte_size": 611993,
+          "height": 2039,
+          "width": 1327
+        },
+        {
+          "filename": "02.jpg",
+          "type": "",
+          "bookmark": "",
+          "display_index": 2,
+          "archive_index": 2,
+          "byte_size": 783726,
+          "height": 2039,
+          "width": 1327
+        },
+        {
+          "filename": "03.jpg",
+          "type": "",
+          "bookmark": "",
+          "display_index": 3,
+          "archive_index": 3,
+          "byte_size": 679584,
+          "height": 2039,
+          "width": 1327
+        },
+        {
+          "filename": "04.jpg",
+          "type": "",
+          "bookmark": "",
+          "display_index": 4,
+          "archive_index": 4,
+          "byte_size": 788179,
+          "height": 2039,
+          "width": 1327
+        },
+        {
+          "filename": "05.jpg",
+          "type": "",
+          "bookmark": "",
+          "display_index": 5,
+          "archive_index": 5,
+          "byte_size": 864433,
+          "height": 2039,
+          "width": 1327
+        },
+        {
+          "filename": "06.jpg",
+          "type": "",
+          "bookmark": "",
+          "display_index": 6,
+          "archive_index": 6,
+          "byte_size": 765606,
+          "height": 2039,
+          "width": 1327
+        },
+        {
+          "filename": "07.jpg",
+          "type": "",
+          "bookmark": "",
+          "display_index": 7,
+          "archive_index": 7,
+          "byte_size": 876427,
+          "height": 2039,
+          "width": 1327
+        },
+        {
+          "filename": "08.jpg",
+          "type": "",
+          "bookmark": "",
+          "display_index": 8,
+          "archive_index": 8,
+          "byte_size": 852622,
+          "height": 2039,
+          "width": 1327
+        },
+        {
+          "filename": "09.jpg",
+          "type": "",
+          "bookmark": "",
+          "display_index": 9,
+          "archive_index": 9,
+          "byte_size": 800205,
+          "height": 2039,
+          "width": 1327
+        },
+        {
+          "filename": "10.jpg",
+          "type": "",
+          "bookmark": "",
+          "display_index": 10,
+          "archive_index": 10,
+          "byte_size": 746243,
+          "height": 2039,
+          "width": 1326
+        },
+        {
+          "filename": "11.jpg",
+          "type": "",
+          "bookmark": "",
+          "display_index": 11,
+          "archive_index": 11,
+          "byte_size": 718062,
+          "height": 2039,
+          "width": 1327
+        },
+        {
+          "filename": "12.jpg",
+          "type": "",
+          "bookmark": "",
+          "display_index": 12,
+          "archive_index": 12,
+          "byte_size": 532179,
+          "height": 2039,
+          "width": 1326
+        },
+        {
+          "filename": "13.jpg",
+          "type": "",
+          "bookmark": "",
+          "display_index": 13,
+          "archive_index": 13,
+          "byte_size": 686708,
+          "height": 2039,
+          "width": 1327
+        },
+        {
+          "filename": "14.jpg",
+          "type": "",
+          "bookmark": "",
+          "display_index": 14,
+          "archive_index": 14,
+          "byte_size": 641907,
+          "height": 2039,
+          "width": 1327
+        },
+        {
+          "filename": "15.jpg",
+          "type": "",
+          "bookmark": "",
+          "display_index": 15,
+          "archive_index": 15,
+          "byte_size": 805388,
+          "height": 2039,
+          "width": 1327
+        },
+        {
+          "filename": "16.jpg",
+          "type": "",
+          "bookmark": "",
+          "display_index": 16,
+          "archive_index": 16,
+          "byte_size": 668927,
+          "height": 2039,
+          "width": 1326
+        },
+        {
+          "filename": "17.jpg",
+          "type": "",
+          "bookmark": "",
+          "display_index": 17,
+          "archive_index": 17,
+          "byte_size": 710605,
+          "height": 2039,
+          "width": 1327
+        },
+        {
+          "filename": "18.jpg",
+          "type": "",
+          "bookmark": "",
+          "display_index": 18,
+          "archive_index": 18,
+          "byte_size": 761398,
+          "height": 2039,
+          "width": 1326
+        },
+        {
+          "filename": "19.jpg",
+          "type": "",
+          "bookmark": "",
+          "display_index": 19,
+          "archive_index": 19,
+          "byte_size": 743807,
+          "height": 2039,
+          "width": 1327
+        },
+        {
+          "filename": "20.jpg",
+          "type": "",
+          "bookmark": "",
+          "display_index": 20,
+          "archive_index": 20,
+          "byte_size": 552911,
+          "height": 2039,
+          "width": 1326
+        },
+        {
+          "filename": "21.jpg",
+          "type": "",
+          "bookmark": "",
+          "display_index": 21,
+          "archive_index": 21,
+          "byte_size": 556827,
+          "height": 2039,
+          "width": 1327
+        },
+        {
+          "filename": "22.jpg",
+          "type": "",
+          "bookmark": "",
+          "display_index": 22,
+          "archive_index": 22,
+          "byte_size": 675078,
+          "height": 2039,
+          "width": 1326
+        },
+        {
+          "filename": "23.jpg",
+          "type": "Letters",
+          "bookmark": "Interview",
+          "display_index": 23,
+          "archive_index": 23,
+          "byte_size": 800965,
+          "height": 2032,
+          "width": 1338
+        }
+      ],
+      "page_count": 24,
+      "characters": [
+        "Anda"
+      ],
+      "teams": [
+        "Fahrenheit"
+      ],
+      "locations": [
+        "lonely  cottage"
+      ],
+      "credits": [
+        {
+          "person": "Dara Naraghi",
+          "role": "Writer",
+          "primary": false,
+          "language": ""
+        },
+        {
+          "person": "Esteve Polls",
+          "role": "Penciller",
+          "primary": false,
+          "language": ""
+        },
+        {
+          "person": "Esteve Polls",
+          "role": "Inker",
+          "primary": false,
+          "language": ""
+        },
+        {
+          "person": "Neil Uyetake",
+          "role": "Letterer",
+          "primary": false,
+          "language": ""
+        },
+        {
+          "person": "Sam Kieth",
+          "role": "Cover",
+          "primary": false,
+          "language": ""
+        },
+        {
+          "person": "Ted Adams",
+          "role": "Editor",
+          "primary": false,
+          "language": ""
+        }
+      ],
+      "$is_empty": false
+    },
+    "new": {
+      "series": "test",
+      "issue": "2",
+      "title": "never",
+      "$is_empty": false
+    },
+    "expected": {
+      "data_origin": {
+        "id": "comicvine",
+        "name": "Comic Vine"
+      },
+      "issue_id": "140529",
+      "series_id": "23437",
+      "series": "test",
+      "issue": "2",
+      "issue_count": 6,
+      "title": "never",
+      "volume": 1,
+      "genres": [
+        "Sci-Fi"
+      ],
+      "description": "For 12-year-old Anda, getting paid real money to kill the characters of players who were cheating in her favorite online computer game was a win-win situation. Until she found out who was paying her, and what those characters meant to the livelihood of children around the world.",
+      "notes": "Tagged with ComicTagger 1.3.2a5 using info from Comic Vine on 2022-04-16 15:52:26. [Issue ID 140529]",
+      "alternate_series": "Tales",
+      "alternate_number": "2",
+      "alternate_count": 7,
+      "story_arcs": [
+        "Here and Now"
+      ],
+      "series_groups": [
+        "Futuristic Tales"
+      ],
+      "publisher": "IDW Publishing",
+      "imprint": "craphound.com",
+      "day": 1,
+      "month": 10,
+      "year": 2007,
+      "language": "en",
+      "web_links": [
+        "https://comicvine.gamespot.com/cory-doctorows-futuristic-tales-of-the-here-and-no/4000-140529/"
+      ],
+      "format": "Series",
+      "manga": "No",
+      "maturity_rating": "Everyone 10+",
+      "critical_rating": 3.0,
+      "scan_info": "(CC BY-NC-SA 3.0)",
+      "pages": [
+        {
+          "filename": "!cover.jpg",
+          "type": "FrontCover",
+          "bookmark": "",
+          "display_index": 0,
+          "archive_index": 0,
+          "byte_size": 195977,
+          "height": 1280,
+          "width": 800
+        },
+        {
+          "filename": "01.jpg",
+          "type": "",
+          "bookmark": "",
+          "display_index": 1,
+          "archive_index": 1,
+          "byte_size": 611993,
+          "height": 2039,
+          "width": 1327
+        },
+        {
+          "filename": "02.jpg",
+          "type": "",
+          "bookmark": "",
+          "display_index": 2,
+          "archive_index": 2,
+          "byte_size": 783726,
+          "height": 2039,
+          "width": 1327
+        },
+        {
+          "filename": "03.jpg",
+          "type": "",
+          "bookmark": "",
+          "display_index": 3,
+          "archive_index": 3,
+          "byte_size": 679584,
+          "height": 2039,
+          "width": 1327
+        },
+        {
+          "filename": "04.jpg",
+          "type": "",
+          "bookmark": "",
+          "display_index": 4,
+          "archive_index": 4,
+          "byte_size": 788179,
+          "height": 2039,
+          "width": 1327
+        },
+        {
+          "filename": "05.jpg",
+          "type": "",
+          "bookmark": "",
+          "display_index": 5,
+          "archive_index": 5,
+          "byte_size": 864433,
+          "height": 2039,
+          "width": 1327
+        },
+        {
+          "filename": "06.jpg",
+          "type": "",
+          "bookmark": "",
+          "display_index": 6,
+          "archive_index": 6,
+          "byte_size": 765606,
+          "height": 2039,
+          "width": 1327
+        },
+        {
+          "filename": "07.jpg",
+          "type": "",
+          "bookmark": "",
+          "display_index": 7,
+          "archive_index": 7,
+          "byte_size": 876427,
+          "height": 2039,
+          "width": 1327
+        },
+        {
+          "filename": "08.jpg",
+          "type": "",
+          "bookmark": "",
+          "display_index": 8,
+          "archive_index": 8,
+          "byte_size": 852622,
+          "height": 2039,
+          "width": 1327
+        },
+        {
+          "filename": "09.jpg",
+          "type": "",
+          "bookmark": "",
+          "display_index": 9,
+          "archive_index": 9,
+          "byte_size": 800205,
+          "height": 2039,
+          "width": 1327
+        },
+        {
+          "filename": "10.jpg",
+          "type": "",
+          "bookmark": "",
+          "display_index": 10,
+          "archive_index": 10,
+          "byte_size": 746243,
+          "height": 2039,
+          "width": 1326
+        },
+        {
+          "filename": "11.jpg",
+          "type": "",
+          "bookmark": "",
+          "display_index": 11,
+          "archive_index": 11,
+          "byte_size": 718062,
+          "height": 2039,
+          "width": 1327
+        },
+        {
+          "filename": "12.jpg",
+          "type": "",
+          "bookmark": "",
+          "display_index": 12,
+          "archive_index": 12,
+          "byte_size": 532179,
+          "height": 2039,
+          "width": 1326
+        },
+        {
+          "filename": "13.jpg",
+          "type": "",
+          "bookmark": "",
+          "display_index": 13,
+          "archive_index": 13,
+          "byte_size": 686708,
+          "height": 2039,
+          "width": 1327
+        },
+        {
+          "filename": "14.jpg",
+          "type": "",
+          "bookmark": "",
+          "display_index": 14,
+          "archive_index": 14,
+          "byte_size": 641907,
+          "height": 2039,
+          "width": 1327
+        },
+        {
+          "filename": "15.jpg",
+          "type": "",
+          "bookmark": "",
+          "display_index": 15,
+          "archive_index": 15,
+          "byte_size": 805388,
+          "height": 2039,
+          "width": 1327
+        },
+        {
+          "filename": "16.jpg",
+          "type": "",
+          "bookmark": "",
+          "display_index": 16,
+          "archive_index": 16,
+          "byte_size": 668927,
+          "height": 2039,
+          "width": 1326
+        },
+        {
+          "filename": "17.jpg",
+          "type": "",
+          "bookmark": "",
+          "display_index": 17,
+          "archive_index": 17,
+          "byte_size": 710605,
+          "height": 2039,
+          "width": 1327
+        },
+        {
+          "filename": "18.jpg",
+          "type": "",
+          "bookmark": "",
+          "display_index": 18,
+          "archive_index": 18,
+          "byte_size": 761398,
+          "height": 2039,
+          "width": 1326
+        },
+        {
+          "filename": "19.jpg",
+          "type": "",
+          "bookmark": "",
+          "display_index": 19,
+          "archive_index": 19,
+          "byte_size": 743807,
+          "height": 2039,
+          "width": 1327
+        },
+        {
+          "filename": "20.jpg",
+          "type": "",
+          "bookmark": "",
+          "display_index": 20,
+          "archive_index": 20,
+          "byte_size": 552911,
+          "height": 2039,
+          "width": 1326
+        },
+        {
+          "filename": "21.jpg",
+          "type": "",
+          "bookmark": "",
+          "display_index": 21,
+          "archive_index": 21,
+          "byte_size": 556827,
+          "height": 2039,
+          "width": 1327
+        },
+        {
+          "filename": "22.jpg",
+          "type": "",
+          "bookmark": "",
+          "display_index": 22,
+          "archive_index": 22,
+          "byte_size": 675078,
+          "height": 2039,
+          "width": 1326
+        },
+        {
+          "filename": "23.jpg",
+          "type": "Letters",
+          "bookmark": "Interview",
+          "display_index": 23,
+          "archive_index": 23,
+          "byte_size": 800965,
+          "height": 2032,
+          "width": 1338
+        }
+      ],
+      "page_count": 24,
+      "characters": [
+        "Anda"
+      ],
+      "teams": [
+        "Fahrenheit"
+      ],
+      "locations": [
+        "lonely  cottage"
+      ],
+      "credits": [
+        {
+          "person": "Dara Naraghi",
+          "role": "Writer",
+          "primary": false,
+          "language": ""
+        },
+        {
+          "person": "Esteve Polls",
+          "role": "Penciller",
+          "primary": false,
+          "language": ""
+        },
+        {
+          "person": "Esteve Polls",
+          "role": "Inker",
+          "primary": false,
+          "language": ""
+        },
+        {
+          "person": "Neil Uyetake",
+          "role": "Letterer",
+          "primary": false,
+          "language": ""
+        },
+        {
+          "person": "Sam Kieth",
+          "role": "Cover",
+          "primary": false,
+          "language": ""
+        },
+        {
+          "person": "Ted Adams",
+          "role": "Editor",
+          "primary": false,
+          "language": ""
+        }
+      ],
+      "$is_empty": false
+    }
+  },
+  {
+    "source": "testing/comicdata.py metadata[1] / test_metadata_overlay",
+    "mode": "overlay",
+    "merge_lists": false,
+    "md": {
+      "data_origin": {
+        "id": "comicvine",
+        "name": "Comic Vine"
+      },
+      "issue_id": "140529",
+      "series_id": "23437",
+      "series": "Cory Doctorow's Futuristic Tales of the Here and Now",
+      "issue": "1",
+      "issue_count": 6,
+      "title": "Anda's Game",
+      "volume": 1,
+      "genres": [
+        "Sci-Fi"
+      ],
+      "description": "For 12-year-old Anda, getting paid real money to kill the characters of players who were cheating in her favorite online computer game was a win-win situation. Until she found out who was paying her, and what those characters meant to the livelihood of children around the world.",
+      "notes": "Tagged with ComicTagger 1.3.2a5 using info from Comic Vine on 2022-04-16 15:52:26. [Issue ID 140529]",
+      "alternate_series": "Tales",
+      "alternate_number": "2",
+      "alternate_count": 7,
+      "story_arcs": [
+        "Here and Now"
+      ],
+      "series_groups": [
+        "Futuristic Tales"
+      ],
+      "publisher": "IDW Publishing",
+      "imprint": "craphound.com",
+      "day": 1,
+      "month": 10,
+      "year": 2007,
+      "language": "en",
+      "web_links": [
+        "https://comicvine.gamespot.com/cory-doctorows-futuristic-tales-of-the-here-and-no/4000-140529/"
+      ],
+      "format": "Series",
+      "manga": "No",
+      "maturity_rating": "Everyone 10+",
+      "critical_rating": 3.0,
+      "scan_info": "(CC BY-NC-SA 3.0)",
+      "pages": [
+        {
+          "filename": "!cover.jpg",
+          "type": "FrontCover",
+          "bookmark": "",
+          "display_index": 0,
+          "archive_index": 0,
+          "byte_size": 195977,
+          "height": 1280,
+          "width": 800
+        },
+        {
+          "filename": "01.jpg",
+          "type": "",
+          "bookmark": "",
+          "display_index": 1,
+          "archive_index": 1,
+          "byte_size": 611993,
+          "height": 2039,
+          "width": 1327
+        },
+        {
+          "filename": "02.jpg",
+          "type": "",
+          "bookmark": "",
+          "display_index": 2,
+          "archive_index": 2,
+          "byte_size": 783726,
+          "height": 2039,
+          "width": 1327
+        },
+        {
+          "filename": "03.jpg",
+          "type": "",
+          "bookmark": "",
+          "display_index": 3,
+          "archive_index": 3,
+          "byte_size": 679584,
+          "height": 2039,
+          "width": 1327
+        },
+        {
+          "filename": "04.jpg",
+          "type": "",
+          "bookmark": "",
+          "display_index": 4,
+          "archive_index": 4,
+          "byte_size": 788179,
+          "height": 2039,
+          "width": 1327
+        },
+        {
+          "filename": "05.jpg",
+          "type": "",
+          "bookmark": "",
+          "display_index": 5,
+          "archive_index": 5,
+          "byte_size": 864433,
+          "height": 2039,
+          "width": 1327
+        },
+        {
+          "filename": "06.jpg",
+          "type": "",
+          "bookmark": "",
+          "display_index": 6,
+          "archive_index": 6,
+          "byte_size": 765606,
+          "height": 2039,
+          "width": 1327
+        },
+        {
+          "filename": "07.jpg",
+          "type": "",
+          "bookmark": "",
+          "display_index": 7,
+          "archive_index": 7,
+          "byte_size": 876427,
+          "height": 2039,
+          "width": 1327
+        },
+        {
+          "filename": "08.jpg",
+          "type": "",
+          "bookmark": "",
+          "display_index": 8,
+          "archive_index": 8,
+          "byte_size": 852622,
+          "height": 2039,
+          "width": 1327
+        },
+        {
+          "filename": "09.jpg",
+          "type": "",
+          "bookmark": "",
+          "display_index": 9,
+          "archive_index": 9,
+          "byte_size": 800205,
+          "height": 2039,
+          "width": 1327
+        },
+        {
+          "filename": "10.jpg",
+          "type": "",
+          "bookmark": "",
+          "display_index": 10,
+          "archive_index": 10,
+          "byte_size": 746243,
+          "height": 2039,
+          "width": 1326
+        },
+        {
+          "filename": "11.jpg",
+          "type": "",
+          "bookmark": "",
+          "display_index": 11,
+          "archive_index": 11,
+          "byte_size": 718062,
+          "height": 2039,
+          "width": 1327
+        },
+        {
+          "filename": "12.jpg",
+          "type": "",
+          "bookmark": "",
+          "display_index": 12,
+          "archive_index": 12,
+          "byte_size": 532179,
+          "height": 2039,
+          "width": 1326
+        },
+        {
+          "filename": "13.jpg",
+          "type": "",
+          "bookmark": "",
+          "display_index": 13,
+          "archive_index": 13,
+          "byte_size": 686708,
+          "height": 2039,
+          "width": 1327
+        },
+        {
+          "filename": "14.jpg",
+          "type": "",
+          "bookmark": "",
+          "display_index": 14,
+          "archive_index": 14,
+          "byte_size": 641907,
+          "height": 2039,
+          "width": 1327
+        },
+        {
+          "filename": "15.jpg",
+          "type": "",
+          "bookmark": "",
+          "display_index": 15,
+          "archive_index": 15,
+          "byte_size": 805388,
+          "height": 2039,
+          "width": 1327
+        },
+        {
+          "filename": "16.jpg",
+          "type": "",
+          "bookmark": "",
+          "display_index": 16,
+          "archive_index": 16,
+          "byte_size": 668927,
+          "height": 2039,
+          "width": 1326
+        },
+        {
+          "filename": "17.jpg",
+          "type": "",
+          "bookmark": "",
+          "display_index": 17,
+          "archive_index": 17,
+          "byte_size": 710605,
+          "height": 2039,
+          "width": 1327
+        },
+        {
+          "filename": "18.jpg",
+          "type": "",
+          "bookmark": "",
+          "display_index": 18,
+          "archive_index": 18,
+          "byte_size": 761398,
+          "height": 2039,
+          "width": 1326
+        },
+        {
+          "filename": "19.jpg",
+          "type": "",
+          "bookmark": "",
+          "display_index": 19,
+          "archive_index": 19,
+          "byte_size": 743807,
+          "height": 2039,
+          "width": 1327
+        },
+        {
+          "filename": "20.jpg",
+          "type": "",
+          "bookmark": "",
+          "display_index": 20,
+          "archive_index": 20,
+          "byte_size": 552911,
+          "height": 2039,
+          "width": 1326
+        },
+        {
+          "filename": "21.jpg",
+          "type": "",
+          "bookmark": "",
+          "display_index": 21,
+          "archive_index": 21,
+          "byte_size": 556827,
+          "height": 2039,
+          "width": 1327
+        },
+        {
+          "filename": "22.jpg",
+          "type": "",
+          "bookmark": "",
+          "display_index": 22,
+          "archive_index": 22,
+          "byte_size": 675078,
+          "height": 2039,
+          "width": 1326
+        },
+        {
+          "filename": "23.jpg",
+          "type": "Letters",
+          "bookmark": "Interview",
+          "display_index": 23,
+          "archive_index": 23,
+          "byte_size": 800965,
+          "height": 2032,
+          "width": 1338
+        }
+      ],
+      "page_count": 24,
+      "characters": [
+        "Anda"
+      ],
+      "teams": [
+        "Fahrenheit"
+      ],
+      "locations": [
+        "lonely  cottage"
+      ],
+      "credits": [
+        {
+          "person": "Dara Naraghi",
+          "role": "Writer",
+          "primary": false,
+          "language": ""
+        },
+        {
+          "person": "Esteve Polls",
+          "role": "Penciller",
+          "primary": false,
+          "language": ""
+        },
+        {
+          "person": "Esteve Polls",
+          "role": "Inker",
+          "primary": false,
+          "language": ""
+        },
+        {
+          "person": "Neil Uyetake",
+          "role": "Letterer",
+          "primary": false,
+          "language": ""
+        },
+        {
+          "person": "Sam Kieth",
+          "role": "Cover",
+          "primary": false,
+          "language": ""
+        },
+        {
+          "person": "Ted Adams",
+          "role": "Editor",
+          "primary": false,
+          "language": ""
+        }
+      ],
+      "$is_empty": false
+    },
+    "new": {
+      "$is_empty": true
+    },
+    "expected": {
+      "data_origin": {
+        "id": "comicvine",
+        "name": "Comic Vine"
+      },
+      "issue_id": "140529",
+      "series_id": "23437",
+      "series": "Cory Doctorow's Futuristic Tales of the Here and Now",
+      "issue": "1",
+      "issue_count": 6,
+      "title": "Anda's Game",
+      "volume": 1,
+      "genres": [
+        "Sci-Fi"
+      ],
+      "description": "For 12-year-old Anda, getting paid real money to kill the characters of players who were cheating in her favorite online computer game was a win-win situation. Until she found out who was paying her, and what those characters meant to the livelihood of children around the world.",
+      "notes": "Tagged with ComicTagger 1.3.2a5 using info from Comic Vine on 2022-04-16 15:52:26. [Issue ID 140529]",
+      "alternate_series": "Tales",
+      "alternate_number": "2",
+      "alternate_count": 7,
+      "story_arcs": [
+        "Here and Now"
+      ],
+      "series_groups": [
+        "Futuristic Tales"
+      ],
+      "publisher": "IDW Publishing",
+      "imprint": "craphound.com",
+      "day": 1,
+      "month": 10,
+      "year": 2007,
+      "language": "en",
+      "web_links": [
+        "https://comicvine.gamespot.com/cory-doctorows-futuristic-tales-of-the-here-and-no/4000-140529/"
+      ],
+      "format": "Series",
+      "manga": "No",
+      "maturity_rating": "Everyone 10+",
+      "critical_rating": 3.0,
+      "scan_info": "(CC BY-NC-SA 3.0)",
+      "pages": [
+        {
+          "filename": "!cover.jpg",
+          "type": "FrontCover",
+          "bookmark": "",
+          "display_index": 0,
+          "archive_index": 0,
+          "byte_size": 195977,
+          "height": 1280,
+          "width": 800
+        },
+        {
+          "filename": "01.jpg",
+          "type": "",
+          "bookmark": "",
+          "display_index": 1,
+          "archive_index": 1,
+          "byte_size": 611993,
+          "height": 2039,
+          "width": 1327
+        },
+        {
+          "filename": "02.jpg",
+          "type": "",
+          "bookmark": "",
+          "display_index": 2,
+          "archive_index": 2,
+          "byte_size": 783726,
+          "height": 2039,
+          "width": 1327
+        },
+        {
+          "filename": "03.jpg",
+          "type": "",
+          "bookmark": "",
+          "display_index": 3,
+          "archive_index": 3,
+          "byte_size": 679584,
+          "height": 2039,
+          "width": 1327
+        },
+        {
+          "filename": "04.jpg",
+          "type": "",
+          "bookmark": "",
+          "display_index": 4,
+          "archive_index": 4,
+          "byte_size": 788179,
+          "height": 2039,
+          "width": 1327
+        },
+        {
+          "filename": "05.jpg",
+          "type": "",
+          "bookmark": "",
+          "display_index": 5,
+          "archive_index": 5,
+          "byte_size": 864433,
+          "height": 2039,
+          "width": 1327
+        },
+        {
+          "filename": "06.jpg",
+          "type": "",
+          "bookmark": "",
+          "display_index": 6,
+          "archive_index": 6,
+          "byte_size": 765606,
+          "height": 2039,
+          "width": 1327
+        },
+        {
+          "filename": "07.jpg",
+          "type": "",
+          "bookmark": "",
+          "display_index": 7,
+          "archive_index": 7,
+          "byte_size": 876427,
+          "height": 2039,
+          "width": 1327
+        },
+        {
+          "filename": "08.jpg",
+          "type": "",
+          "bookmark": "",
+          "display_index": 8,
+          "archive_index": 8,
+          "byte_size": 852622,
+          "height": 2039,
+          "width": 1327
+        },
+        {
+          "filename": "09.jpg",
+          "type": "",
+          "bookmark": "",
+          "display_index": 9,
+          "archive_index": 9,
+          "byte_size": 800205,
+          "height": 2039,
+          "width": 1327
+        },
+        {
+          "filename": "10.jpg",
+          "type": "",
+          "bookmark": "",
+          "display_index": 10,
+          "archive_index": 10,
+          "byte_size": 746243,
+          "height": 2039,
+          "width": 1326
+        },
+        {
+          "filename": "11.jpg",
+          "type": "",
+          "bookmark": "",
+          "display_index": 11,
+          "archive_index": 11,
+          "byte_size": 718062,
+          "height": 2039,
+          "width": 1327
+        },
+        {
+          "filename": "12.jpg",
+          "type": "",
+          "bookmark": "",
+          "display_index": 12,
+          "archive_index": 12,
+          "byte_size": 532179,
+          "height": 2039,
+          "width": 1326
+        },
+        {
+          "filename": "13.jpg",
+          "type": "",
+          "bookmark": "",
+          "display_index": 13,
+          "archive_index": 13,
+          "byte_size": 686708,
+          "height": 2039,
+          "width": 1327
+        },
+        {
+          "filename": "14.jpg",
+          "type": "",
+          "bookmark": "",
+          "display_index": 14,
+          "archive_index": 14,
+          "byte_size": 641907,
+          "height": 2039,
+          "width": 1327
+        },
+        {
+          "filename": "15.jpg",
+          "type": "",
+          "bookmark": "",
+          "display_index": 15,
+          "archive_index": 15,
+          "byte_size": 805388,
+          "height": 2039,
+          "width": 1327
+        },
+        {
+          "filename": "16.jpg",
+          "type": "",
+          "bookmark": "",
+          "display_index": 16,
+          "archive_index": 16,
+          "byte_size": 668927,
+          "height": 2039,
+          "width": 1326
+        },
+        {
+          "filename": "17.jpg",
+          "type": "",
+          "bookmark": "",
+          "display_index": 17,
+          "archive_index": 17,
+          "byte_size": 710605,
+          "height": 2039,
+          "width": 1327
+        },
+        {
+          "filename": "18.jpg",
+          "type": "",
+          "bookmark": "",
+          "display_index": 18,
+          "archive_index": 18,
+          "byte_size": 761398,
+          "height": 2039,
+          "width": 1326
+        },
+        {
+          "filename": "19.jpg",
+          "type": "",
+          "bookmark": "",
+          "display_index": 19,
+          "archive_index": 19,
+          "byte_size": 743807,
+          "height": 2039,
+          "width": 1327
+        },
+        {
+          "filename": "20.jpg",
+          "type": "",
+          "bookmark": "",
+          "display_index": 20,
+          "archive_index": 20,
+          "byte_size": 552911,
+          "height": 2039,
+          "width": 1326
+        },
+        {
+          "filename": "21.jpg",
+          "type": "",
+          "bookmark": "",
+          "display_index": 21,
+          "archive_index": 21,
+          "byte_size": 556827,
+          "height": 2039,
+          "width": 1327
+        },
+        {
+          "filename": "22.jpg",
+          "type": "",
+          "bookmark": "",
+          "display_index": 22,
+          "archive_index": 22,
+          "byte_size": 675078,
+          "height": 2039,
+          "width": 1326
+        },
+        {
+          "filename": "23.jpg",
+          "type": "Letters",
+          "bookmark": "Interview",
+          "display_index": 23,
+          "archive_index": 23,
+          "byte_size": 800965,
+          "height": 2032,
+          "width": 1338
+        }
+      ],
+      "page_count": 24,
+      "characters": [
+        "Anda"
+      ],
+      "teams": [
+        "Fahrenheit"
+      ],
+      "locations": [
+        "lonely  cottage"
+      ],
+      "credits": [
+        {
+          "person": "Dara Naraghi",
+          "role": "Writer",
+          "primary": false,
+          "language": ""
+        },
+        {
+          "person": "Esteve Polls",
+          "role": "Penciller",
+          "primary": false,
+          "language": ""
+        },
+        {
+          "person": "Esteve Polls",
+          "role": "Inker",
+          "primary": false,
+          "language": ""
+        },
+        {
+          "person": "Neil Uyetake",
+          "role": "Letterer",
+          "primary": false,
+          "language": ""
+        },
+        {
+          "person": "Sam Kieth",
+          "role": "Cover",
+          "primary": false,
+          "language": ""
+        },
+        {
+          "person": "Ted Adams",
+          "role": "Editor",
+          "primary": false,
+          "language": ""
+        }
+      ],
+      "$is_empty": false
+    }
+  },
+  {
+    "source": "testing/comicdata.py metadata[2] / test_metadata_overlay",
+    "mode": "overlay",
+    "merge_lists": false,
+    "md": {
+      "series": "series1",
+      "tags": [
+        "tags",
+        "test"
+      ],
+      "credits": [
+        {
+          "person": "test",
+          "role": "writer",
+          "primary": false,
+          "language": ""
+        },
+        {
+          "person": "test",
+          "role": "artist",
+          "primary": true,
+          "language": ""
+        }
+      ],
+      "$is_empty": false
+    },
+    "new": {
+      "title": "title2",
+      "tags": [
+        "testing"
+      ],
+      "credits": [
+        {
+          "person": "",
+          "role": "writer",
+          "primary": false,
+          "language": ""
+        },
+        {
+          "person": "test2",
+          "role": "inker",
+          "primary": false,
+          "language": ""
+        }
+      ],
+      "$is_empty": false
+    },
+    "expected": {
+      "series": "series1",
+      "title": "title2",
+      "tags": [
+        "testing"
+      ],
+      "credits": [
+        {
+          "person": "test2",
+          "role": "inker",
+          "primary": false,
+          "language": ""
+        }
+      ],
+      "$is_empty": false
+    }
+  },
+  {
+    "source": "testing/comicdata.py metadata_add[0] / test_metadata_overlay_add_missing",
+    "mode": "add_missing",
+    "merge_lists": true,
+    "md": {
+      "series": "test",
+      "issue": "1",
+      "title": "test",
+      "volume_count": 1,
+      "genres": [
+        "test",
+        "test2"
+      ],
+      "story_arcs": [
+        "arc"
+      ],
+      "day": 3,
+      "page_count": 3,
+      "credits": [
+        {
+          "person": "test",
+          "role": "writer",
+          "primary": false,
+          "language": ""
+        },
+        {
+          "person": "test",
+          "role": "artist",
+          "primary": true,
+          "language": ""
+        }
+      ],
+      "$is_empty": false
+    },
+    "new": {
+      "series": "test2",
+      "issue_count": 2,
+      "title": "",
+      "genres": [
+        "fake"
+      ],
+      "day": 0,
+      "scan_info": "nothing",
+      "page_count": 2,
+      "characters": [
+        "bob",
+        "fred"
+      ],
+      "credits": [
+        {
+          "person": "Bob",
+          "role": "writer",
+          "primary": false,
+          "language": ""
+        },
+        {
+          "person": "test",
+          "role": "artist",
+          "primary": true,
+          "language": ""
+        }
+      ],
+      "$is_empty": false
+    },
+    "expected": {
+      "series": "test",
+      "issue": "1",
+      "issue_count": 2,
+      "title": "test",
+      "volume_count": 1,
+      "genres": [
+        "fake",
+        "test",
+        "test2"
+      ],
+      "story_arcs": [
+        "arc"
+      ],
+      "day": 3,
+      "scan_info": "nothing",
+      "page_count": 3,
+      "characters": [
+        "bob",
+        "fred"
+      ],
+      "credits": [
+        {
+          "person": "Bob",
+          "role": "writer",
+          "primary": false,
+          "language": ""
+        },
+        {
+          "person": "test",
+          "role": "artist",
+          "primary": true,
+          "language": ""
+        },
+        {
+          "person": "test",
+          "role": "writer",
+          "primary": false,
+          "language": ""
+        }
+      ],
+      "$is_empty": false
+    },
+    "expected_credits_order_matters": true,
+    "expected_port_credits": [
+      {
+        "person": "test",
+        "role": "writer",
+        "primary": false,
+        "language": ""
+      },
+      {
+        "person": "test",
+        "role": "artist",
+        "primary": true,
+        "language": ""
+      },
+      {
+        "person": "Bob",
+        "role": "writer",
+        "primary": false,
+        "language": ""
+      }
+    ],
+    "port_note": "Port fix: ADD_MISSING list merge keeps the existing order and appends new-only items (original puts the new list's order first)."
+  },
+  {
+    "source": "testing/comicdata.py metadata_combine[0] / test_metadata_overlay_combine",
+    "mode": "overlay",
+    "merge_lists": true,
+    "md": {
+      "series": "test",
+      "issue": "1",
+      "title": "test",
+      "volume_count": 1,
+      "genres": [
+        "test",
+        "test2"
+      ],
+      "story_arcs": [
+        "arc"
+      ],
+      "day": 3,
+      "web_links": [
+        "https://my.comics.here.com"
+      ],
+      "page_count": 3,
+      "$is_empty": false
+    },
+    "new": {
+      "series": "test2",
+      "issue_count": 2,
+      "title": "",
+      "genres": [
+        "fake"
+      ],
+      "day": 0,
+      "web_links": [
+        "https://my.comics.here.com"
+      ],
+      "scan_info": "nothing",
+      "page_count": 2,
+      "characters": [
+        "bob",
+        "fred"
+      ],
+      "$is_empty": false
+    },
+    "expected": {
+      "series": "test2",
+      "issue": "1",
+      "issue_count": 2,
+      "title": "test",
+      "volume_count": 1,
+      "genres": [
+        "fake",
+        "test",
+        "test2"
+      ],
+      "story_arcs": [
+        "arc"
+      ],
+      "day": 0,
+      "web_links": [
+        "https://my.comics.here.com"
+      ],
+      "scan_info": "nothing",
+      "page_count": 2,
+      "characters": [
+        "bob",
+        "fred"
+      ],
+      "$is_empty": false
+    }
+  },
+  {
+    "source": "testing/comicdata.py metadata_combine[1] / test_metadata_overlay_combine",
+    "mode": "overlay",
+    "merge_lists": true,
+    "md": {
+      "characters": [
+        "Barry",
+        "Macintosh",
+        "Søren Kierkegaard"
+      ],
+      "$is_empty": false
+    },
+    "new": {
+      "characters": [
+        "MacIntosh",
+        "Soren Kierkegaard"
+      ],
+      "$is_empty": false
+    },
+    "expected": {
+      "characters": [
+        "Barry",
+        "MacIntosh",
+        "Soren Kierkegaard",
+        "Søren Kierkegaard"
+      ],
+      "$is_empty": false
+    }
+  },
+  {
+    "source": "testing/comicdata.py metadata_combine[2] / test_metadata_overlay_combine",
+    "mode": "overlay",
+    "merge_lists": true,
+    "md": {
+      "story_arcs": [
+        "arc 1",
+        "arc2",
+        "arc 3"
+      ],
+      "$is_empty": false
+    },
+    "new": {
+      "story_arcs": [
+        "Arc 1",
+        "Arc2"
+      ],
+      "$is_empty": false
+    },
+    "expected": {
+      "story_arcs": [
+        "Arc 1",
+        "Arc2",
+        "arc 3"
+      ],
+      "$is_empty": false
+    }
+  },
+  {
+    "source": "tests/ctsettings_test.py md_strings ('') translated to an overlay with the REMOVE sentinel",
+    "mode": "overlay",
+    "merge_lists": false,
+    "md": {
+      "$base": "md_test"
+    },
+    "new": {
+      "$is_empty": true
+    },
+    "expected": {
+      "$base": "md_test",
+      "$replace": {}
+    }
+  },
+  {
+    "source": "tests/ctsettings_test.py md_strings ('year:') translated to an overlay with the REMOVE sentinel",
+    "mode": "overlay",
+    "merge_lists": false,
+    "md": {
+      "$base": "md_test"
+    },
+    "new": {
+      "year": "$REMOVE",
+      "$is_empty": false
+    },
+    "expected": {
+      "$base": "md_test",
+      "$replace": {
+        "year": null
+      }
+    }
+  },
+  {
+    "source": "tests/ctsettings_test.py md_strings ('series:') translated to an overlay with the REMOVE sentinel",
+    "mode": "overlay",
+    "merge_lists": false,
+    "md": {
+      "$base": "md_test"
+    },
+    "new": {
+      "series": "$REMOVE",
+      "$is_empty": false
+    },
+    "expected": {
+      "$base": "md_test",
+      "$replace": {
+        "series": null
+      }
+    }
+  },
+  {
+    "source": "tests/ctsettings_test.py md_strings ('series_aliases:') translated to an overlay with the REMOVE sentinel",
+    "mode": "overlay",
+    "merge_lists": false,
+    "md": {
+      "$base": "md_test"
+    },
+    "new": {
+      "series_aliases": "$REMOVE",
+      "$is_empty": false
+    },
+    "expected": {
+      "$base": "md_test",
+      "$replace": {
+        "series_aliases": []
+      }
+    }
+  },
+  {
+    "source": "tests/ctsettings_test.py md_strings ('black_and_white:') translated to an overlay with the REMOVE sentinel",
+    "mode": "overlay",
+    "merge_lists": false,
+    "md": {
+      "$base": "md_test"
+    },
+    "new": {
+      "black_and_white": "$REMOVE",
+      "$is_empty": false
+    },
+    "expected": {
+      "$base": "md_test",
+      "$replace": {
+        "black_and_white": null
+      }
+    }
+  },
+  {
+    "source": "tests/ctsettings_test.py md_strings ('credits:') translated to an overlay with the REMOVE sentinel",
+    "mode": "overlay",
+    "merge_lists": false,
+    "md": {
+      "$base": "md_test"
+    },
+    "new": {
+      "credits": "$REMOVE",
+      "$is_empty": false
+    },
+    "expected": {
+      "$base": "md_test",
+      "$replace": {
+        "credits": []
+      }
+    }
+  },
+  {
+    "source": "tests/ctsettings_test.py md_strings ('story_arcs:') translated to an overlay with the REMOVE sentinel",
+    "mode": "overlay",
+    "merge_lists": false,
+    "md": {
+      "$base": "md_test"
+    },
+    "new": {
+      "story_arcs": "$REMOVE",
+      "$is_empty": false
+    },
+    "expected": {
+      "$base": "md_test",
+      "$replace": {
+        "story_arcs": []
+      }
+    }
+  },
+  {
+    "source": "tests/ctsettings_test.py md_strings ('year: 2009')",
+    "mode": "overlay",
+    "merge_lists": false,
+    "md": {
+      "$base": "md_test"
+    },
+    "new": {
+      "year": 2009,
+      "$is_empty": false
+    },
+    "expected": {
+      "$base": "md_test",
+      "$replace": {
+        "year": 2009
+      }
+    }
+  }
+]

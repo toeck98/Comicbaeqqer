@@ -1,0 +1,375 @@
+[
+ {
+  "source": "testing/comicdata.py metadata_keys (md_test)",
+  "metadata": {
+   "series": "Cory Doctorow's Futuristic Tales of the Here and Now",
+   "issue": "1",
+   "alternate_number": "2",
+   "month": 10,
+   "year": 2007,
+   "issue_count": 6,
+   "alternate_count": 7,
+   "publisher": "IDW Publishing",
+   "imprint": "craphound.com",
+   "pagesLength": 24
+  },
+  "expected": {
+   "issue_count": 6,
+   "issue_number": "1",
+   "month": 10,
+   "series": "Cory Doctorow's Futuristic Tales of the Here and Now",
+   "year": 2007,
+   "alternate_count": 7,
+   "alternate_number": "2",
+   "imprint": "craphound.com",
+   "publisher": "IDW Publishing",
+   "page_count": 24
+  }
+ },
+ {
+  "source": "synthetic (IssueString(x).as_string() copy)",
+  "metadata": {
+   "series": null,
+   "issue": null,
+   "alternate_number": null,
+   "month": null,
+   "year": null,
+   "issue_count": null,
+   "alternate_count": null,
+   "publisher": null,
+   "imprint": null,
+   "pagesLength": 0
+  },
+  "expected": {
+   "series": "",
+   "issue_number": "",
+   "alternate_number": "",
+   "month": null,
+   "year": null,
+   "issue_count": null,
+   "alternate_count": null,
+   "publisher": null,
+   "imprint": null,
+   "page_count": 0
+  }
+ },
+ {
+  "source": "synthetic (IssueString(x).as_string() copy)",
+  "metadata": {
+   "series": null,
+   "issue": "001",
+   "alternate_number": "02.50",
+   "month": null,
+   "year": null,
+   "issue_count": null,
+   "alternate_count": null,
+   "publisher": null,
+   "imprint": null,
+   "pagesLength": 0
+  },
+  "expected": {
+   "series": "",
+   "issue_number": "1",
+   "alternate_number": "2.5",
+   "month": null,
+   "year": null,
+   "issue_count": null,
+   "alternate_count": null,
+   "publisher": null,
+   "imprint": null,
+   "page_count": 0
+  }
+ },
+ {
+  "source": "synthetic (IssueString(x).as_string() copy)",
+  "metadata": {
+   "series": null,
+   "issue": "1/2",
+   "alternate_number": null,
+   "month": null,
+   "year": null,
+   "issue_count": null,
+   "alternate_count": null,
+   "publisher": null,
+   "imprint": null,
+   "pagesLength": 0
+  },
+  "expected": {
+   "series": "",
+   "issue_number": "1/2",
+   "alternate_number": "",
+   "month": null,
+   "year": null,
+   "issue_count": null,
+   "alternate_count": null,
+   "publisher": null,
+   "imprint": null,
+   "page_count": 0
+  }
+ },
+ {
+  "source": "synthetic (IssueString(x).as_string() copy)",
+  "metadata": {
+   "series": null,
+   "issue": "½",
+   "alternate_number": null,
+   "month": null,
+   "year": null,
+   "issue_count": null,
+   "alternate_count": null,
+   "publisher": null,
+   "imprint": null,
+   "pagesLength": 0
+  },
+  "expected": {
+   "series": "",
+   "issue_number": "½",
+   "alternate_number": "",
+   "month": null,
+   "year": null,
+   "issue_count": null,
+   "alternate_count": null,
+   "publisher": null,
+   "imprint": null,
+   "page_count": 0
+  }
+ },
+ {
+  "source": "synthetic (IssueString(x).as_string() copy)",
+  "metadata": {
+   "series": null,
+   "issue": "-1",
+   "alternate_number": null,
+   "month": null,
+   "year": null,
+   "issue_count": null,
+   "alternate_count": null,
+   "publisher": null,
+   "imprint": null,
+   "pagesLength": 0
+  },
+  "expected": {
+   "series": "",
+   "issue_number": "-1",
+   "alternate_number": "",
+   "month": null,
+   "year": null,
+   "issue_count": null,
+   "alternate_count": null,
+   "publisher": null,
+   "imprint": null,
+   "page_count": 0
+  }
+ },
+ {
+  "source": "synthetic (IssueString(x).as_string() copy)",
+  "metadata": {
+   "series": null,
+   "issue": "1.",
+   "alternate_number": null,
+   "month": null,
+   "year": null,
+   "issue_count": null,
+   "alternate_count": null,
+   "publisher": null,
+   "imprint": null,
+   "pagesLength": 0
+  },
+  "expected": {
+   "series": "",
+   "issue_number": "1",
+   "alternate_number": "",
+   "month": null,
+   "year": null,
+   "issue_count": null,
+   "alternate_count": null,
+   "publisher": null,
+   "imprint": null,
+   "page_count": 0
+  }
+ },
+ {
+  "source": "synthetic (IssueString(x).as_string() copy)",
+  "metadata": {
+   "series": null,
+   "issue": "1.1.1",
+   "alternate_number": null,
+   "month": null,
+   "year": null,
+   "issue_count": null,
+   "alternate_count": null,
+   "publisher": null,
+   "imprint": null,
+   "pagesLength": 0
+  },
+  "expected": {
+   "series": "",
+   "issue_number": "1.1.1",
+   "alternate_number": "",
+   "month": null,
+   "year": null,
+   "issue_count": null,
+   "alternate_count": null,
+   "publisher": null,
+   "imprint": null,
+   "page_count": 0
+  }
+ },
+ {
+  "source": "synthetic (IssueString(x).as_string() copy)",
+  "metadata": {
+   "series": null,
+   "issue": "#1",
+   "alternate_number": null,
+   "month": null,
+   "year": null,
+   "issue_count": null,
+   "alternate_count": null,
+   "publisher": null,
+   "imprint": null,
+   "pagesLength": 0
+  },
+  "expected": {
+   "series": "",
+   "issue_number": "#1",
+   "alternate_number": "",
+   "month": null,
+   "year": null,
+   "issue_count": null,
+   "alternate_count": null,
+   "publisher": null,
+   "imprint": null,
+   "page_count": 0
+  }
+ },
+ {
+  "source": "synthetic (IssueString(x).as_string() copy)",
+  "metadata": {
+   "series": null,
+   "issue": "X",
+   "alternate_number": null,
+   "month": null,
+   "year": null,
+   "issue_count": null,
+   "alternate_count": null,
+   "publisher": null,
+   "imprint": null,
+   "pagesLength": 0
+  },
+  "expected": {
+   "series": "",
+   "issue_number": "X",
+   "alternate_number": "",
+   "month": null,
+   "year": null,
+   "issue_count": null,
+   "alternate_count": null,
+   "publisher": null,
+   "imprint": null,
+   "page_count": 0
+  }
+ },
+ {
+  "source": "synthetic (IssueString(x).as_string() copy)",
+  "metadata": {
+   "series": null,
+   "issue": "5AU",
+   "alternate_number": null,
+   "month": null,
+   "year": null,
+   "issue_count": null,
+   "alternate_count": null,
+   "publisher": null,
+   "imprint": null,
+   "pagesLength": 0
+  },
+  "expected": {
+   "series": "",
+   "issue_number": "5AU",
+   "alternate_number": "",
+   "month": null,
+   "year": null,
+   "issue_count": null,
+   "alternate_count": null,
+   "publisher": null,
+   "imprint": null,
+   "page_count": 0
+  }
+ },
+ {
+  "source": "synthetic (IssueString(x).as_string() copy)",
+  "metadata": {
+   "series": null,
+   "issue": "0",
+   "alternate_number": null,
+   "month": null,
+   "year": null,
+   "issue_count": null,
+   "alternate_count": null,
+   "publisher": null,
+   "imprint": null,
+   "pagesLength": 0
+  },
+  "expected": {
+   "series": "",
+   "issue_number": "0",
+   "alternate_number": "",
+   "month": null,
+   "year": null,
+   "issue_count": null,
+   "alternate_count": null,
+   "publisher": null,
+   "imprint": null,
+   "page_count": 0
+  }
+ },
+ {
+  "source": "synthetic (IssueString(x).as_string() copy)",
+  "metadata": {
+   "series": null,
+   "issue": "+3",
+   "alternate_number": null,
+   "month": null,
+   "year": null,
+   "issue_count": null,
+   "alternate_count": null,
+   "publisher": null,
+   "imprint": null,
+   "pagesLength": 0
+  },
+  "expected": {
+   "series": "",
+   "issue_number": "3",
+   "alternate_number": "",
+   "month": null,
+   "year": null,
+   "issue_count": null,
+   "alternate_count": null,
+   "publisher": null,
+   "imprint": null,
+   "page_count": 0
+  }
+ },
+ {
+  "source": "synthetic crash case",
+  "metadata": {
+   "issue": "-"
+  },
+  "expectedOriginal": "IndexError",
+  "expectedPort": {
+   "issue_number": "-"
+  },
+  "note": "IssueString('-') raises IndexError in Python; port must return the text unchanged"
+ },
+ {
+  "source": "synthetic crash case",
+  "metadata": {
+   "issue": "+"
+  },
+  "expectedOriginal": "IndexError",
+  "expectedPort": {
+   "issue_number": "+"
+  },
+  "note": "IssueString('-') raises IndexError in Python; port must return the text unchanged"
+ }
+]

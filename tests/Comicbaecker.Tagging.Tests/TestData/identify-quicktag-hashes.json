@@ -1,0 +1,648 @@
+[
+ {
+  "name": "three exact",
+  "domain": "comicvine.gamespot.com",
+  "results": [
+   {
+    "Hash": {
+     "Hash": 0,
+     "Kind": "phash"
+    },
+    "ID": {
+     "Domain": "comicvine.gamespot.com",
+     "ID": "1"
+    },
+    "Distance": 0,
+    "EquivalentIDs": []
+   },
+   {
+    "Hash": {
+     "Hash": 0,
+     "Kind": "dhash"
+    },
+    "ID": {
+     "Domain": "comicvine.gamespot.com",
+     "ID": "1"
+    },
+    "Distance": 0,
+    "EquivalentIDs": []
+   },
+   {
+    "Hash": {
+     "Hash": 0,
+     "Kind": "ahash"
+    },
+    "ID": {
+     "Domain": "comicvine.gamespot.com",
+     "ID": "1"
+    },
+    "Distance": 0,
+    "EquivalentIDs": []
+   }
+  ],
+  "expected": {
+   "count": 3,
+   "kindsInOrder": [
+    "phash",
+    "dhash",
+    "ahash"
+   ],
+   "id": {
+    "Domain": "comicvine.gamespot.com",
+    "ID": "1"
+   },
+   "distance": 0,
+   "scoreOriginal": 100,
+   "exactOriginal": true,
+   "scoreFixed": 100,
+   "exactFixed": true,
+   "key": [
+    -3,
+    [
+     0,
+     0,
+     0
+    ]
+   ]
+  }
+ },
+ {
+  "name": "three close",
+  "domain": "comicvine.gamespot.com",
+  "results": [
+   {
+    "Hash": {
+     "Hash": 0,
+     "Kind": "phash"
+    },
+    "ID": {
+     "Domain": "comicvine.gamespot.com",
+     "ID": "1"
+    },
+    "Distance": 2,
+    "EquivalentIDs": []
+   },
+   {
+    "Hash": {
+     "Hash": 0,
+     "Kind": "dhash"
+    },
+    "ID": {
+     "Domain": "comicvine.gamespot.com",
+     "ID": "1"
+    },
+    "Distance": 3,
+    "EquivalentIDs": []
+   },
+   {
+    "Hash": {
+     "Hash": 0,
+     "Kind": "ahash"
+    },
+    "ID": {
+     "Domain": "comicvine.gamespot.com",
+     "ID": "1"
+    },
+    "Distance": 1,
+    "EquivalentIDs": []
+   }
+  ],
+  "expected": {
+   "count": 3,
+   "kindsInOrder": [
+    "phash",
+    "dhash",
+    "ahash"
+   ],
+   "id": {
+    "Domain": "comicvine.gamespot.com",
+    "ID": "1"
+   },
+   "distance": 2,
+   "scoreOriginal": 97,
+   "exactOriginal": true,
+   "scoreFixed": 97,
+   "exactFixed": true,
+   "key": [
+    -3,
+    [
+     2,
+     3,
+     1
+    ]
+   ]
+  }
+ },
+ {
+  "name": "three medium",
+  "domain": "comicvine.gamespot.com",
+  "results": [
+   {
+    "Hash": {
+     "Hash": 0,
+     "Kind": "ahash"
+    },
+    "ID": {
+     "Domain": "comicvine.gamespot.com",
+     "ID": "1"
+    },
+    "Distance": 5,
+    "EquivalentIDs": []
+   },
+   {
+    "Hash": {
+     "Hash": 0,
+     "Kind": "phash"
+    },
+    "ID": {
+     "Domain": "comicvine.gamespot.com",
+     "ID": "1"
+    },
+    "Distance": 6,
+    "EquivalentIDs": []
+   },
+   {
+    "Hash": {
+     "Hash": 0,
+     "Kind": "dhash"
+    },
+    "ID": {
+     "Domain": "comicvine.gamespot.com",
+     "ID": "1"
+    },
+    "Distance": 7,
+    "EquivalentIDs": []
+   }
+  ],
+  "expected": {
+   "count": 3,
+   "kindsInOrder": [
+    "phash",
+    "dhash",
+    "ahash"
+   ],
+   "id": {
+    "Domain": "comicvine.gamespot.com",
+    "ID": "1"
+   },
+   "distance": 6,
+   "scoreOriginal": 92,
+   "exactOriginal": false,
+   "scoreFixed": 92,
+   "exactFixed": false,
+   "key": [
+    -3,
+    [
+     6,
+     7,
+     5
+    ]
+   ]
+  }
+ },
+ {
+  "name": "two exact",
+  "domain": "comicvine.gamespot.com",
+  "results": [
+   {
+    "Hash": {
+     "Hash": 0,
+     "Kind": "phash"
+    },
+    "ID": {
+     "Domain": "comicvine.gamespot.com",
+     "ID": "1"
+    },
+    "Distance": 0,
+    "EquivalentIDs": []
+   },
+   {
+    "Hash": {
+     "Hash": 0,
+     "Kind": "dhash"
+    },
+    "ID": {
+     "Domain": "comicvine.gamespot.com",
+     "ID": "1"
+    },
+    "Distance": 0,
+    "EquivalentIDs": []
+   }
+  ],
+  "expected": {
+   "count": 2,
+   "kindsInOrder": [
+    "phash",
+    "dhash"
+   ],
+   "id": {
+    "Domain": "comicvine.gamespot.com",
+    "ID": "1"
+   },
+   "distance": 0,
+   "scoreOriginal": 73,
+   "exactOriginal": false,
+   "scoreFixed": 94,
+   "exactFixed": false,
+   "key": [
+    -2,
+    [
+     0,
+     0
+    ]
+   ]
+  }
+ },
+ {
+  "name": "two mixed",
+  "domain": "comicvine.gamespot.com",
+  "results": [
+   {
+    "Hash": {
+     "Hash": 0,
+     "Kind": "phash"
+    },
+    "ID": {
+     "Domain": "comicvine.gamespot.com",
+     "ID": "1"
+    },
+    "Distance": 4,
+    "EquivalentIDs": []
+   },
+   {
+    "Hash": {
+     "Hash": 0,
+     "Kind": "ahash"
+    },
+    "ID": {
+     "Domain": "comicvine.gamespot.com",
+     "ID": "1"
+    },
+    "Distance": 7,
+    "EquivalentIDs": []
+   }
+  ],
+  "expected": {
+   "count": 2,
+   "kindsInOrder": [
+    "phash",
+    "ahash"
+   ],
+   "id": {
+    "Domain": "comicvine.gamespot.com",
+    "ID": "1"
+   },
+   "distance": 5,
+   "scoreOriginal": 68,
+   "exactOriginal": false,
+   "scoreFixed": 90,
+   "exactFixed": false,
+   "key": [
+    -2,
+    [
+     4,
+     7
+    ]
+   ]
+  }
+ },
+ {
+  "name": "one phash exact",
+  "domain": "comicvine.gamespot.com",
+  "results": [
+   {
+    "Hash": {
+     "Hash": 0,
+     "Kind": "phash"
+    },
+    "ID": {
+     "Domain": "comicvine.gamespot.com",
+     "ID": "1"
+    },
+    "Distance": 0,
+    "EquivalentIDs": []
+   }
+  ],
+  "expected": {
+   "count": 1,
+   "kindsInOrder": [
+    "phash"
+   ],
+   "id": {
+    "Domain": "comicvine.gamespot.com",
+    "ID": "1"
+   },
+   "distance": 0,
+   "scoreOriginal": 47,
+   "exactOriginal": false,
+   "scoreFixed": 90,
+   "exactFixed": false,
+   "key": [
+    -1,
+    [
+     0
+    ]
+   ]
+  }
+ },
+ {
+  "name": "one ahash 3",
+  "domain": "comicvine.gamespot.com",
+  "results": [
+   {
+    "Hash": {
+     "Hash": 0,
+     "Kind": "ahash"
+    },
+    "ID": {
+     "Domain": "comicvine.gamespot.com",
+     "ID": "1"
+    },
+    "Distance": 3,
+    "EquivalentIDs": []
+   }
+  ],
+  "expected": {
+   "count": 1,
+   "kindsInOrder": [
+    "ahash"
+   ],
+   "id": {
+    "Domain": "comicvine.gamespot.com",
+    "ID": "1"
+   },
+   "distance": 3,
+   "scoreOriginal": 46,
+   "exactOriginal": false,
+   "scoreFixed": 88,
+   "exactFixed": false,
+   "key": [
+    -1,
+    [
+     3
+    ]
+   ]
+  }
+ },
+ {
+  "name": "one dhash 8",
+  "domain": "comicvine.gamespot.com",
+  "results": [
+   {
+    "Hash": {
+     "Hash": 0,
+     "Kind": "dhash"
+    },
+    "ID": {
+     "Domain": "comicvine.gamespot.com",
+     "ID": "1"
+    },
+    "Distance": 8,
+    "EquivalentIDs": []
+   }
+  ],
+  "expected": {
+   "count": 1,
+   "kindsInOrder": [
+    "dhash"
+   ],
+   "id": {
+    "Domain": "comicvine.gamespot.com",
+    "ID": "1"
+   },
+   "distance": 8,
+   "scoreOriginal": 44,
+   "exactOriginal": false,
+   "scoreFixed": 86,
+   "exactFixed": false,
+   "key": [
+    -1,
+    [
+     8
+    ]
+   ]
+  }
+ },
+ {
+  "name": "dedupe identical",
+  "domain": "comicvine.gamespot.com",
+  "results": [
+   {
+    "Hash": {
+     "Hash": 5,
+     "Kind": "phash"
+    },
+    "ID": {
+     "Domain": "comicvine.gamespot.com",
+     "ID": "1"
+    },
+    "Distance": 2,
+    "EquivalentIDs": []
+   },
+   {
+    "Hash": {
+     "Hash": 5,
+     "Kind": "phash"
+    },
+    "ID": {
+     "Domain": "comicvine.gamespot.com",
+     "ID": "1"
+    },
+    "Distance": 2,
+    "EquivalentIDs": []
+   },
+   {
+    "Hash": {
+     "Hash": 0,
+     "Kind": "ahash"
+    },
+    "ID": {
+     "Domain": "comicvine.gamespot.com",
+     "ID": "1"
+    },
+    "Distance": 4,
+    "EquivalentIDs": []
+   }
+  ],
+  "expected": {
+   "count": 2,
+   "kindsInOrder": [
+    "phash",
+    "ahash"
+   ],
+   "id": {
+    "Domain": "comicvine.gamespot.com",
+    "ID": "1"
+   },
+   "distance": 3,
+   "scoreOriginal": 70,
+   "exactOriginal": false,
+   "scoreFixed": 91,
+   "exactFixed": false,
+   "key": [
+    -2,
+    [
+     2,
+     4
+    ]
+   ]
+  }
+ },
+ {
+  "name": "foreign domain with equivalent",
+  "domain": "comicvine.gamespot.com",
+  "results": [
+   {
+    "Hash": {
+     "Hash": 0,
+     "Kind": "phash"
+    },
+    "ID": {
+     "Domain": "metron.cloud",
+     "ID": "77"
+    },
+    "Distance": 1,
+    "EquivalentIDs": [
+     {
+      "Domain": "comicvine.gamespot.com",
+      "ID": "140529"
+     }
+    ]
+   },
+   {
+    "Hash": {
+     "Hash": 0,
+     "Kind": "ahash"
+    },
+    "ID": {
+     "Domain": "metron.cloud",
+     "ID": "77"
+    },
+    "Distance": 2,
+    "EquivalentIDs": []
+   }
+  ],
+  "expected": {
+   "count": 2,
+   "kindsInOrder": [
+    "phash",
+    "ahash"
+   ],
+   "id": {
+    "Domain": "comicvine.gamespot.com",
+    "ID": "140529"
+   },
+   "distance": 1,
+   "scoreOriginal": 71,
+   "exactOriginal": false,
+   "scoreFixed": 93,
+   "exactFixed": false,
+   "key": [
+    -2,
+    [
+     1,
+     2
+    ]
+   ]
+  }
+ },
+ {
+  "name": "foreign domain without equivalent",
+  "domain": "comicvine.gamespot.com",
+  "results": [
+   {
+    "Hash": {
+     "Hash": 0,
+     "Kind": "phash"
+    },
+    "ID": {
+     "Domain": "metron.cloud",
+     "ID": "77"
+    },
+    "Distance": 1,
+    "EquivalentIDs": []
+   }
+  ],
+  "expected": {
+   "count": 1,
+   "kindsInOrder": [
+    "phash"
+   ],
+   "id": {
+    "Domain": "metron.cloud",
+    "ID": "77"
+   },
+   "distance": 1,
+   "scoreOriginal": 47,
+   "exactOriginal": false,
+   "scoreFixed": 89,
+   "exactFixed": false,
+   "key": [
+    -1,
+    [
+     1
+    ]
+   ]
+  }
+ },
+ {
+  "name": "four hashes for one id (two phash images)",
+  "domain": "comicvine.gamespot.com",
+  "results": [
+   {
+    "Hash": {
+     "Hash": 1,
+     "Kind": "phash"
+    },
+    "ID": {
+     "Domain": "comicvine.gamespot.com",
+     "ID": "9"
+    },
+    "Distance": 1,
+    "EquivalentIDs": []
+   },
+   {
+    "Hash": {
+     "Hash": 2,
+     "Kind": "phash"
+    },
+    "ID": {
+     "Domain": "comicvine.gamespot.com",
+     "ID": "9"
+    },
+    "Distance": 3,
+    "EquivalentIDs": []
+   },
+   {
+    "Hash": {
+     "Hash": 0,
+     "Kind": "dhash"
+    },
+    "ID": {
+     "Domain": "comicvine.gamespot.com",
+     "ID": "9"
+    },
+    "Distance": 2,
+    "EquivalentIDs": []
+   },
+   {
+    "Hash": {
+     "Hash": 0,
+     "Kind": "ahash"
+    },
+    "ID": {
+     "Domain": "comicvine.gamespot.com",
+     "ID": "9"
+    },
+    "Distance": 2,
+    "EquivalentIDs": []
+   }
+  ],
+  "expected": {
+   "count": 4,
+   "distance": 2,
+   "scoreOriginal": "KeyError(4)",
+   "note": "original raises KeyError in modifier_scoring[4]; port: keep best (min distance) per kind before scoring -> count 3"
+  }
+ }
+]

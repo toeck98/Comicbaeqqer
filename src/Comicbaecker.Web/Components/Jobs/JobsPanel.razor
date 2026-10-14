@@ -1,0 +1,10 @@
+@* Jobs (module web-shell). Spec: docs/ARCHITECTURE.md (Jobs panel), docs/spec/09-gui-dialogs.md §5, §8.
+   Lists IJobService.GetJobs() (Subscribe + InvokeAsync, throttled): title, owner, state, progress i/n (1-based), current file (display path),
+   rate-limit wait, candidate cover, log (monospace, capped), per-file results with OperationStatus (German labels), buttons Abbrechen,
+   Fehlgeschlagene wiederholen, Entfernen, Treffer prüfen (auto-tag review, IWorkspaceActions.ReviewAutoTagResultsAsync). *@
+
+<MudText Class="cb-placeholder">Platzhalter: Jobs – wird im Modul web-shell implementiert.</MudText>
+
+@code {
+    // web-shell: inject IJobService here.
+}

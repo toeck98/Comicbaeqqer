@@ -1,0 +1,35 @@
+/* Global styles (web-shell). Component specific styles go into *.razor.css files of the owning module. */
+html, body {
+    height: 100%;
+}
+
+h1:focus {
+    outline: none;
+}
+
+.cb-workspace {
+    display: grid;
+    grid-template-columns: minmax(280px, 1fr) minmax(420px, 2fr) minmax(240px, 1fr);
+    gap: 8px;
+    height: calc(100vh - 80px);
+}
+
+.cb-panel {
+    overflow: auto;
+    min-height: 0;
+}
+
+.cb-placeholder {
+    color: var(--mud-palette-text-secondary);
+    font-style: italic;
+}
+
+.blazor-error-boundary {
+    background: #b32121;
+    padding: 1rem;
+    color: white;
+}
+
+    .blazor-error-boundary::after {
+        content: "Ein Fehler ist aufgetreten.";
+    }

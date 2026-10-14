@@ -1,0 +1,23 @@
+@page "/Error"
+@using System.Diagnostics
+@* Error page for non-interactive failures (module web-shell). *@
+
+<PageTitle>Fehler</PageTitle>
+
+<MudAlert Severity="Severity.Error">
+    Bei der Verarbeitung der Anfrage ist ein Fehler aufgetreten.
+    @if (!string.IsNullOrEmpty(RequestId))
+    {
+        <span> Anfrage-ID: <code>@RequestId</code></span>
+    }
+</MudAlert>
+
+@code {
+    [CascadingParameter]
+    private HttpContext? HttpContext { get; set; }
+
+    private string? RequestId { get; set; }
+
+    protected override void OnInitialized() =>
+        RequestId = Activity.Current?.Id ?? HttpContext?.TraceIdentifier;
+}

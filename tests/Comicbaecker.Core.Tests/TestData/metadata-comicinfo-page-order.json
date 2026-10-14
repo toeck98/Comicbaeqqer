@@ -1,0 +1,221 @@
+[
+  {
+    "kind": "read",
+    "note": "ComicInfo semantics: order of <Page> elements = reading (display) order; Image = 0-based index of the image in the archive's sorted image list. The original inverts this (BUG B-01).",
+    "xml": "<ComicInfo><Series>S</Series><Pages><Page Image=\"2\" Type=\"FrontCover\" /><Page Image=\"0\" /><Page Image=\"1\" Bookmark=\"b\" /></Pages></ComicInfo>",
+    "archive_image_list": [
+      "a.jpg",
+      "b.jpg",
+      "c.jpg"
+    ],
+    "original": {
+      "pages_raw": [
+        {
+          "filename": "",
+          "type": "FrontCover",
+          "bookmark": "",
+          "display_index": 2,
+          "archive_index": 0
+        },
+        {
+          "filename": "",
+          "type": "",
+          "bookmark": "",
+          "display_index": 0,
+          "archive_index": 1
+        },
+        {
+          "filename": "",
+          "type": "",
+          "bookmark": "b",
+          "display_index": 1,
+          "archive_index": 2
+        }
+      ],
+      "pages_after_apply_default_page_list": [
+        {
+          "filename": "a.jpg",
+          "type": "FrontCover",
+          "bookmark": "",
+          "display_index": 2,
+          "archive_index": 0
+        },
+        {
+          "filename": "b.jpg",
+          "type": "",
+          "bookmark": "",
+          "display_index": 0,
+          "archive_index": 1
+        },
+        {
+          "filename": "c.jpg",
+          "type": "",
+          "bookmark": "b",
+          "display_index": 1,
+          "archive_index": 2
+        }
+      ],
+      "cover_page_index_list": [
+        0
+      ],
+      "archive_index_of_display_0": 1
+    },
+    "port_expected": {
+      "pages_raw": [
+        {
+          "filename": "",
+          "type": "FrontCover",
+          "bookmark": "",
+          "display_index": 0,
+          "archive_index": 2
+        },
+        {
+          "filename": "",
+          "type": "",
+          "bookmark": "",
+          "display_index": 1,
+          "archive_index": 0
+        },
+        {
+          "filename": "",
+          "type": "",
+          "bookmark": "b",
+          "display_index": 2,
+          "archive_index": 1
+        }
+      ],
+      "pages_after_apply_default_page_list": [
+        {
+          "filename": "a.jpg",
+          "type": "",
+          "bookmark": "",
+          "display_index": 1,
+          "archive_index": 0
+        },
+        {
+          "filename": "b.jpg",
+          "type": "",
+          "bookmark": "b",
+          "display_index": 2,
+          "archive_index": 1
+        },
+        {
+          "filename": "c.jpg",
+          "type": "FrontCover",
+          "bookmark": "",
+          "display_index": 0,
+          "archive_index": 2
+        }
+      ],
+      "cover_page_index_list": [
+        2
+      ],
+      "archive_index_of_display_0": 2,
+      "rewrite_pages_xml": "<Pages><Page Image=\"2\" Type=\"FrontCover\" /><Page Image=\"0\" /><Page Bookmark=\"b\" Image=\"1\" /></Pages>"
+    }
+  },
+  {
+    "kind": "write",
+    "note": "User moved c.jpg (archive 2) to the front. Port must emit <Page> elements in display order with Image = archive_index.",
+    "pages": [
+      {
+        "filename": "a.jpg",
+        "type": "",
+        "bookmark": "",
+        "display_index": 1,
+        "archive_index": 0
+      },
+      {
+        "filename": "b.jpg",
+        "type": "",
+        "bookmark": "",
+        "display_index": 2,
+        "archive_index": 1
+      },
+      {
+        "filename": "c.jpg",
+        "type": "FrontCover",
+        "bookmark": "",
+        "display_index": 0,
+        "archive_index": 2
+      }
+    ],
+    "xml_original": "<?xml version='1.0' encoding='utf-8'?>\n<ComicInfo xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\" xmlns:xsd=\"http://www.w3.org/2001/XMLSchema\">\n  <Pages>\n    <Page Image=\"1\" />\n    <Page Image=\"2\" />\n    <Page Image=\"0\" Type=\"FrontCover\" />\n  </Pages>\n</ComicInfo>",
+    "port_expected_pages_xml": "<Pages><Page Image=\"2\" Type=\"FrontCover\" /><Page Image=\"0\" /><Page Image=\"1\" /></Pages>"
+  },
+  {
+    "kind": "read",
+    "note": "Port rule: missing/invalid Image falls back to the list position; an archive index that was already used is skipped with a warning (first wins). The original raises ValueError on 'x' and loses the whole tag.",
+    "xml": "<ComicInfo><Pages><Page Type=\"FrontCover\" /><Page Image=\"x\" /><Page Image=\"0\" Bookmark=\"dup\" /></Pages></ComicInfo>",
+    "original": {
+      "error": "ValueError"
+    },
+    "port_expected": {
+      "pages_raw": [
+        {
+          "filename": "",
+          "type": "FrontCover",
+          "bookmark": "",
+          "display_index": 0,
+          "archive_index": 0
+        },
+        {
+          "filename": "",
+          "type": "",
+          "bookmark": "",
+          "display_index": 1,
+          "archive_index": 1
+        }
+      ],
+      "warnings": 1
+    }
+  },
+  {
+    "kind": "read",
+    "note": "ComicPageType is an xs:list (space separated). The original keeps the raw string, does not recognise the cover and then overwrites the type of the first displayed page with 'FrontCover'.",
+    "xml": "<ComicInfo><Pages><Page Image=\"0\" Type=\"FrontCover Story\" /><Page Image=\"1\" /></Pages></ComicInfo>",
+    "archive_image_list": [
+      "a.jpg",
+      "b.jpg"
+    ],
+    "original": {
+      "pages_after_apply_default_page_list": [
+        {
+          "filename": "a.jpg",
+          "type": "FrontCover",
+          "bookmark": "",
+          "display_index": 0,
+          "archive_index": 0
+        },
+        {
+          "filename": "b.jpg",
+          "type": "",
+          "bookmark": "",
+          "display_index": 1,
+          "archive_index": 1
+        }
+      ]
+    },
+    "port_expected": {
+      "pages_after_apply_default_page_list": [
+        {
+          "filename": "a.jpg",
+          "type": "FrontCover Story",
+          "bookmark": "",
+          "display_index": 0,
+          "archive_index": 0
+        },
+        {
+          "filename": "b.jpg",
+          "type": "",
+          "bookmark": "",
+          "display_index": 1,
+          "archive_index": 1
+        }
+      ],
+      "cover_page_index_list": [
+        0
+      ]
+    }
+  }
+]

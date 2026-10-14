@@ -1,0 +1,717 @@
+[
+  {
+    "source": "tests/utils_test.py",
+    "search": "",
+    "record": "",
+    "threshold": 90,
+    "expected": true,
+    "sanitizedSearch": "",
+    "sanitizedRecord": "",
+    "ratio": 1.0,
+    "quickRatio": 1.0,
+    "realQuickRatio": 1.0,
+    "matchingBlocks": [
+      [
+        0,
+        0,
+        0
+      ]
+    ]
+  },
+  {
+    "source": "tests/utils_test.py",
+    "search": "Conan el Barbaro",
+    "record": "Conan el Bárbaro",
+    "threshold": 90,
+    "expected": true,
+    "sanitizedSearch": "conan el barbaro",
+    "sanitizedRecord": "conan el barbaro",
+    "ratio": 1.0,
+    "quickRatio": 1.0,
+    "realQuickRatio": 1.0,
+    "matchingBlocks": [
+      [
+        0,
+        0,
+        16
+      ],
+      [
+        16,
+        16,
+        0
+      ]
+    ]
+  },
+  {
+    "source": "tests/utils_test.py",
+    "search": "鋼の錬金術師",
+    "record": "鋼の錬金術師",
+    "threshold": 90,
+    "expected": true,
+    "sanitizedSearch": "鋼の錬金術師",
+    "sanitizedRecord": "鋼の錬金術師",
+    "ratio": 1.0,
+    "quickRatio": 1.0,
+    "realQuickRatio": 1.0,
+    "matchingBlocks": [
+      [
+        0,
+        0,
+        6
+      ],
+      [
+        6,
+        6,
+        0
+      ]
+    ]
+  },
+  {
+    "source": "tests/utils_test.py",
+    "search": "钢之炼金术师",
+    "record": "鋼の錬金術師",
+    "threshold": 90,
+    "expected": false,
+    "sanitizedSearch": "钢之炼金术师",
+    "sanitizedRecord": "鋼の錬金術師",
+    "ratio": 0.16666666666666666,
+    "quickRatio": 0.16666666666666666,
+    "realQuickRatio": 1.0,
+    "matchingBlocks": [
+      [
+        3,
+        3,
+        1
+      ],
+      [
+        6,
+        6,
+        0
+      ]
+    ]
+  },
+  {
+    "source": "tests/utils_test.py",
+    "search": "batmans grave",
+    "record": "The Batman's Grave",
+    "threshold": 90,
+    "expected": true,
+    "sanitizedSearch": "batmans grave",
+    "sanitizedRecord": "batmans grave",
+    "ratio": 1.0,
+    "quickRatio": 1.0,
+    "realQuickRatio": 1.0,
+    "matchingBlocks": [
+      [
+        0,
+        0,
+        13
+      ],
+      [
+        13,
+        13,
+        0
+      ]
+    ]
+  },
+  {
+    "source": "tests/utils_test.py",
+    "search": "batman grave",
+    "record": "The Batman's Grave",
+    "threshold": 90,
+    "expected": true,
+    "sanitizedSearch": "batman grave",
+    "sanitizedRecord": "batmans grave",
+    "ratio": 0.96,
+    "quickRatio": 0.96,
+    "realQuickRatio": 0.96,
+    "matchingBlocks": [
+      [
+        0,
+        0,
+        6
+      ],
+      [
+        6,
+        7,
+        6
+      ],
+      [
+        12,
+        13,
+        0
+      ]
+    ]
+  },
+  {
+    "source": "tests/utils_test.py",
+    "search": "bats grave",
+    "record": "The Batman's Grave",
+    "threshold": 90,
+    "expected": false,
+    "sanitizedSearch": "bats grave",
+    "sanitizedRecord": "batmans grave",
+    "ratio": 0.8695652173913043,
+    "quickRatio": 0.8695652173913043,
+    "realQuickRatio": 0.8695652173913043,
+    "matchingBlocks": [
+      [
+        0,
+        0,
+        3
+      ],
+      [
+        3,
+        6,
+        7
+      ],
+      [
+        10,
+        13,
+        0
+      ]
+    ]
+  },
+  {
+    "source": "generated from reference implementation (Python 3.13)",
+    "search": "Batman’s Grave",
+    "record": "The Batman's Grave",
+    "threshold": 90,
+    "expected": true,
+    "sanitizedSearch": "batman-s grave",
+    "sanitizedRecord": "batmans grave",
+    "ratio": 0.9629629629629629,
+    "quickRatio": 0.9629629629629629,
+    "realQuickRatio": 0.9629629629629629,
+    "matchingBlocks": [
+      [
+        0,
+        0,
+        6
+      ],
+      [
+        7,
+        6,
+        7
+      ],
+      [
+        14,
+        13,
+        0
+      ]
+    ]
+  },
+  {
+    "source": "generated from reference implementation (Python 3.13)",
+    "search": "Batman’s Grave",
+    "record": "The Batman's Grave",
+    "threshold": 70,
+    "expected": true,
+    "sanitizedSearch": "batman-s grave",
+    "sanitizedRecord": "batmans grave",
+    "ratio": 0.9629629629629629,
+    "quickRatio": 0.9629629629629629,
+    "realQuickRatio": 0.9629629629629629,
+    "matchingBlocks": [
+      [
+        0,
+        0,
+        6
+      ],
+      [
+        7,
+        6,
+        7
+      ],
+      [
+        14,
+        13,
+        0
+      ]
+    ]
+  },
+  {
+    "source": "generated from reference implementation (Python 3.13)",
+    "search": "It",
+    "record": "The",
+    "threshold": 90,
+    "expected": true,
+    "sanitizedSearch": "",
+    "sanitizedRecord": "",
+    "ratio": 1.0,
+    "quickRatio": 1.0,
+    "realQuickRatio": 1.0,
+    "matchingBlocks": [
+      [
+        0,
+        0,
+        0
+      ]
+    ]
+  },
+  {
+    "source": "generated from reference implementation (Python 3.13)",
+    "search": "It",
+    "record": "The",
+    "threshold": 70,
+    "expected": true,
+    "sanitizedSearch": "",
+    "sanitizedRecord": "",
+    "ratio": 1.0,
+    "quickRatio": 1.0,
+    "realQuickRatio": 1.0,
+    "matchingBlocks": [
+      [
+        0,
+        0,
+        0
+      ]
+    ]
+  },
+  {
+    "source": "generated from reference implementation (Python 3.13)",
+    "search": "X-Men",
+    "record": "Uncanny X-Men",
+    "threshold": 90,
+    "expected": false,
+    "sanitizedSearch": "x-men",
+    "sanitizedRecord": "uncanny x-men",
+    "ratio": 0.5555555555555556,
+    "quickRatio": 0.5555555555555556,
+    "realQuickRatio": 0.5555555555555556,
+    "matchingBlocks": [
+      [
+        0,
+        8,
+        5
+      ],
+      [
+        5,
+        13,
+        0
+      ]
+    ]
+  },
+  {
+    "source": "generated from reference implementation (Python 3.13)",
+    "search": "X-Men",
+    "record": "Uncanny X-Men",
+    "threshold": 70,
+    "expected": false,
+    "sanitizedSearch": "x-men",
+    "sanitizedRecord": "uncanny x-men",
+    "ratio": 0.5555555555555556,
+    "quickRatio": 0.5555555555555556,
+    "realQuickRatio": 0.5555555555555556,
+    "matchingBlocks": [
+      [
+        0,
+        8,
+        5
+      ],
+      [
+        5,
+        13,
+        0
+      ]
+    ]
+  },
+  {
+    "source": "generated from reference implementation (Python 3.13)",
+    "search": "Spider-Man",
+    "record": "Spider Man",
+    "threshold": 90,
+    "expected": true,
+    "sanitizedSearch": "spider-man",
+    "sanitizedRecord": "spider man",
+    "ratio": 0.9,
+    "quickRatio": 0.9,
+    "realQuickRatio": 1.0,
+    "matchingBlocks": [
+      [
+        0,
+        0,
+        6
+      ],
+      [
+        7,
+        7,
+        3
+      ],
+      [
+        10,
+        10,
+        0
+      ]
+    ]
+  },
+  {
+    "source": "generated from reference implementation (Python 3.13)",
+    "search": "Spider-Man",
+    "record": "Spider Man",
+    "threshold": 70,
+    "expected": true,
+    "sanitizedSearch": "spider-man",
+    "sanitizedRecord": "spider man",
+    "ratio": 0.9,
+    "quickRatio": 0.9,
+    "realQuickRatio": 1.0,
+    "matchingBlocks": [
+      [
+        0,
+        0,
+        6
+      ],
+      [
+        7,
+        7,
+        3
+      ],
+      [
+        10,
+        10,
+        0
+      ]
+    ]
+  },
+  {
+    "source": "generated from reference implementation (Python 3.13)",
+    "search": "Batman",
+    "record": "Batman: The Dark Knight",
+    "threshold": 90,
+    "expected": false,
+    "sanitizedSearch": "batman",
+    "sanitizedRecord": "batman- dark knight",
+    "ratio": 0.48,
+    "quickRatio": 0.48,
+    "realQuickRatio": 0.48,
+    "matchingBlocks": [
+      [
+        0,
+        0,
+        6
+      ],
+      [
+        6,
+        19,
+        0
+      ]
+    ]
+  },
+  {
+    "source": "generated from reference implementation (Python 3.13)",
+    "search": "Batman",
+    "record": "Batman: The Dark Knight",
+    "threshold": 70,
+    "expected": false,
+    "sanitizedSearch": "batman",
+    "sanitizedRecord": "batman- dark knight",
+    "ratio": 0.48,
+    "quickRatio": 0.48,
+    "realQuickRatio": 0.48,
+    "matchingBlocks": [
+      [
+        0,
+        0,
+        6
+      ],
+      [
+        6,
+        19,
+        0
+      ]
+    ]
+  },
+  {
+    "source": "generated from reference implementation (Python 3.13)",
+    "search": "Saga",
+    "record": "Sagas",
+    "threshold": 90,
+    "expected": false,
+    "sanitizedSearch": "saga",
+    "sanitizedRecord": "sagas",
+    "ratio": 0.8888888888888888,
+    "quickRatio": 0.8888888888888888,
+    "realQuickRatio": 0.8888888888888888,
+    "matchingBlocks": [
+      [
+        0,
+        0,
+        4
+      ],
+      [
+        4,
+        5,
+        0
+      ]
+    ]
+  },
+  {
+    "source": "generated from reference implementation (Python 3.13)",
+    "search": "Saga",
+    "record": "Sagas",
+    "threshold": 70,
+    "expected": true,
+    "sanitizedSearch": "saga",
+    "sanitizedRecord": "sagas",
+    "ratio": 0.8888888888888888,
+    "quickRatio": 0.8888888888888888,
+    "realQuickRatio": 0.8888888888888888,
+    "matchingBlocks": [
+      [
+        0,
+        0,
+        4
+      ],
+      [
+        4,
+        5,
+        0
+      ]
+    ]
+  },
+  {
+    "source": "generated from reference implementation (Python 3.13)",
+    "search": "abcdefghij",
+    "record": "abcdefghik",
+    "threshold": 90,
+    "expected": true,
+    "sanitizedSearch": "abcdefghij",
+    "sanitizedRecord": "abcdefghik",
+    "ratio": 0.9,
+    "quickRatio": 0.9,
+    "realQuickRatio": 1.0,
+    "matchingBlocks": [
+      [
+        0,
+        0,
+        9
+      ],
+      [
+        10,
+        10,
+        0
+      ]
+    ]
+  },
+  {
+    "source": "generated from reference implementation (Python 3.13)",
+    "search": "abcdefghij",
+    "record": "abcdefghik",
+    "threshold": 70,
+    "expected": true,
+    "sanitizedSearch": "abcdefghij",
+    "sanitizedRecord": "abcdefghik",
+    "ratio": 0.9,
+    "quickRatio": 0.9,
+    "realQuickRatio": 1.0,
+    "matchingBlocks": [
+      [
+        0,
+        0,
+        9
+      ],
+      [
+        10,
+        10,
+        0
+      ]
+    ]
+  },
+  {
+    "source": "generated from reference implementation (Python 3.13)",
+    "search": "Superman",
+    "record": "Superboy",
+    "threshold": 90,
+    "expected": false,
+    "sanitizedSearch": "superman",
+    "sanitizedRecord": "superboy",
+    "ratio": 0.625,
+    "quickRatio": 0.625,
+    "realQuickRatio": 1.0,
+    "matchingBlocks": [
+      [
+        0,
+        0,
+        5
+      ],
+      [
+        8,
+        8,
+        0
+      ]
+    ]
+  },
+  {
+    "source": "generated from reference implementation (Python 3.13)",
+    "search": "Superman",
+    "record": "Superboy",
+    "threshold": 70,
+    "expected": false,
+    "sanitizedSearch": "superman",
+    "sanitizedRecord": "superboy",
+    "ratio": 0.625,
+    "quickRatio": 0.625,
+    "realQuickRatio": 1.0,
+    "matchingBlocks": [
+      [
+        0,
+        0,
+        5
+      ],
+      [
+        8,
+        8,
+        0
+      ]
+    ]
+  },
+  {
+    "source": "generated from reference implementation (Python 3.13)",
+    "search": "Weiß",
+    "record": "Weiss",
+    "threshold": 90,
+    "expected": true,
+    "sanitizedSearch": "weiss",
+    "sanitizedRecord": "weiss",
+    "ratio": 1.0,
+    "quickRatio": 1.0,
+    "realQuickRatio": 1.0,
+    "matchingBlocks": [
+      [
+        0,
+        0,
+        5
+      ],
+      [
+        5,
+        5,
+        0
+      ]
+    ]
+  },
+  {
+    "source": "generated from reference implementation (Python 3.13)",
+    "search": "Weiß",
+    "record": "Weiss",
+    "threshold": 70,
+    "expected": true,
+    "sanitizedSearch": "weiss",
+    "sanitizedRecord": "weiss",
+    "ratio": 1.0,
+    "quickRatio": 1.0,
+    "realQuickRatio": 1.0,
+    "matchingBlocks": [
+      [
+        0,
+        0,
+        5
+      ],
+      [
+        5,
+        5,
+        0
+      ]
+    ]
+  },
+  {
+    "source": "generated from reference implementation (Python 3.13)",
+    "search": "Batman\tRobin",
+    "record": "Batman Robin",
+    "threshold": 90,
+    "expected": true,
+    "sanitizedSearch": "batmanrobin",
+    "sanitizedRecord": "batman robin",
+    "ratio": 0.9565217391304348,
+    "quickRatio": 0.9565217391304348,
+    "realQuickRatio": 0.9565217391304348,
+    "matchingBlocks": [
+      [
+        0,
+        0,
+        6
+      ],
+      [
+        6,
+        7,
+        5
+      ],
+      [
+        11,
+        12,
+        0
+      ]
+    ]
+  },
+  {
+    "source": "generated from reference implementation (Python 3.13)",
+    "search": "Batman\tRobin",
+    "record": "Batman Robin",
+    "threshold": 70,
+    "expected": true,
+    "sanitizedSearch": "batmanrobin",
+    "sanitizedRecord": "batman robin",
+    "ratio": 0.9565217391304348,
+    "quickRatio": 0.9565217391304348,
+    "realQuickRatio": 0.9565217391304348,
+    "matchingBlocks": [
+      [
+        0,
+        0,
+        6
+      ],
+      [
+        6,
+        7,
+        5
+      ],
+      [
+        11,
+        12,
+        0
+      ]
+    ]
+  },
+  {
+    "source": "generated from reference implementation (Python 3.13) (autojunk: len(b)>=200, popular elements)",
+    "rawSequenceMatcherOnly": true,
+    "search": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+    "record": "ababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+    "ratio": 0.00625,
+    "quickRatio": 0.625,
+    "realQuickRatio": 0.625,
+    "matchingBlocks": [
+      [
+        0,
+        0,
+        1
+      ],
+      [
+        100,
+        220,
+        0
+      ]
+    ]
+  },
+  {
+    "source": "generated from reference implementation (Python 3.13) (autojunk: spaces/e/o popular)",
+    "rawSequenceMatcherOnly": true,
+    "search": "the quick brown cat jumps over the lazy dog",
+    "record": "the quick brown fox jumps over the lazy dog the quick brown fox jumps over the lazy dog the quick brown fox jumps over the lazy dog the quick brown fox jumps over the lazy dog the quick brown fox jumps over the lazy dog ",
+    "ratio": 0.12167300380228137,
+    "quickRatio": 0.3269961977186312,
+    "realQuickRatio": 0.3269961977186312,
+    "matchingBlocks": [
+      [
+        0,
+        0,
+        16
+      ],
+      [
+        43,
+        220,
+        0
+      ]
+    ]
+  }
+]

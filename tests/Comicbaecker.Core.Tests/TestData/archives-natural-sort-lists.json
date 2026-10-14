@@ -1,0 +1,925 @@
+[
+  {
+    "name": "utils_test_os_sorted",
+    "input": [
+      "cover.jpg",
+      "Page1.jpeg",
+      "!cover.jpg",
+      "page4.webp",
+      "test/!cover.tar.gz",
+      "!cover.tar.gz",
+      "00.jpg",
+      "ignored.txt",
+      "page0.jpg",
+      "test/00.tar.gz",
+      ".ignored.jpg",
+      "Page3.gif",
+      "!cover.tar.gz",
+      "Page2.png",
+      "page10.jpg",
+      "!cover"
+    ],
+    "expected": [
+      "!cover",
+      "!cover.jpg",
+      "!cover.tar.gz",
+      "!cover.tar.gz",
+      ".ignored.jpg",
+      "00.jpg",
+      "cover.jpg",
+      "ignored.txt",
+      "page0.jpg",
+      "Page1.jpeg",
+      "Page2.png",
+      "Page3.gif",
+      "page4.webp",
+      "page10.jpg",
+      "test/!cover.tar.gz",
+      "test/00.tar.gz"
+    ],
+    "windows_strcmplogicalw": [
+      "!cover",
+      "!cover.jpg",
+      "!cover.tar.gz",
+      "!cover.tar.gz",
+      ".ignored.jpg",
+      "00.jpg",
+      "cover.jpg",
+      "ignored.txt",
+      "page0.jpg",
+      "Page1.jpeg",
+      "Page2.png",
+      "Page3.gif",
+      "page4.webp",
+      "page10.jpg",
+      "test/!cover.tar.gz",
+      "test/00.tar.gz"
+    ]
+  },
+  {
+    "name": "fake_cbr_archive_order",
+    "input": [
+      ".ignored.jpg",
+      "Page1.jpeg",
+      "page0.jpg",
+      "ignored.txt",
+      "page10.jpg",
+      "Page2.png",
+      "Page3.gif",
+      "page4.webp",
+      "!cover.jpg",
+      "00.jpg"
+    ],
+    "expected": [
+      "!cover.jpg",
+      ".ignored.jpg",
+      "00.jpg",
+      "ignored.txt",
+      "page0.jpg",
+      "Page1.jpeg",
+      "Page2.png",
+      "Page3.gif",
+      "page4.webp",
+      "page10.jpg"
+    ],
+    "windows_strcmplogicalw": [
+      "!cover.jpg",
+      ".ignored.jpg",
+      "00.jpg",
+      "ignored.txt",
+      "page0.jpg",
+      "Page1.jpeg",
+      "Page2.png",
+      "Page3.gif",
+      "page4.webp",
+      "page10.jpg"
+    ]
+  },
+  {
+    "name": "test_cbz_archive_order",
+    "input": [
+      "!cover.jpg",
+      "01.jpg",
+      "02.jpg",
+      "03.jpg",
+      "04.jpg",
+      "05.jpg",
+      "06.jpg",
+      "07.jpg",
+      "08.jpg",
+      "09.jpg",
+      "10.jpg",
+      "11.jpg",
+      "12.jpg",
+      "13.jpg",
+      "14.jpg",
+      "15.jpg",
+      "16.jpg",
+      "17.jpg",
+      "18.jpg",
+      "19.jpg",
+      "20.jpg",
+      "21.jpg",
+      "22.jpg",
+      "23.jpg",
+      "AndasGame.acbf",
+      "ComicInfo.xml",
+      "Fonts/SIL Open Font License-caveat.txt",
+      "Fonts/caveatbrush-regular.ttf",
+      "Fonts/LiberationSans-Regular.ttf",
+      "Fonts/FreeMonoBold.otf",
+      "Fonts/SIL Open Font License-fantasque.txt",
+      "Fonts/fantasquesansmono-bold.otf",
+      "Fonts/FreeMonoBold-readme.txt",
+      "Fonts/fantasquesansmono-bolditalic.otf",
+      "Fonts/fantasquesansmono-regular.otf",
+      "Fonts/SIL Open Font License-liberation.txt"
+    ],
+    "expected": [
+      "!cover.jpg",
+      "01.jpg",
+      "02.jpg",
+      "03.jpg",
+      "04.jpg",
+      "05.jpg",
+      "06.jpg",
+      "07.jpg",
+      "08.jpg",
+      "09.jpg",
+      "10.jpg",
+      "11.jpg",
+      "12.jpg",
+      "13.jpg",
+      "14.jpg",
+      "15.jpg",
+      "16.jpg",
+      "17.jpg",
+      "18.jpg",
+      "19.jpg",
+      "20.jpg",
+      "21.jpg",
+      "22.jpg",
+      "23.jpg",
+      "AndasGame.acbf",
+      "ComicInfo.xml",
+      "Fonts/caveatbrush-regular.ttf",
+      "Fonts/fantasquesansmono-bold.otf",
+      "Fonts/fantasquesansmono-bolditalic.otf",
+      "Fonts/fantasquesansmono-regular.otf",
+      "Fonts/FreeMonoBold.otf",
+      "Fonts/FreeMonoBold-readme.txt",
+      "Fonts/LiberationSans-Regular.ttf",
+      "Fonts/SIL Open Font License-caveat.txt",
+      "Fonts/SIL Open Font License-fantasque.txt",
+      "Fonts/SIL Open Font License-liberation.txt"
+    ],
+    "windows_strcmplogicalw": [
+      "!cover.jpg",
+      "01.jpg",
+      "02.jpg",
+      "03.jpg",
+      "04.jpg",
+      "05.jpg",
+      "06.jpg",
+      "07.jpg",
+      "08.jpg",
+      "09.jpg",
+      "10.jpg",
+      "11.jpg",
+      "12.jpg",
+      "13.jpg",
+      "14.jpg",
+      "15.jpg",
+      "16.jpg",
+      "17.jpg",
+      "18.jpg",
+      "19.jpg",
+      "20.jpg",
+      "21.jpg",
+      "22.jpg",
+      "23.jpg",
+      "AndasGame.acbf",
+      "ComicInfo.xml",
+      "Fonts/caveatbrush-regular.ttf",
+      "Fonts/fantasquesansmono-bold.otf",
+      "Fonts/fantasquesansmono-bolditalic.otf",
+      "Fonts/fantasquesansmono-regular.otf",
+      "Fonts/FreeMonoBold.otf",
+      "Fonts/FreeMonoBold-readme.txt",
+      "Fonts/LiberationSans-Regular.ttf",
+      "Fonts/SIL Open Font License-caveat.txt",
+      "Fonts/SIL Open Font License-fantasque.txt",
+      "Fonts/SIL Open Font License-liberation.txt"
+    ]
+  },
+  {
+    "name": "unpadded_numbers",
+    "input": [
+      "10.jpg",
+      "1.jpg",
+      "2.jpg",
+      "20.jpg",
+      "3.jpg",
+      "100.jpg",
+      "11.jpg",
+      "9.jpg"
+    ],
+    "expected": [
+      "1.jpg",
+      "2.jpg",
+      "3.jpg",
+      "9.jpg",
+      "10.jpg",
+      "11.jpg",
+      "20.jpg",
+      "100.jpg"
+    ],
+    "windows_strcmplogicalw": [
+      "1.jpg",
+      "2.jpg",
+      "3.jpg",
+      "9.jpg",
+      "10.jpg",
+      "11.jpg",
+      "20.jpg",
+      "100.jpg"
+    ]
+  },
+  {
+    "name": "mixed_padding",
+    "input": [
+      "1.jpg",
+      "01.jpg",
+      "001.jpg",
+      "2.jpg",
+      "02.jpg",
+      "10.jpg",
+      "010.jpg"
+    ],
+    "expected": [
+      "001.jpg",
+      "01.jpg",
+      "1.jpg",
+      "02.jpg",
+      "2.jpg",
+      "010.jpg",
+      "10.jpg"
+    ],
+    "windows_strcmplogicalw": [
+      "001.jpg",
+      "01.jpg",
+      "1.jpg",
+      "02.jpg",
+      "2.jpg",
+      "010.jpg",
+      "10.jpg"
+    ]
+  },
+  {
+    "name": "prefix_numbers_case",
+    "input": [
+      "Page10.jpg",
+      "page2.jpg",
+      "PAGE1.jpg",
+      "page1.jpg",
+      "Page01.jpg",
+      "page 3.jpg",
+      "page_4.jpg",
+      "page-5.jpg"
+    ],
+    "expected": [
+      "page 3.jpg",
+      "page_4.jpg",
+      "Page01.jpg",
+      "PAGE1.jpg",
+      "page1.jpg",
+      "page2.jpg",
+      "page-5.jpg",
+      "Page10.jpg"
+    ],
+    "windows_strcmplogicalw": [
+      "page 3.jpg",
+      "page_4.jpg",
+      "Page01.jpg",
+      "PAGE1.jpg",
+      "page1.jpg",
+      "page2.jpg",
+      "page-5.jpg",
+      "Page10.jpg"
+    ],
+    "icu_numeric_ordering_dotnet10": [
+      "page 3.jpg",
+      "page_4.jpg",
+      "page-5.jpg",
+      "PAGE1.jpg",
+      "Page01.jpg",
+      "page1.jpg",
+      "page2.jpg",
+      "Page10.jpg"
+    ]
+  },
+  {
+    "name": "scanner_style",
+    "input": [
+      "Batman 001 (2016) (Digital) (Zone-Empire) - p000.jpg",
+      "Batman 001 (2016) (Digital) (Zone-Empire) - p001.jpg",
+      "Batman 001 (2016) (Digital) (Zone-Empire) - p010.jpg",
+      "Batman 001 (2016) (Digital) (Zone-Empire) - p002.jpg",
+      "zzzz_scanner.jpg",
+      "XxZone-EmpirexX.jpg"
+    ],
+    "expected": [
+      "Batman 001 (2016) (Digital) (Zone-Empire) - p000.jpg",
+      "Batman 001 (2016) (Digital) (Zone-Empire) - p001.jpg",
+      "Batman 001 (2016) (Digital) (Zone-Empire) - p002.jpg",
+      "Batman 001 (2016) (Digital) (Zone-Empire) - p010.jpg",
+      "XxZone-EmpirexX.jpg",
+      "zzzz_scanner.jpg"
+    ],
+    "windows_strcmplogicalw": [
+      "Batman 001 (2016) (Digital) (Zone-Empire) - p000.jpg",
+      "Batman 001 (2016) (Digital) (Zone-Empire) - p001.jpg",
+      "Batman 001 (2016) (Digital) (Zone-Empire) - p002.jpg",
+      "Batman 001 (2016) (Digital) (Zone-Empire) - p010.jpg",
+      "XxZone-EmpirexX.jpg",
+      "zzzz_scanner.jpg"
+    ]
+  },
+  {
+    "name": "letter_suffix_pages",
+    "input": [
+      "01b.jpg",
+      "01a.jpg",
+      "01.jpg",
+      "02.jpg",
+      "01-02.jpg",
+      "00.jpg",
+      "000.jpg",
+      "00a.jpg",
+      "1a.jpg"
+    ],
+    "expected": [
+      "000.jpg",
+      "00.jpg",
+      "00a.jpg",
+      "01.jpg",
+      "01-02.jpg",
+      "01a.jpg",
+      "01b.jpg",
+      "1a.jpg",
+      "02.jpg"
+    ],
+    "windows_strcmplogicalw": [
+      "000.jpg",
+      "00.jpg",
+      "00a.jpg",
+      "01.jpg",
+      "01-02.jpg",
+      "01a.jpg",
+      "01b.jpg",
+      "1a.jpg",
+      "02.jpg"
+    ],
+    "icu_numeric_ordering_dotnet10": [
+      "00.jpg",
+      "000.jpg",
+      "00a.jpg",
+      "01.jpg",
+      "01-02.jpg",
+      "01a.jpg",
+      "1a.jpg",
+      "01b.jpg",
+      "02.jpg"
+    ]
+  },
+  {
+    "name": "parenthesis_counters",
+    "input": [
+      "file (10).jpg",
+      "file (2).jpg",
+      "file (1).jpg",
+      "file.jpg",
+      "file 1.jpg",
+      "file_1.jpg",
+      "file-1.jpg"
+    ],
+    "expected": [
+      "file.jpg",
+      "file (1).jpg",
+      "file (2).jpg",
+      "file (10).jpg",
+      "file 1.jpg",
+      "file_1.jpg",
+      "file-1.jpg"
+    ],
+    "windows_strcmplogicalw": [
+      "file.jpg",
+      "file (1).jpg",
+      "file (2).jpg",
+      "file (10).jpg",
+      "file 1.jpg",
+      "file_1.jpg",
+      "file-1.jpg"
+    ]
+  },
+  {
+    "name": "subfolders",
+    "input": [
+      "Chapter 10/01.jpg",
+      "Chapter 2/01.jpg",
+      "Chapter 1/02.jpg",
+      "Chapter 1/01.jpg",
+      "Chapter 1/10.jpg",
+      "Chapter 1/2.jpg",
+      "cover.jpg",
+      "Chapter 1.jpg",
+      "Extras/sketch.jpg"
+    ],
+    "expected": [
+      "Chapter 1.jpg",
+      "Chapter 1/01.jpg",
+      "Chapter 1/02.jpg",
+      "Chapter 1/2.jpg",
+      "Chapter 1/10.jpg",
+      "Chapter 2/01.jpg",
+      "Chapter 10/01.jpg",
+      "cover.jpg",
+      "Extras/sketch.jpg"
+    ],
+    "windows_strcmplogicalw": [
+      "Chapter 1.jpg",
+      "Chapter 1/01.jpg",
+      "Chapter 1/02.jpg",
+      "Chapter 1/2.jpg",
+      "Chapter 1/10.jpg",
+      "Chapter 2/01.jpg",
+      "Chapter 10/01.jpg",
+      "cover.jpg",
+      "Extras/sketch.jpg"
+    ]
+  },
+  {
+    "name": "backslash_entries",
+    "input": [
+      "sub\\02.jpg",
+      "sub\\10.jpg",
+      "sub/03.jpg",
+      "01.jpg",
+      "sub\\1.jpg"
+    ],
+    "expected": [
+      "01.jpg",
+      "sub\\1.jpg",
+      "sub\\02.jpg",
+      "sub/03.jpg",
+      "sub\\10.jpg"
+    ],
+    "windows_strcmplogicalw": [
+      "01.jpg",
+      "sub\\1.jpg",
+      "sub\\02.jpg",
+      "sub/03.jpg",
+      "sub\\10.jpg"
+    ]
+  },
+  {
+    "name": "multi_dot_names",
+    "input": [
+      "v1.10.jpg",
+      "v1.5.jpg",
+      "v1.9.jpg",
+      "a.b.c.jpg",
+      "a.b.jpg",
+      "a.jpg",
+      "a.tar.gz",
+      "a.thumbnail.jpg",
+      "page.1.jpg",
+      "page.10.jpg",
+      "page.2.jpg"
+    ],
+    "expected": [
+      "a.b.jpg",
+      "a.jpg",
+      "a.tar.gz",
+      "a.b.c.jpg",
+      "a.thumbnail.jpg",
+      "page.1.jpg",
+      "page.2.jpg",
+      "page.10.jpg",
+      "v1.5.jpg",
+      "v1.9.jpg",
+      "v1.10.jpg"
+    ],
+    "windows_strcmplogicalw": [
+      "a.b.jpg",
+      "a.jpg",
+      "a.tar.gz",
+      "a.b.c.jpg",
+      "a.thumbnail.jpg",
+      "page.1.jpg",
+      "page.2.jpg",
+      "page.10.jpg",
+      "v1.5.jpg",
+      "v1.9.jpg",
+      "v1.10.jpg"
+    ]
+  },
+  {
+    "name": "unicode_names",
+    "input": [
+      "Über.jpg",
+      "über2.jpg",
+      "ueber.jpg",
+      "uber.jpg",
+      "été.jpg",
+      "ete.jpg",
+      "Ete.jpg",
+      "zebra.jpg",
+      "ärger.jpg",
+      "arger.jpg",
+      "Ärger.jpg",
+      "b.jpg"
+    ],
+    "expected": [
+      "arger.jpg",
+      "Ärger.jpg",
+      "ärger.jpg",
+      "b.jpg",
+      "Ete.jpg",
+      "ete.jpg",
+      "été.jpg",
+      "uber.jpg",
+      "Über.jpg",
+      "über2.jpg",
+      "ueber.jpg",
+      "zebra.jpg"
+    ],
+    "windows_strcmplogicalw": [
+      "arger.jpg",
+      "Ärger.jpg",
+      "ärger.jpg",
+      "b.jpg",
+      "Ete.jpg",
+      "ete.jpg",
+      "été.jpg",
+      "uber.jpg",
+      "Über.jpg",
+      "über2.jpg",
+      "ueber.jpg",
+      "zebra.jpg"
+    ]
+  },
+  {
+    "name": "cjk_names",
+    "input": [
+      "第10話/01.jpg",
+      "第2話/01.jpg",
+      "第1話/01.jpg",
+      "第1話/10.jpg",
+      "第1話/2.jpg"
+    ],
+    "expected": [
+      "第1話/01.jpg",
+      "第1話/2.jpg",
+      "第1話/10.jpg",
+      "第2話/01.jpg",
+      "第10話/01.jpg"
+    ],
+    "windows_strcmplogicalw": [
+      "第1話/01.jpg",
+      "第1話/2.jpg",
+      "第1話/10.jpg",
+      "第2話/01.jpg",
+      "第10話/01.jpg"
+    ]
+  },
+  {
+    "name": "fullwidth_digits",
+    "input": [
+      "１０.jpg",
+      "２.jpg",
+      "1.jpg",
+      "3.jpg"
+    ],
+    "expected": [
+      "1.jpg",
+      "２.jpg",
+      "3.jpg",
+      "１０.jpg"
+    ],
+    "windows_strcmplogicalw": [
+      "1.jpg",
+      "２.jpg",
+      "3.jpg",
+      "１０.jpg"
+    ]
+  },
+  {
+    "name": "punctuation_first",
+    "input": [
+      "~end.jpg",
+      "#1.jpg",
+      "(cover).jpg",
+      "[group].jpg",
+      "_credits.jpg",
+      "-dash.jpg",
+      "!cover.jpg",
+      " space.jpg",
+      "0.jpg",
+      "a.jpg",
+      "+plus.jpg",
+      "@at.jpg"
+    ],
+    "expected": [
+      " space.jpg",
+      "!cover.jpg",
+      "#1.jpg",
+      "(cover).jpg",
+      "@at.jpg",
+      "[group].jpg",
+      "_credits.jpg",
+      "~end.jpg",
+      "+plus.jpg",
+      "0.jpg",
+      "a.jpg",
+      "-dash.jpg"
+    ],
+    "windows_strcmplogicalw": [
+      " space.jpg",
+      "!cover.jpg",
+      "#1.jpg",
+      "(cover).jpg",
+      "@at.jpg",
+      "[group].jpg",
+      "_credits.jpg",
+      "~end.jpg",
+      "+plus.jpg",
+      "0.jpg",
+      "a.jpg",
+      "-dash.jpg"
+    ],
+    "icu_numeric_ordering_dotnet10": [
+      " space.jpg",
+      "_credits.jpg",
+      "-dash.jpg",
+      "!cover.jpg",
+      "(cover).jpg",
+      "[group].jpg",
+      "@at.jpg",
+      "#1.jpg",
+      "+plus.jpg",
+      "~end.jpg",
+      "0.jpg",
+      "a.jpg"
+    ]
+  },
+  {
+    "name": "same_name_different_case",
+    "input": [
+      "b.jpg",
+      "B.jpg",
+      "a.jpg",
+      "A.jpg",
+      "A.JPG",
+      "a.JPG"
+    ],
+    "expected": [
+      "A.JPG",
+      "A.jpg",
+      "a.JPG",
+      "a.jpg",
+      "B.jpg",
+      "b.jpg"
+    ],
+    "windows_strcmplogicalw": [
+      "A.JPG",
+      "A.jpg",
+      "a.JPG",
+      "a.jpg",
+      "B.jpg",
+      "b.jpg"
+    ]
+  },
+  {
+    "name": "hyphen_apostrophe",
+    "input": [
+      "ab.jpg",
+      "a-b.jpg",
+      "a'b.jpg",
+      "a_b.jpg",
+      "a b.jpg",
+      "a.jpg",
+      "abc.jpg"
+    ],
+    "expected": [
+      "a.jpg",
+      "a b.jpg",
+      "a_b.jpg",
+      "ab.jpg",
+      "a'b.jpg",
+      "a-b.jpg",
+      "abc.jpg"
+    ],
+    "windows_strcmplogicalw": [
+      "a.jpg",
+      "a b.jpg",
+      "a_b.jpg",
+      "ab.jpg",
+      "a'b.jpg",
+      "a-b.jpg",
+      "abc.jpg"
+    ],
+    "icu_numeric_ordering_dotnet10": [
+      "a.jpg",
+      "a b.jpg",
+      "a_b.jpg",
+      "a-b.jpg",
+      "a'b.jpg",
+      "ab.jpg",
+      "abc.jpg"
+    ]
+  },
+  {
+    "name": "long_numbers",
+    "input": [
+      "99999999999999999999.jpg",
+      "100000000000000000000.jpg",
+      "4294967296.jpg",
+      "4294967295.jpg",
+      "18446744073709551616.jpg",
+      "18446744073709551615.jpg"
+    ],
+    "expected": [
+      "4294967295.jpg",
+      "4294967296.jpg",
+      "18446744073709551615.jpg",
+      "18446744073709551616.jpg",
+      "99999999999999999999.jpg",
+      "100000000000000000000.jpg"
+    ],
+    "windows_strcmplogicalw": [
+      "4294967295.jpg",
+      "4294967296.jpg",
+      "100000000000000000000.jpg",
+      "18446744073709551615.jpg",
+      "18446744073709551616.jpg",
+      "99999999999999999999.jpg"
+    ],
+    "note": "Port expectation deviates from Windows: StrCmpLogicalW overflows on digit runs > 64 bit; the port compares arbitrarily long digit runs mathematically.",
+    "icu_numeric_ordering_dotnet10": [
+      "4294967295.jpg",
+      "4294967296.jpg",
+      "18446744073709551615.jpg",
+      "18446744073709551616.jpg",
+      "99999999999999999999.jpg",
+      "100000000000000000000.jpg"
+    ]
+  },
+  {
+    "name": "double_page_spreads",
+    "input": [
+      "Comic-001.jpg",
+      "Comic-002-003.jpg",
+      "Comic-004.jpg",
+      "Comic-010.jpg",
+      "Comic-005.jpg"
+    ],
+    "expected": [
+      "Comic-001.jpg",
+      "Comic-002-003.jpg",
+      "Comic-004.jpg",
+      "Comic-005.jpg",
+      "Comic-010.jpg"
+    ],
+    "windows_strcmplogicalw": [
+      "Comic-001.jpg",
+      "Comic-002-003.jpg",
+      "Comic-004.jpg",
+      "Comic-005.jpg",
+      "Comic-010.jpg"
+    ]
+  },
+  {
+    "name": "extension_case_and_mixed",
+    "input": [
+      "P1.JPG",
+      "p2.jpeg",
+      "P3.Png",
+      "p10.WEBP",
+      "p4.gif",
+      "p5.avif"
+    ],
+    "expected": [
+      "P1.JPG",
+      "p2.jpeg",
+      "P3.Png",
+      "p4.gif",
+      "p5.avif",
+      "p10.WEBP"
+    ],
+    "windows_strcmplogicalw": [
+      "P1.JPG",
+      "p2.jpeg",
+      "P3.Png",
+      "p4.gif",
+      "p5.avif",
+      "p10.WEBP"
+    ]
+  },
+  {
+    "name": "hidden_and_macosx",
+    "input": [
+      "__MACOSX/._01.jpg",
+      "__MACOSX/01.jpg",
+      "._01.jpg",
+      "01.jpg",
+      "02.jpg",
+      ".DS_Store",
+      "Thumbs.db"
+    ],
+    "expected": [
+      "._01.jpg",
+      ".DS_Store",
+      "__MACOSX/._01.jpg",
+      "__MACOSX/01.jpg",
+      "01.jpg",
+      "02.jpg",
+      "Thumbs.db"
+    ],
+    "windows_strcmplogicalw": [
+      "._01.jpg",
+      ".DS_Store",
+      "__MACOSX/._01.jpg",
+      "__MACOSX/01.jpg",
+      "01.jpg",
+      "02.jpg",
+      "Thumbs.db"
+    ],
+    "icu_numeric_ordering_dotnet10": [
+      "__MACOSX/._01.jpg",
+      "__MACOSX/01.jpg",
+      "._01.jpg",
+      ".DS_Store",
+      "01.jpg",
+      "02.jpg",
+      "Thumbs.db"
+    ]
+  },
+  {
+    "name": "hyphen_numbers",
+    "input": [
+      "1-2.jpg",
+      "12.jpg",
+      "3.jpg",
+      "1-10.jpg",
+      "1.jpg",
+      "1-3.jpg",
+      "2.jpg"
+    ],
+    "expected": [
+      "1.jpg",
+      "1-2.jpg",
+      "1-3.jpg",
+      "1-10.jpg",
+      "2.jpg",
+      "3.jpg",
+      "12.jpg"
+    ],
+    "windows_strcmplogicalw": [
+      "1.jpg",
+      "1-2.jpg",
+      "1-3.jpg",
+      "1-10.jpg",
+      "2.jpg",
+      "3.jpg",
+      "12.jpg"
+    ]
+  },
+  {
+    "name": "apostrophe_names",
+    "input": [
+      "Don't Panic 02.jpg",
+      "Dont Panic 01.jpg",
+      "Don-t Panic 03.jpg",
+      "Donut.jpg"
+    ],
+    "expected": [
+      "Dont Panic 01.jpg",
+      "Don't Panic 02.jpg",
+      "Don-t Panic 03.jpg",
+      "Donut.jpg"
+    ],
+    "windows_strcmplogicalw": [
+      "Dont Panic 01.jpg",
+      "Don't Panic 02.jpg",
+      "Don-t Panic 03.jpg",
+      "Donut.jpg"
+    ],
+    "icu_numeric_ordering_dotnet10": [
+      "Don-t Panic 03.jpg",
+      "Don't Panic 02.jpg",
+      "Dont Panic 01.jpg",
+      "Donut.jpg"
+    ]
+  }
+]

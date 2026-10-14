@@ -4,3 +4,9 @@ obj/
 .vs/
 *.user
 .claude/worktrees/
+TestResults/
+*.db
+*.db-shm
+*.db-wal
+src/Comicbaecker.Web/data/
+src/Comicbaecker.Web/logs/

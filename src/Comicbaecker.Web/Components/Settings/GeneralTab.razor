@@ -1,0 +1,15 @@
+@* Settings tab "Allgemein" (module web-dialogs). Spec: docs/spec/09-gui-dialogs.md §11.2.
+   Prompt on save, check for new version (admin), default settings, clear cache (admin), data directory display (admin only).
+   CONTRACT (frozen): parameters Settings (editable clone, bind directly) and Validation (errors keyed by property path). *@
+
+<MudText Class="cb-placeholder">Platzhalter: Einstellungen – Allgemein – wird im Modul web-dialogs implementiert.</MudText>
+
+@code {
+    /// <summary>Editable settings clone owned by the settings page.</summary>
+    [Parameter]
+    public AppSettings Settings { get; set; } = new();
+
+    /// <summary>Validation result of the last save attempt (null = not validated yet).</summary>
+    [Parameter]
+    public SettingsValidationResult? Validation { get; set; }
+}

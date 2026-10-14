@@ -1,0 +1,112 @@
+[
+  {
+    "source": "tests/utils_test.py",
+    "input": "1,2,,3",
+    "separator": ",",
+    "expected": [
+      "1",
+      "2",
+      "3"
+    ]
+  },
+  {
+    "source": "tests/utils_test.py",
+    "input": "1 ,2,,3",
+    "separator": ",",
+    "expected": [
+      "1",
+      "2",
+      "3"
+    ]
+  },
+  {
+    "source": "tests/utils_test.py",
+    "input": "1 ,2,,3 ",
+    "separator": ",",
+    "expected": [
+      "1",
+      "2",
+      "3"
+    ]
+  },
+  {
+    "source": "tests/utils_test.py",
+    "input": "\n1 \n2\n\n3 ",
+    "separator": ",",
+    "expected": [
+      "1 \n2\n\n3"
+    ]
+  },
+  {
+    "source": "tests/utils_test.py",
+    "input": "\n1 \n2\n\n3 ",
+    "separator": "\n",
+    "expected": [
+      "1",
+      "2",
+      "3"
+    ]
+  },
+  {
+    "source": "tests/utils_test.py",
+    "input": null,
+    "separator": ",",
+    "expected": []
+  },
+  {
+    "source": "generated from reference implementation (Python 3.13)",
+    "input": "",
+    "separator": ",",
+    "expected": []
+  },
+  {
+    "source": "generated from reference implementation (Python 3.13)",
+    "input": " , , ",
+    "separator": ",",
+    "expected": []
+  },
+  {
+    "source": "generated from reference implementation (Python 3.13)",
+    "input": "a",
+    "separator": ",",
+    "expected": [
+      "a"
+    ]
+  },
+  {
+    "source": "generated from reference implementation (Python 3.13)",
+    "input": "Batman, Robin ,  Alfred",
+    "separator": ",",
+    "expected": [
+      "Batman",
+      "Robin",
+      "Alfred"
+    ]
+  },
+  {
+    "source": "generated from reference implementation (Python 3.13)",
+    "input": "http://a.com http://b.com",
+    "separator": " http",
+    "expected": [
+      "http://a.com",
+      "://b.com"
+    ]
+  },
+  {
+    "source": "generated from reference implementation (Python 3.13)",
+    "input": "a;b",
+    "separator": ",",
+    "expected": [
+      "a;b"
+    ]
+  },
+  {
+    "source": "generated from reference implementation (Python 3.13)",
+    "input": "a,,b",
+    "separator": ",,",
+    "expected": [
+      "a",
+      "b"
+    ]
+  }
+]

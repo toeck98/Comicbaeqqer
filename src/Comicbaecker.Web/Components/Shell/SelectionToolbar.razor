@@ -1,0 +1,41 @@
+@* Actions on the selection (module web-shell; docs/plans/02-dateiexplorer.md "Aktionen", docs/ARCHITECTURE.md "Toolbar /
+   context menu"). German labels. Every handler goes through RunAsync so a failing action never kills the circuit. Write
+   actions are disabled when the selection's capabilities forbid them (read-only roots show a hint). Read/write format
+   selection lives in FormatSelector. Keyboard: Entf = Tags löschen (after confirmation), Strg+P = zum aktiven Projekt. *@
+@inject IWorkspaceActions Actions
+@inject IUiDialogService Ui
+@inject ILogger<SelectionToolbar> Logger
+
+<MudToolBar Dense="true" WrapContent="true" Class="pa-0">
+    <MudButton Variant="Variant.Text" StartIcon="@Icons.Material.Filled.Save" OnClick="@(() => RunAsync(Actions.SaveAsync))">Speichern</MudButton>
+    <MudButton Variant="Variant.Text" StartIcon="@Icons.Material.Filled.Search" OnClick="@(() => RunAsync(() => Actions.SearchOnlineAsync(false)))">Online suchen</MudButton>
+    <MudButton Variant="Variant.Text" StartIcon="@Icons.Material.Filled.AutoFixHigh" OnClick="@(() => RunAsync(Actions.AutoTagAsync))">Auto-Tag</MudButton>
+    <MudButton Variant="Variant.Text" StartIcon="@Icons.Material.Filled.DriveFileRenameOutline" OnClick="@(() => RunAsync(Actions.RenameAsync))">Umbenennen</MudButton>
+    <MudButton Variant="Variant.Text" StartIcon="@Icons.Material.Filled.Archive" OnClick="@(() => RunAsync(Actions.ConvertAsync))">Als CBZ exportieren/konvertieren</MudButton>
+    <MudButton Variant="Variant.Text" StartIcon="@Icons.Material.Filled.DeleteSweep" OnClick="@(() => RunAsync(Actions.RemoveTagsAsync))">Tags löschen</MudButton>
+    <MudButton Variant="Variant.Text" StartIcon="@Icons.Material.Filled.ContentCopy" OnClick="@(() => RunAsync(Actions.CopyTagsAsync))">Tags kopieren</MudButton>
+    <MudButton Variant="Variant.Text" StartIcon="@Icons.Material.Filled.TextFields" OnClick="@(() => RunAsync(() => Actions.ParseFilenameAsync(false)))">Dateiname parsen</MudButton>
+    <MudButton Variant="Variant.Text" StartIcon="@Icons.Material.Filled.Transform" OnClick="@(() => RunAsync(Actions.ApplyCblTransformAsync))">CBL-Transformation</MudButton>
+    <MudButton Variant="Variant.Text" StartIcon="@Icons.Material.Filled.PlaylistAdd" OnClick="@(() => RunAsync(() => Actions.AddToProjectAsync(false)))">Zu Projekt hinzufügen</MudButton>
+    <MudButton Variant="Variant.Text" StartIcon="@Icons.Material.Filled.Link" OnClick="@(() => RunAsync(Actions.CopyPathAsync))">Pfad kopieren</MudButton>
+    <FormatSelector />
+</MudToolBar>
+
+@code {
+    private async Task RunAsync(Func<Task> action)
+    {
+        try
+        {
+            await action();
+        }
+        catch (NotImplementedException ex)
+        {
+            Ui.Notify("Noch nicht implementiert: " + ex.Message, NotificationLevel.Warning);
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Selection action failed");
+            Ui.Notify("Fehler: " + ex.Message, NotificationLevel.Error);
+        }
+    }
+}

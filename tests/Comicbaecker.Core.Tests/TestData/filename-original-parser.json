@@ -1,0 +1,3026 @@
+[
+  {
+    "filename": "Nickel Comics #08 [Fawcett][Aug23'1940][paper+1fiche][ibc upgraded]-c2c -RH+ML.cbz",
+    "comment": "Run-on date and ignore following remainder (-c2c -RH+ML)",
+    "dynamic_current_year": false,
+    "compared_keys": [
+      "series",
+      "issue",
+      "issue_count",
+      "volume",
+      "year"
+    ],
+    "expected": {
+      "series": "Nickel Comics",
+      "issue": "8",
+      "issue_count": "",
+      "volume": "",
+      "year": "1940"
+    },
+    "xfail": "original_parser",
+    "python_actual": {
+      "series": "Nickel Comics",
+      "issue": "8",
+      "issue_count": "",
+      "volume": "",
+      "year": ""
+    },
+    "python_actual_remainder": "[Fawcett][Aug23'1940][paper+1fiche][ibc upgraded]-c2c -RH+ML"
+  },
+  {
+    "filename": "Nickel Comics 08 [Fawcett][Aug23'1940][paper+1fiche][ibc upgraded]-c2c -RH+ML.cbz",
+    "comment": "Run-on date and ignore following remainder (-c2c -RH+ML)",
+    "dynamic_current_year": false,
+    "compared_keys": [
+      "series",
+      "issue",
+      "issue_count",
+      "volume",
+      "year"
+    ],
+    "expected": {
+      "series": "Nickel Comics",
+      "issue": "8",
+      "issue_count": "",
+      "volume": "",
+      "year": "1940"
+    },
+    "xfail": "original_parser",
+    "python_actual": {
+      "series": "Nickel Comics 08 [Fawcett][Aug23'1940][paper 1fiche][ibc upgraded]-c2c -RH ML",
+      "issue": "",
+      "issue_count": "",
+      "volume": "",
+      "year": ""
+    },
+    "python_actual_remainder": ""
+  },
+  {
+    "filename": "De Psy #6 Bonjour l'angoisse!.cbz",
+    "comment": "Annoying French words: `'`",
+    "dynamic_current_year": false,
+    "compared_keys": [
+      "series",
+      "issue",
+      "issue_count",
+      "volume",
+      "year"
+    ],
+    "expected": {
+      "series": "De Psy",
+      "issue": "6",
+      "issue_count": "",
+      "volume": "",
+      "year": ""
+    },
+    "xfail": null,
+    "python_actual_remainder": "Bonjour l'angoisse!"
+  },
+  {
+    "filename": "De Psy 6 Bonjour l'angoisse!.cbz",
+    "comment": "Annoying French words: `'`",
+    "dynamic_current_year": false,
+    "compared_keys": [
+      "series",
+      "issue",
+      "issue_count",
+      "volume",
+      "year"
+    ],
+    "expected": {
+      "series": "De Psy",
+      "issue": "6",
+      "issue_count": "",
+      "volume": "",
+      "year": ""
+    },
+    "xfail": "original_parser",
+    "python_actual": {
+      "series": "De Psy 6 Bonjour l'angoisse!",
+      "issue": "",
+      "issue_count": "",
+      "volume": "",
+      "year": ""
+    },
+    "python_actual_remainder": ""
+  },
+  {
+    "filename": "Airfiles #4 The 'Big Show'.cbz",
+    "comment": "quoted words `'Big Show'`",
+    "dynamic_current_year": false,
+    "compared_keys": [
+      "series",
+      "issue",
+      "issue_count",
+      "volume",
+      "year"
+    ],
+    "expected": {
+      "series": "Airfiles",
+      "issue": "4",
+      "issue_count": "",
+      "volume": "",
+      "year": ""
+    },
+    "xfail": null,
+    "python_actual_remainder": "The 'Big Show'"
+  },
+  {
+    "filename": "Airfiles 4 The 'Big Show'.cbz",
+    "comment": "quoted words `'Big Show'`",
+    "dynamic_current_year": false,
+    "compared_keys": [
+      "series",
+      "issue",
+      "issue_count",
+      "volume",
+      "year"
+    ],
+    "expected": {
+      "series": "Airfiles",
+      "issue": "4",
+      "issue_count": "",
+      "volume": "",
+      "year": ""
+    },
+    "xfail": "original_parser",
+    "python_actual": {
+      "series": "Airfiles 4 The 'Big Show'",
+      "issue": "",
+      "issue_count": "",
+      "volume": "",
+      "year": ""
+    },
+    "python_actual_remainder": ""
+  },
+  {
+    "filename": "Conceptions #1 Conceptions I.cbz",
+    "comment": "&",
+    "dynamic_current_year": false,
+    "compared_keys": [
+      "series",
+      "issue",
+      "issue_count",
+      "volume",
+      "year"
+    ],
+    "expected": {
+      "series": "Conceptions",
+      "issue": "1",
+      "issue_count": "",
+      "volume": "",
+      "year": ""
+    },
+    "xfail": null,
+    "python_actual_remainder": "Conceptions I"
+  },
+  {
+    "filename": "Conceptions 1 Conceptions I.cbz",
+    "comment": "&",
+    "dynamic_current_year": false,
+    "compared_keys": [
+      "series",
+      "issue",
+      "issue_count",
+      "volume",
+      "year"
+    ],
+    "expected": {
+      "series": "Conceptions",
+      "issue": "1",
+      "issue_count": "",
+      "volume": "",
+      "year": ""
+    },
+    "xfail": "original_parser",
+    "python_actual": {
+      "series": "Conceptions 1 Conceptions I",
+      "issue": "",
+      "issue_count": "",
+      "volume": "",
+      "year": ""
+    },
+    "python_actual_remainder": ""
+  },
+  {
+    "filename": "Series #1 Stop it!.cbz",
+    "comment": "trailing `!`",
+    "dynamic_current_year": false,
+    "compared_keys": [
+      "series",
+      "issue",
+      "issue_count",
+      "volume",
+      "year"
+    ],
+    "expected": {
+      "series": "Series",
+      "issue": "1",
+      "issue_count": "",
+      "volume": "",
+      "year": ""
+    },
+    "xfail": null,
+    "python_actual_remainder": "Stop it!"
+  },
+  {
+    "filename": "Series 1 Stop it!.cbz",
+    "comment": "trailing `!`",
+    "dynamic_current_year": false,
+    "compared_keys": [
+      "series",
+      "issue",
+      "issue_count",
+      "volume",
+      "year"
+    ],
+    "expected": {
+      "series": "Series",
+      "issue": "1",
+      "issue_count": "",
+      "volume": "",
+      "year": ""
+    },
+    "xfail": "original_parser",
+    "python_actual": {
+      "series": "Series 1 Stop it!",
+      "issue": "",
+      "issue_count": "",
+      "volume": "",
+      "year": ""
+    },
+    "python_actual_remainder": ""
+  },
+  {
+    "filename": "Drystan & Esyllt #3",
+    "comment": "&",
+    "dynamic_current_year": false,
+    "compared_keys": [
+      "series",
+      "issue",
+      "issue_count",
+      "volume",
+      "year"
+    ],
+    "expected": {
+      "series": "Drystan & Esyllt",
+      "issue": "3",
+      "issue_count": "",
+      "volume": "",
+      "year": ""
+    },
+    "xfail": null,
+    "python_actual_remainder": ""
+  },
+  {
+    "filename": "Drystan & Esyllt 3",
+    "comment": "&",
+    "dynamic_current_year": false,
+    "compared_keys": [
+      "series",
+      "issue",
+      "issue_count",
+      "volume",
+      "year"
+    ],
+    "expected": {
+      "series": "Drystan & Esyllt",
+      "issue": "3",
+      "issue_count": "",
+      "volume": "",
+      "year": ""
+    },
+    "xfail": null,
+    "python_actual_remainder": ""
+  },
+  {
+    "filename": "Michel Vaillant #5 Nr. 13 aan de start",
+    "comment": "Shortened word followed by a number: `Nr. 13`",
+    "dynamic_current_year": false,
+    "compared_keys": [
+      "series",
+      "issue",
+      "issue_count",
+      "volume",
+      "year"
+    ],
+    "expected": {
+      "series": "Michel Vaillant",
+      "issue": "5",
+      "issue_count": "",
+      "volume": "",
+      "year": ""
+    },
+    "xfail": null,
+    "python_actual_remainder": "Nr"
+  },
+  {
+    "filename": "Michel Vaillant 5 Nr. 13 aan de start",
+    "comment": "Shortened word followed by a number: `Nr. 13`",
+    "dynamic_current_year": false,
+    "compared_keys": [
+      "series",
+      "issue",
+      "issue_count",
+      "volume",
+      "year"
+    ],
+    "expected": {
+      "series": "Michel Vaillant",
+      "issue": "5",
+      "issue_count": "",
+      "volume": "",
+      "year": ""
+    },
+    "xfail": "original_parser",
+    "python_actual": {
+      "series": "Michel Vaillant 5 Nr",
+      "issue": "",
+      "issue_count": "",
+      "volume": "",
+      "year": ""
+    },
+    "python_actual_remainder": ""
+  },
+  {
+    "filename": "Karl May #001 Old Shatterhand.cbr",
+    "comment": "Month in series: `May`",
+    "dynamic_current_year": false,
+    "compared_keys": [
+      "series",
+      "issue",
+      "issue_count",
+      "volume",
+      "year"
+    ],
+    "expected": {
+      "series": "Karl May",
+      "issue": "1",
+      "issue_count": "",
+      "volume": "",
+      "year": ""
+    },
+    "xfail": null,
+    "python_actual_remainder": "Old Shatterhand"
+  },
+  {
+    "filename": "Karl May 001 Old Shatterhand.cbr",
+    "comment": "Month in series: `May`",
+    "dynamic_current_year": false,
+    "compared_keys": [
+      "series",
+      "issue",
+      "issue_count",
+      "volume",
+      "year"
+    ],
+    "expected": {
+      "series": "Karl May",
+      "issue": "1",
+      "issue_count": "",
+      "volume": "",
+      "year": ""
+    },
+    "xfail": "original_parser",
+    "python_actual": {
+      "series": "Karl May 001 Old Shatterhand",
+      "issue": "",
+      "issue_count": "",
+      "volume": "",
+      "year": ""
+    },
+    "python_actual_remainder": ""
+  },
+  {
+    "filename": "Michel Vaillant #8 De 8ste man",
+    "comment": "Non english ordinal: `8ste`",
+    "dynamic_current_year": false,
+    "compared_keys": [
+      "series",
+      "issue",
+      "issue_count",
+      "volume",
+      "year"
+    ],
+    "expected": {
+      "series": "Michel Vaillant",
+      "issue": "8",
+      "issue_count": "",
+      "volume": "",
+      "year": ""
+    },
+    "xfail": null,
+    "python_actual_remainder": "De 8ste man"
+  },
+  {
+    "filename": "Michel Vaillant 8 De 8ste man",
+    "comment": "Non english ordinal: `8ste`",
+    "dynamic_current_year": false,
+    "compared_keys": [
+      "series",
+      "issue",
+      "issue_count",
+      "volume",
+      "year"
+    ],
+    "expected": {
+      "series": "Michel Vaillant",
+      "issue": "8",
+      "issue_count": "",
+      "volume": "",
+      "year": ""
+    },
+    "xfail": "original_parser",
+    "python_actual": {
+      "series": "Michel Vaillant 8 De 8ste man",
+      "issue": "",
+      "issue_count": "",
+      "volume": "",
+      "year": ""
+    },
+    "python_actual_remainder": ""
+  },
+  {
+    "filename": "Michel Vaillant #13 Mach 1 voor Steve Warson",
+    "comment": "number in title: `1`",
+    "dynamic_current_year": false,
+    "compared_keys": [
+      "series",
+      "issue",
+      "issue_count",
+      "volume",
+      "year"
+    ],
+    "expected": {
+      "series": "Michel Vaillant",
+      "issue": "13",
+      "issue_count": "",
+      "volume": "",
+      "year": ""
+    },
+    "xfail": null,
+    "python_actual_remainder": "Mach 1 voor Steve Warson"
+  },
+  {
+    "filename": "Michel Vaillant 13 Mach 1 voor Steve Warson",
+    "comment": "number in title: `1`",
+    "dynamic_current_year": false,
+    "compared_keys": [
+      "series",
+      "issue",
+      "issue_count",
+      "volume",
+      "year"
+    ],
+    "expected": {
+      "series": "Michel Vaillant",
+      "issue": "13",
+      "issue_count": "",
+      "volume": "",
+      "year": ""
+    },
+    "xfail": "original_parser",
+    "python_actual": {
+      "series": "Michel Vaillant 13 Mach 1 voor Steve Warson",
+      "issue": "",
+      "issue_count": "",
+      "volume": "",
+      "year": ""
+    },
+    "python_actual_remainder": ""
+  },
+  {
+    "filename": "Michel Vaillant #19 5 Meisjes in de race",
+    "comment": "number starting title: `5`",
+    "dynamic_current_year": false,
+    "compared_keys": [
+      "series",
+      "issue",
+      "issue_count",
+      "volume",
+      "year"
+    ],
+    "expected": {
+      "series": "Michel Vaillant",
+      "issue": "19",
+      "issue_count": "",
+      "volume": "",
+      "year": ""
+    },
+    "xfail": null,
+    "python_actual_remainder": "5 Meisjes in de race"
+  },
+  {
+    "filename": "Michel Vaillant 19 5 Meisjes in de race",
+    "comment": "number starting title: `5`",
+    "dynamic_current_year": false,
+    "compared_keys": [
+      "series",
+      "issue",
+      "issue_count",
+      "volume",
+      "year"
+    ],
+    "expected": {
+      "series": "Michel Vaillant",
+      "issue": "19",
+      "issue_count": "",
+      "volume": "",
+      "year": ""
+    },
+    "xfail": "original_parser",
+    "python_actual": {
+      "series": "Michel Vaillant 19 5 Meisjes in de race",
+      "issue": "",
+      "issue_count": "",
+      "volume": "",
+      "year": ""
+    },
+    "python_actual_remainder": ""
+  },
+  {
+    "filename": "Michel Vaillant #34 Steve Warson gaat K.O.",
+    "comment": "acronym: `K.O.`",
+    "dynamic_current_year": false,
+    "compared_keys": [
+      "series",
+      "issue",
+      "issue_count",
+      "volume",
+      "year"
+    ],
+    "expected": {
+      "series": "Michel Vaillant",
+      "issue": "34",
+      "issue_count": "",
+      "volume": "",
+      "year": ""
+    },
+    "xfail": null,
+    "python_actual_remainder": "Steve Warson gaat K.O"
+  },
+  {
+    "filename": "Michel Vaillant 34 Steve Warson gaat K.O.",
+    "comment": "acronym: `K.O.`",
+    "dynamic_current_year": false,
+    "compared_keys": [
+      "series",
+      "issue",
+      "issue_count",
+      "volume",
+      "year"
+    ],
+    "expected": {
+      "series": "Michel Vaillant",
+      "issue": "34",
+      "issue_count": "",
+      "volume": "",
+      "year": ""
+    },
+    "xfail": "original_parser",
+    "python_actual": {
+      "series": "Michel Vaillant 34 Steve Warson gaat K.O",
+      "issue": "",
+      "issue_count": "",
+      "volume": "",
+      "year": ""
+    },
+    "python_actual_remainder": ""
+  },
+  {
+    "filename": "Michel Vaillant #40 F.1 in oproer",
+    "comment": "acronym with numbers: `F.1`",
+    "dynamic_current_year": false,
+    "compared_keys": [
+      "series",
+      "issue",
+      "issue_count",
+      "volume",
+      "year"
+    ],
+    "expected": {
+      "series": "Michel Vaillant",
+      "issue": "40",
+      "issue_count": "",
+      "volume": "",
+      "year": ""
+    },
+    "xfail": null,
+    "python_actual_remainder": "F"
+  },
+  {
+    "filename": "Michel Vaillant 40 F.1 in oproer",
+    "comment": "acronym with numbers: `F.1`",
+    "dynamic_current_year": false,
+    "compared_keys": [
+      "series",
+      "issue",
+      "issue_count",
+      "volume",
+      "year"
+    ],
+    "expected": {
+      "series": "Michel Vaillant",
+      "issue": "40",
+      "issue_count": "",
+      "volume": "",
+      "year": ""
+    },
+    "xfail": "original_parser",
+    "python_actual": {
+      "series": "Michel Vaillant 40 F",
+      "issue": "",
+      "issue_count": "",
+      "volume": "",
+      "year": ""
+    },
+    "python_actual_remainder": ""
+  },
+  {
+    "filename": "Michel Vaillant #42 300 kmu door Parijs",
+    "comment": "number starting title: `300`",
+    "dynamic_current_year": false,
+    "compared_keys": [
+      "series",
+      "issue",
+      "issue_count",
+      "volume",
+      "year"
+    ],
+    "expected": {
+      "series": "Michel Vaillant",
+      "issue": "42",
+      "issue_count": "",
+      "volume": "",
+      "year": ""
+    },
+    "xfail": null,
+    "python_actual_remainder": "300 kmu door Parijs"
+  },
+  {
+    "filename": "Michel Vaillant 42 300 kmu door Parijs",
+    "comment": "number starting title: `300`",
+    "dynamic_current_year": false,
+    "compared_keys": [
+      "series",
+      "issue",
+      "issue_count",
+      "volume",
+      "year"
+    ],
+    "expected": {
+      "series": "Michel Vaillant",
+      "issue": "42",
+      "issue_count": "",
+      "volume": "",
+      "year": ""
+    },
+    "xfail": "original_parser",
+    "python_actual": {
+      "series": "Michel Vaillant 42 300 kmu door Parijs",
+      "issue": "",
+      "issue_count": "",
+      "volume": "",
+      "year": ""
+    },
+    "python_actual_remainder": ""
+  },
+  {
+    "filename": "Michel Vaillant #52 F 3000",
+    "comment": "title ends with number: `3000`",
+    "dynamic_current_year": false,
+    "compared_keys": [
+      "series",
+      "issue",
+      "issue_count",
+      "volume",
+      "year"
+    ],
+    "expected": {
+      "series": "Michel Vaillant",
+      "issue": "52",
+      "issue_count": "",
+      "volume": "",
+      "year": ""
+    },
+    "xfail": null,
+    "python_actual_remainder": "F 3000"
+  },
+  {
+    "filename": "Michel Vaillant 52 F 3000",
+    "comment": "title ends with number: `3000`",
+    "dynamic_current_year": false,
+    "compared_keys": [
+      "series",
+      "issue",
+      "issue_count",
+      "volume",
+      "year"
+    ],
+    "expected": {
+      "series": "Michel Vaillant",
+      "issue": "52",
+      "issue_count": "",
+      "volume": "",
+      "year": ""
+    },
+    "xfail": "original_parser",
+    "python_actual": {
+      "series": "Michel Vaillant 52 F",
+      "issue": "3000",
+      "issue_count": "",
+      "volume": "",
+      "year": ""
+    },
+    "python_actual_remainder": ""
+  },
+  {
+    "filename": "Michel Vaillant #66 100.000.000 $ voor Steve Warson",
+    "comment": "number separator is . and dollarsign after number",
+    "dynamic_current_year": false,
+    "compared_keys": [
+      "series",
+      "issue",
+      "issue_count",
+      "volume",
+      "year"
+    ],
+    "expected": {
+      "series": "Michel Vaillant",
+      "issue": "66",
+      "issue_count": "",
+      "volume": "",
+      "year": ""
+    },
+    "xfail": null,
+    "python_actual_remainder": "100.000"
+  },
+  {
+    "filename": "Michel Vaillant 66 100.000.000 $ voor Steve Warson",
+    "comment": "number separator is . and dollarsign after number",
+    "dynamic_current_year": false,
+    "compared_keys": [
+      "series",
+      "issue",
+      "issue_count",
+      "volume",
+      "year"
+    ],
+    "expected": {
+      "series": "Michel Vaillant",
+      "issue": "66",
+      "issue_count": "",
+      "volume": "",
+      "year": ""
+    },
+    "xfail": "original_parser",
+    "python_actual": {
+      "series": "Michel Vaillant 66",
+      "issue": "100",
+      "issue_count": "",
+      "volume": "",
+      "year": ""
+    },
+    "python_actual_remainder": ""
+  },
+  {
+    "filename": "batman #B01 title (DC).cbz",
+    "comment": "protofolius_issue_number_scheme",
+    "dynamic_current_year": false,
+    "compared_keys": [
+      "series",
+      "issue",
+      "issue_count",
+      "volume",
+      "year"
+    ],
+    "expected": {
+      "series": "batman",
+      "issue": "B1",
+      "issue_count": "",
+      "volume": "",
+      "year": ""
+    },
+    "xfail": null,
+    "python_actual_remainder": "title (DC)"
+  },
+  {
+    "filename": "batman B01 title (DC).cbz",
+    "comment": "protofolius_issue_number_scheme",
+    "dynamic_current_year": false,
+    "compared_keys": [
+      "series",
+      "issue",
+      "issue_count",
+      "volume",
+      "year"
+    ],
+    "expected": {
+      "series": "batman",
+      "issue": "B1",
+      "issue_count": "",
+      "volume": "",
+      "year": ""
+    },
+    "xfail": "Protofolius Issue Number Scheme",
+    "python_actual": {
+      "series": "batman B01 title",
+      "issue": "",
+      "issue_count": "",
+      "volume": "",
+      "year": ""
+    },
+    "python_actual_remainder": "(DC)"
+  },
+  {
+    "filename": "batman #3 title (DC).cbz",
+    "comment": "publisher in parenthesis: `DC`",
+    "dynamic_current_year": false,
+    "compared_keys": [
+      "series",
+      "issue",
+      "issue_count",
+      "volume",
+      "year"
+    ],
+    "expected": {
+      "series": "batman",
+      "issue": "3",
+      "issue_count": "",
+      "volume": "",
+      "year": ""
+    },
+    "xfail": null,
+    "python_actual_remainder": "title (DC)"
+  },
+  {
+    "filename": "batman 3 title (DC).cbz",
+    "comment": "publisher in parenthesis: `DC`",
+    "dynamic_current_year": false,
+    "compared_keys": [
+      "series",
+      "issue",
+      "issue_count",
+      "volume",
+      "year"
+    ],
+    "expected": {
+      "series": "batman",
+      "issue": "3",
+      "issue_count": "",
+      "volume": "",
+      "year": ""
+    },
+    "xfail": "original_parser",
+    "python_actual": {
+      "series": "batman 3 title",
+      "issue": "",
+      "issue_count": "",
+      "volume": "",
+      "year": ""
+    },
+    "python_actual_remainder": "(DC)"
+  },
+  {
+    "filename": "batman #3 title DC.cbz",
+    "comment": "publisher in title: DC",
+    "dynamic_current_year": false,
+    "compared_keys": [
+      "series",
+      "issue",
+      "issue_count",
+      "volume",
+      "year"
+    ],
+    "expected": {
+      "series": "batman",
+      "issue": "3",
+      "issue_count": "",
+      "volume": "",
+      "year": ""
+    },
+    "xfail": null,
+    "python_actual_remainder": "title DC"
+  },
+  {
+    "filename": "batman 3 title DC.cbz",
+    "comment": "publisher in title: DC",
+    "dynamic_current_year": false,
+    "compared_keys": [
+      "series",
+      "issue",
+      "issue_count",
+      "volume",
+      "year"
+    ],
+    "expected": {
+      "series": "batman",
+      "issue": "3",
+      "issue_count": "",
+      "volume": "",
+      "year": ""
+    },
+    "xfail": "original_parser",
+    "python_actual": {
+      "series": "batman 3 title DC",
+      "issue": "",
+      "issue_count": "",
+      "volume": "",
+      "year": ""
+    },
+    "python_actual_remainder": ""
+  },
+  {
+    "filename": "batman #3 title (DC.cbz",
+    "comment": "publisher in title unclosed parenthesis: `(DC",
+    "dynamic_current_year": false,
+    "compared_keys": [
+      "series",
+      "issue",
+      "issue_count",
+      "volume",
+      "year"
+    ],
+    "expected": {
+      "series": "batman",
+      "issue": "3",
+      "issue_count": "",
+      "volume": "",
+      "year": ""
+    },
+    "xfail": null,
+    "python_actual_remainder": "title (DC"
+  },
+  {
+    "filename": "batman 3 title (DC.cbz",
+    "comment": "publisher in title unclosed parenthesis: `(DC",
+    "dynamic_current_year": false,
+    "compared_keys": [
+      "series",
+      "issue",
+      "issue_count",
+      "volume",
+      "year"
+    ],
+    "expected": {
+      "series": "batman",
+      "issue": "3",
+      "issue_count": "",
+      "volume": "",
+      "year": ""
+    },
+    "xfail": "original_parser",
+    "python_actual": {
+      "series": "batman 3 title (DC",
+      "issue": "",
+      "issue_count": "",
+      "volume": "",
+      "year": ""
+    },
+    "python_actual_remainder": ""
+  },
+  {
+    "filename": "ms. Marvel #3.cbz",
+    "comment": "honorific `ms` and publisher in series `marvel`",
+    "dynamic_current_year": false,
+    "compared_keys": [
+      "series",
+      "issue",
+      "issue_count",
+      "volume",
+      "year"
+    ],
+    "expected": {
+      "series": "ms. Marvel",
+      "issue": "3",
+      "issue_count": "",
+      "volume": "",
+      "year": ""
+    },
+    "xfail": null,
+    "python_actual_remainder": ""
+  },
+  {
+    "filename": "ms. Marvel 3.cbz",
+    "comment": "honorific `ms` and publisher in series `marvel`",
+    "dynamic_current_year": false,
+    "compared_keys": [
+      "series",
+      "issue",
+      "issue_count",
+      "volume",
+      "year"
+    ],
+    "expected": {
+      "series": "ms. Marvel",
+      "issue": "3",
+      "issue_count": "",
+      "volume": "",
+      "year": ""
+    },
+    "xfail": null,
+    "python_actual_remainder": ""
+  },
+  {
+    "filename": "Dr. Doom And The Masters Of Evil #1 (2009).cbz",
+    "comment": "honorific in series: `Dr.`",
+    "dynamic_current_year": false,
+    "compared_keys": [
+      "series",
+      "issue",
+      "issue_count",
+      "volume",
+      "year"
+    ],
+    "expected": {
+      "series": "Dr. Doom And The Masters Of Evil",
+      "issue": "1",
+      "issue_count": "",
+      "volume": "",
+      "year": "2009"
+    },
+    "xfail": null,
+    "python_actual_remainder": ""
+  },
+  {
+    "filename": "Dr. Doom And The Masters Of Evil 1 (2009).cbz",
+    "comment": "honorific in series: `Dr.`",
+    "dynamic_current_year": false,
+    "compared_keys": [
+      "series",
+      "issue",
+      "issue_count",
+      "volume",
+      "year"
+    ],
+    "expected": {
+      "series": "Dr. Doom And The Masters Of Evil",
+      "issue": "1",
+      "issue_count": "",
+      "volume": "",
+      "year": "2009"
+    },
+    "xfail": null,
+    "python_actual_remainder": ""
+  },
+  {
+    "filename": "action comics #{current_year}.cbz",
+    "comment": "issue number is current year (`{current_year}`)",
+    "dynamic_current_year": true,
+    "compared_keys": [
+      "series",
+      "issue",
+      "issue_count",
+      "volume",
+      "year"
+    ],
+    "expected": {
+      "series": "action comics",
+      "issue": "{current_year}",
+      "issue_count": "",
+      "volume": "",
+      "year": ""
+    },
+    "xfail": null,
+    "python_actual_remainder": ""
+  },
+  {
+    "filename": "action comics {current_year}.cbz",
+    "comment": "issue number is current year (`{current_year}`)",
+    "dynamic_current_year": true,
+    "compared_keys": [
+      "series",
+      "issue",
+      "issue_count",
+      "volume",
+      "year"
+    ],
+    "expected": {
+      "series": "action comics",
+      "issue": "{current_year}",
+      "issue_count": "",
+      "volume": "",
+      "year": ""
+    },
+    "xfail": null,
+    "python_actual_remainder": ""
+  },
+  {
+    "filename": "action comics 1024.cbz",
+    "comment": "issue number is 4 digits: `1024`",
+    "dynamic_current_year": false,
+    "compared_keys": [
+      "series",
+      "issue",
+      "issue_count",
+      "volume",
+      "year"
+    ],
+    "expected": {
+      "series": "action comics",
+      "issue": "1024",
+      "issue_count": "",
+      "volume": "",
+      "year": ""
+    },
+    "xfail": null,
+    "python_actual_remainder": ""
+  },
+  {
+    "filename": "Action Comics #1001 (2018).cbz",
+    "comment": "issue number is current year (digits == 4)",
+    "dynamic_current_year": false,
+    "compared_keys": [
+      "series",
+      "issue",
+      "issue_count",
+      "volume",
+      "year"
+    ],
+    "expected": {
+      "series": "Action Comics",
+      "issue": "1001",
+      "issue_count": "",
+      "volume": "",
+      "year": "2018"
+    },
+    "xfail": null,
+    "python_actual_remainder": ""
+  },
+  {
+    "filename": "Action Comics 1001 (2018).cbz",
+    "comment": "issue number is current year (digits == 4)",
+    "dynamic_current_year": false,
+    "compared_keys": [
+      "series",
+      "issue",
+      "issue_count",
+      "volume",
+      "year"
+    ],
+    "expected": {
+      "series": "Action Comics",
+      "issue": "1001",
+      "issue_count": "",
+      "volume": "",
+      "year": "2018"
+    },
+    "xfail": null,
+    "python_actual_remainder": ""
+  },
+  {
+    "filename": "january jones #2.cbz",
+    "comment": "month in series",
+    "dynamic_current_year": false,
+    "compared_keys": [
+      "series",
+      "issue",
+      "issue_count",
+      "volume",
+      "year"
+    ],
+    "expected": {
+      "series": "january jones",
+      "issue": "2",
+      "issue_count": "",
+      "volume": "",
+      "year": ""
+    },
+    "xfail": null,
+    "python_actual_remainder": ""
+  },
+  {
+    "filename": "january jones 2.cbz",
+    "comment": "month in series",
+    "dynamic_current_year": false,
+    "compared_keys": [
+      "series",
+      "issue",
+      "issue_count",
+      "volume",
+      "year"
+    ],
+    "expected": {
+      "series": "january jones",
+      "issue": "2",
+      "issue_count": "",
+      "volume": "",
+      "year": ""
+    },
+    "xfail": null,
+    "python_actual_remainder": ""
+  },
+  {
+    "filename": "#52.cbz",
+    "comment": "issue number only",
+    "dynamic_current_year": false,
+    "compared_keys": [
+      "series",
+      "issue",
+      "issue_count",
+      "volume",
+      "year"
+    ],
+    "expected": {
+      "series": "52",
+      "issue": "52",
+      "issue_count": "",
+      "volume": "",
+      "year": ""
+    },
+    "xfail": null,
+    "python_actual_remainder": ""
+  },
+  {
+    "filename": "52.cbz",
+    "comment": "issue number only",
+    "dynamic_current_year": false,
+    "compared_keys": [
+      "series",
+      "issue",
+      "issue_count",
+      "volume",
+      "year"
+    ],
+    "expected": {
+      "series": "52",
+      "issue": "52",
+      "issue_count": "",
+      "volume": "",
+      "year": ""
+    },
+    "xfail": null,
+    "python_actual_remainder": ""
+  },
+  {
+    "filename": "52 Monster_Island_v1_#2__repaired__c2c.cbz",
+    "comment": "leading alternate",
+    "dynamic_current_year": false,
+    "compared_keys": [
+      "series",
+      "issue",
+      "issue_count",
+      "volume",
+      "year"
+    ],
+    "expected": {
+      "series": "Monster Island",
+      "issue": "2",
+      "issue_count": "",
+      "volume": "1",
+      "year": ""
+    },
+    "xfail": "original parser",
+    "python_actual": {
+      "series": "52 Monster Island",
+      "issue": "2",
+      "issue_count": "",
+      "volume": "1",
+      "year": ""
+    },
+    "python_actual_remainder": "repaired c2c"
+  },
+  {
+    "filename": "52 Monster_Island_v1_2__repaired__c2c.cbz",
+    "comment": "leading alternate",
+    "dynamic_current_year": false,
+    "compared_keys": [
+      "series",
+      "issue",
+      "issue_count",
+      "volume",
+      "year"
+    ],
+    "expected": {
+      "series": "Monster Island",
+      "issue": "2",
+      "issue_count": "",
+      "volume": "1",
+      "year": ""
+    },
+    "xfail": "original parser",
+    "python_actual": {
+      "series": "52 Monster Island",
+      "issue": "2",
+      "issue_count": "",
+      "volume": "1",
+      "year": ""
+    },
+    "python_actual_remainder": "repaired c2c"
+  },
+  {
+    "filename": "Monster_Island_v1_#2__repaired__c2c.cbz",
+    "comment": "Example from userguide",
+    "dynamic_current_year": false,
+    "compared_keys": [
+      "series",
+      "issue",
+      "issue_count",
+      "volume",
+      "year"
+    ],
+    "expected": {
+      "series": "Monster Island",
+      "issue": "2",
+      "issue_count": "",
+      "volume": "1",
+      "year": ""
+    },
+    "xfail": null,
+    "python_actual_remainder": "repaired c2c"
+  },
+  {
+    "filename": "Monster_Island_v1_2__repaired__c2c.cbz",
+    "comment": "Example from userguide",
+    "dynamic_current_year": false,
+    "compared_keys": [
+      "series",
+      "issue",
+      "issue_count",
+      "volume",
+      "year"
+    ],
+    "expected": {
+      "series": "Monster Island",
+      "issue": "2",
+      "issue_count": "",
+      "volume": "1",
+      "year": ""
+    },
+    "xfail": null,
+    "python_actual_remainder": "repaired c2c"
+  },
+  {
+    "filename": "Monster Island v1 #3 (1957) -- The Revenge Of King Klong (noads).cbz",
+    "comment": "Example from userguide",
+    "dynamic_current_year": false,
+    "compared_keys": [
+      "series",
+      "issue",
+      "issue_count",
+      "volume",
+      "year"
+    ],
+    "expected": {
+      "series": "Monster Island",
+      "issue": "3",
+      "issue_count": "",
+      "volume": "1",
+      "year": "1957"
+    },
+    "xfail": null,
+    "python_actual_remainder": "The Revenge Of King Klong (noads)"
+  },
+  {
+    "filename": "Monster Island v1 3 (1957) -- The Revenge Of King Klong (noads).cbz",
+    "comment": "Example from userguide",
+    "dynamic_current_year": false,
+    "compared_keys": [
+      "series",
+      "issue",
+      "issue_count",
+      "volume",
+      "year"
+    ],
+    "expected": {
+      "series": "Monster Island",
+      "issue": "3",
+      "issue_count": "",
+      "volume": "1",
+      "year": "1957"
+    },
+    "xfail": null,
+    "python_actual_remainder": "The Revenge Of King Klong (noads)"
+  },
+  {
+    "filename": "Foobar-Man Annual #121 - The Wrath of Foobar-Man, Part 1 of 2.cbz",
+    "comment": "Example from userguide",
+    "dynamic_current_year": false,
+    "compared_keys": [
+      "series",
+      "issue",
+      "issue_count",
+      "volume",
+      "year"
+    ],
+    "expected": {
+      "series": "Foobar-Man Annual",
+      "issue": "121",
+      "issue_count": "",
+      "volume": "",
+      "year": ""
+    },
+    "xfail": null,
+    "python_actual_remainder": "- The Wrath of Foobar-Man, Part 1 of 2"
+  },
+  {
+    "filename": "Foobar-Man Annual 121 - The Wrath of Foobar-Man, Part 1 of 2.cbz",
+    "comment": "Example from userguide",
+    "dynamic_current_year": false,
+    "compared_keys": [
+      "series",
+      "issue",
+      "issue_count",
+      "volume",
+      "year"
+    ],
+    "expected": {
+      "series": "Foobar-Man Annual",
+      "issue": "121",
+      "issue_count": "",
+      "volume": "",
+      "year": ""
+    },
+    "xfail": "original_parser",
+    "python_actual": {
+      "series": "Foobar-Man Annual 121 - The Wrath of Foobar-Man, Part",
+      "issue": "1",
+      "issue_count": "",
+      "volume": "",
+      "year": ""
+    },
+    "python_actual_remainder": "of 2"
+  },
+  {
+    "filename": "Plastic Man v1 #002 (1942).cbz",
+    "comment": "Example from userguide",
+    "dynamic_current_year": false,
+    "compared_keys": [
+      "series",
+      "issue",
+      "issue_count",
+      "volume",
+      "year"
+    ],
+    "expected": {
+      "series": "Plastic Man",
+      "issue": "2",
+      "issue_count": "",
+      "volume": "1",
+      "year": "1942"
+    },
+    "xfail": null,
+    "python_actual_remainder": ""
+  },
+  {
+    "filename": "Plastic Man v1 002 (1942).cbz",
+    "comment": "Example from userguide",
+    "dynamic_current_year": false,
+    "compared_keys": [
+      "series",
+      "issue",
+      "issue_count",
+      "volume",
+      "year"
+    ],
+    "expected": {
+      "series": "Plastic Man",
+      "issue": "2",
+      "issue_count": "",
+      "volume": "1",
+      "year": "1942"
+    },
+    "xfail": null,
+    "python_actual_remainder": ""
+  },
+  {
+    "filename": "Blue Beetle #02.cbr",
+    "comment": "Example from userguide",
+    "dynamic_current_year": false,
+    "compared_keys": [
+      "series",
+      "issue",
+      "issue_count",
+      "volume",
+      "year"
+    ],
+    "expected": {
+      "series": "Blue Beetle",
+      "issue": "2",
+      "issue_count": "",
+      "volume": "",
+      "year": ""
+    },
+    "xfail": null,
+    "python_actual_remainder": ""
+  },
+  {
+    "filename": "Blue Beetle 02.cbr",
+    "comment": "Example from userguide",
+    "dynamic_current_year": false,
+    "compared_keys": [
+      "series",
+      "issue",
+      "issue_count",
+      "volume",
+      "year"
+    ],
+    "expected": {
+      "series": "Blue Beetle",
+      "issue": "2",
+      "issue_count": "",
+      "volume": "",
+      "year": ""
+    },
+    "xfail": null,
+    "python_actual_remainder": ""
+  },
+  {
+    "filename": "Blue Beetle #½.cbr",
+    "comment": "½",
+    "dynamic_current_year": false,
+    "compared_keys": [
+      "series",
+      "issue",
+      "issue_count",
+      "volume",
+      "year"
+    ],
+    "expected": {
+      "series": "Blue Beetle",
+      "issue": "½",
+      "issue_count": "",
+      "volume": "",
+      "year": ""
+    },
+    "xfail": null,
+    "python_actual_remainder": ""
+  },
+  {
+    "filename": "Blue Beetle ½.cbr",
+    "comment": "½",
+    "dynamic_current_year": false,
+    "compared_keys": [
+      "series",
+      "issue",
+      "issue_count",
+      "volume",
+      "year"
+    ],
+    "expected": {
+      "series": "Blue Beetle",
+      "issue": "½",
+      "issue_count": "",
+      "volume": "",
+      "year": ""
+    },
+    "xfail": "original_parser",
+    "python_actual": {
+      "series": "Blue Beetle ½",
+      "issue": "",
+      "issue_count": "",
+      "volume": "",
+      "year": ""
+    },
+    "python_actual_remainder": ""
+  },
+  {
+    "filename": "Monster Island vol. 2 #2.cbz",
+    "comment": "Example from userguide",
+    "dynamic_current_year": false,
+    "compared_keys": [
+      "series",
+      "issue",
+      "issue_count",
+      "volume",
+      "year"
+    ],
+    "expected": {
+      "series": "Monster Island",
+      "issue": "2",
+      "issue_count": "",
+      "volume": "2",
+      "year": ""
+    },
+    "xfail": null,
+    "python_actual_remainder": ""
+  },
+  {
+    "filename": "Monster Island vol. 2 2.cbz",
+    "comment": "Example from userguide",
+    "dynamic_current_year": false,
+    "compared_keys": [
+      "series",
+      "issue",
+      "issue_count",
+      "volume",
+      "year"
+    ],
+    "expected": {
+      "series": "Monster Island",
+      "issue": "2",
+      "issue_count": "",
+      "volume": "2",
+      "year": ""
+    },
+    "xfail": null,
+    "python_actual_remainder": ""
+  },
+  {
+    "filename": "Crazy Weird Comics #2 (of 2) (1969).rar",
+    "comment": "Example from userguide",
+    "dynamic_current_year": false,
+    "compared_keys": [
+      "series",
+      "issue",
+      "issue_count",
+      "volume",
+      "year"
+    ],
+    "expected": {
+      "series": "Crazy Weird Comics",
+      "issue": "2",
+      "issue_count": "2",
+      "volume": "",
+      "year": "1969"
+    },
+    "xfail": null,
+    "python_actual_remainder": ""
+  },
+  {
+    "filename": "Crazy Weird Comics 2 (of 2) (1969).rar",
+    "comment": "Example from userguide",
+    "dynamic_current_year": false,
+    "compared_keys": [
+      "series",
+      "issue",
+      "issue_count",
+      "volume",
+      "year"
+    ],
+    "expected": {
+      "series": "Crazy Weird Comics",
+      "issue": "2",
+      "issue_count": "2",
+      "volume": "",
+      "year": "1969"
+    },
+    "xfail": null,
+    "python_actual_remainder": ""
+  },
+  {
+    "filename": "Super Strange Yarns (1957) #92 (1969).cbz",
+    "comment": "Example from userguide",
+    "dynamic_current_year": false,
+    "compared_keys": [
+      "series",
+      "issue",
+      "issue_count",
+      "volume",
+      "year"
+    ],
+    "expected": {
+      "series": "Super Strange Yarns",
+      "issue": "92",
+      "issue_count": "",
+      "volume": "1957",
+      "year": "1969"
+    },
+    "xfail": null,
+    "python_actual_remainder": ""
+  },
+  {
+    "filename": "Super Strange Yarns (1957) 92 (1969).cbz",
+    "comment": "Example from userguide",
+    "dynamic_current_year": false,
+    "compared_keys": [
+      "series",
+      "issue",
+      "issue_count",
+      "volume",
+      "year"
+    ],
+    "expected": {
+      "series": "Super Strange Yarns",
+      "issue": "92",
+      "issue_count": "",
+      "volume": "1957",
+      "year": "1969"
+    },
+    "xfail": null,
+    "python_actual_remainder": ""
+  },
+  {
+    "filename": "Action Spy Tales v1965 #3.cbr",
+    "comment": "Example from userguide",
+    "dynamic_current_year": false,
+    "compared_keys": [
+      "series",
+      "issue",
+      "issue_count",
+      "volume",
+      "year"
+    ],
+    "expected": {
+      "series": "Action Spy Tales",
+      "issue": "3",
+      "issue_count": "",
+      "volume": "1965",
+      "year": ""
+    },
+    "xfail": null,
+    "python_actual_remainder": ""
+  },
+  {
+    "filename": "Action Spy Tales v1965 3.cbr",
+    "comment": "Example from userguide",
+    "dynamic_current_year": false,
+    "compared_keys": [
+      "series",
+      "issue",
+      "issue_count",
+      "volume",
+      "year"
+    ],
+    "expected": {
+      "series": "Action Spy Tales",
+      "issue": "3",
+      "issue_count": "",
+      "volume": "1965",
+      "year": ""
+    },
+    "xfail": null,
+    "python_actual_remainder": ""
+  },
+  {
+    "filename": " X-Men-V1-#067.cbr",
+    "comment": "hyphen separated with hyphen in series",
+    "dynamic_current_year": false,
+    "compared_keys": [
+      "series",
+      "issue",
+      "issue_count",
+      "volume",
+      "year"
+    ],
+    "expected": {
+      "series": "X-Men",
+      "issue": "67",
+      "issue_count": "",
+      "volume": "1",
+      "year": ""
+    },
+    "xfail": null,
+    "python_actual_remainder": ""
+  },
+  {
+    "filename": " X-Men-V1-067.cbr",
+    "comment": "hyphen separated with hyphen in series",
+    "dynamic_current_year": false,
+    "compared_keys": [
+      "series",
+      "issue",
+      "issue_count",
+      "volume",
+      "year"
+    ],
+    "expected": {
+      "series": "X-Men",
+      "issue": "67",
+      "issue_count": "",
+      "volume": "1",
+      "year": ""
+    },
+    "xfail": null,
+    "python_actual_remainder": ""
+  },
+  {
+    "filename": "Amazing Spider-Man #078.BEY (2022) (Digital) (Zone-Empire).cbr",
+    "comment": "number issue with extra",
+    "dynamic_current_year": false,
+    "compared_keys": [
+      "series",
+      "issue",
+      "issue_count",
+      "volume",
+      "year"
+    ],
+    "expected": {
+      "series": "Amazing Spider-Man",
+      "issue": "78.BEY",
+      "issue_count": "",
+      "volume": "",
+      "year": "2022"
+    },
+    "xfail": null,
+    "python_actual_remainder": "(Digital) (Zone-Empire)"
+  },
+  {
+    "filename": "Amazing Spider-Man 078.BEY (2022) (Digital) (Zone-Empire).cbr",
+    "comment": "number issue with extra",
+    "dynamic_current_year": false,
+    "compared_keys": [
+      "series",
+      "issue",
+      "issue_count",
+      "volume",
+      "year"
+    ],
+    "expected": {
+      "series": "Amazing Spider-Man",
+      "issue": "78.BEY",
+      "issue_count": "",
+      "volume": "",
+      "year": "2022"
+    },
+    "xfail": null,
+    "python_actual_remainder": "(Digital) (Zone-Empire)"
+  },
+  {
+    "filename": "Angel Wings #02 - Black Widow (2015) (Scanlation) (phillywilly).cbr",
+    "comment": "title after #issue",
+    "dynamic_current_year": false,
+    "compared_keys": [
+      "series",
+      "issue",
+      "issue_count",
+      "volume",
+      "year"
+    ],
+    "expected": {
+      "series": "Angel Wings",
+      "issue": "2",
+      "issue_count": "",
+      "volume": "",
+      "year": "2015"
+    },
+    "xfail": null,
+    "python_actual_remainder": "- Black Widow (Scanlation) (phillywilly)"
+  },
+  {
+    "filename": "Angel Wings 02 - Black Widow (2015) (Scanlation) (phillywilly).cbr",
+    "comment": "title after #issue",
+    "dynamic_current_year": false,
+    "compared_keys": [
+      "series",
+      "issue",
+      "issue_count",
+      "volume",
+      "year"
+    ],
+    "expected": {
+      "series": "Angel Wings",
+      "issue": "2",
+      "issue_count": "",
+      "volume": "",
+      "year": "2015"
+    },
+    "xfail": "original_parser",
+    "python_actual": {
+      "series": "Angel Wings 02 - Black Widow",
+      "issue": "",
+      "issue_count": "",
+      "volume": "",
+      "year": "2015"
+    },
+    "python_actual_remainder": "(Scanlation) (phillywilly)"
+  },
+  {
+    "filename": "Aquaman - Green Arrow - Deep Target #01 (of 07) (2021) (digital) (Son of Ultron-Empire).cbr",
+    "comment": "issue count",
+    "dynamic_current_year": false,
+    "compared_keys": [
+      "series",
+      "issue",
+      "issue_count",
+      "volume",
+      "year"
+    ],
+    "expected": {
+      "series": "Aquaman - Green Arrow - Deep Target",
+      "issue": "1",
+      "issue_count": "7",
+      "volume": "",
+      "year": "2021"
+    },
+    "xfail": null,
+    "python_actual_remainder": "(of 07) (digital) (Son of Ultron-Empire)"
+  },
+  {
+    "filename": "Aquaman - Green Arrow - Deep Target 01 (of 07) (2021) (digital) (Son of Ultron-Empire).cbr",
+    "comment": "issue count",
+    "dynamic_current_year": false,
+    "compared_keys": [
+      "series",
+      "issue",
+      "issue_count",
+      "volume",
+      "year"
+    ],
+    "expected": {
+      "series": "Aquaman - Green Arrow - Deep Target",
+      "issue": "1",
+      "issue_count": "7",
+      "volume": "",
+      "year": "2021"
+    },
+    "xfail": null,
+    "python_actual_remainder": "(of 07) (digital) (Son of Ultron-Empire)"
+  },
+  {
+    "filename": "Aquaman 80th Anniversary 100-Page Super Spectacular (2021) #001 (2021) (Digital) (BlackManta-Empire).cbz",
+    "comment": "numbers in series",
+    "dynamic_current_year": false,
+    "compared_keys": [
+      "series",
+      "issue",
+      "issue_count",
+      "volume",
+      "year"
+    ],
+    "expected": {
+      "series": "Aquaman 80th Anniversary 100-Page Super Spectacular",
+      "issue": "1",
+      "issue_count": "",
+      "volume": "2021",
+      "year": "2021"
+    },
+    "xfail": null,
+    "python_actual_remainder": "(Digital) (BlackManta-Empire)"
+  },
+  {
+    "filename": "Aquaman 80th Anniversary 100-Page Super Spectacular (2021) 001 (2021) (Digital) (BlackManta-Empire).cbz",
+    "comment": "numbers in series",
+    "dynamic_current_year": false,
+    "compared_keys": [
+      "series",
+      "issue",
+      "issue_count",
+      "volume",
+      "year"
+    ],
+    "expected": {
+      "series": "Aquaman 80th Anniversary 100-Page Super Spectacular",
+      "issue": "1",
+      "issue_count": "",
+      "volume": "2021",
+      "year": "2021"
+    },
+    "xfail": null,
+    "python_actual_remainder": "(Digital) (BlackManta-Empire)"
+  },
+  {
+    "filename": "Avatar - The Last Airbender - The Legend of Korra (FCBD 2021) (Digital) (mv-DCP).cbr",
+    "comment": "FCBD date",
+    "dynamic_current_year": false,
+    "compared_keys": [
+      "series",
+      "issue",
+      "issue_count",
+      "volume",
+      "year"
+    ],
+    "expected": {
+      "series": "Avatar - The Last Airbender - The Legend of Korra",
+      "issue": "",
+      "issue_count": "",
+      "volume": "",
+      "year": "2021"
+    },
+    "xfail": "original_parser",
+    "python_actual": {
+      "series": "Avatar - The Last Airbender - The Legend of Korra",
+      "issue": "",
+      "issue_count": "",
+      "volume": "",
+      "year": ""
+    },
+    "python_actual_remainder": "(FCBD 2021) (Digital) (mv-DCP)"
+  },
+  {
+    "filename": "Avengers By Brian Michael Bendis volume 03 (2013) (Digital) (F2) (Kileko-Empire).cbz",
+    "comment": "volume without issue",
+    "dynamic_current_year": false,
+    "compared_keys": [
+      "series",
+      "issue",
+      "issue_count",
+      "volume",
+      "year"
+    ],
+    "expected": {
+      "series": "Avengers By Brian Michael Bendis",
+      "issue": "3",
+      "issue_count": "",
+      "volume": "3",
+      "year": "2013"
+    },
+    "xfail": null,
+    "python_actual_remainder": "(Digital) (F2) (Kileko-Empire)"
+  },
+  {
+    "filename": "Avengers By Brian Michael Bendis v03 (2013) (Digital) (F2) (Kileko-Empire).cbz",
+    "comment": "volume without issue: `v`",
+    "dynamic_current_year": false,
+    "compared_keys": [
+      "series",
+      "issue",
+      "issue_count",
+      "volume",
+      "year"
+    ],
+    "expected": {
+      "series": "Avengers By Brian Michael Bendis",
+      "issue": "3",
+      "issue_count": "",
+      "volume": "3",
+      "year": "2013"
+    },
+    "xfail": null,
+    "python_actual_remainder": "(Digital) (F2) (Kileko-Empire)"
+  },
+  {
+    "filename": "Batman '89 (2021) (Webrip) (The Last Kryptonian-DCP).cbr",
+    "comment": "year in title without issue: `'89`",
+    "dynamic_current_year": false,
+    "compared_keys": [
+      "series",
+      "issue",
+      "issue_count",
+      "volume",
+      "year"
+    ],
+    "expected": {
+      "series": "Batman '89",
+      "issue": "",
+      "issue_count": "",
+      "volume": "",
+      "year": "2021"
+    },
+    "xfail": null,
+    "python_actual_remainder": "(Webrip) (The Last Kryptonian-DCP)"
+  },
+  {
+    "filename": "Batman_-_Superman_#020_(2021)_(digital)_(NeverAngel-Empire).cbr",
+    "comment": "underscores",
+    "dynamic_current_year": false,
+    "compared_keys": [
+      "series",
+      "issue",
+      "issue_count",
+      "volume",
+      "year"
+    ],
+    "expected": {
+      "series": "Batman - Superman",
+      "issue": "20",
+      "issue_count": "",
+      "volume": "",
+      "year": "2021"
+    },
+    "xfail": null,
+    "python_actual_remainder": "(digital) (NeverAngel-Empire)"
+  },
+  {
+    "filename": "Batman_-_Superman_020_(2021)_(digital)_(NeverAngel-Empire).cbr",
+    "comment": "underscores",
+    "dynamic_current_year": false,
+    "compared_keys": [
+      "series",
+      "issue",
+      "issue_count",
+      "volume",
+      "year"
+    ],
+    "expected": {
+      "series": "Batman - Superman",
+      "issue": "20",
+      "issue_count": "",
+      "volume": "",
+      "year": "2021"
+    },
+    "xfail": null,
+    "python_actual_remainder": "(digital) (NeverAngel-Empire)"
+  },
+  {
+    "filename": "Black Widow #009 (2021) (Digital) (Zone-Empire).cbr",
+    "comment": "standard",
+    "dynamic_current_year": false,
+    "compared_keys": [
+      "series",
+      "issue",
+      "issue_count",
+      "volume",
+      "year"
+    ],
+    "expected": {
+      "series": "Black Widow",
+      "issue": "9",
+      "issue_count": "",
+      "volume": "",
+      "year": "2021"
+    },
+    "xfail": null,
+    "python_actual_remainder": "(Digital) (Zone-Empire)"
+  },
+  {
+    "filename": "Black Widow 009 (2021) (Digital) (Zone-Empire).cbr",
+    "comment": "standard",
+    "dynamic_current_year": false,
+    "compared_keys": [
+      "series",
+      "issue",
+      "issue_count",
+      "volume",
+      "year"
+    ],
+    "expected": {
+      "series": "Black Widow",
+      "issue": "9",
+      "issue_count": "",
+      "volume": "",
+      "year": "2021"
+    },
+    "xfail": null,
+    "python_actual_remainder": "(Digital) (Zone-Empire)"
+  },
+  {
+    "filename": "Blade Runner 2029 #006 (2021) (3 covers) (digital) (Son of Ultron-Empire).cbr",
+    "comment": "year before issue",
+    "dynamic_current_year": false,
+    "compared_keys": [
+      "series",
+      "issue",
+      "issue_count",
+      "volume",
+      "year"
+    ],
+    "expected": {
+      "series": "Blade Runner 2029",
+      "issue": "6",
+      "issue_count": "",
+      "volume": "",
+      "year": "2021"
+    },
+    "xfail": null,
+    "python_actual_remainder": "(3 covers) (digital) (Son of Ultron-Empire)"
+  },
+  {
+    "filename": "Blade Runner 2029 006 (2021) (3 covers) (digital) (Son of Ultron-Empire).cbr",
+    "comment": "year before issue",
+    "dynamic_current_year": false,
+    "compared_keys": [
+      "series",
+      "issue",
+      "issue_count",
+      "volume",
+      "year"
+    ],
+    "expected": {
+      "series": "Blade Runner 2029",
+      "issue": "6",
+      "issue_count": "",
+      "volume": "",
+      "year": "2021"
+    },
+    "xfail": null,
+    "python_actual_remainder": "(3 covers) (digital) (Son of Ultron-Empire)"
+  },
+  {
+    "filename": "Blade Runner Free Comic Book Day 2021 (2021) (digital-Empire).cbr",
+    "comment": "FCBD year and (year)",
+    "dynamic_current_year": false,
+    "compared_keys": [
+      "series",
+      "issue",
+      "issue_count",
+      "volume",
+      "year"
+    ],
+    "expected": {
+      "series": "Blade Runner Free Comic Book Day 2021",
+      "issue": "",
+      "issue_count": "",
+      "volume": "",
+      "year": "2021"
+    },
+    "xfail": "original_parser",
+    "python_actual": {
+      "series": "Blade Runner Free Comic Book Day",
+      "issue": "2021",
+      "issue_count": "",
+      "volume": "",
+      "year": "2021"
+    },
+    "python_actual_remainder": "(digital-Empire)"
+  },
+  {
+    "filename": "Bloodshot Book 03 (2020) (digital) (Son of Ultron-Empire).cbr",
+    "comment": "book",
+    "dynamic_current_year": false,
+    "compared_keys": [
+      "series",
+      "issue",
+      "issue_count",
+      "volume",
+      "year"
+    ],
+    "expected": {
+      "series": "Bloodshot",
+      "issue": "3",
+      "issue_count": "",
+      "volume": "3",
+      "year": "2020"
+    },
+    "xfail": "original_parser",
+    "python_actual": {
+      "series": "Bloodshot Book",
+      "issue": "3",
+      "issue_count": "",
+      "volume": "",
+      "year": "2020"
+    },
+    "python_actual_remainder": "(digital) (Son of Ultron-Empire)"
+  },
+  {
+    "filename": "book of eli #1 (2020) (digital) (Son of Ultron-Empire).cbr",
+    "comment": "book",
+    "dynamic_current_year": false,
+    "compared_keys": [
+      "series",
+      "issue",
+      "issue_count",
+      "volume",
+      "year"
+    ],
+    "expected": {
+      "series": "book of eli",
+      "issue": "1",
+      "issue_count": "",
+      "volume": "",
+      "year": "2020"
+    },
+    "xfail": null,
+    "python_actual_remainder": "(digital) (Son of Ultron-Empire)"
+  },
+  {
+    "filename": "book of eli 1 (2020) (digital) (Son of Ultron-Empire).cbr",
+    "comment": "book",
+    "dynamic_current_year": false,
+    "compared_keys": [
+      "series",
+      "issue",
+      "issue_count",
+      "volume",
+      "year"
+    ],
+    "expected": {
+      "series": "book of eli",
+      "issue": "1",
+      "issue_count": "",
+      "volume": "",
+      "year": "2020"
+    },
+    "xfail": null,
+    "python_actual_remainder": "(digital) (Son of Ultron-Empire)"
+  },
+  {
+    "filename": "Cyberpunk 2077 - You Have My Word #02 (2021) (digital) (Son of Ultron-Empire).cbr",
+    "comment": "title",
+    "dynamic_current_year": false,
+    "compared_keys": [
+      "series",
+      "issue",
+      "issue_count",
+      "volume",
+      "year"
+    ],
+    "expected": {
+      "series": "Cyberpunk 2077",
+      "issue": "2",
+      "issue_count": "",
+      "volume": "",
+      "year": "2021"
+    },
+    "xfail": "original_parser",
+    "python_actual": {
+      "series": "Cyberpunk 2077 - You Have My Word",
+      "issue": "2",
+      "issue_count": "",
+      "volume": "",
+      "year": "2021"
+    },
+    "python_actual_remainder": "(digital) (Son of Ultron-Empire)"
+  },
+  {
+    "filename": "Cyberpunk 2077 - You Have My Word 02 (2021) (digital) (Son of Ultron-Empire).cbr",
+    "comment": "title",
+    "dynamic_current_year": false,
+    "compared_keys": [
+      "series",
+      "issue",
+      "issue_count",
+      "volume",
+      "year"
+    ],
+    "expected": {
+      "series": "Cyberpunk 2077",
+      "issue": "2",
+      "issue_count": "",
+      "volume": "",
+      "year": "2021"
+    },
+    "xfail": "original_parser",
+    "python_actual": {
+      "series": "Cyberpunk 2077 - You Have My Word",
+      "issue": "2",
+      "issue_count": "",
+      "volume": "",
+      "year": "2021"
+    },
+    "python_actual_remainder": "(digital) (Son of Ultron-Empire)"
+  },
+  {
+    "filename": "Elephantmen 2259 #008 - Simple Truth 03 (of 06) (2021) (digital) (Son of Ultron-Empire).cbr",
+    "comment": "volume count",
+    "dynamic_current_year": false,
+    "compared_keys": [
+      "series",
+      "issue",
+      "issue_count",
+      "volume",
+      "year"
+    ],
+    "expected": {
+      "series": "Elephantmen 2259",
+      "issue": "8",
+      "issue_count": "",
+      "volume": "3",
+      "year": "2021"
+    },
+    "xfail": "original_parser",
+    "python_actual": {
+      "series": "Elephantmen 2259",
+      "issue": "8",
+      "issue_count": "6",
+      "volume": "",
+      "year": "2021"
+    },
+    "python_actual_remainder": "- Simple Truth 03 (of 06) (digital) (Son of Ultron-Empire)"
+  },
+  {
+    "filename": "Elephantmen 2259 008 - Simple Truth 03 (of 06) (2021) (digital) (Son of Ultron-Empire).cbr",
+    "comment": "volume count",
+    "dynamic_current_year": false,
+    "compared_keys": [
+      "series",
+      "issue",
+      "issue_count",
+      "volume",
+      "year"
+    ],
+    "expected": {
+      "series": "Elephantmen 2259",
+      "issue": "8",
+      "issue_count": "",
+      "volume": "3",
+      "year": "2021"
+    },
+    "xfail": "original_parser",
+    "python_actual": {
+      "series": "Elephantmen 2259 008 - Simple Truth",
+      "issue": "3",
+      "issue_count": "6",
+      "volume": "",
+      "year": "2021"
+    },
+    "python_actual_remainder": "(of 06) (digital) (Son of Ultron-Empire)"
+  },
+  {
+    "filename": "Free Comic Book Day - Avengers.Hulk (2021) (2048px) (db).cbz",
+    "comment": "'.' in name",
+    "dynamic_current_year": false,
+    "compared_keys": [
+      "series",
+      "issue",
+      "issue_count",
+      "volume",
+      "year"
+    ],
+    "expected": {
+      "series": "Free Comic Book Day - Avengers Hulk",
+      "issue": "",
+      "issue_count": "",
+      "volume": "",
+      "year": "2021"
+    },
+    "xfail": "original_parser",
+    "python_actual": {
+      "series": "Free Comic Book Day - Avengers.Hulk",
+      "issue": "",
+      "issue_count": "",
+      "volume": "",
+      "year": "2021"
+    },
+    "python_actual_remainder": "(2048px) (db)"
+  },
+  {
+    "filename": "Goblin (2021) (digital) (Son of Ultron-Empire).cbr",
+    "comment": "no-issue",
+    "dynamic_current_year": false,
+    "compared_keys": [
+      "series",
+      "issue",
+      "issue_count",
+      "volume",
+      "year"
+    ],
+    "expected": {
+      "series": "Goblin",
+      "issue": "",
+      "issue_count": "",
+      "volume": "",
+      "year": "2021"
+    },
+    "xfail": null,
+    "python_actual_remainder": "(digital) (Son of Ultron-Empire)"
+  },
+  {
+    "filename": "Marvel Previews #002 (January 2022) (Digital-Empire).cbr",
+    "comment": "(month year)",
+    "dynamic_current_year": false,
+    "compared_keys": [
+      "series",
+      "issue",
+      "issue_count",
+      "volume",
+      "year"
+    ],
+    "expected": {
+      "series": "Marvel Previews",
+      "issue": "2",
+      "issue_count": "",
+      "volume": "",
+      "year": "2022"
+    },
+    "xfail": "original_parser",
+    "python_actual": {
+      "series": "Marvel Previews",
+      "issue": "2",
+      "issue_count": "",
+      "volume": "",
+      "year": ""
+    },
+    "python_actual_remainder": "(January 2022) (Digital-Empire)"
+  },
+  {
+    "filename": "Marvel Previews 002 (January 2022) (Digital-Empire).cbr",
+    "comment": "(month year)",
+    "dynamic_current_year": false,
+    "compared_keys": [
+      "series",
+      "issue",
+      "issue_count",
+      "volume",
+      "year"
+    ],
+    "expected": {
+      "series": "Marvel Previews",
+      "issue": "2",
+      "issue_count": "",
+      "volume": "",
+      "year": "2022"
+    },
+    "xfail": "original_parser",
+    "python_actual": {
+      "series": "Marvel Previews",
+      "issue": "2",
+      "issue_count": "",
+      "volume": "",
+      "year": ""
+    },
+    "python_actual_remainder": "(January 2022) (Digital-Empire)"
+  },
+  {
+    "filename": "Marvel Two In One V1 #090  c2c (Comixbear-DCP).cbr",
+    "comment": "volume then issue",
+    "dynamic_current_year": false,
+    "compared_keys": [
+      "series",
+      "issue",
+      "issue_count",
+      "volume",
+      "year"
+    ],
+    "expected": {
+      "series": "Marvel Two In One",
+      "issue": "90",
+      "issue_count": "",
+      "volume": "1",
+      "year": ""
+    },
+    "xfail": null,
+    "python_actual_remainder": "c2c (Comixbear-DCP)"
+  },
+  {
+    "filename": "Marvel Two In One V1 090  c2c (Comixbear-DCP).cbr",
+    "comment": "volume then issue",
+    "dynamic_current_year": false,
+    "compared_keys": [
+      "series",
+      "issue",
+      "issue_count",
+      "volume",
+      "year"
+    ],
+    "expected": {
+      "series": "Marvel Two In One",
+      "issue": "90",
+      "issue_count": "",
+      "volume": "1",
+      "year": ""
+    },
+    "xfail": "original_parser",
+    "python_actual": {
+      "series": "Marvel Two In One",
+      "issue": "1",
+      "issue_count": "",
+      "volume": "1",
+      "year": ""
+    },
+    "python_actual_remainder": "090 c2c (Comixbear-DCP)"
+  },
+  {
+    "filename": "Star Wars - War of the Bounty Hunters - IG-88 (2021) (Digital) (Kileko-Empire).cbz",
+    "comment": "number ends series, no-issue",
+    "dynamic_current_year": false,
+    "compared_keys": [
+      "series",
+      "issue",
+      "issue_count",
+      "volume",
+      "year"
+    ],
+    "expected": {
+      "series": "Star Wars - War of the Bounty Hunters - IG-88",
+      "issue": "",
+      "issue_count": "",
+      "volume": "",
+      "year": "2021"
+    },
+    "xfail": "original_parser",
+    "python_actual": {
+      "series": "Star Wars - War of the Bounty Hunters - IG",
+      "issue": "88",
+      "issue_count": "",
+      "volume": "",
+      "year": "2021"
+    },
+    "python_actual_remainder": "(Digital) (Kileko-Empire)"
+  },
+  {
+    "filename": "Star Wars - War of the Bounty Hunters - IG-88 #1 (2021) (Digital) (Kileko-Empire).cbz",
+    "comment": "number ends series",
+    "dynamic_current_year": false,
+    "compared_keys": [
+      "series",
+      "issue",
+      "issue_count",
+      "volume",
+      "year"
+    ],
+    "expected": {
+      "series": "Star Wars - War of the Bounty Hunters - IG-88",
+      "issue": "1",
+      "issue_count": "",
+      "volume": "",
+      "year": "2021"
+    },
+    "xfail": null,
+    "python_actual_remainder": "(Digital) (Kileko-Empire)"
+  },
+  {
+    "filename": "Star Wars - War of the Bounty Hunters - IG-88 1 (2021) (Digital) (Kileko-Empire).cbz",
+    "comment": "number ends series",
+    "dynamic_current_year": false,
+    "compared_keys": [
+      "series",
+      "issue",
+      "issue_count",
+      "volume",
+      "year"
+    ],
+    "expected": {
+      "series": "Star Wars - War of the Bounty Hunters - IG-88",
+      "issue": "1",
+      "issue_count": "",
+      "volume": "",
+      "year": "2021"
+    },
+    "xfail": null,
+    "python_actual_remainder": "(Digital) (Kileko-Empire)"
+  },
+  {
+    "filename": "The Defenders v1 #058 (1978) (digital).cbz",
+    "comment": "",
+    "dynamic_current_year": false,
+    "compared_keys": [
+      "series",
+      "issue",
+      "issue_count",
+      "volume",
+      "year"
+    ],
+    "expected": {
+      "series": "The Defenders",
+      "issue": "58",
+      "issue_count": "",
+      "volume": "1",
+      "year": "1978"
+    },
+    "xfail": null,
+    "python_actual_remainder": "(digital)"
+  },
+  {
+    "filename": "The Defenders v1 058 (1978) (digital).cbz",
+    "comment": "",
+    "dynamic_current_year": false,
+    "compared_keys": [
+      "series",
+      "issue",
+      "issue_count",
+      "volume",
+      "year"
+    ],
+    "expected": {
+      "series": "The Defenders",
+      "issue": "58",
+      "issue_count": "",
+      "volume": "1",
+      "year": "1978"
+    },
+    "xfail": null,
+    "python_actual_remainder": "(digital)"
+  },
+  {
+    "filename": "The Defenders v1 Annual #01 (1976) (Digital) (Minutemen-Slayer).cbr",
+    "comment": " v in series",
+    "dynamic_current_year": false,
+    "compared_keys": [
+      "series",
+      "issue",
+      "issue_count",
+      "volume",
+      "year"
+    ],
+    "expected": {
+      "series": "The Defenders Annual",
+      "issue": "1",
+      "issue_count": "",
+      "volume": "1",
+      "year": "1976"
+    },
+    "xfail": "original_parser",
+    "python_actual": {
+      "series": "The Defenders",
+      "issue": "1",
+      "issue_count": "",
+      "volume": "1",
+      "year": "1976"
+    },
+    "python_actual_remainder": "(Digital) (Minutemen-Slayer)"
+  },
+  {
+    "filename": "The Defenders v1 Annual 01 (1976) (Digital) (Minutemen-Slayer).cbr",
+    "comment": " v in series",
+    "dynamic_current_year": false,
+    "compared_keys": [
+      "series",
+      "issue",
+      "issue_count",
+      "volume",
+      "year"
+    ],
+    "expected": {
+      "series": "The Defenders Annual",
+      "issue": "1",
+      "issue_count": "",
+      "volume": "1",
+      "year": "1976"
+    },
+    "xfail": "original_parser",
+    "python_actual": {
+      "series": "The Defenders",
+      "issue": "1",
+      "issue_count": "",
+      "volume": "1",
+      "year": "1976"
+    },
+    "python_actual_remainder": "(Digital) (Minutemen-Slayer)"
+  },
+  {
+    "filename": "The Magic Order 2 #06 (2022) (Digital) (Zone-Empire)[__913302__].cbz",
+    "comment": "ending id",
+    "dynamic_current_year": false,
+    "compared_keys": [
+      "series",
+      "issue",
+      "issue_count",
+      "volume",
+      "year"
+    ],
+    "expected": {
+      "series": "The Magic Order 2",
+      "issue": "6",
+      "issue_count": "",
+      "volume": "",
+      "year": "2022"
+    },
+    "xfail": null,
+    "python_actual_remainder": "913302 ]"
+  },
+  {
+    "filename": "The Magic Order 2 06 (2022) (Digital) (Zone-Empire)[__913302__].cbz",
+    "comment": "ending id",
+    "dynamic_current_year": false,
+    "compared_keys": [
+      "series",
+      "issue",
+      "issue_count",
+      "volume",
+      "year"
+    ],
+    "expected": {
+      "series": "The Magic Order 2",
+      "issue": "6",
+      "issue_count": "",
+      "volume": "",
+      "year": "2022"
+    },
+    "xfail": null,
+    "python_actual_remainder": "913302 ]"
+  },
+  {
+    "filename": "Wonder Woman #001 Wonder Woman Day Special Edition (2021) (digital-Empire).cbr",
+    "comment": "issue separates title",
+    "dynamic_current_year": false,
+    "compared_keys": [
+      "series",
+      "issue",
+      "issue_count",
+      "volume",
+      "year"
+    ],
+    "expected": {
+      "series": "Wonder Woman",
+      "issue": "1",
+      "issue_count": "",
+      "volume": "",
+      "year": "2021"
+    },
+    "xfail": null,
+    "python_actual_remainder": "Wonder Woman Day Special Edition (digital-Empire)"
+  },
+  {
+    "filename": "Wonder Woman 001 Wonder Woman Day Special Edition (2021) (digital-Empire).cbr",
+    "comment": "issue separates title",
+    "dynamic_current_year": false,
+    "compared_keys": [
+      "series",
+      "issue",
+      "issue_count",
+      "volume",
+      "year"
+    ],
+    "expected": {
+      "series": "Wonder Woman",
+      "issue": "1",
+      "issue_count": "",
+      "volume": "",
+      "year": "2021"
+    },
+    "xfail": "original_parser",
+    "python_actual": {
+      "series": "Wonder Woman 001 Wonder Woman Day Special Edition",
+      "issue": "",
+      "issue_count": "",
+      "volume": "",
+      "year": "2021"
+    },
+    "python_actual_remainder": "(digital-Empire)"
+  },
+  {
+    "filename": "Wonder Woman #49 DC Sep-Oct 1951 digital [downsized, lightened, 4 missing story pages restored] (Shadowcat-Empire).cbz",
+    "comment": "date-range, no paren, braces",
+    "dynamic_current_year": false,
+    "compared_keys": [
+      "series",
+      "issue",
+      "issue_count",
+      "volume",
+      "year"
+    ],
+    "expected": {
+      "series": "Wonder Woman",
+      "issue": "49",
+      "issue_count": "",
+      "volume": "",
+      "year": "1951"
+    },
+    "xfail": "original_parser",
+    "python_actual": {
+      "series": "Wonder Woman",
+      "issue": "49",
+      "issue_count": "",
+      "volume": "",
+      "year": ""
+    },
+    "python_actual_remainder": "DC Sep-Oct 1951 digital [downsized, lightened, 4 missing story pages restored] (Shadowcat-Empire)"
+  },
+  {
+    "filename": "Wonder Woman 49 DC Sep-Oct 1951 digital [downsized, lightened, 4 missing story pages restored] (Shadowcat-Empire).cbz",
+    "comment": "date-range, no paren, braces",
+    "dynamic_current_year": false,
+    "compared_keys": [
+      "series",
+      "issue",
+      "issue_count",
+      "volume",
+      "year"
+    ],
+    "expected": {
+      "series": "Wonder Woman",
+      "issue": "49",
+      "issue_count": "",
+      "volume": "",
+      "year": "1951"
+    },
+    "xfail": "original_parser",
+    "python_actual": {
+      "series": "Wonder Woman 49 DC Sep-Oct 1951 digital [downsized, lightened, 4 missing story pages restored]",
+      "issue": "",
+      "issue_count": "",
+      "volume": "",
+      "year": ""
+    },
+    "python_actual_remainder": "(Shadowcat-Empire)"
+  },
+  {
+    "filename": "X-Men, 2021-08-04 (#02) (digital) (Glorith-HD).cbz",
+    "comment": "full-date, issue in parenthesis",
+    "dynamic_current_year": false,
+    "compared_keys": [
+      "series",
+      "issue",
+      "issue_count",
+      "volume",
+      "year"
+    ],
+    "expected": {
+      "series": "X-Men",
+      "issue": "2",
+      "issue_count": "",
+      "volume": "",
+      "year": "2021"
+    },
+    "xfail": "original_parser",
+    "python_actual": {
+      "series": "X-Men, 2021-08",
+      "issue": "4",
+      "issue_count": "",
+      "volume": "",
+      "year": ""
+    },
+    "python_actual_remainder": "(#02) (digital) (Glorith-HD)"
+  },
+  {
+    "filename": "X-Men, 2021-08-04 (02) (digital) (Glorith-HD).cbz",
+    "comment": "full-date, issue in parenthesis",
+    "dynamic_current_year": false,
+    "compared_keys": [
+      "series",
+      "issue",
+      "issue_count",
+      "volume",
+      "year"
+    ],
+    "expected": {
+      "series": "X-Men",
+      "issue": "2",
+      "issue_count": "",
+      "volume": "",
+      "year": "2021"
+    },
+    "xfail": "original_parser",
+    "python_actual": {
+      "series": "X-Men, 2021-08",
+      "issue": "4",
+      "issue_count": "",
+      "volume": "",
+      "year": ""
+    },
+    "python_actual_remainder": "(02) (digital) (Glorith-HD)"
+  },
+  {
+    "filename": "Cory Doctorow's Futuristic Tales of the Here and Now: Anda's Game #001 (2007).cbz",
+    "comment": "title",
+    "dynamic_current_year": false,
+    "compared_keys": [
+      "series",
+      "issue",
+      "issue_count",
+      "volume",
+      "year"
+    ],
+    "expected": {
+      "series": "Cory Doctorow's Futuristic Tales of the Here and Now",
+      "issue": "1",
+      "issue_count": "",
+      "volume": "",
+      "year": "2007"
+    },
+    "xfail": "original_parser",
+    "python_actual": {
+      "series": "Cory Doctorow's Futuristic Tales of the Here and Now: Anda's Game",
+      "issue": "1",
+      "issue_count": "",
+      "volume": "",
+      "year": "2007"
+    },
+    "python_actual_remainder": ""
+  },
+  {
+    "filename": "Cory Doctorow's Futuristic Tales of the Here and Now: Anda's Game 001 (2007).cbz",
+    "comment": "title",
+    "dynamic_current_year": false,
+    "compared_keys": [
+      "series",
+      "issue",
+      "issue_count",
+      "volume",
+      "year"
+    ],
+    "expected": {
+      "series": "Cory Doctorow's Futuristic Tales of the Here and Now",
+      "issue": "1",
+      "issue_count": "",
+      "volume": "",
+      "year": "2007"
+    },
+    "xfail": "original_parser",
+    "python_actual": {
+      "series": "Cory Doctorow's Futuristic Tales of the Here and Now: Anda's Game",
+      "issue": "1",
+      "issue_count": "",
+      "volume": "",
+      "year": "2007"
+    },
+    "python_actual_remainder": ""
+  },
+  {
+    "filename": "Cory Doctorow's Futuristic Tales of the Here and Now $1$2 3 #0.0.1 (2007).cbz",
+    "comment": "$",
+    "dynamic_current_year": false,
+    "compared_keys": [
+      "series",
+      "issue",
+      "issue_count",
+      "volume",
+      "year"
+    ],
+    "expected": {
+      "series": "Cory Doctorow's Futuristic Tales of the Here and Now $1 $2 3",
+      "issue": "0.1",
+      "issue_count": "",
+      "volume": "",
+      "year": "2007"
+    },
+    "xfail": "original_parser",
+    "python_actual": {
+      "series": "Cory Doctorow's Futuristic Tales of the Here and Now $1$2 3",
+      "issue": "0.1",
+      "issue_count": "",
+      "volume": "",
+      "year": "2007"
+    },
+    "python_actual_remainder": ""
+  },
+  {
+    "filename": "Cory Doctorow's Futuristic Tales of the Here and Now $1$2 3 0.0.1 (2007).cbz",
+    "comment": "$",
+    "dynamic_current_year": false,
+    "compared_keys": [
+      "series",
+      "issue",
+      "issue_count",
+      "volume",
+      "year"
+    ],
+    "expected": {
+      "series": "Cory Doctorow's Futuristic Tales of the Here and Now $1 $2 3",
+      "issue": "0.1",
+      "issue_count": "",
+      "volume": "",
+      "year": "2007"
+    },
+    "xfail": "original_parser",
+    "python_actual": {
+      "series": "Cory Doctorow's Futuristic Tales of the Here and Now $1$2 3",
+      "issue": "0.1",
+      "issue_count": "",
+      "volume": "",
+      "year": "2007"
+    },
+    "python_actual_remainder": ""
+  }
+]

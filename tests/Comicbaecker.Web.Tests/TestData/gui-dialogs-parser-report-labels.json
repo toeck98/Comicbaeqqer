@@ -1,0 +1,62 @@
+[
+  {
+    "key": "series",
+    "label": "Series"
+  },
+  {
+    "key": "issue",
+    "label": "Issue"
+  },
+  {
+    "key": "issue_count",
+    "label": "Issue Count"
+  },
+  {
+    "key": "title",
+    "label": "Title"
+  },
+  {
+    "key": "volume",
+    "label": "Volume"
+  },
+  {
+    "key": "volume_count",
+    "label": "Volume Count"
+  },
+  {
+    "key": "year",
+    "label": "Year"
+  },
+  {
+    "key": "alternate",
+    "label": "Alternate"
+  },
+  {
+    "key": "publisher",
+    "label": "Publisher"
+  },
+  {
+    "key": "format",
+    "label": "Format"
+  },
+  {
+    "key": "archive",
+    "label": "Archive"
+  },
+  {
+    "key": "remainder",
+    "label": "Remainder"
+  },
+  {
+    "key": "annual",
+    "label": "Annual"
+  },
+  {
+    "key": "c2c",
+    "label": "C2C"
+  },
+  {
+    "key": "fcbd",
+    "label": "Fcbd"
+  }
+]

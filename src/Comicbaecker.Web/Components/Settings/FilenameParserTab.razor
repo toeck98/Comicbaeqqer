@@ -1,0 +1,15 @@
+@* Settings tab "Dateinamen-Parser" (module web-dialogs). Spec: docs/spec/09-gui-dialogs.md §11.4.
+   Parser choice, options enabled only for 'complicated', protofolius forces 'allow letter' (also on load, GD-41), live parser test (gui-dialogs-parser-report-labels.json).
+   CONTRACT (frozen): parameters Settings (editable clone, bind directly) and Validation (errors keyed by property path). *@
+
+<MudText Class="cb-placeholder">Platzhalter: Einstellungen – Dateinamen-Parser – wird im Modul web-dialogs implementiert.</MudText>
+
+@code {
+    /// <summary>Editable settings clone owned by the settings page.</summary>
+    [Parameter]
+    public AppSettings Settings { get; set; } = new();
+
+    /// <summary>Validation result of the last save attempt (null = not validated yet).</summary>
+    [Parameter]
+    public SettingsValidationResult? Validation { get; set; }
+}

@@ -1,0 +1,721 @@
+[
+  {
+    "name": "search_results_roundtrip",
+    "source": "tests/comiccacher_test.py::test_search_results",
+    "steps": [
+      {
+        "op": "add_search_results",
+        "source": "test",
+        "search_term": "test search",
+        "series": [
+          {
+            "id": "1",
+            "data_json": {
+              "count_of_issues": 1,
+              "count_of_volumes": 1,
+              "description": "this is a description",
+              "id": "1",
+              "image_url": "https://test.org/image/1",
+              "name": "test",
+              "publisher": "test",
+              "start_year": 0,
+              "aliases": [],
+              "format": null
+            }
+          },
+          {
+            "id": "2",
+            "data_json": {
+              "count_of_issues": 1,
+              "count_of_volumes": 1,
+              "description": "this is a description",
+              "id": "2",
+              "image_url": "https://test.org/image/2",
+              "name": "test 2",
+              "publisher": "test",
+              "start_year": 0,
+              "aliases": [],
+              "format": null
+            }
+          }
+        ],
+        "complete": true
+      },
+      {
+        "op": "get_search_results",
+        "source": "test",
+        "search_term": "test search"
+      }
+    ],
+    "expected": {
+      "data_json_list": [
+        {
+          "count_of_issues": 1,
+          "count_of_volumes": 1,
+          "description": "this is a description",
+          "id": "1",
+          "image_url": "https://test.org/image/1",
+          "name": "test",
+          "publisher": "test",
+          "start_year": 0,
+          "aliases": [],
+          "format": null
+        },
+        {
+          "count_of_issues": 1,
+          "count_of_volumes": 1,
+          "description": "this is a description",
+          "id": "2",
+          "image_url": "https://test.org/image/2",
+          "name": "test 2",
+          "publisher": "test",
+          "start_year": 0,
+          "aliases": [],
+          "format": null
+        }
+      ],
+      "complete": [
+        true,
+        true
+      ]
+    },
+    "note": "data is stored as the JSON text json.dumps(x); compare parsed JSON objects in order"
+  },
+  {
+    "name": "series_info_roundtrip_id_1",
+    "source": "tests/comiccacher_test.py::test_series_info",
+    "steps": [
+      {
+        "op": "add_series_info",
+        "source": "test",
+        "series": {
+          "id": "1",
+          "data_json": {
+            "count_of_issues": 1,
+            "count_of_volumes": 1,
+            "description": "this is a description",
+            "id": "1",
+            "image_url": "https://test.org/image/1",
+            "name": "test",
+            "publisher": "test",
+            "start_year": 0,
+            "aliases": [],
+            "format": null
+          }
+        },
+        "complete": true
+      },
+      {
+        "op": "get_series_info",
+        "source": "test",
+        "series_id": "1"
+      }
+    ],
+    "expected": {
+      "data_json": {
+        "count_of_issues": 1,
+        "count_of_volumes": 1,
+        "description": "this is a description",
+        "id": "1",
+        "image_url": "https://test.org/image/1",
+        "name": "test",
+        "publisher": "test",
+        "start_year": 0,
+        "aliases": [],
+        "format": null
+      },
+      "complete": true
+    }
+  },
+  {
+    "name": "series_info_roundtrip_id_2",
+    "source": "tests/comiccacher_test.py::test_series_info",
+    "steps": [
+      {
+        "op": "add_series_info",
+        "source": "test",
+        "series": {
+          "id": "2",
+          "data_json": {
+            "count_of_issues": 1,
+            "count_of_volumes": 1,
+            "description": "this is a description",
+            "id": "2",
+            "image_url": "https://test.org/image/2",
+            "name": "test 2",
+            "publisher": "test",
+            "start_year": 0,
+            "aliases": [],
+            "format": null
+          }
+        },
+        "complete": true
+      },
+      {
+        "op": "get_series_info",
+        "source": "test",
+        "series_id": "2"
+      }
+    ],
+    "expected": {
+      "data_json": {
+        "count_of_issues": 1,
+        "count_of_volumes": 1,
+        "description": "this is a description",
+        "id": "2",
+        "image_url": "https://test.org/image/2",
+        "name": "test 2",
+        "publisher": "test",
+        "start_year": 0,
+        "aliases": [],
+        "format": null
+      },
+      "complete": true
+    }
+  },
+  {
+    "name": "complete_not_overwritten_by_incomplete_id_1",
+    "source": "tests/comiccacher_test.py::test_cache_overwrite",
+    "steps": [
+      {
+        "op": "add_series_info",
+        "source": "test",
+        "series": {
+          "id": "1",
+          "data_json": {
+            "count_of_issues": 1,
+            "count_of_volumes": 1,
+            "description": "this is a description",
+            "id": "1",
+            "image_url": "https://test.org/image/1",
+            "name": "test",
+            "publisher": "test",
+            "start_year": 0,
+            "aliases": [],
+            "format": null
+          }
+        },
+        "complete": true
+      },
+      {
+        "op": "add_series_info",
+        "source": "test",
+        "series": {
+          "id": "1",
+          "data_json": {
+            "count_of_issues": 1,
+            "count_of_volumes": 1,
+            "description": "this is a description",
+            "id": "1",
+            "image_url": "https://test.org/image/1",
+            "name": "test 3",
+            "publisher": "test",
+            "start_year": 0,
+            "aliases": [],
+            "format": null
+          }
+        },
+        "complete": false
+      },
+      {
+        "op": "get_series_info",
+        "source": "test",
+        "series_id": "1"
+      }
+    ],
+    "expected": {
+      "data_json": {
+        "count_of_issues": 1,
+        "count_of_volumes": 1,
+        "description": "this is a description",
+        "id": "1",
+        "image_url": "https://test.org/image/1",
+        "name": "test",
+        "publisher": "test",
+        "start_year": 0,
+        "aliases": [],
+        "format": null
+      },
+      "complete": true
+    }
+  },
+  {
+    "name": "complete_not_overwritten_by_incomplete_id_2",
+    "source": "tests/comiccacher_test.py::test_cache_overwrite",
+    "steps": [
+      {
+        "op": "add_series_info",
+        "source": "test",
+        "series": {
+          "id": "2",
+          "data_json": {
+            "count_of_issues": 1,
+            "count_of_volumes": 1,
+            "description": "this is a description",
+            "id": "2",
+            "image_url": "https://test.org/image/2",
+            "name": "test 2",
+            "publisher": "test",
+            "start_year": 0,
+            "aliases": [],
+            "format": null
+          }
+        },
+        "complete": true
+      },
+      {
+        "op": "add_series_info",
+        "source": "test",
+        "series": {
+          "id": "2",
+          "data_json": {
+            "count_of_issues": 1,
+            "count_of_volumes": 1,
+            "description": "this is a description",
+            "id": "2",
+            "image_url": "https://test.org/image/2",
+            "name": "test 3",
+            "publisher": "test",
+            "start_year": 0,
+            "aliases": [],
+            "format": null
+          }
+        },
+        "complete": false
+      },
+      {
+        "op": "get_series_info",
+        "source": "test",
+        "series_id": "2"
+      }
+    ],
+    "expected": {
+      "data_json": {
+        "count_of_issues": 1,
+        "count_of_volumes": 1,
+        "description": "this is a description",
+        "id": "2",
+        "image_url": "https://test.org/image/2",
+        "name": "test 2",
+        "publisher": "test",
+        "start_year": 0,
+        "aliases": [],
+        "format": null
+      },
+      "complete": true
+    }
+  },
+  {
+    "name": "upsert_incomplete_over_incomplete_updates_data",
+    "source": "derived: comiccacher.upsert semantics (verified with Python 3.13 / SQLite 3.50)",
+    "steps": [
+      {
+        "op": "add_series_info",
+        "source": "cv",
+        "series": {
+          "id": "1",
+          "data_json": {
+            "v": "a"
+          }
+        },
+        "complete": false
+      },
+      {
+        "op": "add_series_info",
+        "source": "cv",
+        "series": {
+          "id": "1",
+          "data_json": {
+            "v": "b"
+          }
+        },
+        "complete": false
+      },
+      {
+        "op": "get_series_info",
+        "source": "cv",
+        "series_id": "1"
+      }
+    ],
+    "expected": {
+      "data_json": {
+        "v": "b"
+      },
+      "complete": false
+    },
+    "note": "original keeps the OLD timestamp here; the port refreshes it (deliberate fix)"
+  },
+  {
+    "name": "upsert_complete_over_incomplete_replaces",
+    "source": "derived: comiccacher.upsert semantics",
+    "steps": [
+      {
+        "op": "add_series_info",
+        "source": "cv",
+        "series": {
+          "id": "1",
+          "data_json": {
+            "v": "a"
+          }
+        },
+        "complete": false
+      },
+      {
+        "op": "add_series_info",
+        "source": "cv",
+        "series": {
+          "id": "1",
+          "data_json": {
+            "v": "c"
+          }
+        },
+        "complete": true
+      },
+      {
+        "op": "get_series_info",
+        "source": "cv",
+        "series_id": "1"
+      }
+    ],
+    "expected": {
+      "data_json": {
+        "v": "c"
+      },
+      "complete": true
+    }
+  },
+  {
+    "name": "upsert_complete_over_complete_replaces",
+    "source": "derived: comiccacher.upsert semantics",
+    "steps": [
+      {
+        "op": "add_series_info",
+        "source": "cv",
+        "series": {
+          "id": "1",
+          "data_json": {
+            "v": "c"
+          }
+        },
+        "complete": true
+      },
+      {
+        "op": "add_series_info",
+        "source": "cv",
+        "series": {
+          "id": "1",
+          "data_json": {
+            "v": "e"
+          }
+        },
+        "complete": true
+      },
+      {
+        "op": "get_series_info",
+        "source": "cv",
+        "series_id": "1"
+      }
+    ],
+    "expected": {
+      "data_json": {
+        "v": "e"
+      },
+      "complete": true
+    }
+  },
+  {
+    "name": "sources_are_isolated",
+    "source": "derived: PRIMARY KEY (id, source)",
+    "steps": [
+      {
+        "op": "add_series_info",
+        "source": "cv",
+        "series": {
+          "id": "1",
+          "data_json": {
+            "v": "cv"
+          }
+        },
+        "complete": true
+      },
+      {
+        "op": "get_series_info",
+        "source": "other",
+        "series_id": "1"
+      }
+    ],
+    "expected": null
+  },
+  {
+    "name": "search_term_is_casefolded",
+    "source": "derived: add_search_results/get_search_results casefold the term",
+    "steps": [
+      {
+        "op": "add_search_results",
+        "source": "cv",
+        "search_term": "Batman Beyond",
+        "series": [
+          {
+            "id": "1",
+            "data_json": {
+              "v": 1
+            }
+          }
+        ],
+        "complete": false
+      },
+      {
+        "op": "get_search_results",
+        "source": "cv",
+        "search_term": "BATMAN beyond"
+      }
+    ],
+    "expected": {
+      "data_json_list": [
+        {
+          "v": 1
+        }
+      ],
+      "complete": [
+        false
+      ]
+    }
+  },
+  {
+    "name": "search_replaces_previous_results_for_same_term",
+    "source": "derived: add_search_results deletes previous rows for (term, source) first",
+    "steps": [
+      {
+        "op": "add_search_results",
+        "source": "cv",
+        "search_term": "x",
+        "series": [
+          {
+            "id": "1",
+            "data_json": {
+              "v": 1
+            }
+          },
+          {
+            "id": "2",
+            "data_json": {
+              "v": 2
+            }
+          }
+        ],
+        "complete": false
+      },
+      {
+        "op": "add_search_results",
+        "source": "cv",
+        "search_term": "x",
+        "series": [
+          {
+            "id": "3",
+            "data_json": {
+              "v": 3
+            }
+          }
+        ],
+        "complete": false
+      },
+      {
+        "op": "get_search_results",
+        "source": "cv",
+        "search_term": "x"
+      }
+    ],
+    "expected": {
+      "data_json_list": [
+        {
+          "v": 3
+        }
+      ],
+      "complete": [
+        false
+      ]
+    }
+  },
+  {
+    "name": "search_result_complete_series_not_downgraded",
+    "source": "derived: add_search_results upserts Series with complete=False",
+    "steps": [
+      {
+        "op": "add_series_info",
+        "source": "cv",
+        "series": {
+          "id": "1",
+          "data_json": {
+            "v": "full"
+          }
+        },
+        "complete": true
+      },
+      {
+        "op": "add_search_results",
+        "source": "cv",
+        "search_term": "x",
+        "series": [
+          {
+            "id": "1",
+            "data_json": {
+              "v": "partial"
+            }
+          }
+        ],
+        "complete": false
+      },
+      {
+        "op": "get_search_results",
+        "source": "cv",
+        "search_term": "x"
+      }
+    ],
+    "expected": {
+      "data_json_list": [
+        {
+          "v": "full"
+        }
+      ],
+      "complete": [
+        true
+      ]
+    }
+  },
+  {
+    "name": "search_duplicate_ids_original_raises",
+    "source": "derived: SeriesSearchCache PRIMARY KEY (id, source, search_term)",
+    "steps": [
+      {
+        "op": "add_search_results",
+        "source": "cv",
+        "search_term": "x",
+        "series": [
+          {
+            "id": "1",
+            "data_json": {
+              "v": 1
+            }
+          },
+          {
+            "id": "1",
+            "data_json": {
+              "v": 1
+            }
+          }
+        ],
+        "complete": false
+      },
+      {
+        "op": "get_search_results",
+        "source": "cv",
+        "search_term": "x"
+      }
+    ],
+    "expected_original": "sqlite3.IntegrityError: UNIQUE constraint failed (nothing stored, transaction rolled back)",
+    "expected": {
+      "data_json_list": [
+        {
+          "v": 1
+        }
+      ],
+      "complete": [
+        false
+      ]
+    },
+    "note": "port must de-duplicate ids (keep first occurrence) or use INSERT OR IGNORE"
+  },
+  {
+    "name": "series_issues_lookup_by_series_id",
+    "source": "derived: get_series_issues_info",
+    "steps": [
+      {
+        "op": "add_issues_info",
+        "source": "cv",
+        "issues": [
+          {
+            "id": "10",
+            "series_id": "1",
+            "data_json": {
+              "id": 10
+            }
+          },
+          {
+            "id": "11",
+            "series_id": "1",
+            "data_json": {
+              "id": 11
+            }
+          },
+          {
+            "id": "20",
+            "series_id": "2",
+            "data_json": {
+              "id": 20
+            }
+          }
+        ],
+        "complete": false
+      },
+      {
+        "op": "get_series_issues_info",
+        "source": "cv",
+        "series_id": "1"
+      }
+    ],
+    "expected": {
+      "ids_unordered": [
+        "10",
+        "11"
+      ],
+      "complete": [
+        false,
+        false
+      ]
+    }
+  },
+  {
+    "name": "issue_lookup_missing_returns_null",
+    "source": "derived: get_issue_info",
+    "steps": [
+      {
+        "op": "get_issue_info",
+        "source": "cv",
+        "issue_id": "999"
+      }
+    ],
+    "expected": null
+  },
+  {
+    "name": "version_mismatch_clears_cache",
+    "source": "derived: ComicCacher.__init__",
+    "steps": [
+      {
+        "op": "construct",
+        "version": "1.0"
+      },
+      {
+        "op": "add_series_info",
+        "source": "cv",
+        "series": {
+          "id": "1",
+          "data_json": {
+            "v": 1
+          }
+        },
+        "complete": true
+      },
+      {
+        "op": "construct",
+        "version": "1.1"
+      },
+      {
+        "op": "get_series_info",
+        "source": "cv",
+        "series_id": "1"
+      }
+    ],
+    "expected": null,
+    "note": "same version -> data kept; different version -> DB recreated (port: schema-version based, see spec 5.9)"
+  }
+]

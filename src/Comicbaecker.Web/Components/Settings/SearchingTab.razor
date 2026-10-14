@@ -1,0 +1,15 @@
+@* Settings tab "Suche" (module web-dialogs). Spec: docs/spec/09-gui-dialogs.md §11.3.
+   Sort by year, exact matches first, thresholds 1-100, publisher filter (one per line, parse_filter normalisation on save, gui-dialogs-publisher-filter.json), year tolerance.
+   CONTRACT (frozen): parameters Settings (editable clone, bind directly) and Validation (errors keyed by property path). *@
+
+<MudText Class="cb-placeholder">Platzhalter: Einstellungen – Suche – wird im Modul web-dialogs implementiert.</MudText>
+
+@code {
+    /// <summary>Editable settings clone owned by the settings page.</summary>
+    [Parameter]
+    public AppSettings Settings { get; set; } = new();
+
+    /// <summary>Validation result of the last save attempt (null = not validated yet).</summary>
+    [Parameter]
+    public SettingsValidationResult? Validation { get; set; }
+}

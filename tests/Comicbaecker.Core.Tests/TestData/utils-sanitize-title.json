@@ -1,0 +1,255 @@
+[
+  {
+    "source": "tests/utils_test.py",
+    "input": "",
+    "full": "",
+    "basic": "",
+    "testExpectedFull": ""
+  },
+  {
+    "source": "tests/utils_test.py",
+    "input": "鋼の錬金術師",
+    "full": "鋼の錬金術師",
+    "basic": "鋼の錬金術師",
+    "testExpectedFull": "鋼の錬金術師"
+  },
+  {
+    "source": "tests/utils_test.py",
+    "input": "Conan el Bárbaro",
+    "full": "conan el barbaro",
+    "basic": "conan el bárbaro",
+    "testExpectedFull": "conan el barbaro"
+  },
+  {
+    "source": "tests/utils_test.py",
+    "input": "The Batman's Grave",
+    "full": "batmans grave",
+    "basic": "the batmans grave",
+    "testExpectedFull": "batmans grave"
+  },
+  {
+    "source": "tests/utils_test.py",
+    "input": "A+X",
+    "full": "ax",
+    "basic": "a+x",
+    "testExpectedFull": "ax"
+  },
+  {
+    "source": "tests/utils_test.py",
+    "input": "ms. marvel",
+    "full": "ms- marvel",
+    "basic": "ms. marvel",
+    "testExpectedFull": "ms- marvel"
+  },
+  {
+    "source": "tests/utils_test.py",
+    "input": "spider-man/deadpool",
+    "full": "spider-man-deadpool",
+    "basic": "spider-man/deadpool",
+    "testExpectedFull": "spider-man-deadpool"
+  },
+  {
+    "source": "generated from reference implementation (Python 3.13)",
+    "input": "X-Men: FF",
+    "full": "x-men- ff",
+    "basic": "x-men: ff"
+  },
+  {
+    "source": "generated from reference implementation (Python 3.13)",
+    "input": "Batman & Robin",
+    "full": "batman - robin",
+    "basic": "batman & robin"
+  },
+  {
+    "source": "generated from reference implementation (Python 3.13)",
+    "input": "Ｂａｔｍａｎ",
+    "full": "batman",
+    "basic": "batman"
+  },
+  {
+    "source": "generated from reference implementation (Python 3.13)",
+    "input": "Æon Flux",
+    "full": "æon flux",
+    "basic": "æon flux"
+  },
+  {
+    "source": "generated from reference implementation (Python 3.13)",
+    "input": "Ms. \"Marvel\"",
+    "full": "ms- marvel",
+    "basic": "ms. marvel"
+  },
+  {
+    "source": "generated from reference implementation (Python 3.13)",
+    "input": "Batman’s Grave",
+    "full": "batman-s grave",
+    "basic": "batman’s grave"
+  },
+  {
+    "source": "generated from reference implementation (Python 3.13)",
+    "input": "“Quoted”",
+    "full": "-quoted-",
+    "basic": "“quoted”"
+  },
+  {
+    "source": "generated from reference implementation (Python 3.13)",
+    "input": "Batman\tRobin",
+    "full": "batmanrobin",
+    "basic": "batman\trobin"
+  },
+  {
+    "source": "generated from reference implementation (Python 3.13)",
+    "input": "Batman\nRobin",
+    "full": "batmanrobin",
+    "basic": "batman\nrobin"
+  },
+  {
+    "source": "generated from reference implementation (Python 3.13)",
+    "input": "ガンダム",
+    "full": "カンタム",
+    "basic": "ガンダム"
+  },
+  {
+    "source": "generated from reference implementation (Python 3.13)",
+    "input": "Batman™ ½ & Robin",
+    "full": "batmantm 12 - robin",
+    "basic": "batmantm 1⁄2 & robin"
+  },
+  {
+    "source": "generated from reference implementation (Python 3.13)",
+    "input": "It",
+    "full": "",
+    "basic": "it"
+  },
+  {
+    "source": "generated from reference implementation (Python 3.13)",
+    "input": "The",
+    "full": "",
+    "basic": "the"
+  },
+  {
+    "source": "generated from reference implementation (Python 3.13)",
+    "input": "Weiß",
+    "full": "weiss",
+    "basic": "weiss"
+  },
+  {
+    "source": "generated from reference implementation (Python 3.13)",
+    "input": "ΣΊΣΥΦΟΣ",
+    "full": "σισυφοσ",
+    "basic": "σίσυφοσ"
+  },
+  {
+    "source": "generated from reference implementation (Python 3.13)",
+    "input": "Spider-Man (2018)",
+    "full": "spider-man -2018-",
+    "basic": "spider-man (2018)"
+  },
+  {
+    "source": "generated from reference implementation (Python 3.13)",
+    "input": "What If...?",
+    "full": "what if----",
+    "basic": "what if...?"
+  },
+  {
+    "source": "generated from reference implementation (Python 3.13)",
+    "input": "100% Biodegradable",
+    "full": "100- biodegradable",
+    "basic": "100% biodegradable"
+  },
+  {
+    "source": "generated from reference implementation (Python 3.13)",
+    "input": "Batman: The Dark Knight",
+    "full": "batman- dark knight",
+    "basic": "batman: the dark knight"
+  },
+  {
+    "source": "generated from reference implementation (Python 3.13)",
+    "input": "Saga #1",
+    "full": "saga -1",
+    "basic": "saga #1"
+  },
+  {
+    "source": "generated from reference implementation (Python 3.13)",
+    "input": "Émile",
+    "full": "emile",
+    "basic": "émile"
+  },
+  {
+    "source": "generated from reference implementation (Python 3.13)",
+    "input": "Les Misérables",
+    "full": "les miserables",
+    "basic": "les misérables"
+  },
+  {
+    "source": "generated from reference implementation (Python 3.13)",
+    "input": "Ⅻ Monkeys",
+    "full": "xii monkeys",
+    "basic": "xii monkeys"
+  },
+  {
+    "source": "generated from reference implementation (Python 3.13)",
+    "input": "Tank Girl 2: The Odyssey",
+    "full": "tank girl 2- odyssey",
+    "basic": "tank girl 2: the odyssey"
+  },
+  {
+    "source": "generated from reference implementation (Python 3.13)",
+    "input": "BATMAN",
+    "full": "batman",
+    "basic": "batman"
+  },
+  {
+    "source": "generated from reference implementation (Python 3.13)",
+    "input": "batman_v_superman",
+    "full": "batman-v-superman",
+    "basic": "batman_v_superman"
+  },
+  {
+    "source": "generated from reference implementation (Python 3.13)",
+    "input": "x  y",
+    "full": "x y",
+    "basic": "x  y"
+  },
+  {
+    "source": "generated from reference implementation (Python 3.13)",
+    "input": "Batman Robin",
+    "full": "batman robin",
+    "basic": "batman robin"
+  },
+  {
+    "source": "generated from reference implementation (Python 3.13)",
+    "input": "Deadpool 😀",
+    "full": "deadpool",
+    "basic": "deadpool 😀"
+  },
+  {
+    "source": "generated from reference implementation (Python 3.13)",
+    "input": "naïve",
+    "full": "naive",
+    "basic": "naïve"
+  },
+  {
+    "source": "generated from reference implementation (Python 3.13)",
+    "input": "The Amazing Spider-Man",
+    "full": "amazing spider-man",
+    "basic": "the amazing spider-man"
+  },
+  {
+    "source": "generated from reference implementation (Python 3.13)",
+    "input": "Am I",
+    "full": "i",
+    "basic": "am i"
+  },
+  {
+    "source": "generated from reference implementation (Python 3.13)",
+    "input": "Ötzi",
+    "full": "otzi",
+    "basic": "ötzi"
+  },
+  {
+    "source": "generated from reference implementation (Python 3.13)",
+    "input": "İstanbul",
+    "full": "istanbul",
+    "basic": "i̇stanbul"
+  }
+]

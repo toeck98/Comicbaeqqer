@@ -1,0 +1,31 @@
+[
+  {
+    "source": "tests/utils_test.py::test_recursive_list_with_file",
+    "createFiles": [
+      "foo.png",
+      "bar/test.cbz",
+      "bar/baz/something else/bar.cbr",
+      "info.txt",
+      "info2.txt"
+    ],
+    "createDirs": [
+      "bar",
+      "bar/baz/something else",
+      "[e-b]"
+    ],
+    "inputPaths": [
+      "info2.txt",
+      ".",
+      "[e-b]"
+    ],
+    "inputPathsNote": "paths are relative to the temp root; '.' means the temp root itself, '[e-b]' is an EMPTY directory whose name contains glob characters",
+    "expectedSet": [
+      "foo.png",
+      "info.txt",
+      "info2.txt",
+      "bar/test.cbz",
+      "bar/baz/something else/bar.cbr"
+    ],
+    "expectedNote": "compared as a set (order unspecified); info2.txt appears twice in the raw Python result (given directly and found by walking) – the port should de-duplicate"
+  }
+]

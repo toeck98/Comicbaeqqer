@@ -1,0 +1,27 @@
+@* Seriensuche (module web-dialogs). Spec: docs/spec/09-gui-dialogs.md §1.1-§1.10, §4 (identify progress inside this dialog).
+   CONTRACT (frozen): opened only via IDialogLauncher; parameter Request (OnlineSearchRequest); closes with
+   MudDialog.Close(DialogResult.Ok<OnlineSearchResult>(...)) or MudDialog.Cancel().
+   Background search with progress + cancel, ranking (§1.5.1, vectors gui-dialogs-series-ranking.json), publisher filter toggle, filter box,
+   lazy series details/cover, 'Neu suchen' (refresh cache), 'Automatisch identifizieren' (§1.10), rate-limit toasts (§1.9);
+   chooses an issue through IDialogLauncher.ShowIssueSelectionAsync / ShowMatchSelectionAsync; result always carries the issue id (GD-05). *@
+
+<MudDialog>
+    <DialogContent>
+        <MudText Class="cb-placeholder">Platzhalter: Seriensuche – wird im Modul web-dialogs implementiert.</MudText>
+    </DialogContent>
+    <DialogActions>
+        <MudButton OnClick="Cancel">Abbrechen</MudButton>
+    </DialogActions>
+</MudDialog>
+
+@code {
+    /// <summary>Dialog instance (cascaded by MudBlazor).</summary>
+    [CascadingParameter]
+    private IMudDialogInstance MudDialog { get; set; } = default!;
+
+    /// <summary>Request (set by IDialogLauncher).</summary>
+    [Parameter]
+    public OnlineSearchRequest Request { get; set; } = default!;
+
+    private void Cancel() => MudDialog.Cancel();
+}

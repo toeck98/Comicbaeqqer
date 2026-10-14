@@ -1,0 +1,52 @@
+[
+  {
+    "existing": [],
+    "input": "test.cbz",
+    "expected": "test.cbz"
+  },
+  {
+    "existing": [
+      "test.cbz"
+    ],
+    "input": "test.cbz",
+    "expected": "test (1).cbz"
+  },
+  {
+    "existing": [
+      "test.cbz",
+      "test (1).cbz"
+    ],
+    "input": "test.cbz",
+    "expected": "test (2).cbz"
+  },
+  {
+    "existing": [
+      "test.cbz",
+      "test (2).cbz"
+    ],
+    "input": "test.cbz",
+    "expected": "test (1).cbz"
+  },
+  {
+    "existing": [
+      "a.b.cbz"
+    ],
+    "input": "a.b.cbz",
+    "expected": "a.b (1).cbz"
+  },
+  {
+    "existing": [
+      "noext"
+    ],
+    "input": "noext",
+    "expected": "noext (1)"
+  },
+  {
+    "existing": [
+      "test.cbz"
+    ],
+    "input": "test.cbz",
+    "expected": "test (1).cbz",
+    "note": "existing may be a directory (os.path.exists); still counts as taken"
+  }
+]

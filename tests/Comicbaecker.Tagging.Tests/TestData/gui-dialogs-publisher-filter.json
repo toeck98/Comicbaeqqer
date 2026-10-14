@@ -1,0 +1,74 @@
+[
+  {
+    "textareaText": "Panini Comics\nAbril\n\n  Dino Comics  \n",
+    "savedList": [
+      "Panini Comics",
+      "Abril",
+      "Dino Comics"
+    ],
+    "afterLoadParseFilter": [
+      "Panini Comics",
+      "Abril",
+      "Dino Comics"
+    ]
+  },
+  {
+    "textareaText": "",
+    "savedList": [],
+    "afterLoadParseFilter": []
+  },
+  {
+    "textareaText": "   ",
+    "savedList": [],
+    "afterLoadParseFilter": []
+  },
+  {
+    "textareaText": "A\nA\nB",
+    "savedList": [
+      "A",
+      "A",
+      "B"
+    ],
+    "afterLoadParseFilter": [
+      "A",
+      "B"
+    ]
+  },
+  {
+    "textareaText": "A\nB\nA-",
+    "savedList": [
+      "A",
+      "B",
+      "A-"
+    ],
+    "afterLoadParseFilter": [
+      "B"
+    ]
+  },
+  {
+    "textareaText": "A-\nA",
+    "savedList": [
+      "A-",
+      "A"
+    ],
+    "afterLoadParseFilter": []
+  },
+  {
+    "textareaText": "Marvel-\n",
+    "savedList": [
+      "Marvel-"
+    ],
+    "afterLoadParseFilter": []
+  },
+  {
+    "textareaText": "a\nA",
+    "savedList": [
+      "a",
+      "A"
+    ],
+    "afterLoadParseFilter": [
+      "a",
+      "A"
+    ]
+  }
+]

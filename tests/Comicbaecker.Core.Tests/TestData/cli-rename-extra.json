@@ -1,0 +1,2552 @@
+[
+  {
+    "metadata_definitions": {
+      "md_multi": {
+        "data_origin": {
+          "id": "comicvine",
+          "name": "Comic Vine"
+        },
+        "issue_id": "140529",
+        "series_id": "23437",
+        "series": "Cory Doctorow's Futuristic Tales of the Here and Now",
+        "issue": "1",
+        "issue_count": 6,
+        "title": "Anda's Game",
+        "volume": 1,
+        "genres": [
+          "Action",
+          "Sci-Fi",
+          "drama"
+        ],
+        "description": "For 12-year-old Anda, getting paid real money to kill the characters of players who were cheating in her favorite online computer game was a win-win situation. Until she found out who was paying her, and what those characters meant to the livelihood of children around the world.",
+        "notes": "Tagged with ComicTagger 1.3.2a5 using info from Comic Vine on 2022-04-16 15:52:26. [Issue ID 140529]",
+        "alternate_series": "Tales",
+        "alternate_number": "2",
+        "alternate_count": 7,
+        "story_arcs": [
+          "Zeta Arc",
+          "Alpha Arc",
+          "Mid Arc"
+        ],
+        "series_groups": [
+          "Futuristic Tales"
+        ],
+        "publisher": "IDW Publishing",
+        "imprint": "craphound.com",
+        "day": 1,
+        "month": 10,
+        "year": 2007,
+        "language": "en",
+        "web_links": [
+          "https://comicvine.gamespot.com/cory-doctorows-futuristic-tales-of-the-here-and-no/4000-140529/"
+        ],
+        "format": "Series",
+        "manga": "No",
+        "maturity_rating": "Everyone 10+",
+        "critical_rating": 3.0,
+        "scan_info": "(CC BY-NC-SA 3.0)",
+        "page_count": 24,
+        "characters": [
+          "Anda",
+          "Lucy",
+          "bob"
+        ],
+        "teams": [
+          "Fahrenheit"
+        ],
+        "locations": [
+          "lonely  cottage"
+        ],
+        "credits": [
+          {
+            "person": "Dara Naraghi",
+            "role": "Writer",
+            "primary": false,
+            "language": ""
+          },
+          {
+            "person": "Second Writer",
+            "role": "Writer",
+            "primary": true,
+            "language": ""
+          },
+          {
+            "person": "Esteve Polls",
+            "role": "Penciller",
+            "primary": false,
+            "language": "es"
+          },
+          {
+            "person": "Sam Kieth",
+            "role": "Cover",
+            "primary": false,
+            "language": ""
+          },
+          {
+            "person": "Neil Uyetake",
+            "role": "Cover Artist",
+            "primary": false,
+            "language": ""
+          }
+        ]
+      },
+      "md_minimal": {
+        "series": "Batman",
+        "issue": "1"
+      },
+      "md_issue_frac": {
+        "data_origin": {
+          "id": "comicvine",
+          "name": "Comic Vine"
+        },
+        "issue_id": "140529",
+        "series_id": "23437",
+        "series": "Cory Doctorow's Futuristic Tales of the Here and Now",
+        "issue": "1.5",
+        "issue_count": 6,
+        "title": "Anda's Game",
+        "volume": 1,
+        "genres": [
+          "Sci-Fi"
+        ],
+        "description": "For 12-year-old Anda, getting paid real money to kill the characters of players who were cheating in her favorite online computer game was a win-win situation. Until she found out who was paying her, and what those characters meant to the livelihood of children around the world.",
+        "notes": "Tagged with ComicTagger 1.3.2a5 using info from Comic Vine on 2022-04-16 15:52:26. [Issue ID 140529]",
+        "alternate_series": "Tales",
+        "alternate_number": "2",
+        "alternate_count": 7,
+        "story_arcs": [
+          "Here and Now"
+        ],
+        "series_groups": [
+          "Futuristic Tales"
+        ],
+        "publisher": "IDW Publishing",
+        "imprint": "craphound.com",
+        "day": 1,
+        "month": 10,
+        "year": 2007,
+        "language": "en",
+        "web_links": [
+          "https://comicvine.gamespot.com/cory-doctorows-futuristic-tales-of-the-here-and-no/4000-140529/"
+        ],
+        "format": "Series",
+        "manga": "No",
+        "maturity_rating": "Everyone 10+",
+        "critical_rating": 3.0,
+        "scan_info": "(CC BY-NC-SA 3.0)",
+        "page_count": 24,
+        "characters": [
+          "Anda"
+        ],
+        "teams": [
+          "Fahrenheit"
+        ],
+        "locations": [
+          "lonely  cottage"
+        ],
+        "credits": [
+          {
+            "person": "Dara Naraghi",
+            "role": "Writer",
+            "primary": false,
+            "language": ""
+          },
+          {
+            "person": "Esteve Polls",
+            "role": "Penciller",
+            "primary": false,
+            "language": ""
+          },
+          {
+            "person": "Esteve Polls",
+            "role": "Inker",
+            "primary": false,
+            "language": ""
+          },
+          {
+            "person": "Neil Uyetake",
+            "role": "Letterer",
+            "primary": false,
+            "language": ""
+          },
+          {
+            "person": "Sam Kieth",
+            "role": "Cover",
+            "primary": false,
+            "language": ""
+          },
+          {
+            "person": "Ted Adams",
+            "role": "Editor",
+            "primary": false,
+            "language": ""
+          }
+        ]
+      },
+      "md_issue_neg": {
+        "data_origin": {
+          "id": "comicvine",
+          "name": "Comic Vine"
+        },
+        "issue_id": "140529",
+        "series_id": "23437",
+        "series": "Cory Doctorow's Futuristic Tales of the Here and Now",
+        "issue": "-1",
+        "issue_count": 6,
+        "title": "Anda's Game",
+        "volume": 1,
+        "genres": [
+          "Sci-Fi"
+        ],
+        "description": "For 12-year-old Anda, getting paid real money to kill the characters of players who were cheating in her favorite online computer game was a win-win situation. Until she found out who was paying her, and what those characters meant to the livelihood of children around the world.",
+        "notes": "Tagged with ComicTagger 1.3.2a5 using info from Comic Vine on 2022-04-16 15:52:26. [Issue ID 140529]",
+        "alternate_series": "Tales",
+        "alternate_number": "2",
+        "alternate_count": 7,
+        "story_arcs": [
+          "Here and Now"
+        ],
+        "series_groups": [
+          "Futuristic Tales"
+        ],
+        "publisher": "IDW Publishing",
+        "imprint": "craphound.com",
+        "day": 1,
+        "month": 10,
+        "year": 2007,
+        "language": "en",
+        "web_links": [
+          "https://comicvine.gamespot.com/cory-doctorows-futuristic-tales-of-the-here-and-no/4000-140529/"
+        ],
+        "format": "Series",
+        "manga": "No",
+        "maturity_rating": "Everyone 10+",
+        "critical_rating": 3.0,
+        "scan_info": "(CC BY-NC-SA 3.0)",
+        "page_count": 24,
+        "characters": [
+          "Anda"
+        ],
+        "teams": [
+          "Fahrenheit"
+        ],
+        "locations": [
+          "lonely  cottage"
+        ],
+        "credits": [
+          {
+            "person": "Dara Naraghi",
+            "role": "Writer",
+            "primary": false,
+            "language": ""
+          },
+          {
+            "person": "Esteve Polls",
+            "role": "Penciller",
+            "primary": false,
+            "language": ""
+          },
+          {
+            "person": "Esteve Polls",
+            "role": "Inker",
+            "primary": false,
+            "language": ""
+          },
+          {
+            "person": "Neil Uyetake",
+            "role": "Letterer",
+            "primary": false,
+            "language": ""
+          },
+          {
+            "person": "Sam Kieth",
+            "role": "Cover",
+            "primary": false,
+            "language": ""
+          },
+          {
+            "person": "Ted Adams",
+            "role": "Editor",
+            "primary": false,
+            "language": ""
+          }
+        ]
+      },
+      "md_issue_alpha": {
+        "data_origin": {
+          "id": "comicvine",
+          "name": "Comic Vine"
+        },
+        "issue_id": "140529",
+        "series_id": "23437",
+        "series": "Cory Doctorow's Futuristic Tales of the Here and Now",
+        "issue": "12AU",
+        "issue_count": 6,
+        "title": "Anda's Game",
+        "volume": 1,
+        "genres": [
+          "Sci-Fi"
+        ],
+        "description": "For 12-year-old Anda, getting paid real money to kill the characters of players who were cheating in her favorite online computer game was a win-win situation. Until she found out who was paying her, and what those characters meant to the livelihood of children around the world.",
+        "notes": "Tagged with ComicTagger 1.3.2a5 using info from Comic Vine on 2022-04-16 15:52:26. [Issue ID 140529]",
+        "alternate_series": "Tales",
+        "alternate_number": "2",
+        "alternate_count": 7,
+        "story_arcs": [
+          "Here and Now"
+        ],
+        "series_groups": [
+          "Futuristic Tales"
+        ],
+        "publisher": "IDW Publishing",
+        "imprint": "craphound.com",
+        "day": 1,
+        "month": 10,
+        "year": 2007,
+        "language": "en",
+        "web_links": [
+          "https://comicvine.gamespot.com/cory-doctorows-futuristic-tales-of-the-here-and-no/4000-140529/"
+        ],
+        "format": "Series",
+        "manga": "No",
+        "maturity_rating": "Everyone 10+",
+        "critical_rating": 3.0,
+        "scan_info": "(CC BY-NC-SA 3.0)",
+        "page_count": 24,
+        "characters": [
+          "Anda"
+        ],
+        "teams": [
+          "Fahrenheit"
+        ],
+        "locations": [
+          "lonely  cottage"
+        ],
+        "credits": [
+          {
+            "person": "Dara Naraghi",
+            "role": "Writer",
+            "primary": false,
+            "language": ""
+          },
+          {
+            "person": "Esteve Polls",
+            "role": "Penciller",
+            "primary": false,
+            "language": ""
+          },
+          {
+            "person": "Esteve Polls",
+            "role": "Inker",
+            "primary": false,
+            "language": ""
+          },
+          {
+            "person": "Neil Uyetake",
+            "role": "Letterer",
+            "primary": false,
+            "language": ""
+          },
+          {
+            "person": "Sam Kieth",
+            "role": "Cover",
+            "primary": false,
+            "language": ""
+          },
+          {
+            "person": "Ted Adams",
+            "role": "Editor",
+            "primary": false,
+            "language": ""
+          }
+        ]
+      },
+      "md_issue_none": {
+        "data_origin": {
+          "id": "comicvine",
+          "name": "Comic Vine"
+        },
+        "issue_id": "140529",
+        "series_id": "23437",
+        "series": "Cory Doctorow's Futuristic Tales of the Here and Now",
+        "issue_count": 6,
+        "title": "Anda's Game",
+        "volume": 1,
+        "genres": [
+          "Sci-Fi"
+        ],
+        "description": "For 12-year-old Anda, getting paid real money to kill the characters of players who were cheating in her favorite online computer game was a win-win situation. Until she found out who was paying her, and what those characters meant to the livelihood of children around the world.",
+        "notes": "Tagged with ComicTagger 1.3.2a5 using info from Comic Vine on 2022-04-16 15:52:26. [Issue ID 140529]",
+        "alternate_series": "Tales",
+        "alternate_number": "2",
+        "alternate_count": 7,
+        "story_arcs": [
+          "Here and Now"
+        ],
+        "series_groups": [
+          "Futuristic Tales"
+        ],
+        "publisher": "IDW Publishing",
+        "imprint": "craphound.com",
+        "day": 1,
+        "month": 10,
+        "year": 2007,
+        "language": "en",
+        "web_links": [
+          "https://comicvine.gamespot.com/cory-doctorows-futuristic-tales-of-the-here-and-no/4000-140529/"
+        ],
+        "format": "Series",
+        "manga": "No",
+        "maturity_rating": "Everyone 10+",
+        "critical_rating": 3.0,
+        "scan_info": "(CC BY-NC-SA 3.0)",
+        "page_count": 24,
+        "characters": [
+          "Anda"
+        ],
+        "teams": [
+          "Fahrenheit"
+        ],
+        "locations": [
+          "lonely  cottage"
+        ],
+        "credits": [
+          {
+            "person": "Dara Naraghi",
+            "role": "Writer",
+            "primary": false,
+            "language": ""
+          },
+          {
+            "person": "Esteve Polls",
+            "role": "Penciller",
+            "primary": false,
+            "language": ""
+          },
+          {
+            "person": "Esteve Polls",
+            "role": "Inker",
+            "primary": false,
+            "language": ""
+          },
+          {
+            "person": "Neil Uyetake",
+            "role": "Letterer",
+            "primary": false,
+            "language": ""
+          },
+          {
+            "person": "Sam Kieth",
+            "role": "Cover",
+            "primary": false,
+            "language": ""
+          },
+          {
+            "person": "Ted Adams",
+            "role": "Editor",
+            "primary": false,
+            "language": ""
+          }
+        ]
+      },
+      "md_issue_half": {
+        "data_origin": {
+          "id": "comicvine",
+          "name": "Comic Vine"
+        },
+        "issue_id": "140529",
+        "series_id": "23437",
+        "series": "Cory Doctorow's Futuristic Tales of the Here and Now",
+        "issue": "½",
+        "issue_count": 6,
+        "title": "Anda's Game",
+        "volume": 1,
+        "genres": [
+          "Sci-Fi"
+        ],
+        "description": "For 12-year-old Anda, getting paid real money to kill the characters of players who were cheating in her favorite online computer game was a win-win situation. Until she found out who was paying her, and what those characters meant to the livelihood of children around the world.",
+        "notes": "Tagged with ComicTagger 1.3.2a5 using info from Comic Vine on 2022-04-16 15:52:26. [Issue ID 140529]",
+        "alternate_series": "Tales",
+        "alternate_number": "2",
+        "alternate_count": 7,
+        "story_arcs": [
+          "Here and Now"
+        ],
+        "series_groups": [
+          "Futuristic Tales"
+        ],
+        "publisher": "IDW Publishing",
+        "imprint": "craphound.com",
+        "day": 1,
+        "month": 10,
+        "year": 2007,
+        "language": "en",
+        "web_links": [
+          "https://comicvine.gamespot.com/cory-doctorows-futuristic-tales-of-the-here-and-no/4000-140529/"
+        ],
+        "format": "Series",
+        "manga": "No",
+        "maturity_rating": "Everyone 10+",
+        "critical_rating": 3.0,
+        "scan_info": "(CC BY-NC-SA 3.0)",
+        "page_count": 24,
+        "characters": [
+          "Anda"
+        ],
+        "teams": [
+          "Fahrenheit"
+        ],
+        "locations": [
+          "lonely  cottage"
+        ],
+        "credits": [
+          {
+            "person": "Dara Naraghi",
+            "role": "Writer",
+            "primary": false,
+            "language": ""
+          },
+          {
+            "person": "Esteve Polls",
+            "role": "Penciller",
+            "primary": false,
+            "language": ""
+          },
+          {
+            "person": "Esteve Polls",
+            "role": "Inker",
+            "primary": false,
+            "language": ""
+          },
+          {
+            "person": "Neil Uyetake",
+            "role": "Letterer",
+            "primary": false,
+            "language": ""
+          },
+          {
+            "person": "Sam Kieth",
+            "role": "Cover",
+            "primary": false,
+            "language": ""
+          },
+          {
+            "person": "Ted Adams",
+            "role": "Editor",
+            "primary": false,
+            "language": ""
+          }
+        ]
+      },
+      "md_bad_date": {
+        "data_origin": {
+          "id": "comicvine",
+          "name": "Comic Vine"
+        },
+        "issue_id": "140529",
+        "series_id": "23437",
+        "series": "Cory Doctorow's Futuristic Tales of the Here and Now",
+        "issue": "1",
+        "issue_count": 6,
+        "title": "Anda's Game",
+        "volume": 1,
+        "genres": [
+          "Sci-Fi"
+        ],
+        "description": "For 12-year-old Anda, getting paid real money to kill the characters of players who were cheating in her favorite online computer game was a win-win situation. Until she found out who was paying her, and what those characters meant to the livelihood of children around the world.",
+        "notes": "Tagged with ComicTagger 1.3.2a5 using info from Comic Vine on 2022-04-16 15:52:26. [Issue ID 140529]",
+        "alternate_series": "Tales",
+        "alternate_number": "2",
+        "alternate_count": 7,
+        "story_arcs": [
+          "Here and Now"
+        ],
+        "series_groups": [
+          "Futuristic Tales"
+        ],
+        "publisher": "IDW Publishing",
+        "imprint": "craphound.com",
+        "day": 30,
+        "month": 2,
+        "year": 2007,
+        "language": "en",
+        "web_links": [
+          "https://comicvine.gamespot.com/cory-doctorows-futuristic-tales-of-the-here-and-no/4000-140529/"
+        ],
+        "format": "Series",
+        "manga": "No",
+        "maturity_rating": "Everyone 10+",
+        "critical_rating": 3.0,
+        "scan_info": "(CC BY-NC-SA 3.0)",
+        "page_count": 24,
+        "characters": [
+          "Anda"
+        ],
+        "teams": [
+          "Fahrenheit"
+        ],
+        "locations": [
+          "lonely  cottage"
+        ],
+        "credits": [
+          {
+            "person": "Dara Naraghi",
+            "role": "Writer",
+            "primary": false,
+            "language": ""
+          },
+          {
+            "person": "Esteve Polls",
+            "role": "Penciller",
+            "primary": false,
+            "language": ""
+          },
+          {
+            "person": "Esteve Polls",
+            "role": "Inker",
+            "primary": false,
+            "language": ""
+          },
+          {
+            "person": "Neil Uyetake",
+            "role": "Letterer",
+            "primary": false,
+            "language": ""
+          },
+          {
+            "person": "Sam Kieth",
+            "role": "Cover",
+            "primary": false,
+            "language": ""
+          },
+          {
+            "person": "Ted Adams",
+            "role": "Editor",
+            "primary": false,
+            "language": ""
+          }
+        ]
+      },
+      "md_title_punct": {
+        "data_origin": {
+          "id": "comicvine",
+          "name": "Comic Vine"
+        },
+        "issue_id": "140529",
+        "series_id": "23437",
+        "series": "Cory Doctorow's Futuristic Tales of the Here and Now",
+        "issue": "1",
+        "issue_count": 6,
+        "title": "Who Am I?",
+        "volume": 1,
+        "genres": [
+          "Sci-Fi"
+        ],
+        "description": "For 12-year-old Anda, getting paid real money to kill the characters of players who were cheating in her favorite online computer game was a win-win situation. Until she found out who was paying her, and what those characters meant to the livelihood of children around the world.",
+        "notes": "Tagged with ComicTagger 1.3.2a5 using info from Comic Vine on 2022-04-16 15:52:26. [Issue ID 140529]",
+        "alternate_series": "Tales",
+        "alternate_number": "2",
+        "alternate_count": 7,
+        "story_arcs": [
+          "Here and Now"
+        ],
+        "series_groups": [
+          "Futuristic Tales"
+        ],
+        "publisher": "IDW Publishing",
+        "imprint": "craphound.com",
+        "day": 1,
+        "month": 10,
+        "year": 2007,
+        "language": "en",
+        "web_links": [
+          "https://comicvine.gamespot.com/cory-doctorows-futuristic-tales-of-the-here-and-no/4000-140529/"
+        ],
+        "format": "Series",
+        "manga": "No",
+        "maturity_rating": "Everyone 10+",
+        "critical_rating": 3.0,
+        "scan_info": "(CC BY-NC-SA 3.0)",
+        "page_count": 24,
+        "characters": [
+          "Anda"
+        ],
+        "teams": [
+          "Fahrenheit"
+        ],
+        "locations": [
+          "lonely  cottage"
+        ],
+        "credits": [
+          {
+            "person": "Dara Naraghi",
+            "role": "Writer",
+            "primary": false,
+            "language": ""
+          },
+          {
+            "person": "Esteve Polls",
+            "role": "Penciller",
+            "primary": false,
+            "language": ""
+          },
+          {
+            "person": "Esteve Polls",
+            "role": "Inker",
+            "primary": false,
+            "language": ""
+          },
+          {
+            "person": "Neil Uyetake",
+            "role": "Letterer",
+            "primary": false,
+            "language": ""
+          },
+          {
+            "person": "Sam Kieth",
+            "role": "Cover",
+            "primary": false,
+            "language": ""
+          },
+          {
+            "person": "Ted Adams",
+            "role": "Editor",
+            "primary": false,
+            "language": ""
+          }
+        ]
+      },
+      "md_title_empty": {
+        "data_origin": {
+          "id": "comicvine",
+          "name": "Comic Vine"
+        },
+        "issue_id": "140529",
+        "series_id": "23437",
+        "series": "Cory Doctorow's Futuristic Tales of the Here and Now",
+        "issue": "1",
+        "issue_count": 6,
+        "volume": 1,
+        "genres": [
+          "Sci-Fi"
+        ],
+        "description": "For 12-year-old Anda, getting paid real money to kill the characters of players who were cheating in her favorite online computer game was a win-win situation. Until she found out who was paying her, and what those characters meant to the livelihood of children around the world.",
+        "notes": "Tagged with ComicTagger 1.3.2a5 using info from Comic Vine on 2022-04-16 15:52:26. [Issue ID 140529]",
+        "alternate_series": "Tales",
+        "alternate_number": "2",
+        "alternate_count": 7,
+        "story_arcs": [
+          "Here and Now"
+        ],
+        "series_groups": [
+          "Futuristic Tales"
+        ],
+        "publisher": "IDW Publishing",
+        "imprint": "craphound.com",
+        "day": 1,
+        "month": 10,
+        "year": 2007,
+        "language": "en",
+        "web_links": [
+          "https://comicvine.gamespot.com/cory-doctorows-futuristic-tales-of-the-here-and-no/4000-140529/"
+        ],
+        "format": "Series",
+        "manga": "No",
+        "maturity_rating": "Everyone 10+",
+        "critical_rating": 3.0,
+        "scan_info": "(CC BY-NC-SA 3.0)",
+        "page_count": 24,
+        "characters": [
+          "Anda"
+        ],
+        "teams": [
+          "Fahrenheit"
+        ],
+        "locations": [
+          "lonely  cottage"
+        ],
+        "credits": [
+          {
+            "person": "Dara Naraghi",
+            "role": "Writer",
+            "primary": false,
+            "language": ""
+          },
+          {
+            "person": "Esteve Polls",
+            "role": "Penciller",
+            "primary": false,
+            "language": ""
+          },
+          {
+            "person": "Esteve Polls",
+            "role": "Inker",
+            "primary": false,
+            "language": ""
+          },
+          {
+            "person": "Neil Uyetake",
+            "role": "Letterer",
+            "primary": false,
+            "language": ""
+          },
+          {
+            "person": "Sam Kieth",
+            "role": "Cover",
+            "primary": false,
+            "language": ""
+          },
+          {
+            "person": "Ted Adams",
+            "role": "Editor",
+            "primary": false,
+            "language": ""
+          }
+        ]
+      },
+      "md_series_dots": {
+        "data_origin": {
+          "id": "comicvine",
+          "name": "Comic Vine"
+        },
+        "issue_id": "140529",
+        "series_id": "23437",
+        "series": "Mr. Miracle Vol.",
+        "issue": "1",
+        "issue_count": 6,
+        "title": "Anda's Game",
+        "volume": 1,
+        "genres": [
+          "Sci-Fi"
+        ],
+        "description": "For 12-year-old Anda, getting paid real money to kill the characters of players who were cheating in her favorite online computer game was a win-win situation. Until she found out who was paying her, and what those characters meant to the livelihood of children around the world.",
+        "notes": "Tagged with ComicTagger 1.3.2a5 using info from Comic Vine on 2022-04-16 15:52:26. [Issue ID 140529]",
+        "alternate_series": "Tales",
+        "alternate_number": "2",
+        "alternate_count": 7,
+        "story_arcs": [
+          "Here and Now"
+        ],
+        "series_groups": [
+          "Futuristic Tales"
+        ],
+        "publisher": "IDW Publishing",
+        "imprint": "craphound.com",
+        "day": 1,
+        "month": 10,
+        "year": 2007,
+        "language": "en",
+        "web_links": [
+          "https://comicvine.gamespot.com/cory-doctorows-futuristic-tales-of-the-here-and-no/4000-140529/"
+        ],
+        "format": "Series",
+        "manga": "No",
+        "maturity_rating": "Everyone 10+",
+        "critical_rating": 3.0,
+        "scan_info": "(CC BY-NC-SA 3.0)",
+        "page_count": 24,
+        "characters": [
+          "Anda"
+        ],
+        "teams": [
+          "Fahrenheit"
+        ],
+        "locations": [
+          "lonely  cottage"
+        ],
+        "credits": [
+          {
+            "person": "Dara Naraghi",
+            "role": "Writer",
+            "primary": false,
+            "language": ""
+          },
+          {
+            "person": "Esteve Polls",
+            "role": "Penciller",
+            "primary": false,
+            "language": ""
+          },
+          {
+            "person": "Esteve Polls",
+            "role": "Inker",
+            "primary": false,
+            "language": ""
+          },
+          {
+            "person": "Neil Uyetake",
+            "role": "Letterer",
+            "primary": false,
+            "language": ""
+          },
+          {
+            "person": "Sam Kieth",
+            "role": "Cover",
+            "primary": false,
+            "language": ""
+          },
+          {
+            "person": "Ted Adams",
+            "role": "Editor",
+            "primary": false,
+            "language": ""
+          }
+        ]
+      },
+      "md_series_con": {
+        "data_origin": {
+          "id": "comicvine",
+          "name": "Comic Vine"
+        },
+        "issue_id": "140529",
+        "series_id": "23437",
+        "series": "CON",
+        "issue": "1",
+        "issue_count": 6,
+        "title": "Anda's Game",
+        "volume": 1,
+        "genres": [
+          "Sci-Fi"
+        ],
+        "description": "For 12-year-old Anda, getting paid real money to kill the characters of players who were cheating in her favorite online computer game was a win-win situation. Until she found out who was paying her, and what those characters meant to the livelihood of children around the world.",
+        "notes": "Tagged with ComicTagger 1.3.2a5 using info from Comic Vine on 2022-04-16 15:52:26. [Issue ID 140529]",
+        "alternate_series": "Tales",
+        "alternate_number": "2",
+        "alternate_count": 7,
+        "story_arcs": [
+          "Here and Now"
+        ],
+        "series_groups": [
+          "Futuristic Tales"
+        ],
+        "publisher": "IDW Publishing",
+        "imprint": "craphound.com",
+        "day": 1,
+        "month": 10,
+        "year": 2007,
+        "language": "en",
+        "web_links": [
+          "https://comicvine.gamespot.com/cory-doctorows-futuristic-tales-of-the-here-and-no/4000-140529/"
+        ],
+        "format": "Series",
+        "manga": "No",
+        "maturity_rating": "Everyone 10+",
+        "critical_rating": 3.0,
+        "scan_info": "(CC BY-NC-SA 3.0)",
+        "page_count": 24,
+        "characters": [
+          "Anda"
+        ],
+        "teams": [
+          "Fahrenheit"
+        ],
+        "locations": [
+          "lonely  cottage"
+        ],
+        "credits": [
+          {
+            "person": "Dara Naraghi",
+            "role": "Writer",
+            "primary": false,
+            "language": ""
+          },
+          {
+            "person": "Esteve Polls",
+            "role": "Penciller",
+            "primary": false,
+            "language": ""
+          },
+          {
+            "person": "Esteve Polls",
+            "role": "Inker",
+            "primary": false,
+            "language": ""
+          },
+          {
+            "person": "Neil Uyetake",
+            "role": "Letterer",
+            "primary": false,
+            "language": ""
+          },
+          {
+            "person": "Sam Kieth",
+            "role": "Cover",
+            "primary": false,
+            "language": ""
+          },
+          {
+            "person": "Ted Adams",
+            "role": "Editor",
+            "primary": false,
+            "language": ""
+          }
+        ]
+      },
+      "md_series_slash": {
+        "data_origin": {
+          "id": "comicvine",
+          "name": "Comic Vine"
+        },
+        "issue_id": "140529",
+        "series_id": "23437",
+        "series": "AC/DC: Live",
+        "issue": "1",
+        "issue_count": 6,
+        "title": "Anda's Game",
+        "volume": 1,
+        "genres": [
+          "Sci-Fi"
+        ],
+        "description": "For 12-year-old Anda, getting paid real money to kill the characters of players who were cheating in her favorite online computer game was a win-win situation. Until she found out who was paying her, and what those characters meant to the livelihood of children around the world.",
+        "notes": "Tagged with ComicTagger 1.3.2a5 using info from Comic Vine on 2022-04-16 15:52:26. [Issue ID 140529]",
+        "alternate_series": "Tales",
+        "alternate_number": "2",
+        "alternate_count": 7,
+        "story_arcs": [
+          "Here and Now"
+        ],
+        "series_groups": [
+          "Futuristic Tales"
+        ],
+        "publisher": "IDW Publishing",
+        "imprint": "craphound.com",
+        "day": 1,
+        "month": 10,
+        "year": 2007,
+        "language": "en",
+        "web_links": [
+          "https://comicvine.gamespot.com/cory-doctorows-futuristic-tales-of-the-here-and-no/4000-140529/"
+        ],
+        "format": "Series",
+        "manga": "No",
+        "maturity_rating": "Everyone 10+",
+        "critical_rating": 3.0,
+        "scan_info": "(CC BY-NC-SA 3.0)",
+        "page_count": 24,
+        "characters": [
+          "Anda"
+        ],
+        "teams": [
+          "Fahrenheit"
+        ],
+        "locations": [
+          "lonely  cottage"
+        ],
+        "credits": [
+          {
+            "person": "Dara Naraghi",
+            "role": "Writer",
+            "primary": false,
+            "language": ""
+          },
+          {
+            "person": "Esteve Polls",
+            "role": "Penciller",
+            "primary": false,
+            "language": ""
+          },
+          {
+            "person": "Esteve Polls",
+            "role": "Inker",
+            "primary": false,
+            "language": ""
+          },
+          {
+            "person": "Neil Uyetake",
+            "role": "Letterer",
+            "primary": false,
+            "language": ""
+          },
+          {
+            "person": "Sam Kieth",
+            "role": "Cover",
+            "primary": false,
+            "language": ""
+          },
+          {
+            "person": "Ted Adams",
+            "role": "Editor",
+            "primary": false,
+            "language": ""
+          }
+        ]
+      },
+      "md_series_dotdot": {
+        "data_origin": {
+          "id": "comicvine",
+          "name": "Comic Vine"
+        },
+        "issue_id": "140529",
+        "series_id": "23437",
+        "series": "..",
+        "issue": "1",
+        "issue_count": 6,
+        "title": "Anda's Game",
+        "volume": 1,
+        "genres": [
+          "Sci-Fi"
+        ],
+        "description": "For 12-year-old Anda, getting paid real money to kill the characters of players who were cheating in her favorite online computer game was a win-win situation. Until she found out who was paying her, and what those characters meant to the livelihood of children around the world.",
+        "notes": "Tagged with ComicTagger 1.3.2a5 using info from Comic Vine on 2022-04-16 15:52:26. [Issue ID 140529]",
+        "alternate_series": "Tales",
+        "alternate_number": "2",
+        "alternate_count": 7,
+        "story_arcs": [
+          "Here and Now"
+        ],
+        "series_groups": [
+          "Futuristic Tales"
+        ],
+        "publisher": "IDW Publishing",
+        "imprint": "craphound.com",
+        "day": 1,
+        "month": 10,
+        "year": 2007,
+        "language": "en",
+        "web_links": [
+          "https://comicvine.gamespot.com/cory-doctorows-futuristic-tales-of-the-here-and-no/4000-140529/"
+        ],
+        "format": "Series",
+        "manga": "No",
+        "maturity_rating": "Everyone 10+",
+        "critical_rating": 3.0,
+        "scan_info": "(CC BY-NC-SA 3.0)",
+        "page_count": 24,
+        "characters": [
+          "Anda"
+        ],
+        "teams": [
+          "Fahrenheit"
+        ],
+        "locations": [
+          "lonely  cottage"
+        ],
+        "credits": [
+          {
+            "person": "Dara Naraghi",
+            "role": "Writer",
+            "primary": false,
+            "language": ""
+          },
+          {
+            "person": "Esteve Polls",
+            "role": "Penciller",
+            "primary": false,
+            "language": ""
+          },
+          {
+            "person": "Esteve Polls",
+            "role": "Inker",
+            "primary": false,
+            "language": ""
+          },
+          {
+            "person": "Neil Uyetake",
+            "role": "Letterer",
+            "primary": false,
+            "language": ""
+          },
+          {
+            "person": "Sam Kieth",
+            "role": "Cover",
+            "primary": false,
+            "language": ""
+          },
+          {
+            "person": "Ted Adams",
+            "role": "Editor",
+            "primary": false,
+            "language": ""
+          }
+        ]
+      }
+    },
+    "md_test": "see metadata-fixtures.json"
+  },
+  {
+    "id": "extra-00",
+    "source": "derived; executed against reference filerenamer.py with pathvalidate re-implemented per spec 1.9",
+    "metadata": "md_issue_frac",
+    "template": "{series} #{issue}",
+    "platform": "universal",
+    "smart_cleanup": true,
+    "move": false,
+    "move_only": false,
+    "issue_zero_padding": 3,
+    "original_name": "cory doctorow #1.cbz",
+    "ext": ".cbz",
+    "note": "issue padding keeps decimals",
+    "expected": "Cory Doctorow's Futuristic Tales of the Here and Now #001.5.cbz",
+    "expected_exception": null,
+    "warnings": [],
+    "metadata_mutated": true
+  },
+  {
+    "id": "extra-01",
+    "source": "derived; executed against reference filerenamer.py with pathvalidate re-implemented per spec 1.9",
+    "metadata": "md_issue_neg",
+    "template": "{series} #{issue}",
+    "platform": "universal",
+    "smart_cleanup": true,
+    "move": false,
+    "move_only": false,
+    "issue_zero_padding": 3,
+    "original_name": "cory doctorow #1.cbz",
+    "ext": ".cbz",
+    "note": "negative issue padded after sign",
+    "expected": "Cory Doctorow's Futuristic Tales of the Here and Now #-001.cbz",
+    "expected_exception": null,
+    "warnings": [],
+    "metadata_mutated": true
+  },
+  {
+    "id": "extra-02",
+    "source": "derived; executed against reference filerenamer.py with pathvalidate re-implemented per spec 1.9",
+    "metadata": "md_issue_alpha",
+    "template": "{series} #{issue}",
+    "platform": "universal",
+    "smart_cleanup": true,
+    "move": false,
+    "move_only": false,
+    "issue_zero_padding": 3,
+    "original_name": "cory doctorow #1.cbz",
+    "ext": ".cbz",
+    "note": "suffix kept",
+    "expected": "Cory Doctorow's Futuristic Tales of the Here and Now #012AU.cbz",
+    "expected_exception": null,
+    "warnings": [],
+    "metadata_mutated": true
+  },
+  {
+    "id": "extra-03",
+    "source": "derived; executed against reference filerenamer.py with pathvalidate re-implemented per spec 1.9",
+    "metadata": "md_issue_none",
+    "template": "{series} #{issue}",
+    "platform": "universal",
+    "smart_cleanup": true,
+    "move": false,
+    "move_only": false,
+    "issue_zero_padding": 3,
+    "original_name": "cory doctorow #1.cbz",
+    "ext": ".cbz",
+    "note": "missing issue => empty, smart cleanup drops ' #'",
+    "expected": "Cory Doctorow's Futuristic Tales of the Here and Now.cbz",
+    "expected_exception": null,
+    "warnings": [],
+    "metadata_mutated": true
+  },
+  {
+    "id": "extra-04",
+    "source": "derived; executed against reference filerenamer.py with pathvalidate re-implemented per spec 1.9",
+    "metadata": "md_issue_half",
+    "template": "{series} #{issue}",
+    "platform": "universal",
+    "smart_cleanup": true,
+    "move": false,
+    "move_only": false,
+    "issue_zero_padding": 3,
+    "original_name": "cory doctorow #1.cbz",
+    "ext": ".cbz",
+    "note": "non-numeric issue unchanged",
+    "expected": "Cory Doctorow's Futuristic Tales of the Here and Now #½.cbz",
+    "expected_exception": null,
+    "warnings": [],
+    "metadata_mutated": false
+  },
+  {
+    "id": "extra-05",
+    "source": "derived; executed against reference filerenamer.py with pathvalidate re-implemented per spec 1.9",
+    "metadata": "md_test",
+    "template": "{series} #{issue}",
+    "platform": "universal",
+    "smart_cleanup": true,
+    "move": false,
+    "move_only": false,
+    "issue_zero_padding": 0,
+    "original_name": "cory doctorow #1.cbz",
+    "ext": ".cbz",
+    "note": "padding 0",
+    "expected": "Cory Doctorow's Futuristic Tales of the Here and Now #1.cbz",
+    "expected_exception": null,
+    "warnings": [],
+    "metadata_mutated": false
+  },
+  {
+    "id": "extra-06",
+    "source": "derived; executed against reference filerenamer.py with pathvalidate re-implemented per spec 1.9",
+    "metadata": "md_test",
+    "template": "{series} #{issue}",
+    "platform": "universal",
+    "smart_cleanup": true,
+    "move": false,
+    "move_only": false,
+    "issue_zero_padding": 5,
+    "original_name": "cory doctorow #1.cbz",
+    "ext": ".cbz",
+    "note": "padding 5",
+    "expected": "Cory Doctorow's Futuristic Tales of the Here and Now #00001.cbz",
+    "expected_exception": null,
+    "warnings": [],
+    "metadata_mutated": true
+  },
+  {
+    "id": "extra-07",
+    "source": "derived; executed against reference filerenamer.py with pathvalidate re-implemented per spec 1.9",
+    "metadata": "md_test",
+    "template": "{month_name} {month_abbr} {year}",
+    "platform": "universal",
+    "smart_cleanup": true,
+    "move": false,
+    "move_only": false,
+    "issue_zero_padding": 3,
+    "original_name": "cory doctorow #1.cbz",
+    "ext": ".cbz",
+    "note": "month names (English / C locale)",
+    "expected": "October Oct 2007.cbz",
+    "expected_exception": null,
+    "warnings": [],
+    "metadata_mutated": true
+  },
+  {
+    "id": "extra-08",
+    "source": "derived; executed against reference filerenamer.py with pathvalidate re-implemented per spec 1.9",
+    "metadata": "md_test",
+    "template": "{date:%Y-%m-%d}",
+    "platform": "universal",
+    "smart_cleanup": true,
+    "move": false,
+    "move_only": false,
+    "issue_zero_padding": 3,
+    "original_name": "cory doctorow #1.cbz",
+    "ext": ".cbz",
+    "note": "date with strftime spec",
+    "expected": "2007-10-01.cbz",
+    "expected_exception": null,
+    "warnings": [],
+    "metadata_mutated": true
+  },
+  {
+    "id": "extra-09",
+    "source": "derived; executed against reference filerenamer.py with pathvalidate re-implemented per spec 1.9",
+    "metadata": "md_test",
+    "template": "{date}",
+    "platform": "universal",
+    "smart_cleanup": true,
+    "move": false,
+    "move_only": false,
+    "issue_zero_padding": 3,
+    "original_name": "cory doctorow #1.cbz",
+    "ext": ".cbz",
+    "note": "date without spec: str(datetime) with ':' replaced",
+    "expected": "2007-10-01 00-00-00.cbz",
+    "expected_exception": null,
+    "warnings": [],
+    "metadata_mutated": true
+  },
+  {
+    "id": "extra-10",
+    "source": "derived; executed against reference filerenamer.py with pathvalidate re-implemented per spec 1.9",
+    "metadata": "md_test",
+    "template": "{date:%Y/%m}",
+    "platform": "universal",
+    "smart_cleanup": true,
+    "move": false,
+    "move_only": false,
+    "issue_zero_padding": 3,
+    "original_name": "cory doctorow #1.cbz",
+    "ext": ".cbz",
+    "note": "slash inside a format spec is split as a path separator (bug R-10)",
+    "expected": null,
+    "expected_exception": "ValueError: unmatched '{' in format spec",
+    "warnings": []
+  },
+  {
+    "id": "extra-11",
+    "source": "derived; executed against reference filerenamer.py with pathvalidate re-implemented per spec 1.9",
+    "metadata": "md_bad_date",
+    "template": "{series} {date}",
+    "platform": "universal",
+    "smart_cleanup": true,
+    "move": false,
+    "move_only": false,
+    "issue_zero_padding": 3,
+    "original_name": "cory doctorow #1.cbz",
+    "ext": ".cbz",
+    "note": "invalid day for month crashes (bug R-2)",
+    "expected": null,
+    "expected_exception": "ValueError: day is out of range for month",
+    "warnings": []
+  },
+  {
+    "id": "extra-12",
+    "source": "derived; executed against reference filerenamer.py with pathvalidate re-implemented per spec 1.9",
+    "metadata": "md_multi",
+    "template": "{story_arcs}",
+    "platform": "universal",
+    "smart_cleanup": true,
+    "move": false,
+    "move_only": false,
+    "issue_zero_padding": 3,
+    "original_name": "cory doctorow #1.cbz",
+    "ext": ".cbz",
+    "note": "list joined, SORTED",
+    "expected": "Alpha Arc, Mid Arc, Zeta Arc.cbz",
+    "expected_exception": null,
+    "warnings": [],
+    "metadata_mutated": true
+  },
+  {
+    "id": "extra-13",
+    "source": "derived; executed against reference filerenamer.py with pathvalidate re-implemented per spec 1.9",
+    "metadata": "md_multi",
+    "template": "{story_arcs!j}",
+    "platform": "universal",
+    "smart_cleanup": true,
+    "move": false,
+    "move_only": false,
+    "issue_zero_padding": 3,
+    "original_name": "cory doctorow #1.cbz",
+    "ext": ".cbz",
+    "note": "!j join",
+    "expected": "Alpha Arc, Mid Arc, Zeta Arc.cbz",
+    "expected_exception": null,
+    "warnings": [],
+    "metadata_mutated": true
+  },
+  {
+    "id": "extra-14",
+    "source": "derived; executed against reference filerenamer.py with pathvalidate re-implemented per spec 1.9",
+    "metadata": "md_multi",
+    "template": "{story_arcs!R}",
+    "platform": "universal",
+    "smart_cleanup": true,
+    "move": false,
+    "move_only": false,
+    "issue_zero_padding": 3,
+    "original_name": "cory doctorow #1.cbz",
+    "ext": ".cbz",
+    "note": "!R reverse sorted",
+    "expected": "Zeta Arc, Mid Arc, Alpha Arc.cbz",
+    "expected_exception": null,
+    "warnings": [],
+    "metadata_mutated": true
+  },
+  {
+    "id": "extra-15",
+    "source": "derived; executed against reference filerenamer.py with pathvalidate re-implemented per spec 1.9",
+    "metadata": "md_multi",
+    "template": "{story_arcs!C}",
+    "platform": "universal",
+    "smart_cleanup": true,
+    "move": false,
+    "move_only": false,
+    "issue_zero_padding": 3,
+    "original_name": "cory doctorow #1.cbz",
+    "ext": ".cbz",
+    "note": "!C count",
+    "expected": "3.cbz",
+    "expected_exception": null,
+    "warnings": [],
+    "metadata_mutated": true
+  },
+  {
+    "id": "extra-16",
+    "source": "derived; executed against reference filerenamer.py with pathvalidate re-implemented per spec 1.9",
+    "metadata": "md_multi",
+    "template": "{story_arcs!0}",
+    "platform": "universal",
+    "smart_cleanup": true,
+    "move": false,
+    "move_only": false,
+    "issue_zero_padding": 3,
+    "original_name": "cory doctorow #1.cbz",
+    "ext": ".cbz",
+    "note": "!0 = first of SORTED list (not list order)",
+    "expected": "Alpha Arc.cbz",
+    "expected_exception": null,
+    "warnings": [],
+    "metadata_mutated": true
+  },
+  {
+    "id": "extra-17",
+    "source": "derived; executed against reference filerenamer.py with pathvalidate re-implemented per spec 1.9",
+    "metadata": "md_multi",
+    "template": "{story_arc}",
+    "platform": "universal",
+    "smart_cleanup": true,
+    "move": false,
+    "move_only": false,
+    "issue_zero_padding": 3,
+    "original_name": "cory doctorow #1.cbz",
+    "ext": ".cbz",
+    "note": "story_arc = first in list order",
+    "expected": "Zeta Arc.cbz",
+    "expected_exception": null,
+    "warnings": [],
+    "metadata_mutated": true
+  },
+  {
+    "id": "extra-18",
+    "source": "derived; executed against reference filerenamer.py with pathvalidate re-implemented per spec 1.9",
+    "metadata": "md_multi",
+    "template": "{story_arcs!9}",
+    "platform": "universal",
+    "smart_cleanup": true,
+    "move": false,
+    "move_only": false,
+    "issue_zero_padding": 3,
+    "original_name": "cory doctorow #1.cbz",
+    "ext": ".cbz",
+    "note": "index out of range => empty",
+    "expected": ".cbz",
+    "expected_exception": null,
+    "warnings": [],
+    "metadata_mutated": true
+  },
+  {
+    "id": "extra-19",
+    "source": "derived; executed against reference filerenamer.py with pathvalidate re-implemented per spec 1.9",
+    "metadata": "md_multi",
+    "template": "{genres!u}",
+    "platform": "universal",
+    "smart_cleanup": true,
+    "move": false,
+    "move_only": false,
+    "issue_zero_padding": 3,
+    "original_name": "cory doctorow #1.cbz",
+    "ext": ".cbz",
+    "note": "per-item upper",
+    "expected": "ACTION, SCI-FI, DRAMA.cbz",
+    "expected_exception": null,
+    "warnings": [],
+    "metadata_mutated": true
+  },
+  {
+    "id": "extra-20",
+    "source": "derived; executed against reference filerenamer.py with pathvalidate re-implemented per spec 1.9",
+    "metadata": "md_multi",
+    "template": "{genre} {character}",
+    "platform": "universal",
+    "smart_cleanup": true,
+    "move": false,
+    "move_only": false,
+    "issue_zero_padding": 3,
+    "original_name": "cory doctorow #1.cbz",
+    "ext": ".cbz",
+    "note": "first of ordinal-sorted sets (uppercase before lowercase)",
+    "expected": "Action Anda.cbz",
+    "expected_exception": null,
+    "warnings": [],
+    "metadata_mutated": true
+  },
+  {
+    "id": "extra-21",
+    "source": "derived; executed against reference filerenamer.py with pathvalidate re-implemented per spec 1.9",
+    "metadata": "md_multi",
+    "template": "{characters!l}",
+    "platform": "universal",
+    "smart_cleanup": true,
+    "move": false,
+    "move_only": false,
+    "issue_zero_padding": 3,
+    "original_name": "cory doctorow #1.cbz",
+    "ext": ".cbz",
+    "note": "casefold per item",
+    "expected": "anda, lucy, bob.cbz",
+    "expected_exception": null,
+    "warnings": [],
+    "metadata_mutated": true
+  },
+  {
+    "id": "extra-22",
+    "source": "derived; executed against reference filerenamer.py with pathvalidate re-implemented per spec 1.9",
+    "metadata": "md_multi",
+    "template": "{credits!R}",
+    "platform": "universal",
+    "smart_cleanup": true,
+    "move": false,
+    "move_only": false,
+    "issue_zero_padding": 3,
+    "original_name": "cory doctorow #1.cbz",
+    "ext": ".cbz",
+    "note": "unsortable credits: !R does NOT reverse",
+    "expected": "Writer - Dara Naraghi, Writer - Second Writer, Penciller - Esteve Polls [es], Cover - Sam Kieth, Cover Artist - Neil Uyetake.cbz",
+    "expected_exception": null,
+    "warnings": [],
+    "metadata_mutated": true
+  },
+  {
+    "id": "extra-23",
+    "source": "derived; executed against reference filerenamer.py with pathvalidate re-implemented per spec 1.9",
+    "metadata": "md_multi",
+    "template": "{credits!1}",
+    "platform": "universal",
+    "smart_cleanup": true,
+    "move": false,
+    "move_only": false,
+    "issue_zero_padding": 3,
+    "original_name": "cory doctorow #1.cbz",
+    "ext": ".cbz",
+    "note": "index into unsortable list uses list order",
+    "expected": "Writer - Second Writer.cbz",
+    "expected_exception": null,
+    "warnings": [],
+    "metadata_mutated": true
+  },
+  {
+    "id": "extra-24",
+    "source": "derived; executed against reference filerenamer.py with pathvalidate re-implemented per spec 1.9",
+    "metadata": "md_multi",
+    "template": "{credit_writer}",
+    "platform": "universal",
+    "smart_cleanup": true,
+    "move": false,
+    "move_only": false,
+    "issue_zero_padding": 3,
+    "original_name": "cory doctorow #1.cbz",
+    "ext": ".cbz",
+    "note": "primary credit wins",
+    "expected": "Second Writer.cbz",
+    "expected_exception": null,
+    "warnings": [],
+    "metadata_mutated": true
+  },
+  {
+    "id": "extra-25",
+    "source": "derived; executed against reference filerenamer.py with pathvalidate re-implemented per spec 1.9",
+    "metadata": "md_multi",
+    "template": "{credit_penciller} {credit_item_penciller.language}",
+    "platform": "universal",
+    "smart_cleanup": true,
+    "move": false,
+    "move_only": false,
+    "issue_zero_padding": 3,
+    "original_name": "cory doctorow #1.cbz",
+    "ext": ".cbz",
+    "note": "credit_item attribute access",
+    "expected": "Esteve Polls es.cbz",
+    "expected_exception": null,
+    "warnings": [],
+    "metadata_mutated": true
+  },
+  {
+    "id": "extra-26",
+    "source": "derived; executed against reference filerenamer.py with pathvalidate re-implemented per spec 1.9",
+    "metadata": "md_multi",
+    "template": "{credit_cover} - {credit_cover artist}",
+    "platform": "universal",
+    "smart_cleanup": true,
+    "move": false,
+    "move_only": false,
+    "issue_zero_padding": 3,
+    "original_name": "cory doctorow #1.cbz",
+    "ext": ".cbz",
+    "note": "role with space",
+    "expected": "Sam Kieth - Neil Uyetake.cbz",
+    "expected_exception": null,
+    "warnings": [],
+    "metadata_mutated": true
+  },
+  {
+    "id": "extra-27",
+    "source": "derived; executed against reference filerenamer.py with pathvalidate re-implemented per spec 1.9",
+    "metadata": "md_multi",
+    "template": "{credit_colorist-none}",
+    "platform": "universal",
+    "smart_cleanup": true,
+    "move": false,
+    "move_only": false,
+    "issue_zero_padding": 3,
+    "original_name": "cory doctorow #1.cbz",
+    "ext": ".cbz",
+    "note": "undefined standard credit => None => replacement",
+    "expected": "none.cbz",
+    "expected_exception": null,
+    "warnings": [],
+    "metadata_mutated": true
+  },
+  {
+    "id": "extra-28",
+    "source": "derived; executed against reference filerenamer.py with pathvalidate re-implemented per spec 1.9",
+    "metadata": "md_multi",
+    "template": "{credit_foo-none}",
+    "platform": "universal",
+    "smart_cleanup": true,
+    "move": false,
+    "move_only": false,
+    "issue_zero_padding": 3,
+    "original_name": "cory doctorow #1.cbz",
+    "ext": ".cbz",
+    "note": "unknown credit role => None",
+    "expected": "none.cbz",
+    "expected_exception": null,
+    "warnings": [],
+    "metadata_mutated": true
+  },
+  {
+    "id": "extra-29",
+    "source": "derived; executed against reference filerenamer.py with pathvalidate re-implemented per spec 1.9",
+    "metadata": "md_multi",
+    "template": "{writer}",
+    "platform": "universal",
+    "smart_cleanup": true,
+    "move": false,
+    "move_only": false,
+    "issue_zero_padding": 3,
+    "original_name": "cory doctorow #1.cbz",
+    "ext": ".cbz",
+    "note": "deprecated alias warning",
+    "expected": "Second Writer.cbz",
+    "expected_exception": null,
+    "warnings": [
+      "Please use {credit_writer} instead of {writer}"
+    ],
+    "metadata_mutated": true
+  },
+  {
+    "id": "extra-30",
+    "source": "derived; executed against reference filerenamer.py with pathvalidate re-implemented per spec 1.9",
+    "metadata": "md_test",
+    "template": "{series!x}",
+    "platform": "universal",
+    "smart_cleanup": true,
+    "move": false,
+    "move_only": false,
+    "issue_zero_padding": 3,
+    "original_name": "cory doctorow #1.cbz",
+    "ext": ".cbz",
+    "note": "unknown conversion raises",
+    "expected": null,
+    "expected_exception": "ValueError: Unknown conversion specifier x",
+    "warnings": []
+  },
+  {
+    "id": "extra-31",
+    "source": "derived; executed against reference filerenamer.py with pathvalidate re-implemented per spec 1.9",
+    "metadata": "md_test",
+    "template": "{series!j}",
+    "platform": "universal",
+    "smart_cleanup": true,
+    "move": false,
+    "move_only": false,
+    "issue_zero_padding": 3,
+    "original_name": "cory doctorow #1.cbz",
+    "ext": ".cbz",
+    "note": "!j on scalar raises (bug R-11)",
+    "expected": null,
+    "expected_exception": "ValueError: Unknown conversion specifier j",
+    "warnings": []
+  },
+  {
+    "id": "extra-32",
+    "source": "derived; executed against reference filerenamer.py with pathvalidate re-implemented per spec 1.9",
+    "metadata": "md_test",
+    "template": "{series!C}",
+    "platform": "universal",
+    "smart_cleanup": true,
+    "move": false,
+    "move_only": false,
+    "issue_zero_padding": 3,
+    "original_name": "cory doctorow #1.cbz",
+    "ext": ".cbz",
+    "note": "!C on scalar raises (bug R-11)",
+    "expected": null,
+    "expected_exception": "ValueError: Unknown conversion specifier C",
+    "warnings": []
+  },
+  {
+    "id": "extra-33",
+    "source": "derived; executed against reference filerenamer.py with pathvalidate re-implemented per spec 1.9",
+    "metadata": "md_test",
+    "template": "{issue:03}",
+    "platform": "universal",
+    "smart_cleanup": true,
+    "move": false,
+    "move_only": false,
+    "issue_zero_padding": 3,
+    "original_name": "cory doctorow #1.cbz",
+    "ext": ".cbz",
+    "note": "issue is a STRING: '0' width pads on the RIGHT for str (Python>=3.10); harmless here because already padded",
+    "expected": "001.cbz",
+    "expected_exception": null,
+    "warnings": [],
+    "metadata_mutated": true
+  },
+  {
+    "id": "extra-34",
+    "source": "derived; executed against reference filerenamer.py with pathvalidate re-implemented per spec 1.9",
+    "metadata": "md_test",
+    "template": "{issue:04}",
+    "platform": "universal",
+    "smart_cleanup": true,
+    "move": false,
+    "move_only": false,
+    "issue_zero_padding": 3,
+    "original_name": "cory doctorow #1.cbz",
+    "ext": ".cbz",
+    "note": "bug R-7: string issue '001' formatted with 04 becomes '0010' (left-aligned zero fill)",
+    "expected": "0010.cbz",
+    "expected_exception": null,
+    "warnings": [],
+    "metadata_mutated": true
+  },
+  {
+    "id": "extra-35",
+    "source": "derived; executed against reference filerenamer.py with pathvalidate re-implemented per spec 1.9",
+    "metadata": "md_test",
+    "template": "{issue:03}",
+    "platform": "universal",
+    "smart_cleanup": true,
+    "move": false,
+    "move_only": false,
+    "issue_zero_padding": 0,
+    "original_name": "cory doctorow #1.cbz",
+    "ext": ".cbz",
+    "note": "bug R-7: issue '1' with 03 becomes '100'",
+    "expected": "100.cbz",
+    "expected_exception": null,
+    "warnings": [],
+    "metadata_mutated": false
+  },
+  {
+    "id": "extra-36",
+    "source": "derived; executed against reference filerenamer.py with pathvalidate re-implemented per spec 1.9",
+    "metadata": "md_test",
+    "template": "{issue:>04}",
+    "platform": "universal",
+    "smart_cleanup": true,
+    "move": false,
+    "move_only": false,
+    "issue_zero_padding": 3,
+    "original_name": "cory doctorow #1.cbz",
+    "ext": ".cbz",
+    "note": "explicit right alignment works for strings",
+    "expected": "0001.cbz",
+    "expected_exception": null,
+    "warnings": [],
+    "metadata_mutated": true
+  },
+  {
+    "id": "extra-37",
+    "source": "derived; executed against reference filerenamer.py with pathvalidate re-implemented per spec 1.9",
+    "metadata": "md_test",
+    "template": "{volume:03} {year:>6}",
+    "platform": "universal",
+    "smart_cleanup": true,
+    "move": false,
+    "move_only": false,
+    "issue_zero_padding": 3,
+    "original_name": "cory doctorow #1.cbz",
+    "ext": ".cbz",
+    "note": "int format specs",
+    "expected": "001  2007.cbz",
+    "expected_exception": null,
+    "warnings": [],
+    "metadata_mutated": true
+  },
+  {
+    "id": "extra-38",
+    "source": "derived; executed against reference filerenamer.py with pathvalidate re-implemented per spec 1.9",
+    "metadata": "md_test",
+    "template": "{price:.2f}",
+    "platform": "universal",
+    "smart_cleanup": true,
+    "move": false,
+    "move_only": false,
+    "issue_zero_padding": 3,
+    "original_name": "cory doctorow #1.cbz",
+    "ext": ".cbz",
+    "note": "price None => empty",
+    "expected": ".cbz",
+    "expected_exception": null,
+    "warnings": [],
+    "metadata_mutated": true
+  },
+  {
+    "id": "extra-39",
+    "source": "derived; executed against reference filerenamer.py with pathvalidate re-implemented per spec 1.9",
+    "metadata": "md_test",
+    "template": "{critical_rating}",
+    "platform": "universal",
+    "smart_cleanup": true,
+    "move": false,
+    "move_only": false,
+    "issue_zero_padding": 3,
+    "original_name": "cory doctorow #1.cbz",
+    "ext": ".cbz",
+    "note": "float default repr",
+    "expected": "3.0.cbz",
+    "expected_exception": null,
+    "warnings": [],
+    "metadata_mutated": true
+  },
+  {
+    "id": "extra-40",
+    "source": "derived; executed against reference filerenamer.py with pathvalidate re-implemented per spec 1.9",
+    "metadata": "md_test",
+    "template": "{critical_rating:.1f}",
+    "platform": "universal",
+    "smart_cleanup": true,
+    "move": false,
+    "move_only": false,
+    "issue_zero_padding": 3,
+    "original_name": "cory doctorow #1.cbz",
+    "ext": ".cbz",
+    "note": "float spec",
+    "expected": "3.0.cbz",
+    "expected_exception": null,
+    "warnings": [],
+    "metadata_mutated": true
+  },
+  {
+    "id": "extra-41",
+    "source": "derived; executed against reference filerenamer.py with pathvalidate re-implemented per spec 1.9",
+    "metadata": "md_test",
+    "template": "{data_origin} {data_origin.id}",
+    "platform": "universal",
+    "smart_cleanup": true,
+    "move": false,
+    "move_only": false,
+    "issue_zero_padding": 3,
+    "original_name": "cory doctorow #1.cbz",
+    "ext": ".cbz",
+    "note": "NamedTuple str and attribute",
+    "expected": "Comic Vine comicvine.cbz",
+    "expected_exception": null,
+    "warnings": [],
+    "metadata_mutated": true
+  },
+  {
+    "id": "extra-42",
+    "source": "derived; executed against reference filerenamer.py with pathvalidate re-implemented per spec 1.9",
+    "metadata": "md_test",
+    "template": "{title+_volume}",
+    "platform": "universal",
+    "smart_cleanup": true,
+    "move": false,
+    "move_only": false,
+    "issue_zero_padding": 3,
+    "original_name": "cory doctorow #1.cbz",
+    "ext": ".cbz",
+    "note": "'_' prefix forces literal",
+    "expected": "volume.cbz",
+    "expected_exception": null,
+    "warnings": [],
+    "metadata_mutated": true
+  },
+  {
+    "id": "extra-43",
+    "source": "derived; executed against reference filerenamer.py with pathvalidate re-implemented per spec 1.9",
+    "metadata": "md_test",
+    "template": "{title+volume}",
+    "platform": "universal",
+    "smart_cleanup": true,
+    "move": false,
+    "move_only": false,
+    "issue_zero_padding": 3,
+    "original_name": "cory doctorow #1.cbz",
+    "ext": ".cbz",
+    "note": "replacement is another field",
+    "expected": "1.cbz",
+    "expected_exception": null,
+    "warnings": [],
+    "metadata_mutated": true
+  },
+  {
+    "id": "extra-44",
+    "source": "derived; executed against reference filerenamer.py with pathvalidate re-implemented per spec 1.9",
+    "metadata": "md_test",
+    "template": "{title+Volume}",
+    "platform": "universal",
+    "smart_cleanup": true,
+    "move": false,
+    "move_only": false,
+    "issue_zero_padding": 3,
+    "original_name": "cory doctorow #1.cbz",
+    "ext": ".cbz",
+    "note": "replacement field lookup is case-sensitive -> literal",
+    "expected": "Volume.cbz",
+    "expected_exception": null,
+    "warnings": [],
+    "metadata_mutated": true
+  },
+  {
+    "id": "extra-45",
+    "source": "derived; executed against reference filerenamer.py with pathvalidate re-implemented per spec 1.9",
+    "metadata": "md_title_empty",
+    "template": "{title+ - }{title}",
+    "platform": "universal",
+    "smart_cleanup": true,
+    "move": false,
+    "move_only": false,
+    "issue_zero_padding": 3,
+    "original_name": "cory doctorow #1.cbz",
+    "ext": ".cbz",
+    "note": "'+' on empty string still emits replacement (bug R-5)",
+    "expected": ".cbz",
+    "expected_exception": null,
+    "warnings": [],
+    "metadata_mutated": true
+  },
+  {
+    "id": "extra-46",
+    "source": "derived; executed against reference filerenamer.py with pathvalidate re-implemented per spec 1.9",
+    "metadata": "md_minimal",
+    "template": "{series} {story_arcs+[arcs]}",
+    "platform": "universal",
+    "smart_cleanup": true,
+    "move": false,
+    "move_only": false,
+    "issue_zero_padding": 3,
+    "original_name": "cory doctorow #1.cbz",
+    "ext": ".cbz",
+    "note": "'+' on empty list emits replacement (bug R-5)",
+    "expected": "Batman [arcs].cbz",
+    "expected_exception": null,
+    "warnings": [],
+    "metadata_mutated": true
+  },
+  {
+    "id": "extra-47",
+    "source": "derived; executed against reference filerenamer.py with pathvalidate re-implemented per spec 1.9",
+    "metadata": "md_minimal",
+    "template": "{series} {story_arcs-none}",
+    "platform": "universal",
+    "smart_cleanup": true,
+    "move": false,
+    "move_only": false,
+    "issue_zero_padding": 3,
+    "original_name": "cory doctorow #1.cbz",
+    "ext": ".cbz",
+    "note": "'-' on empty list => replacement",
+    "expected": "Batman none.cbz",
+    "expected_exception": null,
+    "warnings": [],
+    "metadata_mutated": true
+  },
+  {
+    "id": "extra-48",
+    "source": "derived; executed against reference filerenamer.py with pathvalidate re-implemented per spec 1.9",
+    "metadata": "md_test",
+    "template": "{}{series}{!u}",
+    "platform": "universal",
+    "smart_cleanup": true,
+    "move": false,
+    "move_only": false,
+    "issue_zero_padding": 3,
+    "original_name": "cory doctorow #1.cbz",
+    "ext": ".cbz",
+    "note": "empty field names silently dropped",
+    "expected": "Cory Doctorow's Futuristic Tales of the Here and Now.cbz",
+    "expected_exception": null,
+    "warnings": [],
+    "metadata_mutated": true
+  },
+  {
+    "id": "extra-49",
+    "source": "derived; executed against reference filerenamer.py with pathvalidate re-implemented per spec 1.9",
+    "metadata": "md_test",
+    "template": "{{literal}} {series}",
+    "platform": "universal",
+    "smart_cleanup": true,
+    "move": false,
+    "move_only": false,
+    "issue_zero_padding": 3,
+    "original_name": "cory doctorow #1.cbz",
+    "ext": ".cbz",
+    "note": "brace escapes",
+    "expected": "{literal} Cory Doctorow's Futuristic Tales of the Here and Now.cbz",
+    "expected_exception": null,
+    "warnings": [],
+    "metadata_mutated": true
+  },
+  {
+    "id": "extra-50",
+    "source": "derived; executed against reference filerenamer.py with pathvalidate re-implemented per spec 1.9",
+    "metadata": "md_test",
+    "template": "{series",
+    "platform": "universal",
+    "smart_cleanup": true,
+    "move": false,
+    "move_only": false,
+    "issue_zero_padding": 3,
+    "original_name": "cory doctorow #1.cbz",
+    "ext": ".cbz",
+    "note": "unclosed brace raises",
+    "expected": null,
+    "expected_exception": "ValueError: expected '}' before end of string",
+    "warnings": []
+  },
+  {
+    "id": "extra-51",
+    "source": "derived; executed against reference filerenamer.py with pathvalidate re-implemented per spec 1.9",
+    "metadata": "md_test",
+    "template": "{series}}",
+    "platform": "universal",
+    "smart_cleanup": true,
+    "move": false,
+    "move_only": false,
+    "issue_zero_padding": 3,
+    "original_name": "cory doctorow #1.cbz",
+    "ext": ".cbz",
+    "note": "single } raises",
+    "expected": null,
+    "expected_exception": "ValueError: Single '}' encountered in format string",
+    "warnings": []
+  },
+  {
+    "id": "extra-52",
+    "source": "derived; executed against reference filerenamer.py with pathvalidate re-implemented per spec 1.9",
+    "metadata": "md_test",
+    "template": "{Series} {TITLE!u}",
+    "platform": "universal",
+    "smart_cleanup": true,
+    "move": false,
+    "move_only": false,
+    "issue_zero_padding": 3,
+    "original_name": "cory doctorow #1.cbz",
+    "ext": ".cbz",
+    "note": "case-insensitive field names",
+    "expected": "Cory Doctorow's Futuristic Tales of the Here and Now ANDA'S GAME.cbz",
+    "expected_exception": null,
+    "warnings": [],
+    "metadata_mutated": true
+  },
+  {
+    "id": "extra-53",
+    "source": "derived; executed against reference filerenamer.py with pathvalidate re-implemented per spec 1.9",
+    "metadata": "md_test",
+    "template": "{Foo}",
+    "platform": "universal",
+    "smart_cleanup": true,
+    "move": false,
+    "move_only": false,
+    "issue_zero_padding": 3,
+    "original_name": "cory doctorow #1.cbz",
+    "ext": ".cbz",
+    "note": "unknown field re-emitted casefolded",
+    "expected": "{foo}.cbz",
+    "expected_exception": null,
+    "warnings": [],
+    "metadata_mutated": true
+  },
+  {
+    "id": "extra-54",
+    "source": "derived; executed against reference filerenamer.py with pathvalidate re-implemented per spec 1.9",
+    "metadata": "md_title_punct",
+    "template": "{title}{price} next",
+    "platform": "universal",
+    "smart_cleanup": true,
+    "move": false,
+    "move_only": false,
+    "issue_zero_padding": 3,
+    "original_name": "cory doctorow #1.cbz",
+    "ext": ".cbz",
+    "note": "smart cleanup strips punctuation of the previous FIELD VALUE (bug R-6)",
+    "expected": "Who Am I next.cbz",
+    "expected_exception": null,
+    "warnings": [],
+    "metadata_mutated": true
+  },
+  {
+    "id": "extra-55",
+    "source": "derived; executed against reference filerenamer.py with pathvalidate re-implemented per spec 1.9",
+    "metadata": "md_test",
+    "template": "{series} ({price}) [{issue_id}]",
+    "platform": "universal",
+    "smart_cleanup": true,
+    "move": false,
+    "move_only": false,
+    "issue_zero_padding": 3,
+    "original_name": "cory doctorow #1.cbz",
+    "ext": ".cbz",
+    "note": "dangling parens removed",
+    "expected": "Cory Doctorow's Futuristic Tales of the Here and Now [140529].cbz",
+    "expected_exception": null,
+    "warnings": [],
+    "metadata_mutated": true
+  },
+  {
+    "id": "extra-56",
+    "source": "derived; executed against reference filerenamer.py with pathvalidate re-implemented per spec 1.9",
+    "metadata": "md_test",
+    "template": "{series} - {price} - {year}",
+    "platform": "universal",
+    "smart_cleanup": true,
+    "move": false,
+    "move_only": false,
+    "issue_zero_padding": 3,
+    "original_name": "cory doctorow #1.cbz",
+    "ext": ".cbz",
+    "note": "dangling dash removed",
+    "expected": "Cory Doctorow's Futuristic Tales of the Here and Now - 2007.cbz",
+    "expected_exception": null,
+    "warnings": [],
+    "metadata_mutated": true
+  },
+  {
+    "id": "extra-57",
+    "source": "derived; executed against reference filerenamer.py with pathvalidate re-implemented per spec 1.9",
+    "metadata": "md_test",
+    "template": "{series}   {title}",
+    "platform": "universal",
+    "smart_cleanup": false,
+    "move": false,
+    "move_only": false,
+    "issue_zero_padding": 3,
+    "original_name": "cory doctorow #1.cbz",
+    "ext": ".cbz",
+    "note": "smart cleanup off keeps spaces",
+    "expected": "Cory Doctorow's Futuristic Tales of the Here and Now   Anda's Game.cbz",
+    "expected_exception": null,
+    "warnings": [],
+    "metadata_mutated": true
+  },
+  {
+    "id": "extra-58",
+    "source": "derived; executed against reference filerenamer.py with pathvalidate re-implemented per spec 1.9",
+    "metadata": "md_test",
+    "template": "{series}: {title}",
+    "platform": "universal",
+    "smart_cleanup": false,
+    "move": false,
+    "move_only": false,
+    "issue_zero_padding": 3,
+    "original_name": "cory doctorow #1.cbz",
+    "ext": ".cbz",
+    "note": "smart cleanup off: ':' removed by sanitizer (universal)",
+    "expected": "Cory Doctorow's Futuristic Tales of the Here and Now Anda's Game.cbz",
+    "expected_exception": null,
+    "warnings": [],
+    "metadata_mutated": true
+  },
+  {
+    "id": "extra-59",
+    "source": "derived; executed against reference filerenamer.py with pathvalidate re-implemented per spec 1.9",
+    "metadata": "md_test",
+    "template": "{series}: {title}",
+    "platform": "linux",
+    "smart_cleanup": false,
+    "move": false,
+    "move_only": false,
+    "issue_zero_padding": 3,
+    "original_name": "cory doctorow #1.cbz",
+    "ext": ".cbz",
+    "note": "smart cleanup off, linux: ':' kept",
+    "expected": "Cory Doctorow's Futuristic Tales of the Here and Now: Anda's Game.cbz",
+    "expected_exception": null,
+    "warnings": [],
+    "metadata_mutated": true
+  },
+  {
+    "id": "extra-60",
+    "source": "derived; executed against reference filerenamer.py with pathvalidate re-implemented per spec 1.9",
+    "metadata": "md_series_dots",
+    "template": "{series}",
+    "platform": "universal",
+    "smart_cleanup": true,
+    "move": false,
+    "move_only": false,
+    "issue_zero_padding": 3,
+    "original_name": "cory doctorow #1.cbz",
+    "ext": ".cbz",
+    "note": "trailing dot stripped on universal/windows",
+    "expected": "Mr. Miracle Vol.cbz",
+    "expected_exception": null,
+    "warnings": [],
+    "metadata_mutated": true
+  },
+  {
+    "id": "extra-61",
+    "source": "derived; executed against reference filerenamer.py with pathvalidate re-implemented per spec 1.9",
+    "metadata": "md_series_dots",
+    "template": "{series}",
+    "platform": "linux",
+    "smart_cleanup": true,
+    "move": false,
+    "move_only": false,
+    "issue_zero_padding": 3,
+    "original_name": "cory doctorow #1.cbz",
+    "ext": ".cbz",
+    "note": "trailing dot kept on linux",
+    "expected": "Mr. Miracle Vol..cbz",
+    "expected_exception": null,
+    "warnings": [],
+    "metadata_mutated": true
+  },
+  {
+    "id": "extra-62",
+    "source": "derived; executed against reference filerenamer.py with pathvalidate re-implemented per spec 1.9",
+    "metadata": "md_series_con",
+    "template": "{series}",
+    "platform": "universal",
+    "smart_cleanup": true,
+    "move": false,
+    "move_only": false,
+    "issue_zero_padding": 3,
+    "original_name": "cory doctorow #1.cbz",
+    "ext": ".cbz",
+    "note": "reserved device name gets '_'",
+    "expected": "CON_.cbz",
+    "expected_exception": null,
+    "warnings": [],
+    "metadata_mutated": true
+  },
+  {
+    "id": "extra-63",
+    "source": "derived; executed against reference filerenamer.py with pathvalidate re-implemented per spec 1.9",
+    "metadata": "md_series_slash",
+    "template": "{series}",
+    "platform": "universal",
+    "smart_cleanup": true,
+    "move": false,
+    "move_only": false,
+    "issue_zero_padding": 3,
+    "original_name": "cory doctorow #1.cbz",
+    "ext": ".cbz",
+    "note": "slash/colon in value replaced (smart cleanup)",
+    "expected": "AC-DC - Live.cbz",
+    "expected_exception": null,
+    "warnings": [],
+    "metadata_mutated": true
+  },
+  {
+    "id": "extra-64",
+    "source": "derived; executed against reference filerenamer.py with pathvalidate re-implemented per spec 1.9",
+    "metadata": "md_series_slash",
+    "template": "{series}",
+    "platform": "universal",
+    "smart_cleanup": false,
+    "move": false,
+    "move_only": false,
+    "issue_zero_padding": 3,
+    "original_name": "cory doctorow #1.cbz",
+    "ext": ".cbz",
+    "note": "slash/colon in value removed (no smart cleanup)",
+    "expected": "ACDC Live.cbz",
+    "expected_exception": null,
+    "warnings": [],
+    "metadata_mutated": true
+  },
+  {
+    "id": "extra-65",
+    "source": "derived; executed against reference filerenamer.py with pathvalidate re-implemented per spec 1.9",
+    "metadata": "md_series_dotdot",
+    "template": "{series}/{issue}",
+    "platform": "universal",
+    "smart_cleanup": true,
+    "move": true,
+    "move_only": false,
+    "issue_zero_padding": 3,
+    "original_name": "cory doctorow #1.cbz",
+    "ext": ".cbz",
+    "note": "'..' survives => path traversal (bug R-4)",
+    "expected": "../001.cbz",
+    "expected_exception": null,
+    "warnings": [],
+    "metadata_mutated": true
+  },
+  {
+    "id": "extra-66",
+    "source": "derived; executed against reference filerenamer.py with pathvalidate re-implemented per spec 1.9",
+    "metadata": "md_test",
+    "template": "../{series}",
+    "platform": "universal",
+    "smart_cleanup": true,
+    "move": true,
+    "move_only": false,
+    "issue_zero_padding": 3,
+    "original_name": "cory doctorow #1.cbz",
+    "ext": ".cbz",
+    "note": "'..' in template survives (bug R-4)",
+    "expected": "../Cory Doctorow's Futuristic Tales of the Here and Now.cbz",
+    "expected_exception": null,
+    "warnings": [],
+    "metadata_mutated": true
+  },
+  {
+    "id": "extra-67",
+    "source": "derived; executed against reference filerenamer.py with pathvalidate re-implemented per spec 1.9",
+    "metadata": "md_test",
+    "template": "/{series}/{title}",
+    "platform": "universal",
+    "smart_cleanup": true,
+    "move": true,
+    "move_only": false,
+    "issue_zero_padding": 3,
+    "original_name": "cory doctorow #1.cbz",
+    "ext": ".cbz",
+    "note": "absolute template becomes relative",
+    "expected": "Cory Doctorow's Futuristic Tales of the Here and Now/Anda's Game.cbz",
+    "expected_exception": null,
+    "warnings": [],
+    "metadata_mutated": true
+  },
+  {
+    "id": "extra-68",
+    "source": "derived; executed against reference filerenamer.py with pathvalidate re-implemented per spec 1.9",
+    "metadata": "md_test",
+    "template": "{publisher}/{series}/{title}",
+    "platform": "universal",
+    "smart_cleanup": true,
+    "move": false,
+    "move_only": false,
+    "issue_zero_padding": 3,
+    "original_name": "cory doctorow #1.cbz",
+    "ext": ".cbz",
+    "note": "move=False keeps only last component",
+    "expected": "Anda's Game.cbz",
+    "expected_exception": null,
+    "warnings": [],
+    "metadata_mutated": true
+  },
+  {
+    "id": "extra-69",
+    "source": "derived; executed against reference filerenamer.py with pathvalidate re-implemented per spec 1.9",
+    "metadata": "md_test",
+    "template": "{publisher}\\{series}",
+    "platform": "universal",
+    "smart_cleanup": true,
+    "move": true,
+    "move_only": false,
+    "issue_zero_padding": 3,
+    "original_name": "cory doctorow #1.cbz",
+    "ext": ".cbz",
+    "note": "backslash also separates",
+    "expected": "IDW Publishing/Cory Doctorow's Futuristic Tales of the Here and Now.cbz",
+    "expected_exception": null,
+    "warnings": [],
+    "metadata_mutated": true
+  },
+  {
+    "id": "extra-70",
+    "source": "derived; executed against reference filerenamer.py with pathvalidate re-implemented per spec 1.9",
+    "metadata": "md_test",
+    "template": "{series}/{price}",
+    "platform": "universal",
+    "smart_cleanup": true,
+    "move": true,
+    "move_only": false,
+    "issue_zero_padding": 3,
+    "original_name": "cory doctorow #1.cbz",
+    "ext": ".cbz",
+    "note": "empty last component => '<dir>/.cbz' (bug R-12)",
+    "expected": "Cory Doctorow's Futuristic Tales of the Here and Now/.cbz",
+    "expected_exception": null,
+    "warnings": [],
+    "metadata_mutated": true
+  },
+  {
+    "id": "extra-71",
+    "source": "derived; executed against reference filerenamer.py with pathvalidate re-implemented per spec 1.9",
+    "metadata": "md_test",
+    "template": "{price}",
+    "platform": "universal",
+    "smart_cleanup": true,
+    "move": false,
+    "move_only": false,
+    "issue_zero_padding": 3,
+    "original_name": "cory doctorow #1.cbz",
+    "ext": ".cbz",
+    "note": "empty name => '.cbz' (bug R-12)",
+    "expected": ".cbz",
+    "expected_exception": null,
+    "warnings": [],
+    "metadata_mutated": true
+  },
+  {
+    "id": "extra-72",
+    "source": "derived; executed against reference filerenamer.py with pathvalidate re-implemented per spec 1.9",
+    "metadata": "md_test",
+    "template": "{publisher}/{series}",
+    "platform": "universal",
+    "smart_cleanup": true,
+    "move": false,
+    "move_only": true,
+    "issue_zero_padding": 3,
+    "original_name": "cory doctorow #1.cbz",
+    "ext": ".cbz",
+    "note": "move_only keeps original stem",
+    "expected": "IDW Publishing/Cory Doctorow's Futuristic Tales of the Here and Now/cory doctorow #1.cbz",
+    "expected_exception": null,
+    "warnings": [],
+    "metadata_mutated": true
+  },
+  {
+    "id": "extra-73",
+    "source": "derived; executed against reference filerenamer.py with pathvalidate re-implemented per spec 1.9",
+    "metadata": "md_test",
+    "template": "{title[0]}",
+    "platform": "universal",
+    "smart_cleanup": true,
+    "move": false,
+    "move_only": false,
+    "issue_zero_padding": 3,
+    "original_name": "cory doctorow #1.cbz",
+    "ext": ".cbz",
+    "note": "item access on a string works but warns",
+    "expected": "A.cbz",
+    "expected_exception": null,
+    "warnings": [
+      "You appear to be trying to get an item from a list instead of {story_arc[2]} use {story_arc!2}"
+    ],
+    "metadata_mutated": true
+  },
+  {
+    "id": "extra-74",
+    "source": "derived; executed against reference filerenamer.py with pathvalidate re-implemented per spec 1.9",
+    "metadata": "md_test",
+    "template": "{country[0]}/{series}",
+    "platform": "universal",
+    "smart_cleanup": true,
+    "move": true,
+    "move_only": false,
+    "issue_zero_padding": 3,
+    "original_name": "cory doctorow #1.cbz",
+    "ext": ".cbz",
+    "note": "warnings duplicated per component (bug R-9)",
+    "expected": "{country[0]}/Cory Doctorow's Futuristic Tales of the Here and Now.cbz",
+    "expected_exception": null,
+    "warnings": [
+      "You appear to be trying to get an item from a list instead of {story_arc[2]} use {story_arc!2}",
+      "You appear to be trying to get an item from a list instead of {story_arc[2]} use {story_arc!2}"
+    ],
+    "metadata_mutated": true
+  },
+  {
+    "id": "extra-75",
+    "source": "derived; executed against reference filerenamer.py with pathvalidate re-implemented per spec 1.9",
+    "metadata": "md_test",
+    "template": "{series}",
+    "platform": "universal",
+    "smart_cleanup": true,
+    "move": false,
+    "move_only": false,
+    "issue_zero_padding": 3,
+    "original_name": "cory doctorow #1.cbz",
+    "ext": "",
+    "note": "empty ext => no extension (CLI --no-auto-extension, bug CLI-1)",
+    "expected": "Cory Doctorow's Futuristic Tales of the Here and Now",
+    "expected_exception": null,
+    "warnings": [],
+    "metadata_mutated": true
+  },
+  {
+    "id": "extra-76",
+    "source": "derived; executed against reference filerenamer.py with pathvalidate re-implemented per spec 1.9",
+    "metadata": "md_test",
+    "template": "{description}",
+    "platform": "universal",
+    "smart_cleanup": true,
+    "move": false,
+    "move_only": false,
+    "issue_zero_padding": 3,
+    "original_name": "cory doctorow #1.cbz",
+    "ext": ".cbz",
+    "note": "long value truncated to 255 chars BEFORE ext is added (bug R-8)",
+    "expected": "For 12-year-old Anda, getting paid real money to kill the characters of players who were cheating in her favorite online computer game was a win-win situation. Until she found out who was paying her, and what those characters meant to the livelihood of ch.cbz",
+    "expected_exception": null,
+    "warnings": [],
+    "metadata_mutated": true
+  }
+]

@@ -1,0 +1,67 @@
+[
+  {
+    "source": "tests/utils_test.py",
+    "input": "english",
+    "expected": "en"
+  },
+  {
+    "source": "tests/utils_test.py",
+    "input": "ENGLISH",
+    "expected": "en"
+  },
+  {
+    "source": "tests/utils_test.py",
+    "input": "EnglisH",
+    "expected": "en"
+  },
+  {
+    "source": "tests/utils_test.py",
+    "input": "",
+    "expected": "",
+    "note": "does not match a language -> casefolded input returned"
+  },
+  {
+    "source": "tests/utils_test.py",
+    "input": "unknown",
+    "expected": "unknown",
+    "note": "does not match a language"
+  },
+  {
+    "source": "tests/utils_test.py",
+    "input": "aaa",
+    "expected": null,
+    "note": "ISO 639-3 'aaa' (Ghotuo) has no 2-letter code; port fix returns 'aaa'",
+    "expectedFixed": "aaa"
+  },
+  {
+    "source": "tests/utils_test.py",
+    "input": null,
+    "expected": null
+  },
+  {
+    "source": "spec (derived from iso-codes data, not executed)",
+    "input": "en",
+    "expected": "en"
+  },
+  {
+    "source": "spec (derived from iso-codes data, not executed)",
+    "input": "eng",
+    "expected": "en"
+  },
+  {
+    "source": "spec (derived from iso-codes data, not executed)",
+    "input": "ger",
+    "expected": "de",
+    "note": "bibliographic code"
+  },
+  {
+    "source": "spec (derived from iso-codes data, not executed)",
+    "input": "German",
+    "expected": "de"
+  },
+  {
+    "source": "spec (derived from iso-codes data, not executed)",
+    "input": "Unknown Language",
+    "expected": "unknown language"
+  }
+]
