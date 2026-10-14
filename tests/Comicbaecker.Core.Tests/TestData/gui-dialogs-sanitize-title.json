@@ -1,0 +1,92 @@
+[
+  {
+    "input": "Batman",
+    "full": "batman",
+    "basic": "batman"
+  },
+  {
+    "input": "The Batman",
+    "full": "batman",
+    "basic": "the batman"
+  },
+  {
+    "input": "Batman: The Dark Knight",
+    "full": "batman- dark knight",
+    "basic": "batman: the dark knight"
+  },
+  {
+    "input": "X-Men: FF",
+    "full": "x-men- ff",
+    "basic": "x-men: ff"
+  },
+  {
+    "input": "The Joker",
+    "full": "joker",
+    "basic": "the joker"
+  },
+  {
+    "input": "Conan el Bárbaro",
+    "full": "conan el barbaro",
+    "basic": "conan el bárbaro"
+  },
+  {
+    "input": "The Batman's Grave",
+    "full": "batmans grave",
+    "basic": "the batmans grave"
+  },
+  {
+    "input": "A+X",
+    "full": "ax",
+    "basic": "a+x"
+  },
+  {
+    "input": "ms. marvel",
+    "full": "ms- marvel",
+    "basic": "ms. marvel"
+  },
+  {
+    "input": "spider-man/deadpool",
+    "full": "spider-man-deadpool",
+    "basic": "spider-man/deadpool"
+  },
+  {
+    "input": "Batman & Robin",
+    "full": "batman - robin",
+    "basic": "batman & robin"
+  },
+  {
+    "input": "鋼の錬金術師",
+    "full": "鋼の錬金術師",
+    "basic": "鋼の錬金術師"
+  },
+  {
+    "input": "Ｂａｔｍａｎ",
+    "full": "batman",
+    "basic": "batman"
+  },
+  {
+    "input": "Æon Flux",
+    "full": "æon flux",
+    "basic": "æon flux"
+  },
+  {
+    "input": "Ms. \"Marvel\"",
+    "full": "ms- marvel",
+    "basic": "ms. marvel"
+  },
+  {
+    "input": "  spaced   out  ",
+    "full": "spaced out",
+    "basic": "  spaced   out  "
+  },
+  {
+    "input": "½ Moon",
+    "full": "12 moon",
+    "basic": "1⁄2 moon"
+  },
+  {
+    "input": "Issue 1 of the Thing",
+    "full": "1 thing",
+    "basic": "issue 1 of the thing"
+  }
+]

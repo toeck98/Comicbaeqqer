@@ -1,0 +1,386 @@
+[
+  {
+    "name": "none",
+    "input": null,
+    "remove_html_tables": false,
+    "original_output": "",
+    "expected_port": "",
+    "original_differs_from_port": false
+  },
+  {
+    "name": "none",
+    "input": null,
+    "remove_html_tables": true,
+    "original_output": "",
+    "expected_port": "",
+    "original_differs_from_port": false
+  },
+  {
+    "name": "empty",
+    "input": "",
+    "remove_html_tables": false,
+    "original_output": "",
+    "expected_port": "",
+    "original_differs_from_port": false
+  },
+  {
+    "name": "empty",
+    "input": "",
+    "remove_html_tables": true,
+    "original_output": "",
+    "expected_port": "",
+    "original_differs_from_port": false
+  },
+  {
+    "name": "plain_text_no_tags_entities_untouched",
+    "input": "Plain text with &amp; entity and {braces}",
+    "remove_html_tables": false,
+    "original_output": "Plain text with &amp; entity and {braces}",
+    "expected_port": "Plain text with &amp; entity and {braces}",
+    "original_differs_from_port": false
+  },
+  {
+    "name": "plain_text_no_tags_entities_untouched",
+    "input": "Plain text with &amp; entity and {braces}",
+    "remove_html_tables": true,
+    "original_output": "Plain text with &amp; entity and {braces}",
+    "expected_port": "Plain text with &amp; entity and {braces}",
+    "original_differs_from_port": false
+  },
+  {
+    "name": "paragraphs_inline_tags",
+    "input": "<p>First paragraph.</p><p>Second <em>emphasis</em> and <strong>bold</strong>.</p>",
+    "remove_html_tables": false,
+    "original_output": "First paragraph.\n\nSecond emphasis and bold.",
+    "expected_port": "First paragraph.\n\nSecond emphasis and bold.",
+    "original_differs_from_port": false
+  },
+  {
+    "name": "paragraphs_inline_tags",
+    "input": "<p>First paragraph.</p><p>Second <em>emphasis</em> and <strong>bold</strong>.</p>",
+    "remove_html_tables": true,
+    "original_output": "First paragraph.\n\nSecond emphasis and bold.",
+    "expected_port": "First paragraph.\n\nSecond emphasis and bold.",
+    "original_differs_from_port": false
+  },
+  {
+    "name": "br_variants",
+    "input": "Line1<br>Line2<BR>Line3<br/>Line4<br />Line5",
+    "remove_html_tables": false,
+    "original_output": "Line1\nLine2\nLine3Line4Line5",
+    "expected_port": "Line1\nLine2\nLine3\nLine4\nLine5",
+    "original_differs_from_port": true
+  },
+  {
+    "name": "br_variants",
+    "input": "Line1<br>Line2<BR>Line3<br/>Line4<br />Line5",
+    "remove_html_tables": true,
+    "original_output": "Line1\nLine2\nLine3Line4Line5",
+    "expected_port": "Line1\nLine2\nLine3\nLine4\nLine5",
+    "original_differs_from_port": true
+  },
+  {
+    "name": "list_items",
+    "input": "<ul><li>One</li><li>Two</li><li class=\"x\">Three</li></ul>",
+    "remove_html_tables": false,
+    "original_output": "* One\n* Two\nThree",
+    "expected_port": "* One\n* Two\n* Three",
+    "original_differs_from_port": true
+  },
+  {
+    "name": "list_items",
+    "input": "<ul><li>One</li><li>Two</li><li class=\"x\">Three</li></ul>",
+    "remove_html_tables": true,
+    "original_output": "* One\n* Two\nThree",
+    "expected_port": "* One\n* Two\n* Three",
+    "original_differs_from_port": true
+  },
+  {
+    "name": "headings",
+    "input": "<h2>Plot</h2><p>Text</p><h4 id=\"a\">Attr heading</h4><p>More</p>",
+    "remove_html_tables": false,
+    "original_output": "## Plot\nText\n\nAttr heading\nMore",
+    "expected_port": "## Plot\nText\n\n#### Attr heading\nMore",
+    "original_differs_from_port": true
+  },
+  {
+    "name": "headings",
+    "input": "<h2>Plot</h2><p>Text</p><h4 id=\"a\">Attr heading</h4><p>More</p>",
+    "remove_html_tables": true,
+    "original_output": "## Plot\nText\n\nAttr heading\nMore",
+    "expected_port": "## Plot\nText\n\n#### Attr heading\nMore",
+    "original_differs_from_port": true
+  },
+  {
+    "name": "entities",
+    "input": "<p>Tom &amp; Jerry&nbsp;&#039;quoted&#039; &quot;dq&quot; &lt;tag&gt; &rsquo; &#39; &amp;#039;</p>",
+    "remove_html_tables": false,
+    "original_output": "Tom & Jerry 'quoted' &quot;dq&quot; &lt;tag&gt; &rsquo; &#39; '",
+    "expected_port": "Tom & Jerry 'quoted' \"dq\" <tag> ’ ' &#039;",
+    "original_differs_from_port": true
+  },
+  {
+    "name": "entities",
+    "input": "<p>Tom &amp; Jerry&nbsp;&#039;quoted&#039; &quot;dq&quot; &lt;tag&gt; &rsquo; &#39; &amp;#039;</p>",
+    "remove_html_tables": true,
+    "original_output": "Tom & Jerry 'quoted' &quot;dq&quot; &lt;tag&gt; &rsquo; &#39; '",
+    "expected_port": "Tom & Jerry 'quoted' \"dq\" <tag> ’ ' &#039;",
+    "original_differs_from_port": true
+  },
+  {
+    "name": "single_braces",
+    "input": "<p>Batman {Earth-2}</p>",
+    "remove_html_tables": false,
+    "original_output": "Batman {Earth-2}",
+    "expected_port": "Batman {Earth-2}",
+    "original_differs_from_port": false
+  },
+  {
+    "name": "single_braces",
+    "input": "<p>Batman {Earth-2}</p>",
+    "remove_html_tables": true,
+    "original_output": "Batman {Earth-2}",
+    "expected_port": "Batman {Earth-2}",
+    "original_differs_from_port": false
+  },
+  {
+    "name": "double_braces",
+    "input": "<p>a {{b}} c</p>",
+    "remove_html_tables": false,
+    "original_output": "a {b} c",
+    "expected_port": "a {{b}} c",
+    "original_differs_from_port": true
+  },
+  {
+    "name": "double_braces",
+    "input": "<p>a {{b}} c</p>",
+    "remove_html_tables": true,
+    "original_output": "a {{b}} c",
+    "expected_port": "a {{b}} c",
+    "original_differs_from_port": false
+  },
+  {
+    "name": "cv_cover_table_single_line",
+    "input": "<p>Intro</p><h4>List of covers and their creators:</h4><table><thead><tr><th>Cover</th><th>Name</th><th>Creator(s)</th><th>Sidebar Location</th></tr></thead><tbody><tr><td>Reg</td><td>Regular Cover</td><td>Sam Kieth</td><td>1</td></tr><tr><td>Var</td><td>Variant</td><td>Someone Else</td><td>2</td></tr></tbody></table><p>After</p>",
+    "remove_html_tables": false,
+    "original_output": "Intro\n\n#### List of covers and their creators:\n| Cover | Name          | Creator(s)   | Sidebar Location |\n|-------|---------------|--------------|------------------|\n| Reg   | Regular Cover | Sam Kieth    | 1                |\n| Var   | Variant       | Someone Else | 2                |\n\nAfter",
+    "expected_port": "Intro\n\n#### List of covers and their creators:\n| Cover | Name          | Creator(s)   | Sidebar Location |\n|-------|---------------|--------------|------------------|\n| Reg   | Regular Cover | Sam Kieth    | 1                |\n| Var   | Variant       | Someone Else | 2                |\n\nAfter",
+    "original_differs_from_port": false
+  },
+  {
+    "name": "cv_cover_table_single_line",
+    "input": "<p>Intro</p><h4>List of covers and their creators:</h4><table><thead><tr><th>Cover</th><th>Name</th><th>Creator(s)</th><th>Sidebar Location</th></tr></thead><tbody><tr><td>Reg</td><td>Regular Cover</td><td>Sam Kieth</td><td>1</td></tr><tr><td>Var</td><td>Variant</td><td>Someone Else</td><td>2</td></tr></tbody></table><p>After</p>",
+    "remove_html_tables": true,
+    "original_output": "Intro\n\n#### List of covers and their creators:\nAfter",
+    "expected_port": "Intro\n\nAfter",
+    "original_differs_from_port": true
+  },
+  {
+    "name": "table_multi_line",
+    "input": "<p>Intro</p>\n<table>\n<tr><th>A</th><th>B</th></tr>\n<tr><td>1</td><td>2</td></tr>\n</table>\n<p>After</p>",
+    "remove_html_tables": false,
+    "original_output": "Intro\n\n\n\nAB\n12\n\nAfter",
+    "expected_port": "Intro\n\n| A | B |\n|---|---|\n| 1 | 2 |\n\nAfter",
+    "original_differs_from_port": true
+  },
+  {
+    "name": "table_multi_line",
+    "input": "<p>Intro</p>\n<table>\n<tr><th>A</th><th>B</th></tr>\n<tr><td>1</td><td>2</td></tr>\n</table>\n<p>After</p>",
+    "remove_html_tables": true,
+    "original_output": "Intro\n\n\n\nAB\n12\n\nAfter",
+    "expected_port": "Intro\n\nAfter",
+    "original_differs_from_port": true
+  },
+  {
+    "name": "table_without_th",
+    "input": "<p>X</p><table><tr><td>a</td><td>b</td></tr></table>",
+    "remove_html_tables": false,
+    "original_output": "X\n\n{}",
+    "expected_port": "X\n\n| a | b |",
+    "original_differs_from_port": true
+  },
+  {
+    "name": "table_without_th",
+    "input": "<p>X</p><table><tr><td>a</td><td>b</td></tr></table>",
+    "remove_html_tables": true,
+    "original_output": "X",
+    "expected_port": "X",
+    "original_differs_from_port": false
+  },
+  {
+    "name": "table_cell_mixed_content",
+    "input": "<table><tr><th>A</th></tr><tr><td>x <i>y</i></td></tr></table>",
+    "remove_html_tables": false,
+    "original_output": "{}",
+    "expected_port": "| A   |\n|-----|\n| x y |",
+    "original_differs_from_port": true
+  },
+  {
+    "name": "table_cell_mixed_content",
+    "input": "<table><tr><th>A</th></tr><tr><td>x <i>y</i></td></tr></table>",
+    "remove_html_tables": true,
+    "original_output": "",
+    "expected_port": "",
+    "original_differs_from_port": false
+  },
+  {
+    "name": "table_with_attributes",
+    "input": "<table data-max-width=\"true\"><tr><th>A</th></tr><tr><td>1</td></tr></table>",
+    "remove_html_tables": false,
+    "original_output": "| A |\n|---|\n| 1 |\n\n",
+    "expected_port": "| A |\n|---|\n| 1 |",
+    "original_differs_from_port": true
+  },
+  {
+    "name": "table_with_attributes",
+    "input": "<table data-max-width=\"true\"><tr><th>A</th></tr><tr><td>1</td></tr></table>",
+    "remove_html_tables": true,
+    "original_output": "",
+    "expected_port": "",
+    "original_differs_from_port": false
+  },
+  {
+    "name": "table_uppercase_tags",
+    "input": "<TABLE><TR><TH>A</TH></TR><TR><TD>1</TD></TR></TABLE>",
+    "remove_html_tables": false,
+    "original_output": "A1",
+    "expected_port": "| A |\n|---|\n| 1 |",
+    "original_differs_from_port": true
+  },
+  {
+    "name": "table_uppercase_tags",
+    "input": "<TABLE><TR><TH>A</TH></TR><TR><TD>1</TD></TR></TABLE>",
+    "remove_html_tables": true,
+    "original_output": "A1",
+    "expected_port": "",
+    "original_differs_from_port": true
+  },
+  {
+    "name": "table_and_braces",
+    "input": "<p>{x}</p><table><tr><th>A</th></tr><tr><td>1</td></tr></table>",
+    "remove_html_tables": false,
+    "original_output": "{x}\n\n{}",
+    "expected_port": "{x}\n\n| A |\n|---|\n| 1 |",
+    "original_differs_from_port": true
+  },
+  {
+    "name": "table_and_braces",
+    "input": "<p>{x}</p><table><tr><th>A</th></tr><tr><td>1</td></tr></table>",
+    "remove_html_tables": true,
+    "original_output": "{x}",
+    "expected_port": "{x}",
+    "original_differs_from_port": false
+  },
+  {
+    "name": "two_tables",
+    "input": "<table><tr><th>A</th></tr><tr><td>1</td></tr></table><p>mid</p><table><tr><th>Long header</th><th>B</th></tr><tr><td>x</td><td>yy</td></tr></table>",
+    "remove_html_tables": false,
+    "original_output": "| A |\n|---|\n| 1 |\n\nmid\n\n| Long header | B  |\n|-------------|----|\n| x           | yy |\n\n",
+    "expected_port": "| A |\n|---|\n| 1 |\n\nmid\n\n| Long header | B  |\n|-------------|----|\n| x           | yy |",
+    "original_differs_from_port": true
+  },
+  {
+    "name": "two_tables",
+    "input": "<table><tr><th>A</th></tr><tr><td>1</td></tr></table><p>mid</p><table><tr><th>Long header</th><th>B</th></tr><tr><td>x</td><td>yy</td></tr></table>",
+    "remove_html_tables": true,
+    "original_output": "mid",
+    "expected_port": "mid",
+    "original_differs_from_port": false
+  },
+  {
+    "name": "cv_issue_description",
+    "input": "<i>For 12-year-old Anda, getting paid real money to kill the characters of players who were cheating in her favorite online computer game was a win-win situation. Until she found out who was paying her, and what those characters meant to the livelihood of children around the world.</i>",
+    "remove_html_tables": false,
+    "original_output": "For 12-year-old Anda, getting paid real money to kill the characters of players who were cheating in her favorite online computer game was a win-win situation. Until she found out who was paying her, and what those characters meant to the livelihood of children around the world.",
+    "expected_port": "For 12-year-old Anda, getting paid real money to kill the characters of players who were cheating in her favorite online computer game was a win-win situation. Until she found out who was paying her, and what those characters meant to the livelihood of children around the world.",
+    "original_differs_from_port": false
+  },
+  {
+    "name": "cv_issue_description",
+    "input": "<i>For 12-year-old Anda, getting paid real money to kill the characters of players who were cheating in her favorite online computer game was a win-win situation. Until she found out who was paying her, and what those characters meant to the livelihood of children around the world.</i>",
+    "remove_html_tables": true,
+    "original_output": "For 12-year-old Anda, getting paid real money to kill the characters of players who were cheating in her favorite online computer game was a win-win situation. Until she found out who was paying her, and what those characters meant to the livelihood of children around the world.",
+    "expected_port": "For 12-year-old Anda, getting paid real money to kill the characters of players who were cheating in her favorite online computer game was a win-win situation. Until she found out who was paying her, and what those characters meant to the livelihood of children around the world.",
+    "original_differs_from_port": false
+  },
+  {
+    "name": "cv_volume_description",
+    "input": "<p>Writer and <em>BoingBoing.net</em> co-editor <strong>Cory Doctorow</strong> has won acclaim for his science-fiction writing as well as his Creative Commons presentation of his material. Now, IDW Publishing is proud to present six standalone stories adapted from Doctorow's work, each featuring cover art by some of comics' top talents.</p>",
+    "remove_html_tables": false,
+    "original_output": "Writer and BoingBoing.net co-editor Cory Doctorow has won acclaim for his science-fiction writing as well as his Creative Commons presentation of his material. Now, IDW Publishing is proud to present six standalone stories adapted from Doctorow's work, each featuring cover art by some of comics' top talents.",
+    "expected_port": "Writer and BoingBoing.net co-editor Cory Doctorow has won acclaim for his science-fiction writing as well as his Creative Commons presentation of his material. Now, IDW Publishing is proud to present six standalone stories adapted from Doctorow's work, each featuring cover art by some of comics' top talents.",
+    "original_differs_from_port": false
+  },
+  {
+    "name": "cv_volume_description",
+    "input": "<p>Writer and <em>BoingBoing.net</em> co-editor <strong>Cory Doctorow</strong> has won acclaim for his science-fiction writing as well as his Creative Commons presentation of his material. Now, IDW Publishing is proud to present six standalone stories adapted from Doctorow's work, each featuring cover art by some of comics' top talents.</p>",
+    "remove_html_tables": true,
+    "original_output": "Writer and BoingBoing.net co-editor Cory Doctorow has won acclaim for his science-fiction writing as well as his Creative Commons presentation of his material. Now, IDW Publishing is proud to present six standalone stories adapted from Doctorow's work, each featuring cover art by some of comics' top talents.",
+    "expected_port": "Writer and BoingBoing.net co-editor Cory Doctorow has won acclaim for his science-fiction writing as well as his Creative Commons presentation of his material. Now, IDW Publishing is proud to present six standalone stories adapted from Doctorow's work, each featuring cover art by some of comics' top talents.",
+    "original_differs_from_port": false
+  },
+  {
+    "name": "literal_less_than",
+    "input": "5 < 6 and 7 > 3 <b>bold</b>",
+    "remove_html_tables": false,
+    "original_output": "5  3 bold",
+    "expected_port": "5 < 6 and 7 > 3 bold",
+    "original_differs_from_port": true
+  },
+  {
+    "name": "literal_less_than",
+    "input": "5 < 6 and 7 > 3 <b>bold</b>",
+    "remove_html_tables": true,
+    "original_output": "5  3 bold",
+    "expected_port": "5 < 6 and 7 > 3 bold",
+    "original_differs_from_port": true
+  },
+  {
+    "name": "figure_image",
+    "input": "<figure data-align=\"center\"><a href=\"x\"><img src=\"y\" alt=\"z\"></a><figcaption>Caption</figcaption></figure><p>Text</p>",
+    "remove_html_tables": false,
+    "original_output": "CaptionText",
+    "expected_port": "Caption\nText",
+    "original_differs_from_port": true
+  },
+  {
+    "name": "figure_image",
+    "input": "<figure data-align=\"center\"><a href=\"x\"><img src=\"y\" alt=\"z\"></a><figcaption>Caption</figcaption></figure><p>Text</p>",
+    "remove_html_tables": true,
+    "original_output": "CaptionText",
+    "expected_port": "Caption\nText",
+    "original_differs_from_port": true
+  },
+  {
+    "name": "whitespace_trim",
+    "input": "   <p> hi </p>  ",
+    "remove_html_tables": false,
+    "original_output": "hi",
+    "expected_port": "hi",
+    "original_differs_from_port": false
+  },
+  {
+    "name": "whitespace_trim",
+    "input": "   <p> hi </p>  ",
+    "remove_html_tables": true,
+    "original_output": "hi",
+    "expected_port": "hi",
+    "original_differs_from_port": false
+  },
+  {
+    "name": "nested_list_with_p",
+    "input": "<ul><li><p>Item one</p></li><li>Item two<ul><li>Sub</li></ul></li></ul>",
+    "remove_html_tables": false,
+    "original_output": "* Item one\n\n\n* Item two* Sub",
+    "expected_port": "* Item one\n* Item two\n  * Sub",
+    "original_differs_from_port": true
+  },
+  {
+    "name": "nested_list_with_p",
+    "input": "<ul><li><p>Item one</p></li><li>Item two<ul><li>Sub</li></ul></li></ul>",
+    "remove_html_tables": true,
+    "original_output": "* Item one\n\n\n* Item two* Sub",
+    "expected_port": "* Item one\n* Item two\n  * Sub",
+    "original_differs_from_port": true
+  }
+]

@@ -36,6 +36,40 @@ public enum FieldEditMode
 }
 
 /// <summary>
+/// Which <see cref="FieldEditMode"/>s a field supports (plan 04 table "Feldart | Modi"; complete, derived from
+/// <see cref="MetadataFieldInfo"/>). Fields that are not bulk-editable (page list, ids, hashes, CoMet-only) support none.
+/// </summary>
+public static class FieldEditModes
+{
+    private static readonly FieldEditMode[] ScalarModes = [FieldEditMode.Set, FieldEditMode.Clear, FieldEditMode.SearchReplace];
+    private static readonly FieldEditMode[] ChoiceModes = [FieldEditMode.Set, FieldEditMode.Clear];
+    private static readonly FieldEditMode[] ListModes = [FieldEditMode.ListReplace, FieldEditMode.ListAdd, FieldEditMode.ListRemove, FieldEditMode.Clear];
+    private static readonly FieldEditMode[] CreditModes = [FieldEditMode.CreditsAdd, FieldEditMode.CreditsRemove, FieldEditMode.CreditsReplaceAll, FieldEditMode.Clear];
+
+    /// <summary>Allowed modes of a field (first = default mode in the editor); empty if the field is not bulk-editable.</summary>
+    public static IReadOnlyList<FieldEditMode> For(MetadataField field)
+    {
+        var info = MetadataFieldInfo.Get(field);
+        if (!info.BulkEditable)
+        {
+            return [];
+        }
+
+        return info.Kind switch
+        {
+            MetadataFieldKind.Text or MetadataFieldKind.LongText or MetadataFieldKind.IssueNumber or MetadataFieldKind.Integer or MetadataFieldKind.Decimal => ScalarModes,
+            MetadataFieldKind.Choice or MetadataFieldKind.TriState => ChoiceModes,
+            MetadataFieldKind.StringList or MetadataFieldKind.StringSet or MetadataFieldKind.WebLinks => ListModes,
+            MetadataFieldKind.Credits => CreditModes,
+            _ => [],
+        };
+    }
+
+    /// <summary>True if <paramref name="mode"/> is allowed for <paramref name="field"/>.</summary>
+    public static bool IsAllowed(MetadataField field, FieldEditMode mode) => For(field).Contains(mode);
+}
+
+/// <summary>
 /// One field edit of a bulk edit (serialisable for presets and the job log). Only fields with an edit are touched; the page
 /// list is never bulk-editable (plan 04). <see cref="MetadataField.Credits"/> uses the Credits* modes; list fields the List*
 /// modes (+ Clear); text/number/choice fields Set/Clear/SearchReplace.

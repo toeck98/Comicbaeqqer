@@ -1,0 +1,154 @@
+[
+  {
+    "role_field": "writer",
+    "expected_roles": [
+      "Writer"
+    ],
+    "note": null,
+    "expected_roles_port": [
+      "Writer"
+    ]
+  },
+  {
+    "role_field": "artist, writer",
+    "expected_roles": [
+      "Artist",
+      "Writer"
+    ],
+    "note": null,
+    "expected_roles_port": [
+      "Artist",
+      "Writer"
+    ]
+  },
+  {
+    "role_field": "co-writer",
+    "expected_roles": [
+      "Co-Writer"
+    ],
+    "note": null,
+    "expected_roles_port": [
+      "Co-Writer"
+    ]
+  },
+  {
+    "role_field": "inker's",
+    "expected_roles": [
+      "Inker'S"
+    ],
+    "note": "Python str.title() semantics; see 05-talkers-cache-images.md section 7.14 (role title-casing) for the deliberate apostrophe deviation",
+    "expected_roles_port": [
+      "Inker's"
+    ]
+  },
+  {
+    "role_field": "OTHER",
+    "expected_roles": [
+      "Other"
+    ],
+    "note": null,
+    "expected_roles_port": [
+      "Other"
+    ]
+  },
+  {
+    "role_field": "cover artist",
+    "expected_roles": [
+      "Cover Artist"
+    ],
+    "note": null,
+    "expected_roles_port": [
+      "Cover Artist"
+    ]
+  },
+  {
+    "role_field": "colorist",
+    "expected_roles": [
+      "Colorist"
+    ],
+    "note": null,
+    "expected_roles_port": [
+      "Colorist"
+    ]
+  },
+  {
+    "role_field": "penciler/inker",
+    "expected_roles": [
+      "Penciler/Inker"
+    ],
+    "note": null,
+    "expected_roles_port": [
+      "Penciler/Inker"
+    ]
+  },
+  {
+    "role_field": "  letterer ,, editor ",
+    "expected_roles": [
+      "Letterer",
+      "Editor"
+    ],
+    "note": null,
+    "expected_roles_port": [
+      "Letterer",
+      "Editor"
+    ]
+  },
+  {
+    "role_field": "",
+    "expected_roles": [],
+    "note": null,
+    "expected_roles_port": []
+  },
+  {
+    "role_field": "x-ray artist",
+    "expected_roles": [
+      "X-Ray Artist"
+    ],
+    "note": null,
+    "expected_roles_port": [
+      "X-Ray Artist"
+    ]
+  },
+  {
+    "role_field": "3d artist",
+    "expected_roles": [
+      "3D Artist"
+    ],
+    "note": null,
+    "expected_roles_port": [
+      "3D Artist"
+    ]
+  },
+  {
+    "role_field": "ÉDITEUR",
+    "expected_roles": [
+      "Éditeur"
+    ],
+    "note": null,
+    "expected_roles_port": [
+      "Éditeur"
+    ]
+  },
+  {
+    "role_field": "l'artiste",
+    "expected_roles": [
+      "L'Artiste"
+    ],
+    "note": "apostrophe after a letter -> port lower-cases the following letter",
+    "expected_roles_port": [
+      "L'artiste"
+    ]
+  },
+  {
+    "role_field": "writer, Writer",
+    "expected_roles": [
+      "Writer",
+      "Writer"
+    ],
+    "note": "split result before add_credit; add_credit de-duplicates (person, role) by norm_fold, so only ONE credit is stored",
+    "expected_roles_port": [
+      "Writer",
+      "Writer"
+    ]
+  }
+]

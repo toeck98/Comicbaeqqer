@@ -1,0 +1,98 @@
+[
+ {
+  "source": "tests/utils_test.py combine_values",
+  "existing": "hello",
+  "new": "english",
+  "split": "en",
+  "expectedOriginal": "hello\nenglish",
+  "expectedFixed": "hello\nenglish"
+ },
+ {
+  "source": "tests/utils_test.py combine_values",
+  "existing": "hello en",
+  "new": "english",
+  "split": "en",
+  "expectedOriginal": "hello english",
+  "expectedFixed": "hello english"
+ },
+ {
+  "source": "tests/utils_test.py combine_values",
+  "existing": "hello en goodbye",
+  "new": "english",
+  "split": "en",
+  "expectedOriginal": "hello english",
+  "expectedFixed": "hello english"
+ },
+ {
+  "source": "tests/utils_test.py combine_values",
+  "existing": "hello en en goodbye",
+  "new": "english",
+  "split": "en",
+  "expectedOriginal": "hello en english",
+  "expectedFixed": "hello en english"
+ },
+ {
+  "source": "tests/utils_test.py combine_values",
+  "existing": "",
+  "new": "english",
+  "split": "en",
+  "expectedOriginal": "english",
+  "expectedFixed": "english"
+ },
+ {
+  "source": "tests/utils_test.py combine_values",
+  "existing": null,
+  "new": "english",
+  "split": "en",
+  "expectedOriginal": "english",
+  "expectedFixed": "english"
+ },
+ {
+  "source": "tests/utils_test.py combine_values",
+  "existing": "hello",
+  "new": "",
+  "split": "en",
+  "expectedOriginal": "hello",
+  "expectedFixed": "hello"
+ },
+ {
+  "source": "tests/utils_test.py combine_values",
+  "existing": "hello",
+  "new": null,
+  "split": "en",
+  "expectedOriginal": "hello",
+  "expectedFixed": "hello"
+ },
+ {
+  "source": "tests/utils_test.py combine_values",
+  "existing": "hello",
+  "new": "hello",
+  "split": "hel",
+  "expectedOriginal": "hello",
+  "expectedFixed": "hello"
+ },
+ {
+  "source": "synthetic (data-loss demonstration)",
+  "existing": "Tagged with ComicTagger 1.5.0 using info from Comic Vine on 2023-01-01 10:00:00. [Issue ID 1]\nScanned by me",
+  "new": "Tagged with ComicTagger 1.6.0 using info from Comic Vine on 2024-02-02 12:00:00. [Issue ID 2]",
+  "split": "Tagged with ComicTagger",
+  "expectedOriginal": "Tagged with ComicTagger 1.6.0 using info from Comic Vine on 2024-02-02 12:00:00. [Issue ID 2]",
+  "expectedFixed": "Tagged with ComicTagger 1.6.0 using info from Comic Vine on 2024-02-02 12:00:00. [Issue ID 2]\nScanned by me"
+ },
+ {
+  "source": "synthetic (data-loss demonstration)",
+  "existing": "My own note\nTagged with ComicTagger 1.5.0 on 2023-01-01 10:00:00.",
+  "new": "Tagged with ComicTagger 1.6.0 using info from Comic Vine on 2024-02-02 12:00:00. [Issue ID 2]",
+  "split": "Tagged with ComicTagger",
+  "expectedOriginal": "My own note\nTagged with ComicTagger 1.6.0 using info from Comic Vine on 2024-02-02 12:00:00. [Issue ID 2]",
+  "expectedFixed": "My own note\nTagged with ComicTagger 1.6.0 using info from Comic Vine on 2024-02-02 12:00:00. [Issue ID 2]"
+ },
+ {
+  "source": "synthetic (data-loss demonstration)",
+  "existing": "My own note",
+  "new": "Tagged with ComicTagger 1.6.0 using info from Comic Vine on 2024-02-02 12:00:00. [Issue ID 2]",
+  "split": "Tagged with ComicTagger",
+  "expectedOriginal": "My own note\nTagged with ComicTagger 1.6.0 using info from Comic Vine on 2024-02-02 12:00:00. [Issue ID 2]",
+  "expectedFixed": "My own note\nTagged with ComicTagger 1.6.0 using info from Comic Vine on 2024-02-02 12:00:00. [Issue ID 2]"
+ }
+]
