@@ -128,6 +128,33 @@ entpacken. Wer einzeln Seite für Seite liest, entpackt deshalb immer wieder das
   erzeugen, deshalb wird sie einmalig mit WinRAR erstellt oder einem Open-Source-Projekt mit
   passender Lizenz entnommen.
 
+## Welche 7-Zip-Variante? (Ergänzung 15.10.2026)
+
+Nicht jede 7-Zip-Konsolenversion kann alle Formate lesen:
+
+| Programm | 7z/CB7 | ZIP, TAR | RAR/CBR |
+|---|---|---|---|
+| `7z.exe` + `7z.dll` (aus der Installation, Windows) | ja | ja | **ja** |
+| `7zz` (offizielles 7-Zip für Linux, auch Windows-Konsolenversion ab 7-Zip 21) | ja | ja | **ja** |
+| `p7zip` / `7z` unter Linux | ja | ja | ja (mit RAR-Plugin) |
+| `7za.exe` (7-Zip Extra) | ja | ja | **nein** |
+| `7zr.exe` (reduzierte Version) | ja | **nein** | **nein** |
+
+Für **CBR** braucht man also `7z.exe` (zusammen mit `7z.dll` im selben Ordner) bzw. `7zz`. Mit nur
+`7zr.exe` funktionieren **CB7**-Dateien, CBR-Dateien nicht.
+
+Deshalb stellt ComicBäqqer beim Start über `7z i` fest, **welche Formate die konfigurierte Variante
+wirklich beherrscht**, und zeigt das in den Einstellungen an (z. B. „7-Zip 24.08 – kann: 7z, ZIP, TAR – kann
+nicht: RAR“). Dateien eines nicht unterstützten Formats werden als „nicht unterstützt – dieses 7-Zip
+kann kein RAR“ markiert (Status `Unsupported`), statt mit einem unklaren Fehler zu scheitern.
+
+**Ablageort für die Entwicklung:** `tools/7zip/` im Repository-Ordner (steht in `.gitignore`, die Binärdateien
+kommen nicht ins Repository). Dort liegen `7z.exe` und `7z.dll` bzw. `7zz`. Die Integrationstests
+suchen das Programm in dieser Reihenfolge: Umgebungsvariable `COMICBAEQQER_TEST_7Z`, dann
+`tools/7zip/` (vom Ausgabeordner der Tests aus aufwärts gesucht, damit es auch aus Worktrees gefunden
+wird), dann die üblichen Installationspfade. Fehlt das Programm, werden die Tests übersprungen. Für den
+Betrieb trägt der Admin den Pfad wie gehabt in `ComicBaeqqer:Tools:SevenZip:Path` ein.
+
 ## Entscheidungen (14.10.2026)
 
 1. Zielformat bei der Konvertierung von CBR ist **CBZ**. CB7 bleibt als Einstellung wählbar.

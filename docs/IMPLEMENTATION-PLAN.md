@@ -410,7 +410,9 @@ Versionierung pro Komponente in `schema_versions`), Schema Version 1 in `AppData
   `7z l -slt`-Ausgaben (Windows 7z, Linux 7zz, p7zip, verschlüsselt, RAR5, Umlaute) muss core-archives erzeugen und unter
   `tests/ComicBaeqqer.Core.Tests/TestData/core-archives/` ablegen. Die CI braucht 7-Zip für die Integrationstests (Windows und
   Linux-Container, Plan 01 „Entscheidungen“).
-* **ISO-Code-Daten** (`iso_639-3.json`, `iso_3166-1.json`, LGPL-2.1) und die **ComicInfo-XSDs** sind noch nicht im Repository
-  (core-metadata bzw. core-comicinfo).
+* **ISO-Code-Daten** (`iso_639-3.json`, `iso_3166-1.json`, LGPL-2.1) sind nicht im Repository: core-metadata nutzt
+  `CultureInfo`/`RegionInfo` (Entscheidung im Code kommentieren). Die **ComicInfo-XSDs** 2.0 und 2.1 liegen seit 15.10.2026
+  unter `src/ComicBaeqqer.Core/Tags/Resources/` (eingebettet).
+* **7-Zip für die Entwicklung:** siehe Plan 01 „Welche 7-Zip-Variante?“ (`tools/7zip/`, Umgebungsvariable `COMICBAEQQER_TEST_7Z`).
 * **Plan 02, offene Fragen an den Auftraggeber:** Größe der größten Ordner (Virtualisierung reicht vermutlich) und Netzlaufwerke
   (Rechte des Dienstkontos) – betrifft Betrieb, nicht die Verträge.
