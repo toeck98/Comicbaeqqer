@@ -791,6 +791,10 @@ Semantics to keep:
 
 | format | read | write | notes |
 |---|---|---|---|
+> **Superseded by `docs/plans/01-7zip-integration.md`:** no SharpCompress. RAR/CBR, 7z/CB7 and TAR/CBT go through the
+> 7-Zip console tool (RAR read-only, 7z/TAR read+write); ZIP entries with methods `System.IO.Compression` cannot read are
+> read through 7-Zip when available. The table below is kept for history.
+
 | ZIP / CBZ | `System.IO.Compression.ZipArchive` (BCL) | BCL, full rewrite (7.2) | supports Stored, Deflate, Deflate64 (read). Not supported: LZMA (14), BZip2 (12), PPMd (98), Zstd (93), encryption -> fall back to SharpCompress for reading such entries, and on write re-encode them as Deflate (document). |
 | RAR / CBR (RAR4 + RAR5) | SharpCompress (`RarArchive`) - managed, no unrar | **no** (read-only; conversion to CBZ, KI-REQ-10) | solid RAR: read sequentially with `IReader` for full scans, random access otherwise |
 | 7z / CB7 | SharpCompress (`SevenZipArchive`) | **no** by default (conversion to CBZ; optional later: write via 7-Zip CLI or a maintained managed writer) | solid 7z: same note as RAR |

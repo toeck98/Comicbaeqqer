@@ -1179,6 +1179,9 @@ Behaviour:
 
 ### 11.8 Tab "RAR Tools"
 
+> **Superseded by `docs/plans/01-7zip-integration.md`:** the port has no RAR tool setting. The settings page shows a tab
+> "Archive & 7-Zip" with the 7-Zip status (admin-configured path, version, "Erneut prüfen") and the conversion options.
+
 * `lblRarHelp` (RichText label, word wrap, external links) - OS specific text (verbatim, the original strings are
   Markdown but displayed as rich text, so the Markdown syntax is shown literally - GD-43; port renders them as Markdown):
 

@@ -6,6 +6,11 @@ can access, identifies comics online (Comic Vine) and renames/exports them. The 
 are fixed; the requirements are collected in `docs/spec/*.md` (porting specs per area) and
 `docs/spec/10-known-github-issues.md` (KI-REQ-01 … KI-REQ-14, SRC-01 … SRC-28).
 
+**Precedence:** the plans `docs/plans/01..05` (user decisions) override this document, and this document overrides the
+porting specs `docs/spec/*.md`. In particular every mention of SharpCompress, a managed RAR/7z reader, an external `rar`
+tool or a "RAR Tools" settings tab in the specs is superseded by plan 01 (7-Zip console tool). The module split, file
+ownership and the rules for parallel implementation are in `docs/IMPLEMENTATION-PLAN.md`.
+
 ## Global decisions
 
 | Topic | Decision |
@@ -31,22 +36,32 @@ src/
     Text/          normalization (KI-REQ-09), natural sort (SRC-19), HTML→text, strict number parsing,
                    language/country lookups, publisher/imprint data (publishers.json embedded)
     Tags/          IMetadataFormat, ComicInfoFormat (ComicInfo 2.1, tolerant reader, order-preserving writer)
-    Archives/      IComicArchive/ComicArchive facade, ZIP (atomic, verified write), SharpCompress readers,
-                   folder archive, format detection by content, export to CBZ, page list & cover
+    Archives/      IComicArchive/ComicArchive facade, ZIP (atomic, verified write), folder archive, format detection
+                   by content, export/convert to CBZ/CB7, page list & cover, thumbnails (IThumbnailService)
+      SevenZip/    7-Zip console runner (ISevenZipRunner), `l -slt` parser, SevenZipArchiver (RAR read-only,
+                   7z/TAR read+write), extract cache (IExtractCache) – plan 01
     FilenameParsing/ lexer + parser (both "original" and "complicated" parser), total/fuzz safe
-    Renaming/      template engine + FileRenamer (path-safe, case-only renames, length budget)
-    Cbl/           CBL transformer
-    FileSystem/    IFileAccessPolicy + FileAccessPolicy (roots from config, KI-REQ-07), per-path locks
-    Results/       OperationStatus enum (KI-REQ-04) + FileResult
+    Templates/     TemplateEngine (renamer template language, FileName and Value mode – reused by bulk edit, plan 04)
+    Renaming/      FileRenamer (path-safe, case-only renames, length budget)
+    Cbl/           CBL transformer (metadata transform) + CblReadingListParser (.cbl reading lists, plan 03 last stage)
+    Gtin/, Identifiers/  GTIN validator, ComicVineIdParser (plan 05)
+    BulkEdit/      BulkEditSpec/FieldEdit/CounterOptions + pure BulkEditEvaluator (plan 04)
+    FileSystem/    IFileAccessPolicy (roots from config, KI-REQ-07), FileLocation (root name + relative path),
+                   per-path locks, atomic file operations, IFileEventBus (moves/changes for projects, index, caches)
+    Results/       OperationStatus enum (KI-REQ-04, incl. Unsupported) + FileResult
   Comicbaecker.Online      – metadata sources
-    IMetadataSource, ComicVineSource, SqliteCache (KI-REQ-05), RateLimiter (KI-REQ-06), ImageCache/Fetcher
+    IMetadataSource (incl. multi-volume issue lookup, plan 05), ComicVineSource, SqliteCache (KI-REQ-05),
+    RateLimiter (KI-REQ-06), ImageCache/Fetcher
   Comicbaecker.Tagging     – identification and batch operations
-    ImageHasher (aHash/dHash/pHash Pillow-compatible), IssueIdentifier, QuickTag, TaggingService
-    (apply match; single service used by UI and batch), batch jobs: auto-tag, rename, export, bulk edit,
-    delete tags, copy tags; AppSettings (user-editable settings model)
+    ImageHasher (aHash/dHash/pHash Pillow-compatible), IssueIdentifier (incl. volume path, plan 05), QuickTag,
+    TaggingService (apply match; single service used by UI and batch), batch jobs: auto-tag, rename, export,
+    delete tags, copy tags; bulk edit service + undo journal + presets (plan 04); AppSettings + settings store;
+    comicbaecker.db (Data/: AppDatabase + frozen AppDatabaseSchema) shared by the metadata index (Index/),
+    projects + reading list matcher (Projects/), volume assignments (Volumes/) and bulk edit presets
   Comicbaecker.Web         – Blazor Server app
     Program.cs (DI, config binding, optional Windows auth), JobService (background queue, progress,
-    cancel), endpoints for page/cover images (policy checked), components/pages (see UI section)
+    cancel), endpoints for page/cover images (policy checked), IFileSet (FolderFileSet/ProjectFileSet),
+    IWorkspace (per-circuit state), maintenance service (cache trimming), components/pages (see UI section)
 tests/
   Comicbaecker.Core.Tests, Comicbaecker.Online.Tests, Comicbaecker.Tagging.Tests, Comicbaecker.Web.Tests
 ```
