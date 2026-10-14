@@ -40,7 +40,7 @@ public interface IFileEventBus
     IDisposable Subscribe(Action<FileEvent> handler);
 }
 
-/// <summary>Default <see cref="IFileEventBus"/> (complete implementation; owned by core-archives).</summary>
+/// <summary>Default <see cref="IFileEventBus"/> (complete implementation; owned by core-filesystem).</summary>
 public sealed class FileEventBus : IFileEventBus
 {
     private readonly Lock _lock = new();

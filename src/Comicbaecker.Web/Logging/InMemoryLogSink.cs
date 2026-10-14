@@ -14,7 +14,7 @@ public sealed record LogEntry(long Sequence, DateTimeOffset TimestampUtc, LogEve
 
 /// <summary>
 /// Bounded ring buffer of recent log events (no unbounded growth, GM-40). Thread-safe singleton; complete implementation
-/// (owned by web-shell, which may extend it).
+/// (owned by web-explorer-editor, which may extend it).
 /// </summary>
 public interface ILogBuffer
 {

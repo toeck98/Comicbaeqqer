@@ -131,7 +131,7 @@ public interface IFileSet : IAsyncDisposable
     void RequestVisible(IReadOnlyList<FileEntry> visibleEntries);
 }
 
-/// <summary>Creates file sets (module web-shell for folders; ProjectFileSet is implemented by web-projects).</summary>
+/// <summary>Creates file sets (module web-explorer-editor for folders; ProjectFileSet is implemented by web-dialogs-projects).</summary>
 public interface IFileSetFactory
 {
     /// <summary>Folder set for the explorer route <c>/explorer/{root}/{**path}</c>.</summary>
@@ -141,7 +141,7 @@ public interface IFileSetFactory
     IFileSet CreateProjectSet(Guid projectId);
 }
 
-/// <summary>Explorer folder file set (module web-shell).</summary>
+/// <summary>Explorer folder file set (module web-explorer-editor).</summary>
 public sealed class FolderFileSet : IFileSet
 {
     /// <summary>Creates the set (no I/O until <see cref="LoadAsync"/>).</summary>
@@ -194,18 +194,18 @@ public sealed class FolderFileSet : IFileSet
     /// <inheritdoc />
     public bool IsTruncated { get; private set; }
 
-#pragma warning disable CS0067 // stub: raised once implemented (web-shell)
+#pragma warning disable CS0067 // stub: raised once implemented (web-explorer-editor)
     /// <inheritdoc />
     public event Action? Changed;
 #pragma warning restore CS0067
 
     /// <inheritdoc />
     public Task LoadAsync(CancellationToken cancellationToken) =>
-        throw new NotImplementedException("web-shell: see docs/plans/02-dateiexplorer.md (Bedienung: Mitte; Dateisystem-Zugriff; Metadaten-Index)");
+        throw new NotImplementedException("web-explorer-editor: see docs/plans/02-dateiexplorer.md (Bedienung: Mitte; Dateisystem-Zugriff; Metadaten-Index)");
 
     /// <inheritdoc />
     public void RequestVisible(IReadOnlyList<FileEntry> visibleEntries) =>
-        throw new NotImplementedException("web-shell: see docs/plans/02-dateiexplorer.md (Metadaten-Index: sichtbarer Bereich hat Vorrang)");
+        throw new NotImplementedException("web-explorer-editor: see docs/plans/02-dateiexplorer.md (Metadaten-Index: sichtbarer Bereich hat Vorrang)");
 
     /// <inheritdoc />
     public ValueTask DisposeAsync() => ValueTask.CompletedTask;

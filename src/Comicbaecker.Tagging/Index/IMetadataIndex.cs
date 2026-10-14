@@ -70,7 +70,7 @@ public sealed record IndexEntry
 /// <summary>
 /// SQLite metadata index in <c>comicbaecker.db</c> (component "metadata-index") keyed by (root, relative path) and validated by
 /// size+mtime (plan 02). Updated immediately by own writes (subscribes to IFileEventBus: Changed -> re-index, Moved -> move
-/// row, Deleted -> delete). Thread-safe singleton. Module tagging-index.
+/// row, Deleted -> delete). Thread-safe singleton. Module tagging-data.
 /// </summary>
 public interface IMetadataIndex
 {
@@ -120,11 +120,11 @@ public interface IIndexingQueue
     event Action<IndexEntry>? Indexed;
 }
 
-/// <summary>Default <see cref="IMetadataIndex"/> (module tagging-index).</summary>
+/// <summary>Default <see cref="IMetadataIndex"/> (module tagging-data).</summary>
 public sealed class MetadataIndex : IMetadataIndex
 {
-    /// <summary>Migrations of component "metadata-index" (the module defines the DDL; version 1 is created on first use).</summary>
-    public static readonly IReadOnlyList<SchemaMigration> Migrations = [];
+    /// <summary>Migrations of component "metadata-index" (v1 = <see cref="AppDatabaseSchema.MetadataIndex"/>; append later versions here).</summary>
+    public static readonly IReadOnlyList<SchemaMigration> Migrations = AppDatabaseSchema.MetadataIndex;
 
     /// <summary>Creates the index (no I/O in the constructor).</summary>
     public MetadataIndex(IAppDatabase database, IComicArchiveFactory archives, IFileAccessPolicy policy, IFileEventBus events)
@@ -149,30 +149,30 @@ public sealed class MetadataIndex : IMetadataIndex
 
     /// <inheritdoc />
     public Task<IReadOnlyDictionary<FileLocation, IndexEntry>> GetAsync(IReadOnlyCollection<(FileLocation Location, FileVersion Version)> files, CancellationToken cancellationToken) =>
-        throw new NotImplementedException("tagging-index: see docs/plans/02-dateiexplorer.md (Metadaten-Index)");
+        throw new NotImplementedException("tagging-data: see docs/plans/02-dateiexplorer.md (Metadaten-Index)");
 
     /// <inheritdoc />
     public Task<IndexEntry> IndexFileAsync(string fullPath, CancellationToken cancellationToken) =>
-        throw new NotImplementedException("tagging-index: see docs/plans/02-dateiexplorer.md (Metadaten-Index)");
+        throw new NotImplementedException("tagging-data: see docs/plans/02-dateiexplorer.md (Metadaten-Index)");
 
     /// <inheritdoc />
     public Task<IReadOnlyList<IndexEntry>> FindByIssueIdAsync(string sourceIssueId, CancellationToken cancellationToken) =>
-        throw new NotImplementedException("tagging-index: see docs/plans/03-projektansicht.md (CBL-Import, Zuordnung)");
+        throw new NotImplementedException("tagging-data: see docs/plans/03-projektansicht.md (CBL-Import, Zuordnung)");
 
     /// <inheritdoc />
     public Task<IReadOnlyList<IndexEntry>> FindBySeriesAsync(string series, string issue, int? year, int yearTolerance, IReadOnlyCollection<string>? rootNames, CancellationToken cancellationToken) =>
-        throw new NotImplementedException("tagging-index: see docs/plans/03-projektansicht.md (CBL-Import, Zuordnung), KI-REQ-09");
+        throw new NotImplementedException("tagging-data: see docs/plans/03-projektansicht.md (CBL-Import, Zuordnung), KI-REQ-09");
 
     /// <inheritdoc />
     public Task<(int NotIndexed, int WithoutTags)> CountCoverageAsync(IReadOnlyCollection<string> rootNames, CancellationToken cancellationToken) =>
-        throw new NotImplementedException("tagging-index: see docs/plans/03-projektansicht.md (CBL-Import, Zuordnung)");
+        throw new NotImplementedException("tagging-data: see docs/plans/03-projektansicht.md (CBL-Import, Zuordnung)");
 
     /// <inheritdoc />
     public Task InvalidateAsync(FileLocation location, CancellationToken cancellationToken) =>
-        throw new NotImplementedException("tagging-index: see docs/plans/02-dateiexplorer.md (Index-Tests: erneute Prüfung)");
+        throw new NotImplementedException("tagging-data: see docs/plans/02-dateiexplorer.md (Index-Tests: erneute Prüfung)");
 }
 
-/// <summary>Hosted indexing worker + <see cref="IIndexingQueue"/> (module tagging-index). The stub idles so the host starts.</summary>
+/// <summary>Hosted indexing worker + <see cref="IIndexingQueue"/> (module tagging-data). The stub idles so the host starts.</summary>
 public sealed class MetadataIndexingService : BackgroundService, IIndexingQueue
 {
     private readonly ILogger<MetadataIndexingService> _logger;
@@ -187,7 +187,7 @@ public sealed class MetadataIndexingService : BackgroundService, IIndexingQueue
     /// <summary>Index.</summary>
     public IMetadataIndex Index { get; }
 
-#pragma warning disable CS0067 // stub: raised once indexing is implemented (tagging-index)
+#pragma warning disable CS0067 // stub: raised once indexing is implemented (tagging-data)
     /// <inheritdoc />
     public event Action<IndexEntry>? Indexed;
 #pragma warning restore CS0067
@@ -196,7 +196,7 @@ public sealed class MetadataIndexingService : BackgroundService, IIndexingQueue
     public void Request(IEnumerable<string> fullPaths, IndexPriority priority, CancellationToken scope)
     {
         _logger.LogTrace("Indexing requested ({Priority})", priority);
-        throw new NotImplementedException("tagging-index: see docs/plans/02-dateiexplorer.md (Metadaten-Index: Vorrang, max N parallel, Abbruch)");
+        throw new NotImplementedException("tagging-data: see docs/plans/02-dateiexplorer.md (Metadaten-Index: Vorrang, max N parallel, Abbruch)");
     }
 
     /// <inheritdoc />

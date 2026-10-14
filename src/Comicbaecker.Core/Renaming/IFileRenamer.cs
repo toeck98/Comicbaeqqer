@@ -10,7 +10,7 @@ namespace Comicbaecker.Core.Renaming;
 /// conversions !u !l !c !S !t !j !R !C !0..!9, if-null/if-not-null replacements, unknown fields kept literally, smart
 /// cleanup, replacement tables, Python format-spec subset. PURE: builds the field dictionary from a COPY of the metadata
 /// (R-1/SRC-05); invalid dates become empty (R-2); path separators only split literal text (R-10).
-/// Vectors: cli-rename-templates.json, cli-rename-extra.json, cli-formatter-helpers.json. Module core-renamer-cbl.
+/// Vectors: cli-rename-templates.json, cli-rename-extra.json, cli-formatter-helpers.json. Module core-templates-renamer.
 /// </summary>
 public interface IMetadataTemplateFormatter
 {
@@ -41,7 +41,7 @@ public sealed record RenameTarget(string SourcePath, string? TargetPath, bool Un
 /// File renamer (Python <c>FileRenamer.determine_name</c> + <c>get_rename_dir</c>, spec 07 §1.4, §1.8, §1.9, §1.12).
 /// Fixes: R-3 (empty/relative rename dir relative to the archive folder), R-4 (no '.'/'..' components, containment in the
 /// target dir and the configured roots), R-8 (length budget: UTF-8 bytes of stem+ext ≤ 255 on Linux, UTF-16 units on Windows,
-/// truncated on a grapheme boundary). Module core-renamer-cbl.
+/// truncated on a grapheme boundary). Module core-templates-renamer.
 /// </summary>
 public interface IFileRenamer
 {
@@ -61,19 +61,19 @@ public interface IFileRenamer
     RenameTarget ResolveTarget(string sourcePath, RenameNameResult name, string? renameDirectory, bool move);
 }
 
-/// <summary>Default <see cref="IMetadataTemplateFormatter"/> (module core-renamer-cbl).</summary>
+/// <summary>Default <see cref="IMetadataTemplateFormatter"/> (module core-templates-renamer).</summary>
 public sealed class MetadataTemplateFormatter : IMetadataTemplateFormatter
 {
     /// <inheritdoc />
     public TemplateRenderResult Render(string template, GenericMetadata metadata, FileRenamerOptions options) =>
-        throw new NotImplementedException("core-renamer-cbl: see docs/spec/07-renamer-cbl-cli-settings.md §1.5-§1.7, §1.10, R-1, R-2, R-5..R-7, R-10");
+        throw new NotImplementedException("core-templates-renamer: see docs/spec/07-renamer-cbl-cli-settings.md §1.5-§1.7, §1.10, R-1, R-2, R-5..R-7, R-10");
 
     /// <inheritdoc />
     public IReadOnlyList<string> Validate(string template) =>
-        throw new NotImplementedException("core-renamer-cbl: see docs/spec/07-renamer-cbl-cli-settings.md §1.5, §1.12");
+        throw new NotImplementedException("core-templates-renamer: see docs/spec/07-renamer-cbl-cli-settings.md §1.5, §1.12");
 }
 
-/// <summary>Default <see cref="IFileRenamer"/> (module core-renamer-cbl).</summary>
+/// <summary>Default <see cref="IFileRenamer"/> (module core-templates-renamer).</summary>
 public sealed class FileRenamer : IFileRenamer
 {
     /// <summary>Creates the renamer.</summary>
@@ -91,23 +91,23 @@ public sealed class FileRenamer : IFileRenamer
 
     /// <inheritdoc />
     public RenameNameResult DetermineName(GenericMetadata metadata, string originalFileName, string extension, FileRenamerOptions options) =>
-        throw new NotImplementedException("core-renamer-cbl: see docs/spec/07-renamer-cbl-cli-settings.md §1.9, R-8, R-9");
+        throw new NotImplementedException("core-templates-renamer: see docs/spec/07-renamer-cbl-cli-settings.md §1.9, R-8, R-9");
 
     /// <inheritdoc />
     public RenameTarget ResolveTarget(string sourcePath, RenameNameResult name, string? renameDirectory, bool move) =>
-        throw new NotImplementedException("core-renamer-cbl: see docs/spec/07-renamer-cbl-cli-settings.md §1.4, §1.12, R-3, R-4, SRC-07; docs/spec/09-gui-dialogs.md §10.6");
+        throw new NotImplementedException("core-templates-renamer: see docs/spec/07-renamer-cbl-cli-settings.md §1.4, §1.12, R-3, R-4, SRC-07; docs/spec/09-gui-dialogs.md §10.6");
 }
 
 /// <summary>
 /// File name sanitiser replacing <c>pathvalidate.sanitize_filename</c> (spec 07 §1.9): removes invalid characters per
 /// platform, reserved device names get "_" (CON -> CON_), trailing spaces/periods stripped on Windows, "." / ".." kept
-/// (but rejected later by ResolveTarget). Module core-renamer-cbl.
+/// (but rejected later by ResolveTarget). Module core-templates-renamer.
 /// </summary>
 public static class FileNameSanitizer
 {
     /// <summary>Sanitises one path component (without length truncation; the renamer applies the budget).</summary>
     public static string Sanitize(string component, RenamePlatform platform) =>
-        throw new NotImplementedException("core-renamer-cbl: see docs/spec/07-renamer-cbl-cli-settings.md §1.9 (pathvalidate rules)");
+        throw new NotImplementedException("core-templates-renamer: see docs/spec/07-renamer-cbl-cli-settings.md §1.9 (pathvalidate rules)");
 
     /// <summary>True for Windows and Universal (and Auto on a Windows server).</summary>
     public static bool IsStrict(RenamePlatform platform) =>

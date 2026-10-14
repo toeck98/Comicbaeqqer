@@ -112,19 +112,19 @@ public sealed record TemplateRenderResult(string Text, IReadOnlyList<string> War
 /// specs, positional fields rejected), case-insensitive field names, conversions !u !l !c !S !t !j !R !C !0..!9, if-null /
 /// if-not-null replacements, Python format-spec subset for str/int/float/DateTime, smart cleanup + replacement tables in
 /// FileName mode. PURE and thread-safe. Vectors: cli-rename-templates.json, cli-rename-extra.json, cli-formatter-helpers.json.
-/// Module core-renamer-cbl.
+/// Module core-templates-renamer.
 /// </summary>
 public static class TemplateEngine
 {
     /// <summary>Parses a template.</summary>
     /// <exception cref="TemplateException">Syntax error (unbalanced braces, positional field "{1}", bad conversion).</exception>
     public static ParsedTemplate Parse(string template) =>
-        throw new NotImplementedException("core-renamer-cbl: see docs/spec/07-renamer-cbl-cli-settings.md §1.5");
+        throw new NotImplementedException("core-templates-renamer: see docs/spec/07-renamer-cbl-cli-settings.md §1.5");
 
     /// <summary>Renders a parsed template against <paramref name="values"/>.</summary>
     /// <exception cref="TemplateException">Value mode: unknown field; any mode: bad format spec / conversion for the value type.</exception>
     public static TemplateRenderResult Render(ParsedTemplate template, ITemplateValueProvider values, TemplateRenderOptions options) =>
-        throw new NotImplementedException("core-renamer-cbl: see docs/spec/07-renamer-cbl-cli-settings.md §1.7, docs/plans/04-massenbearbeitung.md (Auswertung)");
+        throw new NotImplementedException("core-templates-renamer: see docs/spec/07-renamer-cbl-cli-settings.md §1.7, docs/plans/04-massenbearbeitung.md (Auswertung)");
 
     /// <summary>
     /// Builds the field dictionary of a metadata object from a COPY (never mutates it, R-1/SRC-05): all GenericMetadata fields
@@ -132,9 +132,9 @@ public static class TemplateEngine
     /// singulars, credit_&lt;role&gt;/credit_item_&lt;role&gt; and the deprecated role aliases (spec 07 §1.9/§1.10).
     /// </summary>
     public static IReadOnlyDictionary<string, object?> BuildMetadataFields(GenericMetadata metadata, int issueZeroPadding, string culture) =>
-        throw new NotImplementedException("core-renamer-cbl: see docs/spec/07-renamer-cbl-cli-settings.md §1.9, §1.10, R-1, R-2");
+        throw new NotImplementedException("core-templates-renamer: see docs/spec/07-renamer-cbl-cli-settings.md §1.9, §1.10, R-1, R-2");
 
     /// <summary>Names of all fields available for templates (template help, {x} menu of the bulk editor).</summary>
     public static IReadOnlyList<string> KnownFieldNames =>
-        throw new NotImplementedException("core-renamer-cbl: see docs/spec/07-renamer-cbl-cli-settings.md §1.10, docs/spec/09-gui-dialogs.md §11.9");
+        throw new NotImplementedException("core-templates-renamer: see docs/spec/07-renamer-cbl-cli-settings.md §1.10, docs/spec/09-gui-dialogs.md §11.9");
 }

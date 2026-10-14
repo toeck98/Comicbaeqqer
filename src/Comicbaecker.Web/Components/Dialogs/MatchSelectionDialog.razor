@@ -1,11 +1,11 @@
-@* Treffer auswählen (module web-dialogs). Spec: docs/spec/09-gui-dialogs.md §3.
+@* Treffer auswählen (module web-dialogs-projects). Spec: docs/spec/09-gui-dialogs.md §3.
    CONTRACT (frozen): opened only via IDialogLauncher; parameter Request (MatchSelectionRequest); closes with
    MudDialog.Close(DialogResult.Ok<IssueResult>(...)) or MudDialog.Cancel().
    Archive cover left, candidates (Serie, Verlag, Datum, Titel) middle, candidate covers right. *@
 
 <MudDialog>
     <DialogContent>
-        <MudText Class="cb-placeholder">Platzhalter: Treffer auswählen – wird im Modul web-dialogs implementiert.</MudText>
+        <MudText Class="cb-placeholder">Platzhalter: Treffer auswählen – wird im Modul web-dialogs-projects implementiert.</MudText>
     </DialogContent>
     <DialogActions>
         <MudButton OnClick="Cancel">Abbrechen</MudButton>

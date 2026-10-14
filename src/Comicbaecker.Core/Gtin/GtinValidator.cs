@@ -29,13 +29,13 @@ public enum GtinKind
 /// GTIN validation for the editor field colouring (spec 07 §3, spec 08 §1.2). Fix G-1: GS1 weights counted from the RIGHT;
 /// only ASCII digits; '-' and ' ' ignored; additionally ISBN-10 and UPC+5 accepted. Empty input is "valid" for the UI
 /// (nothing to colour) – use <see cref="IsValid"/> only on non-empty text. Vectors: gui-main-gtin.json
-/// (<c>correctedResult</c>). Module core-renamer-cbl.
+/// (<c>correctedResult</c>). Module core-templates-renamer.
 /// </summary>
 public static class GtinValidator
 {
     /// <summary>Validates and classifies a code.</summary>
     public static GtinKind Classify(string? code) =>
-        throw new NotImplementedException("core-renamer-cbl: see docs/spec/07-renamer-cbl-cli-settings.md §3, G-1");
+        throw new NotImplementedException("core-templates-renamer: see docs/spec/07-renamer-cbl-cli-settings.md §3, G-1");
 
     /// <summary><c>Classify(code) != Invalid</c>.</summary>
     public static bool IsValid(string? code) => Classify(code) != GtinKind.Invalid;

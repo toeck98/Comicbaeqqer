@@ -8,6 +8,7 @@ using Comicbaecker.Core.Results;
 using Comicbaecker.Tagging.Batch;
 using Comicbaecker.Tagging.Data;
 using Comicbaecker.Tagging.Services;
+using Comicbaecker.Tagging.Settings;
 
 namespace Comicbaecker.Tagging.BulkEdit;
 
@@ -20,7 +21,12 @@ public sealed record BulkEditTarget(string Path, int? ProjectOrder = null);
 /// <param name="Rows">Evaluated rows in counter order.</param>
 /// <param name="SpecErrors">Spec-level errors (bad regex, unknown variable) – nothing can be applied.</param>
 /// <param name="Blocked">Files that will not be written: path -> reason (read-only, missing, unsupported, needs conversion without confirmation).</param>
-public sealed record BulkEditPreview(IReadOnlyList<BulkEditFileResult> Rows, IReadOnlyList<string> SpecErrors, IReadOnlyDictionary<string, string> Blocked);
+/// <param name="Inputs">
+/// The evaluator inputs that produced <paramref name="Rows"/> (copies of the metadata read from the files, list order). The preview
+/// dialog re-evaluates them in memory with <see cref="BulkEditEvaluator.Evaluate"/> when the user re-sorts or changes the counter
+/// options ("{n} wird live neu berechnet") without reading the files again.
+/// </param>
+public sealed record BulkEditPreview(IReadOnlyList<BulkEditFileResult> Rows, IReadOnlyList<string> SpecErrors, IReadOnlyDictionary<string, string> Blocked, IReadOnlyList<BulkEditFile> Inputs);
 
 /// <summary>
 /// Bulk edit with variables (docs/plans/04-massenbearbeitung.md): reads local metadata of every file (ITaggingService), builds
@@ -78,7 +84,11 @@ public interface IUndoJournal
 /// <param name="UpdatedUtc">Last update.</param>
 public sealed record BulkEditPreset(string Name, BulkEditSpec Spec, DateTimeOffset UpdatedUtc);
 
-/// <summary>Bulk edit presets in <c>comicbaecker.db</c> (component "bulk-edit-presets"), server-wide. Module bulk-edit.</summary>
+/// <summary>
+/// Bulk edit presets in <c>comicbaecker.db</c> (component "bulk-edit-presets", table <c>bulk_edit_presets</c>, DDL in
+/// <see cref="AppDatabaseSchema.BulkEditPresets"/>; spec serialized with System.Text.Json web defaults + string enums), server-wide.
+/// Module bulk-edit.
+/// </summary>
 public interface IBulkEditPresetStore
 {
     /// <summary>All presets ordered by name.</summary>
@@ -119,10 +129,13 @@ public sealed class BulkEditService(ITaggingService tagging, IFilenameParser fil
 }
 
 /// <summary>Default <see cref="IUndoJournal"/> (module bulk-edit).</summary>
-public sealed class UndoJournal(IAppPaths paths, IComicArchiveFactory archives, TimeProvider timeProvider) : IUndoJournal
+public sealed class UndoJournal(IAppPaths paths, IComicArchiveFactory archives, ISettingsStore settings, TimeProvider timeProvider) : IUndoJournal
 {
     /// <summary>Paths (undo directory).</summary>
     public IAppPaths Paths { get; } = paths;
+
+    /// <summary>Settings (retention days / size limit, AppSettings.BulkEdit).</summary>
+    public ISettingsStore Settings { get; } = settings;
 
     /// <summary>Archive factory (restore writes).</summary>
     public IComicArchiveFactory Archives { get; } = archives;
@@ -154,8 +167,8 @@ public sealed class UndoJournal(IAppPaths paths, IComicArchiveFactory archives, 
 /// <summary>Default <see cref="IBulkEditPresetStore"/> (module bulk-edit).</summary>
 public sealed class BulkEditPresetStore(IAppDatabase database, TimeProvider timeProvider) : IBulkEditPresetStore
 {
-    /// <summary>Migrations of component "bulk-edit-presets" (defined by the module).</summary>
-    public static readonly IReadOnlyList<SchemaMigration> Migrations = [];
+    /// <summary>Migrations of component "bulk-edit-presets" (v1 = <see cref="AppDatabaseSchema.BulkEditPresets"/>; append later versions here).</summary>
+    public static readonly IReadOnlyList<SchemaMigration> Migrations = AppDatabaseSchema.BulkEditPresets;
 
     /// <summary>Database.</summary>
     public IAppDatabase Database { get; } = database;

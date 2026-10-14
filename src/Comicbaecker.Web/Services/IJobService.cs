@@ -126,7 +126,7 @@ public sealed record JobSnapshot
 /// §6.14): hosted service fed by a Channel; jobs survive circuit disconnects; progress throttled (≤ 10 updates/s) and
 /// published to subscribers; cancel between files; "retry failed" creates a new job with the failed paths only
 /// (BatchResult.FailedPaths); per-file results of project jobs are written to IProjectStore (plan 03); finished jobs kept in
-/// memory (bounded, e.g. last 50). Thread-safe singleton. Module web-shell.
+/// memory (bounded, e.g. last 50). Thread-safe singleton. Module web-explorer-editor.
 /// </summary>
 public interface IJobService
 {

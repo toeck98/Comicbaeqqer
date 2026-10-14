@@ -20,7 +20,7 @@ public enum ConflictPolicy
 public sealed record MoveResult(string FinalPath, bool Unchanged, bool CaseOnly);
 
 /// <summary>
-/// Policy-checked, race-free file operations used by rename, export and the atomic writers (module core-archives).
+/// Policy-checked, race-free file operations used by rename, export and the atomic writers (module core-filesystem).
 /// Every method validates source and target with <see cref="IFileAccessPolicy"/> (KI-REQ-07) and throws
 /// <see cref="FileAccessDeniedException"/> or <see cref="IOException"/> with a message naming the file (KI-REQ-11).
 /// Callers hold the <see cref="IPathLockProvider"/> lock of the source.
@@ -56,7 +56,7 @@ public interface ISafeFileOperations
     Task DeleteAsync(string path, bool recursiveDirectory, CancellationToken cancellationToken);
 }
 
-/// <summary>Default <see cref="ISafeFileOperations"/> (module core-archives).</summary>
+/// <summary>Default <see cref="ISafeFileOperations"/> (module core-filesystem).</summary>
 public sealed class SafeFileOperations : ISafeFileOperations
 {
     /// <summary>Creates the service.</summary>
@@ -70,21 +70,21 @@ public sealed class SafeFileOperations : ISafeFileOperations
 
     /// <inheritdoc />
     public Task<MoveResult> MoveAsync(string sourcePath, string targetPath, ConflictPolicy conflict, CancellationToken cancellationToken) =>
-        throw new NotImplementedException("core-archives: see docs/spec/03-archives.md §4.6, SRC-07, B-13");
+        throw new NotImplementedException("core-filesystem: see docs/spec/03-archives.md §4.6, SRC-07, B-13");
 
     /// <inheritdoc />
     public Task<string> CreateFileAtomicAsync(string targetPath, Func<Stream, CancellationToken, Task> write, Func<string, CancellationToken, Task<bool>>? verify, ConflictPolicy conflict, CancellationToken cancellationToken) =>
-        throw new NotImplementedException("core-archives: see docs/spec/03-archives.md §4.11, §7.2, KI-REQ-02");
+        throw new NotImplementedException("core-filesystem: see docs/spec/03-archives.md §4.11, §7.2, KI-REQ-02");
 
     /// <inheritdoc />
     public Task ReplaceFileAtomicAsync(string targetPath, Func<Stream, CancellationToken, Task> write, Func<string, CancellationToken, Task<bool>>? verify, bool preserveLastWriteTime, CancellationToken cancellationToken) =>
-        throw new NotImplementedException("core-archives: see docs/spec/03-archives.md §7.2, KI-REQ-02");
+        throw new NotImplementedException("core-filesystem: see docs/spec/03-archives.md §7.2, KI-REQ-02");
 
     /// <inheritdoc />
     public string GetUniquePath(string desiredPath) =>
-        throw new NotImplementedException("core-archives: see docs/spec/02-utils-issuestring-publishers.md §1.23");
+        throw new NotImplementedException("core-filesystem: see docs/spec/02-utils-issuestring-publishers.md §1.23");
 
     /// <inheritdoc />
     public Task DeleteAsync(string path, bool recursiveDirectory, CancellationToken cancellationToken) =>
-        throw new NotImplementedException("core-archives: see docs/spec/08-gui-main-window.md §1.15 (Export port fixes)");
+        throw new NotImplementedException("core-filesystem: see docs/spec/08-gui-main-window.md §1.15 (Export port fixes)");
 }

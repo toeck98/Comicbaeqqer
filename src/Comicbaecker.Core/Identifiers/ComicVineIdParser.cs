@@ -22,15 +22,15 @@ public sealed record ComicVineId(ComicVineIdKind Kind, string Id)
 /// <summary>
 /// Parser for Comic Vine ids and URLs (docs/plans/05-autotag-volume-id.md "Parser für IDs/URLs"): accepts <c>n</c> (kind =
 /// <c>defaultKind</c>), <c>4050-n</c>, <c>4000-n</c> and URLs ending in <c>/4050-n/</c> or <c>/4000-n/</c> (also with query or
-/// fragment, also api URLs). Everything else is rejected. Pure. Module online-comicvine.
+/// fragment, also api URLs). Everything else is rejected. Pure. Module core-templates-renamer.
 /// </summary>
 public static class ComicVineIdParser
 {
     /// <summary>Parses one id/URL.</summary>
     public static bool TryParse(string? text, ComicVineIdKind defaultKind, out ComicVineId? id) =>
-        throw new NotImplementedException("online-comicvine: see docs/plans/05-autotag-volume-id.md (Technische Umsetzung)");
+        throw new NotImplementedException("core-templates-renamer: see docs/plans/05-autotag-volume-id.md (Technische Umsetzung)");
 
     /// <summary>Parses a list separated by commas, whitespace or line breaks; invalid pieces are returned separately (red marker in the dialog).</summary>
     public static (IReadOnlyList<ComicVineId> Ids, IReadOnlyList<string> Invalid) ParseList(string? text, ComicVineIdKind defaultKind) =>
-        throw new NotImplementedException("online-comicvine: see docs/plans/05-autotag-volume-id.md (Auto-Tag-Dialog)");
+        throw new NotImplementedException("core-templates-renamer: see docs/plans/05-autotag-volume-id.md (Auto-Tag-Dialog)");
 }

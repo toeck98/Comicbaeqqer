@@ -1,4 +1,4 @@
-@* Archive umbenennen (module web-dialogs). Spec: docs/spec/09-gui-dialogs.md §10.2-§10.6.
+@* Archive umbenennen (module web-dialogs-projects). Spec: docs/spec/09-gui-dialogs.md §10.2-§10.6.
    CONTRACT (frozen): opened only via IDialogLauncher; parameter Request (RenamePreviewRequest); closes with
    MudDialog.Close(DialogResult.Ok<RenamePreviewResult>(...)) or MudDialog.Cancel().
    Preview via IRenameOperation.PreviewAsync (rebuilt every time, GD-30), columns Zielordner/Alter Name/Neuer Name, error rows red and excluded,
@@ -6,7 +6,7 @@
 
 <MudDialog>
     <DialogContent>
-        <MudText Class="cb-placeholder">Platzhalter: Archive umbenennen – wird im Modul web-dialogs implementiert.</MudText>
+        <MudText Class="cb-placeholder">Platzhalter: Archive umbenennen – wird im Modul web-dialogs-projects implementiert.</MudText>
     </DialogContent>
     <DialogActions>
         <MudButton OnClick="Cancel">Abbrechen</MudButton>

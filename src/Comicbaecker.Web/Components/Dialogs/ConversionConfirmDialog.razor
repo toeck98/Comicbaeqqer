@@ -1,11 +1,11 @@
-@* Datei konvertieren? (module web-dialogs). Spec: docs/plans/01-7zip-integration.md (Schreiben in CBR).
+@* Datei konvertieren? (module web-dialogs-projects). Spec: docs/plans/01-7zip-integration.md (Schreiben in CBR).
    CONTRACT (frozen): opened only via IDialogLauncher; parameter Request (ConversionConfirmRequest); closes with
    MudDialog.Close(DialogResult.Ok<ConversionConfirmResult>(...)) or MudDialog.Cancel().
    Explains that RAR cannot be written; choose CBZ (default) or CB7 and 'Original nach erfolgreicher Konvertierung löschen'. *@
 
 <MudDialog>
     <DialogContent>
-        <MudText Class="cb-placeholder">Platzhalter: Datei konvertieren? – wird im Modul web-dialogs implementiert.</MudText>
+        <MudText Class="cb-placeholder">Platzhalter: Datei konvertieren? – wird im Modul web-dialogs-projects implementiert.</MudText>
     </DialogContent>
     <DialogActions>
         <MudButton OnClick="Cancel">Abbrechen</MudButton>

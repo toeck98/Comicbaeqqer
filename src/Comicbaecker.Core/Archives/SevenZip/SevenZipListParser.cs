@@ -26,11 +26,11 @@ public sealed record SevenZipListing(string ArchivePath, string? Type, bool IsSo
 /// <summary>
 /// Pure parser of <c>7z l -slt [-ba]</c> output (Path/Size/Attributes/Encrypted/Type/Solid blocks; works with and without
 /// -ba; Windows 7z, Linux 7zz and p7zip variants; umlauts/spaces/brackets in names). Unit-tested with recorded fixtures,
-/// no installed 7-Zip needed (plan 01 "Tests"). Module core-sevenzip.
+/// no installed 7-Zip needed (plan 01 "Tests"). Module core-archives.
 /// </summary>
 public static class SevenZipListParser
 {
     /// <summary>Parses the listing text.</summary>
     public static SevenZipListing Parse(string archivePath, string output) =>
-        throw new NotImplementedException("core-sevenzip: see docs/plans/01-7zip-integration.md (Befehle: Inhalt auflisten, Tests)");
+        throw new NotImplementedException("core-archives: see docs/plans/01-7zip-integration.md (Befehle: Inhalt auflisten, Tests)");
 }

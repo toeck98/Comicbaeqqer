@@ -1,7 +1,7 @@
 using Comicbaecker.Core.Identifiers;
 using Comicbaecker.Tagging.Data;
 
-namespace Comicbaecker.Tagging.Identification;
+namespace Comicbaecker.Tagging.Volumes;
 
 /// <summary>Scope of a remembered volume assignment (plan 05 "Für diesen Ordner/dieses Projekt merken").</summary>
 public enum VolumeAssignmentScope
@@ -20,7 +20,13 @@ public enum VolumeAssignmentScope
 /// <param name="UpdatedUtc">Last update.</param>
 public sealed record VolumeAssignment(VolumeAssignmentScope Scope, string ScopeKey, IReadOnlyList<ComicVineId> VolumeIds, DateTimeOffset UpdatedUtc);
 
-/// <summary>Remembered volume ids per folder/project in <c>comicbaecker.db</c> (component "volume-assignments"). Module tagging-identify.</summary>
+/// <summary>
+/// Remembered Comic Vine volume ids per folder/project in <c>comicbaecker.db</c> (component "volume-assignments", table
+/// <c>volume_assignments</c>, DDL in <see cref="AppDatabaseSchema.VolumeAssignments"/>). Folder keys are <c>FileLocation.ToString()</c>
+/// of the folder ("Root:/rel"), compared like project paths (case-insensitive on Windows). Used by the auto-tag start dialog
+/// (pre-selection, per-folder table) and written when "Für diesen Ordner/dieses Projekt merken" is checked. Thread-safe singleton.
+/// Module tagging-data.
+/// </summary>
 public interface IVolumeAssignmentStore
 {
     /// <summary>Gets an assignment or null.</summary>
@@ -33,11 +39,11 @@ public interface IVolumeAssignmentStore
     Task SetAsync(VolumeAssignmentScope scope, string scopeKey, IReadOnlyList<ComicVineId> volumeIds, CancellationToken cancellationToken);
 }
 
-/// <summary>Default <see cref="IVolumeAssignmentStore"/> (module tagging-identify).</summary>
+/// <summary>Default <see cref="IVolumeAssignmentStore"/> (module tagging-data).</summary>
 public sealed class VolumeAssignmentStore(IAppDatabase database, TimeProvider timeProvider) : IVolumeAssignmentStore
 {
-    /// <summary>Migrations of component "volume-assignments" (defined by the module).</summary>
-    public static readonly IReadOnlyList<SchemaMigration> Migrations = [];
+    /// <summary>Migrations of component "volume-assignments" (v1 = <see cref="AppDatabaseSchema.VolumeAssignments"/>; append later versions here).</summary>
+    public static readonly IReadOnlyList<SchemaMigration> Migrations = AppDatabaseSchema.VolumeAssignments;
 
     /// <summary>Database.</summary>
     public IAppDatabase Database { get; } = database;
@@ -47,13 +53,13 @@ public sealed class VolumeAssignmentStore(IAppDatabase database, TimeProvider ti
 
     /// <inheritdoc />
     public Task<VolumeAssignment?> GetAsync(VolumeAssignmentScope scope, string scopeKey, CancellationToken cancellationToken) =>
-        throw new NotImplementedException("tagging-identify: see docs/plans/05-autotag-volume-id.md (Gemerkte Zuordnungen)");
+        throw new NotImplementedException("tagging-data: see docs/plans/05-autotag-volume-id.md (Gemerkte Zuordnungen)");
 
     /// <inheritdoc />
     public Task<IReadOnlyList<VolumeAssignment>> GetManyAsync(VolumeAssignmentScope scope, IReadOnlyCollection<string> scopeKeys, CancellationToken cancellationToken) =>
-        throw new NotImplementedException("tagging-identify: see docs/plans/05-autotag-volume-id.md (In Projekten mit mehreren Serien)");
+        throw new NotImplementedException("tagging-data: see docs/plans/05-autotag-volume-id.md (In Projekten mit mehreren Serien)");
 
     /// <inheritdoc />
     public Task SetAsync(VolumeAssignmentScope scope, string scopeKey, IReadOnlyList<ComicVineId> volumeIds, CancellationToken cancellationToken) =>
-        throw new NotImplementedException("tagging-identify: see docs/plans/05-autotag-volume-id.md (Gemerkte Zuordnungen)");
+        throw new NotImplementedException("tagging-data: see docs/plans/05-autotag-volume-id.md (Gemerkte Zuordnungen)");
 }

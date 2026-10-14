@@ -1,5 +1,7 @@
 using Comicbaecker.Core.Archives.SevenZip;
 using Comicbaecker.Core.Configuration;
+using Comicbaecker.Core.FileSystem;
+using Microsoft.Extensions.Logging;
 
 namespace Comicbaecker.Core.Archives;
 
@@ -16,8 +18,10 @@ public sealed record PageImageResult(byte[]? Data, string? ContentType, string? 
 /// docs/plans/02-dateiexplorer.md "Thumbnails"): pages and cover thumbnails (SkiaSharp, keeps aspect ratio, never upscales)
 /// served through HTTP endpoints so bytes never travel through the SignalR circuit; thumbnails cached in
 /// <see cref="IAppPaths.ThumbnailDirectory"/> keyed by path+size+mtime+width with size limit and LRU; RAR/solid 7z pages via
-/// <see cref="IExtractCache"/>; real cancellation via the request token; concurrent requests for the same archive are
-/// serialised/shared (GM-29, KI-REQ-12); invalidated through IFileEventBus. Module core-archives.
+/// <see cref="IExtractCache"/> (through the archiver); real cancellation via the request token; concurrent requests for the same
+/// archive are serialised/shared (GM-29, KI-REQ-12); the constructor subscribes to <see cref="IFileEventBus"/> and invalidates on
+/// Changed/Moved/Deleted (the singleton is created at startup by the tagging layer's event-subscriber activator).
+/// Module core-archives.
 /// </summary>
 public interface IThumbnailService
 {
@@ -30,19 +34,31 @@ public interface IThumbnailService
     /// <summary>Removes cached thumbnails of an archive.</summary>
     void Invalidate(string archivePath);
 
-    /// <summary>Enforces the cache size limit; returns the number of removed files.</summary>
-    Task<int> TrimAsync(CancellationToken cancellationToken);
+    /// <summary>
+    /// Enforces the cache size limit (LRU by last access) and removes orphaned files; returns the number of removed files.
+    /// Called at startup and periodically by the web maintenance service with <c>AppSettings.Explorer.ThumbnailCacheMaxMb</c>.
+    /// </summary>
+    /// <param name="maxBytes">Size limit of the thumbnail cache in bytes.</param>
+    /// <param name="cancellationToken">Cancellation.</param>
+    Task<int> TrimAsync(long maxBytes, CancellationToken cancellationToken);
 }
 
 /// <summary>Default <see cref="IThumbnailService"/> (module core-archives).</summary>
 public sealed class ThumbnailService : IThumbnailService
 {
-    /// <summary>Creates the service (no I/O in the constructor).</summary>
-    public ThumbnailService(IComicArchiveFactory archives, IAppPaths paths)
+    private readonly ILogger<ThumbnailService> _logger;
+
+    /// <summary>Creates the service (no I/O in the constructor; subscribing to <paramref name="events"/> is allowed).</summary>
+    public ThumbnailService(IComicArchiveFactory archives, IAppPaths paths, IFileEventBus events, ILogger<ThumbnailService> logger)
     {
         Archives = archives;
         Paths = paths;
+        Events = events;
+        _logger = logger;
     }
+
+    /// <summary>File events (cache invalidation).</summary>
+    public IFileEventBus Events { get; }
 
     /// <summary>Archive factory.</summary>
     public IComicArchiveFactory Archives { get; }
@@ -63,8 +79,11 @@ public sealed class ThumbnailService : IThumbnailService
         throw new NotImplementedException("core-archives: see docs/spec/03-archives.md §7.5");
 
     /// <inheritdoc />
-    public Task<int> TrimAsync(CancellationToken cancellationToken) =>
+    public Task<int> TrimAsync(long maxBytes, CancellationToken cancellationToken)
+    {
+        _logger.LogTrace("Thumbnail cache trim to {MaxBytes} bytes requested", maxBytes);
         throw new NotImplementedException("core-archives: see docs/plans/02-dateiexplorer.md (Thumbnails: Größenlimit und LRU)");
+    }
 }
 
 /// <summary>Image content-type sniffing from magic bytes (complete helper; module core-archives may extend it).</summary>

@@ -1,11 +1,11 @@
-@* Zielordner wählen (module web-shell). Spec: docs/plans/02-dateiexplorer.md (Ordner-Auswahldialog nur für Zielordner).
+@* Zielordner wählen (module web-explorer-editor). Spec: docs/plans/02-dateiexplorer.md (Ordner-Auswahldialog nur für Zielordner).
    CONTRACT (frozen): opened only via IDialogLauncher; parameter Request (FolderPickerRequest); closes with
    MudDialog.Close(DialogResult.Ok<FolderPickerResult>(...)) or MudDialog.Cancel().
    Roots + folder navigation via IFileBrowserService; only writable roots when RequireWritable. *@
 
 <MudDialog>
     <DialogContent>
-        <MudText Class="cb-placeholder">Platzhalter: Zielordner wählen – wird im Modul web-shell implementiert.</MudText>
+        <MudText Class="cb-placeholder">Platzhalter: Zielordner wählen – wird im Modul web-explorer-editor implementiert.</MudText>
     </DialogContent>
     <DialogActions>
         <MudButton OnClick="Cancel">Abbrechen</MudButton>

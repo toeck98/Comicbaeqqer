@@ -40,7 +40,7 @@ public sealed class ImageUrlBuilder : IImageUrlBuilder
     private static string Width(int? width) => width is null ? "" : "&w=" + width.Value.ToString(CultureInfo.InvariantCulture);
 }
 
-/// <summary>Who is using the circuit (job owner, log context). Scoped. Module web-shell.</summary>
+/// <summary>Who is using the circuit (job owner, log context). Scoped. Module web-explorer-editor.</summary>
 public interface IUserContext
 {
     /// <summary>User name ("Windows" auth) or "anonym".</summary>
@@ -71,7 +71,7 @@ public sealed class UserContext : IUserContext
     }
 }
 
-/// <summary>ASP.NET Data Protection based <see cref="ISecretProtector"/> for API keys in settings.json (module web-shell).</summary>
+/// <summary>ASP.NET Data Protection based <see cref="ISecretProtector"/> for API keys in settings.json (module web-explorer-editor).</summary>
 public sealed class DataProtectionSecretProtector : ISecretProtector
 {
     /// <summary>Creates the protector.</summary>
@@ -84,8 +84,8 @@ public sealed class DataProtectionSecretProtector : ISecretProtector
     public IDataProtectionProvider Provider { get; }
 
     /// <inheritdoc />
-    public string? Protect(string? plaintext) => throw new NotImplementedException("web-shell: see docs/spec/07-renamer-cbl-cli-settings.md §7.3.13 (API keys stored encrypted)");
+    public string? Protect(string? plaintext) => throw new NotImplementedException("web-explorer-editor: see docs/spec/07-renamer-cbl-cli-settings.md §7.3.13 (API keys stored encrypted)");
 
     /// <inheritdoc />
-    public string? Unprotect(string? protectedText) => throw new NotImplementedException("web-shell: see docs/spec/07-renamer-cbl-cli-settings.md §7.3.13");
+    public string? Unprotect(string? protectedText) => throw new NotImplementedException("web-explorer-editor: see docs/spec/07-renamer-cbl-cli-settings.md §7.3.13");
 }

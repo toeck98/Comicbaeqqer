@@ -9,7 +9,7 @@ namespace Comicbaecker.Core.Archives.SevenZip;
 /// once to <c>&lt;ExtractCache&gt;/&lt;hash(path+size+mtime)&gt;/</c>; pages, thumbnails and identification hashes are read
 /// from there. Entries become invalid when size/mtime change; LRU bounded by <see cref="SevenZipOptions.ExtractCacheMaxMB"/>;
 /// cleaned at startup; concurrent requests for the same archive extract once. Invalidated on IFileEventBus Changed/Moved/Deleted.
-/// Thread-safe singleton. Module core-sevenzip.
+/// Thread-safe singleton. Module core-archives.
 /// </summary>
 public interface IExtractCache
 {
@@ -23,7 +23,7 @@ public interface IExtractCache
     Task<int> TrimAsync(CancellationToken cancellationToken);
 }
 
-/// <summary>Default <see cref="IExtractCache"/> (module core-sevenzip).</summary>
+/// <summary>Default <see cref="IExtractCache"/> (module core-archives).</summary>
 public sealed class ExtractCache : IExtractCache
 {
     /// <summary>Creates the cache (no I/O in the constructor).</summary>
@@ -50,13 +50,13 @@ public sealed class ExtractCache : IExtractCache
 
     /// <inheritdoc />
     public Task<string> GetExtractedDirectoryAsync(string archivePath, FileVersion version, CancellationToken cancellationToken) =>
-        throw new NotImplementedException("core-sevenzip: see docs/plans/01-7zip-integration.md (Entpack-Cache)");
+        throw new NotImplementedException("core-archives: see docs/plans/01-7zip-integration.md (Entpack-Cache)");
 
     /// <inheritdoc />
     public void Invalidate(string archivePath) =>
-        throw new NotImplementedException("core-sevenzip: see docs/plans/01-7zip-integration.md (Entpack-Cache)");
+        throw new NotImplementedException("core-archives: see docs/plans/01-7zip-integration.md (Entpack-Cache)");
 
     /// <inheritdoc />
     public Task<int> TrimAsync(CancellationToken cancellationToken) =>
-        throw new NotImplementedException("core-sevenzip: see docs/plans/01-7zip-integration.md (Entpack-Cache: LRU, Start)");
+        throw new NotImplementedException("core-archives: see docs/plans/01-7zip-integration.md (Entpack-Cache: LRU, Start)");
 }

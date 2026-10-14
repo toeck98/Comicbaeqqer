@@ -25,7 +25,7 @@ public sealed record ScanItem(string Path, string? Error = null);
 /// Expands user selected files/folders into candidate comic files (utils.get_recursive_filelist, spec 02 §1.13;
 /// file list add, spec 08 §3.2). Every result is validated by <see cref="IFileAccessPolicy"/> (after resolving links);
 /// results are de-duplicated (case-insensitively on Windows) and returned in NaturalPathComparer order per directory.
-/// Glob characters are literal (#449). Errors never abort the scan. Module core-archives.
+/// Glob characters are literal (#449). Errors never abort the scan. Module core-filesystem.
 /// </summary>
 public interface IComicFileScanner
 {
@@ -33,7 +33,7 @@ public interface IComicFileScanner
     IAsyncEnumerable<ScanItem> ScanAsync(IEnumerable<string> paths, ScanOptions options, CancellationToken cancellationToken);
 }
 
-/// <summary>Default <see cref="IComicFileScanner"/> (module core-archives).</summary>
+/// <summary>Default <see cref="IComicFileScanner"/> (module core-filesystem).</summary>
 public sealed class ComicFileScanner : IComicFileScanner
 {
     /// <summary>Creates the scanner.</summary>
@@ -47,5 +47,5 @@ public sealed class ComicFileScanner : IComicFileScanner
 
     /// <inheritdoc />
     public IAsyncEnumerable<ScanItem> ScanAsync(IEnumerable<string> paths, ScanOptions options, CancellationToken cancellationToken) =>
-        throw new NotImplementedException("core-archives: see docs/spec/02-utils-issuestring-publishers.md §1.13, docs/spec/08-gui-main-window.md §3.2");
+        throw new NotImplementedException("core-filesystem: see docs/spec/02-utils-issuestring-publishers.md §1.13, docs/spec/08-gui-main-window.md §3.2");
 }

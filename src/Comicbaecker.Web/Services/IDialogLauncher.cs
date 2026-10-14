@@ -15,46 +15,46 @@ namespace Comicbaecker.Web.Services;
 /// </summary>
 public interface IDialogLauncher
 {
-    /// <summary>Series search -> issue selection flow (spec 09 §1–§4; volume/issue id field, plan 05). Owner: web-dialogs.</summary>
+    /// <summary>Series search -> issue selection flow (spec 09 §1–§4; volume/issue id field, plan 05). Owner: web-dialogs-projects.</summary>
     Task<OnlineSearchResult?> ShowOnlineSearchAsync(OnlineSearchRequest request);
 
-    /// <summary>Issue selection (spec 09 §2). Owner: web-dialogs.</summary>
+    /// <summary>Issue selection (spec 09 §2). Owner: web-dialogs-projects.</summary>
     Task<IssueSelectionResult?> ShowIssueSelectionAsync(IssueSelectionRequest request);
 
-    /// <summary>Match selection (spec 09 §3). Owner: web-dialogs.</summary>
+    /// <summary>Match selection (spec 09 §3). Owner: web-dialogs-projects.</summary>
     Task<IssueResult?> ShowMatchSelectionAsync(MatchSelectionRequest request);
 
-    /// <summary>Auto-tag start options incl. search scope (spec 09 §6, plan 05). Owner: web-dialogs.</summary>
+    /// <summary>Auto-tag start options incl. search scope (spec 09 §6, plan 05). Owner: web-dialogs-projects.</summary>
     Task<AutoTagStartResult?> ShowAutoTagStartAsync(AutoTagStartRequest request);
 
-    /// <summary>Auto-tag match review (spec 09 §9). Owner: web-dialogs.</summary>
+    /// <summary>Auto-tag match review (spec 09 §9). Owner: web-dialogs-projects.</summary>
     Task<AutoTagReviewResult?> ShowAutoTagReviewAsync(AutoTagReviewRequest request);
 
-    /// <summary>Rename preview (spec 09 §10). Owner: web-dialogs.</summary>
+    /// <summary>Rename preview (spec 09 §10). Owner: web-dialogs-projects.</summary>
     Task<RenamePreviewResult?> ShowRenamePreviewAsync(RenamePreviewRequest request);
 
-    /// <summary>Convert/export options (spec 08 §8, plan 01). Owner: web-dialogs.</summary>
+    /// <summary>Convert/export options (spec 08 §8, plan 01). Owner: web-dialogs-projects.</summary>
     Task<ConvertDialogResult?> ShowConvertAsync(ConvertDialogRequest request);
 
-    /// <summary>"Datei konvertieren?" before writing into RAR/CBR (plan 01). Owner: web-dialogs.</summary>
+    /// <summary>"Datei konvertieren?" before writing into RAR/CBR (plan 01). Owner: web-dialogs-projects.</summary>
     Task<ConversionConfirmResult?> ShowConversionConfirmAsync(ConversionConfirmRequest request);
 
-    /// <summary>Template help (spec 09 §13), also used by the bulk editor {x} help. Owner: web-dialogs.</summary>
+    /// <summary>Template help (spec 09 §13), also used by the bulk editor {x} help. Owner: web-dialogs-projects.</summary>
     Task ShowTemplateHelpAsync();
 
-    /// <summary>Credit editor (spec 08 §7). Owner: web-editor.</summary>
+    /// <summary>Credit editor (spec 08 §7). Owner: web-explorer-editor.</summary>
     Task<Credit?> ShowCreditEditorAsync(CreditEditorRequest request);
 
-    /// <summary>Bulk edit preview (plan 04). Owner: web-editor.</summary>
+    /// <summary>Bulk edit preview (plan 04). Owner: web-dialogs-projects.</summary>
     Task<BulkEditPreviewResult?> ShowBulkEditPreviewAsync(BulkEditPreviewRequest request);
 
-    /// <summary>Target folder picker (plan 02). Owner: web-shell.</summary>
+    /// <summary>Target folder picker (plan 02). Owner: web-explorer-editor.</summary>
     Task<FolderPickerResult?> ShowFolderPickerAsync(FolderPickerRequest request);
 
-    /// <summary>"Zu Projekt hinzufügen …" (plan 03). Owner: web-projects.</summary>
+    /// <summary>"Zu Projekt hinzufügen …" (plan 03). Owner: web-dialogs-projects.</summary>
     Task<AddToProjectResult?> ShowAddToProjectAsync(AddToProjectRequest request);
 
-    /// <summary>"Leseliste importieren …" (plan 03, last feature). Owner: web-projects.</summary>
+    /// <summary>"Leseliste importieren …" (plan 03, last feature). Owner: web-dialogs-projects.</summary>
     Task<ImportReadingListResult?> ShowImportReadingListAsync(ImportReadingListRequest request);
 }
 

@@ -1,5 +1,5 @@
 @page "/projekt/{ProjectId:guid}"
-@* Project view (module web-projects; docs/plans/03-projektansicht.md "Projektansicht"): creates a ProjectFileSet
+@* Project view (module web-dialogs-projects; docs/plans/03-projektansicht.md "Projektansicht"): creates a ProjectFileSet
    (IFileSetFactory.CreateProjectSet), shows header (name, description, counts), grouping by folder / flat by series+number /
    custom order, project status column + filter ("nur Dateien mit Problemen"), "Aus Projekt entfernen", "Im Explorer zeigen",
    missing files ("Erneut suchen", "Entfernen"), CSV export. Same list, editor and actions as the explorer. *@
@@ -8,7 +8,7 @@
 
 <WorkspaceFrame>
     <CenterContent>
-        <MudText Class="cb-placeholder">Platzhalter: Projektansicht @ProjectId – wird im Modul web-projects implementiert.</MudText>
+        <MudText Class="cb-placeholder">Platzhalter: Projektansicht @ProjectId – wird im Modul web-dialogs-projects implementiert.</MudText>
         <FileList />
     </CenterContent>
 </WorkspaceFrame>

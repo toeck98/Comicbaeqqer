@@ -52,7 +52,7 @@ public sealed record PathCheckResult(bool Allowed, string? FullPath, FileRoot? R
 /// <item>Write/Create/Delete are denied below read-only roots. Deleting or replacing the root directory itself is always denied.</item>
 /// <item>Alternate data streams (<c>:</c> after the drive), device names (CON, NUL, ...) and NUL characters are rejected.</item>
 /// </list>
-/// Thread-safe singleton. Implemented by module core-archives.
+/// Thread-safe singleton. Implemented by module core-filesystem.
 /// </summary>
 public interface IFileAccessPolicy
 {

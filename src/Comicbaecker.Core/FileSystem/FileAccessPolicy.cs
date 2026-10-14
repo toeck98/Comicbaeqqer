@@ -3,7 +3,7 @@ using Microsoft.Extensions.Options;
 
 namespace Comicbaecker.Core.FileSystem;
 
-/// <summary>Default <see cref="IFileAccessPolicy"/> built from <see cref="FileAccessOptions"/> (module core-archives).</summary>
+/// <summary>Default <see cref="IFileAccessPolicy"/> built from <see cref="FileAccessOptions"/> (module core-filesystem).</summary>
 public sealed class FileAccessPolicy : IFileAccessPolicy
 {
     private readonly ILogger<FileAccessPolicy> _logger;
@@ -14,7 +14,7 @@ public sealed class FileAccessPolicy : IFileAccessPolicy
         ArgumentNullException.ThrowIfNull(options);
         _logger = logger;
         Options = options.Value;
-        // core-archives: build the canonical root list here (docs/ARCHITECTURE.md "Configuration", KI-REQ-07).
+        // core-filesystem: build the canonical root list here (docs/ARCHITECTURE.md "Configuration", KI-REQ-07).
         Roots = [];
     }
 
@@ -32,40 +32,40 @@ public sealed class FileAccessPolicy : IFileAccessPolicy
 
     /// <inheritdoc />
     public PathCheckResult Check(string path, FileAccessKind kind) =>
-        throw new NotImplementedException("core-archives: see docs/ARCHITECTURE.md Cross-cutting rules, docs/spec/10-known-github-issues.md KI-REQ-07");
+        throw new NotImplementedException("core-filesystem: see docs/ARCHITECTURE.md Cross-cutting rules, docs/spec/10-known-github-issues.md KI-REQ-07");
 
     /// <inheritdoc />
     public string EnsureAllowed(string path, FileAccessKind kind) =>
-        throw new NotImplementedException("core-archives: see docs/spec/10-known-github-issues.md KI-REQ-07");
+        throw new NotImplementedException("core-filesystem: see docs/spec/10-known-github-issues.md KI-REQ-07");
 
     /// <inheritdoc />
     public FileRoot? FindRoot(string fullPath) =>
-        throw new NotImplementedException("core-archives: see docs/spec/10-known-github-issues.md KI-REQ-07");
+        throw new NotImplementedException("core-filesystem: see docs/spec/10-known-github-issues.md KI-REQ-07");
 
     /// <inheritdoc />
     public PathCheckResult Resolve(FileLocation location, FileAccessKind kind) =>
-        throw new NotImplementedException("core-archives: see docs/plans/02-dateiexplorer.md (Dateisystem-Zugriff), KI-REQ-07");
+        throw new NotImplementedException("core-filesystem: see docs/plans/02-dateiexplorer.md (Dateisystem-Zugriff), KI-REQ-07");
 
     /// <inheritdoc />
     public FileLocation? ToLocation(string fullPath) =>
-        throw new NotImplementedException("core-archives: see docs/plans/02-dateiexplorer.md, docs/plans/03-projektansicht.md (Speicherung)");
+        throw new NotImplementedException("core-filesystem: see docs/plans/02-dateiexplorer.md, docs/plans/03-projektansicht.md (Speicherung)");
 
     /// <inheritdoc />
     public string ResolveBelow(string targetDirectory, string relativePath, FileAccessKind kind) =>
-        throw new NotImplementedException("core-archives: see docs/spec/03-archives.md §7.3, SRC-10, B-27");
+        throw new NotImplementedException("core-filesystem: see docs/spec/03-archives.md §7.3, SRC-10, B-27");
 
     /// <inheritdoc />
     public string ToDisplayPath(string fullPath) =>
-        throw new NotImplementedException("core-archives: see docs/spec/02-utils-issuestring-publishers.md §1.11");
+        throw new NotImplementedException("core-filesystem: see docs/spec/02-utils-issuestring-publishers.md §1.11");
 
     /// <inheritdoc />
     public string? FromDisplayPath(string displayPath) =>
-        throw new NotImplementedException("core-archives: see docs/spec/02-utils-issuestring-publishers.md §1.11");
+        throw new NotImplementedException("core-filesystem: see docs/spec/02-utils-issuestring-publishers.md §1.11");
 
     /// <inheritdoc />
     public string? GetWriteBlockReason(string fullPath)
     {
         _logger.LogTrace("Write check for {Path}", fullPath);
-        throw new NotImplementedException("core-archives: see docs/spec/03-archives.md §4.5");
+        throw new NotImplementedException("core-filesystem: see docs/spec/03-archives.md §4.5");
     }
 }

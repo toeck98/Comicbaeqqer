@@ -1,3 +1,4 @@
+using Comicbaecker.Core.Archives;
 using Comicbaecker.Core.Metadata;
 using Comicbaecker.Core.Results;
 using Comicbaecker.Online.Models;
@@ -30,6 +31,25 @@ public sealed record TaggingContext
     /// Detail "needs-conversion".
     /// </summary>
     public bool AllowConversion { get; init; }
+
+    /// <summary>
+    /// Target format chosen in the "Datei konvertieren?" dialog; null = <c>Settings.Archives.ConversionTargetFormat</c> (default CBZ).
+    /// Only used when <see cref="AllowConversion"/> is true.
+    /// </summary>
+    public ConversionTargetFormat? ConversionTarget { get; init; }
+
+    /// <summary>
+    /// "Original nach erfolgreicher Konvertierung löschen" as chosen in the dialog; null = <c>Settings.Archives.DeleteOriginalAfterConversion</c>.
+    /// Only used when <see cref="AllowConversion"/> is true. Without deletion the converted file is a NEW file next to the original
+    /// (FileEventKind.Created); with deletion FileEventKind.Moved(old, new) is published so projects/index follow the file.
+    /// </summary>
+    public bool? DeleteOriginalAfterConversion { get; init; }
+
+    /// <summary>Effective conversion target (dialog choice or settings).</summary>
+    public ConversionTargetFormat EffectiveConversionTarget => ConversionTarget ?? Settings.Archives.ConversionTargetFormat;
+
+    /// <summary>Effective "delete original" flag (dialog choice or settings).</summary>
+    public bool EffectiveDeleteOriginalAfterConversion => DeleteOriginalAfterConversion ?? Settings.Archives.DeleteOriginalAfterConversion;
 
     /// <summary>Creates a context with the formats stored in the settings (Ui.ReadTags / Ui.WriteTags).</summary>
     public static TaggingContext FromSettings(AppSettings settings) => new()

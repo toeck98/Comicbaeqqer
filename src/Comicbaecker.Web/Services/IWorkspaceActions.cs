@@ -5,7 +5,7 @@ namespace Comicbaecker.Web.Services;
 /// docs/plans/02-dateiexplorer.md "Aktionen", spec 08 §1.13–§1.16): dirty checks (IUiDialogService), typed dialogs
 /// (IDialogLauncher), background jobs (IJobService with a settings snapshot; ProjectId set when the active file set is a
 /// project so statuses are written back), toasts. Write actions are disabled for read-only roots (capabilities); RAR targets
-/// ask for conversion (plan 01). Every method catches and reports errors (never kills the circuit). Scoped. Module web-shell.
+/// ask for conversion (plan 01). Every method catches and reports errors (never kills the circuit). Scoped. Module web-explorer-editor.
 /// </summary>
 public interface IWorkspaceActions
 {
@@ -67,7 +67,7 @@ public interface IWorkspaceActions
     Task<bool> ConfirmLeaveCurrentAsync();
 }
 
-/// <summary>Default <see cref="IWorkspaceActions"/> (module web-shell).</summary>
+/// <summary>Default <see cref="IWorkspaceActions"/> (module web-explorer-editor).</summary>
 public sealed class WorkspaceActions : IWorkspaceActions
 {
     /// <summary>Creates the actions service.</summary>
@@ -96,59 +96,59 @@ public sealed class WorkspaceActions : IWorkspaceActions
     public IServiceProvider Services { get; }
 
     /// <inheritdoc />
-    public Task SaveAsync() => throw new NotImplementedException("web-shell: see docs/spec/08-gui-main-window.md §1.14, GM-02, docs/plans/01-7zip-integration.md, docs/plans/02-dateiexplorer.md");
+    public Task SaveAsync() => throw new NotImplementedException("web-explorer-editor: see docs/spec/08-gui-main-window.md §1.14, GM-02, docs/plans/01-7zip-integration.md, docs/plans/02-dateiexplorer.md");
 
     /// <inheritdoc />
-    public Task SaveAndNextAsync() => throw new NotImplementedException("web-shell: see docs/plans/02-dateiexplorer.md (Speichern & nächste)");
+    public Task SaveAndNextAsync() => throw new NotImplementedException("web-explorer-editor: see docs/plans/02-dateiexplorer.md (Speichern & nächste)");
 
     /// <inheritdoc />
-    public Task RemoveTagsAsync() => throw new NotImplementedException("web-shell: see docs/spec/08-gui-main-window.md §1.15");
+    public Task RemoveTagsAsync() => throw new NotImplementedException("web-explorer-editor: see docs/spec/08-gui-main-window.md §1.15");
 
     /// <inheritdoc />
-    public Task CopyTagsAsync() => throw new NotImplementedException("web-shell: see docs/spec/08-gui-main-window.md §1.15, GM-06, GM-18");
+    public Task CopyTagsAsync() => throw new NotImplementedException("web-explorer-editor: see docs/spec/08-gui-main-window.md §1.15, GM-06, GM-18");
 
     /// <inheritdoc />
-    public Task SearchOnlineAsync(bool literal) => throw new NotImplementedException("web-shell: see docs/spec/09-gui-dialogs.md §1 query_online");
+    public Task SearchOnlineAsync(bool literal) => throw new NotImplementedException("web-explorer-editor: see docs/spec/09-gui-dialogs.md §1 query_online");
 
     /// <inheritdoc />
-    public Task AutoIdentifyAsync() => throw new NotImplementedException("web-shell: see docs/spec/09-gui-dialogs.md §1, §1.10");
+    public Task AutoIdentifyAsync() => throw new NotImplementedException("web-explorer-editor: see docs/spec/09-gui-dialogs.md §1, §1.10");
 
     /// <inheritdoc />
-    public Task AutoTagAsync() => throw new NotImplementedException("web-shell: see docs/spec/09-gui-dialogs.md §5, docs/plans/05-autotag-volume-id.md");
+    public Task AutoTagAsync() => throw new NotImplementedException("web-explorer-editor: see docs/spec/09-gui-dialogs.md §5, docs/plans/05-autotag-volume-id.md");
 
     /// <inheritdoc />
-    public Task RenameAsync() => throw new NotImplementedException("web-shell: see docs/spec/09-gui-dialogs.md §10.1");
+    public Task RenameAsync() => throw new NotImplementedException("web-explorer-editor: see docs/spec/09-gui-dialogs.md §10.1");
 
     /// <inheritdoc />
-    public Task ConvertAsync() => throw new NotImplementedException("web-shell: see docs/spec/08-gui-main-window.md §1.15, docs/plans/01-7zip-integration.md");
+    public Task ConvertAsync() => throw new NotImplementedException("web-explorer-editor: see docs/spec/08-gui-main-window.md §1.15, docs/plans/01-7zip-integration.md");
 
     /// <inheritdoc />
-    public Task ParseFilenameAsync(bool splitWords = false) => throw new NotImplementedException("web-shell: see docs/spec/08-gui-main-window.md §1.16");
+    public Task ParseFilenameAsync(bool splitWords = false) => throw new NotImplementedException("web-explorer-editor: see docs/spec/08-gui-main-window.md §1.16");
 
     /// <inheritdoc />
-    public Task ApplyCblTransformAsync() => throw new NotImplementedException("web-shell: see docs/spec/08-gui-main-window.md §1.16");
+    public Task ApplyCblTransformAsync() => throw new NotImplementedException("web-explorer-editor: see docs/spec/08-gui-main-window.md §1.16");
 
     /// <inheritdoc />
-    public Task AutoImprintAsync() => throw new NotImplementedException("web-shell: see docs/spec/08-gui-main-window.md §1.16");
+    public Task AutoImprintAsync() => throw new NotImplementedException("web-explorer-editor: see docs/spec/08-gui-main-window.md §1.16");
 
     /// <inheritdoc />
-    public Task RecalculateArchiveInfoAsync() => throw new NotImplementedException("web-shell: see docs/spec/08-gui-main-window.md §1.16, GM-11");
+    public Task RecalculateArchiveInfoAsync() => throw new NotImplementedException("web-explorer-editor: see docs/spec/08-gui-main-window.md §1.16, GM-11");
 
     /// <inheritdoc />
-    public Task BulkEditAsync(Comicbaecker.Core.BulkEdit.BulkEditSpec spec) => throw new NotImplementedException("web-shell: see docs/plans/04-massenbearbeitung.md (Vorschau, Anwenden)");
+    public Task BulkEditAsync(Comicbaecker.Core.BulkEdit.BulkEditSpec spec) => throw new NotImplementedException("web-explorer-editor: see docs/plans/04-massenbearbeitung.md (Vorschau, Anwenden)");
 
     /// <inheritdoc />
-    public Task UndoJobAsync(Guid jobId) => throw new NotImplementedException("web-shell: see docs/plans/04-massenbearbeitung.md (Rückgängig machen)");
+    public Task UndoJobAsync(Guid jobId) => throw new NotImplementedException("web-explorer-editor: see docs/plans/04-massenbearbeitung.md (Rückgängig machen)");
 
     /// <inheritdoc />
-    public Task AddToProjectAsync(bool useActiveTarget) => throw new NotImplementedException("web-shell: see docs/plans/03-projektansicht.md (Dateien hinzufügen)");
+    public Task AddToProjectAsync(bool useActiveTarget) => throw new NotImplementedException("web-explorer-editor: see docs/plans/03-projektansicht.md (Dateien hinzufügen)");
 
     /// <inheritdoc />
-    public Task CopyPathAsync() => throw new NotImplementedException("web-shell: see docs/plans/02-dateiexplorer.md (Aktionen: Pfad kopieren)");
+    public Task CopyPathAsync() => throw new NotImplementedException("web-explorer-editor: see docs/plans/02-dateiexplorer.md (Aktionen: Pfad kopieren)");
 
     /// <inheritdoc />
-    public Task ReviewAutoTagResultsAsync(Guid jobId) => throw new NotImplementedException("web-shell: see docs/spec/09-gui-dialogs.md §5 step 6, §9");
+    public Task ReviewAutoTagResultsAsync(Guid jobId) => throw new NotImplementedException("web-explorer-editor: see docs/spec/09-gui-dialogs.md §5 step 6, §9");
 
     /// <inheritdoc />
-    public Task<bool> ConfirmLeaveCurrentAsync() => throw new NotImplementedException("web-shell: see docs/spec/08-gui-main-window.md §1.7, GM-01");
+    public Task<bool> ConfirmLeaveCurrentAsync() => throw new NotImplementedException("web-explorer-editor: see docs/spec/08-gui-main-window.md §1.7, GM-01");
 }

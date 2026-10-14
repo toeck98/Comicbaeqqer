@@ -1,4 +1,4 @@
-@* Leseliste importieren (module web-projects). Spec: docs/plans/03-projektansicht.md (Letzte Ausbaustufe: CBL-Import) – LAST feature.
+@* Leseliste importieren (module web-dialogs-projects). Spec: docs/plans/03-projektansicht.md (Letzte Ausbaustufe: CBL-Import) – LAST feature.
    CONTRACT (frozen): opened only via IDialogLauncher; parameter Request (ImportReadingListRequest); closes with
    MudDialog.Close(DialogResult.Ok<ImportReadingListResult>(...)) or MudDialog.Cancel().
    Upload (size limited) or choose a .cbl from a root, roots to search, coverage hint (IMetadataIndex.CountCoverageAsync),
@@ -6,7 +6,7 @@
 
 <MudDialog>
     <DialogContent>
-        <MudText Class="cb-placeholder">Platzhalter: Leseliste importieren – wird im Modul web-projects implementiert.</MudText>
+        <MudText Class="cb-placeholder">Platzhalter: Leseliste importieren – wird im Modul web-dialogs-projects implementiert.</MudText>
     </DialogContent>
     <DialogActions>
         <MudButton OnClick="Cancel">Abbrechen</MudButton>

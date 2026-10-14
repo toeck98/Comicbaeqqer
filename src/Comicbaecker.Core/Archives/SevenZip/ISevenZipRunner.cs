@@ -96,7 +96,7 @@ public sealed record SevenZipResult(int ExitCode, string StandardOutput, string 
 /// <c>ProcessStartInfo.ArgumentList</c> only, always <c>-y -bd -sccUTF-8 -p&lt;dummy&gt;</c>, stdin closed immediately, timeout +
 /// CancellationToken kill the whole process tree, exit codes + stderr mapped to <see cref="SevenZipException"/>, server-wide
 /// SemaphoreSlim (MaxParallelProcesses). All archive paths were policy-checked by the caller. Thread-safe singleton.
-/// Module core-sevenzip.
+/// Module core-archives.
 /// </summary>
 public interface ISevenZipRunner
 {
@@ -119,7 +119,7 @@ public interface ISevenZipRunner
     Task<SevenZipResult> RunAsync(IReadOnlyList<string> arguments, string? workingDirectory, string archivePathForMessages, CancellationToken cancellationToken);
 }
 
-/// <summary>Default <see cref="ISevenZipRunner"/> (module core-sevenzip).</summary>
+/// <summary>Default <see cref="ISevenZipRunner"/> (module core-archives).</summary>
 public sealed class SevenZipRunner : ISevenZipRunner
 {
     private readonly ILogger<SevenZipRunner> _logger;
@@ -143,22 +143,22 @@ public sealed class SevenZipRunner : ISevenZipRunner
     public Task<SevenZipStatus> CheckAsync(CancellationToken cancellationToken)
     {
         _logger.LogDebug("Checking 7-Zip at {Path}", Options.Path);
-        throw new NotImplementedException("core-sevenzip: see docs/plans/01-7zip-integration.md (Konfiguration, Entscheidungen 2)");
+        throw new NotImplementedException("core-archives: see docs/plans/01-7zip-integration.md (Konfiguration, Entscheidungen 2)");
     }
 
     /// <inheritdoc />
     public Task<SevenZipListing> ListAsync(string archivePath, CancellationToken cancellationToken) =>
-        throw new NotImplementedException("core-sevenzip: see docs/plans/01-7zip-integration.md (Befehle: l -slt)");
+        throw new NotImplementedException("core-archives: see docs/plans/01-7zip-integration.md (Befehle: l -slt)");
 
     /// <inheritdoc />
     public Task<byte[]> ReadEntryAsync(string archivePath, string entryName, long maxBytes, CancellationToken cancellationToken) =>
-        throw new NotImplementedException("core-sevenzip: see docs/plans/01-7zip-integration.md (Befehle: e -so)");
+        throw new NotImplementedException("core-archives: see docs/plans/01-7zip-integration.md (Befehle: e -so)");
 
     /// <inheritdoc />
     public Task ExtractAllAsync(string archivePath, string targetDirectory, CancellationToken cancellationToken) =>
-        throw new NotImplementedException("core-sevenzip: see docs/plans/01-7zip-integration.md (Entpack-Cache, Sicherheit)");
+        throw new NotImplementedException("core-archives: see docs/plans/01-7zip-integration.md (Entpack-Cache, Sicherheit)");
 
     /// <inheritdoc />
     public Task<SevenZipResult> RunAsync(IReadOnlyList<string> arguments, string? workingDirectory, string archivePathForMessages, CancellationToken cancellationToken) =>
-        throw new NotImplementedException("core-sevenzip: see docs/plans/01-7zip-integration.md (ISevenZipRunner)");
+        throw new NotImplementedException("core-archives: see docs/plans/01-7zip-integration.md (ISevenZipRunner)");
 }

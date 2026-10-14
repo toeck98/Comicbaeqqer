@@ -51,28 +51,29 @@ public static class CoreServiceCollectionExtensions
         services.AddSingleton<IMetadataFormat, ComicInfoFormat>();
         services.TryAddSingleton<IMetadataFormatRegistry, MetadataFormatRegistry>();
 
-        // File system + archives (core-archives)
+        // File system (core-filesystem)
         services.TryAddSingleton<IFileEventBus, FileEventBus>();
         services.TryAddSingleton<IFileAccessPolicy, FileAccessPolicy>();
         services.TryAddSingleton<IPathLockProvider, PathLockProvider>();
         services.TryAddSingleton<ISafeFileOperations, SafeFileOperations>();
         services.TryAddSingleton<IComicFileScanner, ComicFileScanner>();
+
+        // Archives incl. 7-Zip (core-archives). Archiver factories in the order Zip, 7-Zip (RAR/7z/TAR), Folder.
+        services.TryAddSingleton<ISevenZipRunner, SevenZipRunner>();
+        services.TryAddSingleton<IExtractCache, ExtractCache>();
         services.TryAddSingleton<IArchiveDetector, ArchiveDetector>();
         services.AddSingleton<IArchiverFactory, ZipArchiverFactory>();
+        services.AddSingleton<IArchiverFactory, SevenZipArchiverFactory>();
         services.AddSingleton<IArchiverFactory, FolderArchiverFactory>();
         services.TryAddSingleton<IComicArchiveFactory, ComicArchiveFactory>();
         services.TryAddSingleton<IThumbnailService, ThumbnailService>();
         services.TryAddSingleton<IArchiveConverter, ArchiveConverter>();
 
-        // 7-Zip (core-sevenzip)
-        services.TryAddSingleton<ISevenZipRunner, SevenZipRunner>();
-        services.TryAddSingleton<IExtractCache, ExtractCache>();
-        services.AddSingleton<IArchiverFactory, SevenZipArchiverFactory>();
-
         // Filename parsing (core-filename-parser)
         services.TryAddSingleton<IFilenameParser, FilenameParser>();
 
-        // Renaming (core-renamer-cbl)
+        // Templates / renaming (core-templates-renamer; TemplateEngine, CblTransformer, GtinValidator, ComicVineIdParser and
+        // CblReadingListParser are static and need no registration)
         services.TryAddSingleton<IMetadataTemplateFormatter, MetadataTemplateFormatter>();
         services.TryAddSingleton<IFileRenamer, FileRenamer>();
 

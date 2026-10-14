@@ -4,6 +4,7 @@ using Comicbaecker.Core.Results;
 using Comicbaecker.Core.Tags;
 using Comicbaecker.Tagging.Services;
 using Comicbaecker.Tagging.Settings;
+using Comicbaecker.Web.Dialogs;
 
 namespace Comicbaecker.Web.Services;
 
@@ -13,7 +14,7 @@ namespace Comicbaecker.Web.Services;
 /// = direct edit (loaded + edited metadata, dirty = !Edited.ValueEquals(Loaded), concurrent-change baseline
 /// <see cref="LoadedVersion"/>); several files = bulk mode (plan 04, editor works on a BulkEditSpec instead). All file work goes
 /// through ITaggingService; nothing here touches the disk directly. Raises <see cref="Changed"/> after every change
-/// (components InvokeAsync). Module web-shell.
+/// (components InvokeAsync). Module web-explorer-editor.
 /// </summary>
 public interface IWorkspace
 {
@@ -56,8 +57,18 @@ public interface IWorkspace
     /// <summary>Fields writable with the current write formats (others greyed, spec 08 §1.10).</summary>
     IReadOnlySet<MetadataField> EnabledFields { get; }
 
+    /// <summary>
+    /// The active target project of this session (plan 03 "Ein aktives Projekt kann als Ziel gewählt werden"): Strg+P / the
+    /// row button add the selection to it without a dialog. Null = none. Shown/changed in the ProjectsPanel and set by the
+    /// "Zu Projekt hinzufügen" dialog (AddToProjectResult.SetAsActiveTarget).
+    /// </summary>
+    Guid? TargetProjectId { get; }
+
     /// <summary>Raised after every state change (may be raised from background threads).</summary>
     event Action? Changed;
+
+    /// <summary>Sets or clears the active target project (raises <see cref="Changed"/>).</summary>
+    void SetTargetProject(Guid? projectId);
 
     /// <summary>Activates a file set (disposes the previous one, clears the selection; caller performed the dirty check).</summary>
     Task SetFileSetAsync(IFileSet fileSet, CancellationToken cancellationToken);
@@ -79,7 +90,10 @@ public interface IWorkspace
     /// check uses <see cref="LoadedVersion"/> (result Detail "modified-externally" -> UI asks "neu laden / trotzdem speichern").
     /// On success re-reads and clears dirty; a conversion (CBR) moves <see cref="Current"/> to the new file.
     /// </summary>
-    Task<FileResult> SaveCurrentAsync(bool force, bool allowConversion, CancellationToken cancellationToken);
+    /// <param name="force">Skip the concurrent-change check ("trotzdem speichern").</param>
+    /// <param name="conversion">Confirmed conversion for files that cannot be written in place (RAR/CBR, plan 01); null = not confirmed (result Unsupported, Detail "needs-conversion").</param>
+    /// <param name="cancellationToken">Cancellation.</param>
+    Task<FileResult> SaveCurrentAsync(bool force, ConversionConfirmResult? conversion, CancellationToken cancellationToken);
 
     /// <summary>Sets the read formats (caller did the dirty check) and reloads the current file.</summary>
     Task SetReadFormatsAsync(IReadOnlyList<string> formatIds, CancellationToken cancellationToken);
@@ -87,11 +101,14 @@ public interface IWorkspace
     /// <summary>Sets the write formats and recomputes <see cref="EnabledFields"/>.</summary>
     void SetWriteFormats(IReadOnlyList<string> formatIds);
 
-    /// <summary>Creates a tagging context from the current settings snapshot and the formats.</summary>
-    TaggingContext CreateContext(bool dryRun = false, bool allowConversion = false);
+    /// <summary>
+    /// Creates a tagging context from the current settings snapshot and the formats; a confirmed <paramref name="conversion"/>
+    /// sets AllowConversion, ConversionTarget and DeleteOriginalAfterConversion.
+    /// </summary>
+    TaggingContext CreateContext(bool dryRun = false, ConversionConfirmResult? conversion = null);
 }
 
-/// <summary>Default <see cref="IWorkspace"/> (module web-shell). Constructor must not throw (pages render before any use).</summary>
+/// <summary>Default <see cref="IWorkspace"/> (module web-explorer-editor). Constructor must not throw (pages render before any use).</summary>
 public sealed class WorkspaceState : IWorkspace
 {
     /// <summary>Creates the workspace.</summary>
@@ -152,44 +169,51 @@ public sealed class WorkspaceState : IWorkspace
     /// <inheritdoc />
     public IReadOnlySet<MetadataField> EnabledFields { get; private set; } = new HashSet<MetadataField>();
 
-#pragma warning disable CS0067 // stub: raised once implemented (web-shell)
+    /// <inheritdoc />
+    public Guid? TargetProjectId { get; private set; }
+
+#pragma warning disable CS0067 // stub: raised once implemented (web-explorer-editor)
     /// <inheritdoc />
     public event Action? Changed;
 #pragma warning restore CS0067
 
     /// <inheritdoc />
+    public void SetTargetProject(Guid? projectId) =>
+        throw new NotImplementedException("web-explorer-editor: see docs/plans/03-projektansicht.md (Dateien hinzufügen: aktives Projekt als Ziel)");
+
+    /// <inheritdoc />
     public Task SetFileSetAsync(IFileSet fileSet, CancellationToken cancellationToken) =>
-        throw new NotImplementedException("web-shell: see docs/plans/02-dateiexplorer.md (Auswirkungen: IFileSet, IWorkspace)");
+        throw new NotImplementedException("web-explorer-editor: see docs/plans/02-dateiexplorer.md (Auswirkungen: IFileSet, IWorkspace)");
 
     /// <inheritdoc />
     public Task SetSelectionAsync(IReadOnlyList<FileEntry> selection, CancellationToken cancellationToken) =>
-        throw new NotImplementedException("web-shell: see docs/plans/02-dateiexplorer.md (Rechts, Editor und Cover), docs/spec/08-gui-main-window.md §1.8");
+        throw new NotImplementedException("web-explorer-editor: see docs/plans/02-dateiexplorer.md (Rechts, Editor und Cover), docs/spec/08-gui-main-window.md §1.8");
 
     /// <inheritdoc />
     public Task ReloadCurrentAsync(CancellationToken cancellationToken) =>
-        throw new NotImplementedException("web-shell: see docs/spec/08-gui-main-window.md §1.15 _reload_page");
+        throw new NotImplementedException("web-explorer-editor: see docs/spec/08-gui-main-window.md §1.15 _reload_page");
 
     /// <inheritdoc />
     public void UpdateEditedMetadata(GenericMetadata edited) =>
-        throw new NotImplementedException("web-shell: see docs/spec/08-gui-main-window.md §1.7");
+        throw new NotImplementedException("web-explorer-editor: see docs/spec/08-gui-main-window.md §1.7");
 
     /// <inheritdoc />
     public void ClearForm() =>
-        throw new NotImplementedException("web-shell: see docs/spec/08-gui-main-window.md §1.8 clear_form, GM-12");
+        throw new NotImplementedException("web-explorer-editor: see docs/spec/08-gui-main-window.md §1.8 clear_form, GM-12");
 
     /// <inheritdoc />
-    public Task<FileResult> SaveCurrentAsync(bool force, bool allowConversion, CancellationToken cancellationToken) =>
-        throw new NotImplementedException("web-shell: see docs/spec/08-gui-main-window.md §1.14, docs/plans/02-dateiexplorer.md (Gleichzeitiges Arbeiten), docs/plans/01-7zip-integration.md");
+    public Task<FileResult> SaveCurrentAsync(bool force, ConversionConfirmResult? conversion, CancellationToken cancellationToken) =>
+        throw new NotImplementedException("web-explorer-editor: see docs/spec/08-gui-main-window.md §1.14, docs/plans/02-dateiexplorer.md (Gleichzeitiges Arbeiten), docs/plans/01-7zip-integration.md");
 
     /// <inheritdoc />
     public Task SetReadFormatsAsync(IReadOnlyList<string> formatIds, CancellationToken cancellationToken) =>
-        throw new NotImplementedException("web-shell: see docs/spec/08-gui-main-window.md §1.10, GM-25");
+        throw new NotImplementedException("web-explorer-editor: see docs/spec/08-gui-main-window.md §1.10, GM-25");
 
     /// <inheritdoc />
     public void SetWriteFormats(IReadOnlyList<string> formatIds) =>
-        throw new NotImplementedException("web-shell: see docs/spec/08-gui-main-window.md §1.10");
+        throw new NotImplementedException("web-explorer-editor: see docs/spec/08-gui-main-window.md §1.10");
 
     /// <inheritdoc />
-    public TaggingContext CreateContext(bool dryRun = false, bool allowConversion = false) =>
-        throw new NotImplementedException("web-shell: see docs/spec/07-renamer-cbl-cli-settings.md §7.6 (snapshot per job)");
+    public TaggingContext CreateContext(bool dryRun = false, ConversionConfirmResult? conversion = null) =>
+        throw new NotImplementedException("web-explorer-editor: see docs/spec/07-renamer-cbl-cli-settings.md §7.6 (snapshot per job)");
 }

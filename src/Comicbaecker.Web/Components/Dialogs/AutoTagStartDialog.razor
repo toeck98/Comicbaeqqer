@@ -1,4 +1,4 @@
-@* Auto-Tag starten (module web-dialogs). Spec: docs/spec/09-gui-dialogs.md §6.
+@* Auto-Tag starten (module web-dialogs-projects). Spec: docs/spec/09-gui-dialogs.md §6.
    CONTRACT (frozen): opened only via IDialogLauncher; parameter Request (AutoTagStartRequest); closes with
    MudDialog.Close(DialogResult.Ok<AutoTagStartResult>(...)) or MudDialog.Cancel().
    All options initialised from AppSettings.AutoTag (incl. 'Vorhandene Tags beim Herunterladen löschen', GD-20); search string only when
@@ -6,7 +6,7 @@
 
 <MudDialog>
     <DialogContent>
-        <MudText Class="cb-placeholder">Platzhalter: Auto-Tag starten – wird im Modul web-dialogs implementiert.</MudText>
+        <MudText Class="cb-placeholder">Platzhalter: Auto-Tag starten – wird im Modul web-dialogs-projects implementiert.</MudText>
     </DialogContent>
     <DialogActions>
         <MudButton OnClick="Cancel">Abbrechen</MudButton>

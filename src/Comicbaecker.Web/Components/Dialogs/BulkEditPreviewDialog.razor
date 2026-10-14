@@ -1,12 +1,13 @@
-@* Vorschau Massenbearbeitung (module web-editor). Spec: docs/plans/04-massenbearbeitung.md (Vorschau).
+@* Vorschau Massenbearbeitung (module web-dialogs-projects). Spec: docs/plans/04-massenbearbeitung.md (Vorschau).
    CONTRACT (frozen): opened only via IDialogLauncher; parameter Request (BulkEditPreviewRequest); closes with
    MudDialog.Close(DialogResult.Ok<BulkEditPreviewResult>(...)) or MudDialog.Cancel().
    IBulkEditService.PreviewAsync: per file position, name, 'alt -> neu' per changed field, invalid rows red (not written), checkboxes to
-   exclude files, re-sorting recomputes {n} live, read-only/CBR rows marked (CBR only after conversion confirmation). *@
+   exclude files, re-sorting recomputes {n} live (BulkEditEvaluator.Evaluate over BulkEditPreview.Inputs, no re-read), read-only/CBR rows
+   marked (CBR only after conversion confirmation). *@
 
 <MudDialog>
     <DialogContent>
-        <MudText Class="cb-placeholder">Platzhalter: Vorschau Massenbearbeitung – wird im Modul web-editor implementiert.</MudText>
+        <MudText Class="cb-placeholder">Platzhalter: Vorschau Massenbearbeitung – wird im Modul web-dialogs-projects implementiert.</MudText>
     </DialogContent>
     <DialogActions>
         <MudButton OnClick="Cancel">Abbrechen</MudButton>

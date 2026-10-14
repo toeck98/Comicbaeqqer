@@ -4,7 +4,7 @@ using Comicbaecker.Tagging.Projects;
 
 namespace Comicbaecker.Web.Services;
 
-/// <summary>Project file set (module web-projects).</summary>
+/// <summary>Project file set (module web-dialogs-projects).</summary>
 public sealed class ProjectFileSet : IFileSet
 {
     /// <summary>Creates the set (no I/O until <see cref="LoadAsync"/>).</summary>
@@ -60,18 +60,18 @@ public sealed class ProjectFileSet : IFileSet
     /// <inheritdoc />
     public bool IsTruncated => false;
 
-#pragma warning disable CS0067 // stub: raised once implemented (web-projects)
+#pragma warning disable CS0067 // stub: raised once implemented (web-dialogs-projects)
     /// <inheritdoc />
     public event Action? Changed;
 #pragma warning restore CS0067
 
     /// <inheritdoc />
     public Task LoadAsync(CancellationToken cancellationToken) =>
-        throw new NotImplementedException("web-projects: see docs/plans/03-projektansicht.md (Projektansicht, Fehlende Dateien, Dienste: ProjectFileSet)");
+        throw new NotImplementedException("web-dialogs-projects: see docs/plans/03-projektansicht.md (Projektansicht, Fehlende Dateien, Dienste: ProjectFileSet)");
 
     /// <inheritdoc />
     public void RequestVisible(IReadOnlyList<FileEntry> visibleEntries) =>
-        throw new NotImplementedException("web-projects: see docs/plans/02-dateiexplorer.md (Metadaten-Index)");
+        throw new NotImplementedException("web-dialogs-projects: see docs/plans/02-dateiexplorer.md (Metadaten-Index)");
 
     /// <inheritdoc />
     public ValueTask DisposeAsync() => ValueTask.CompletedTask;

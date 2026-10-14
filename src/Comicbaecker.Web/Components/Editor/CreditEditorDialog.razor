@@ -1,11 +1,11 @@
-@* Mitwirkende bearbeiten (module web-editor). Spec: docs/spec/08-gui-main-window.md §7 (CreditEditorWindow).
+@* Mitwirkende bearbeiten (module web-explorer-editor). Spec: docs/spec/08-gui-main-window.md §7 (CreditEditorWindow).
    CONTRACT (frozen): opened only via IDialogLauncher; parameter Request (CreditEditorRequest); closes with
    MudDialog.Close(DialogResult.Ok<Credit>(...)) or MudDialog.Cancel().
    Role combo (CreditRoles.EditorChoices, free text), person, language (IsoCodes, typed text wins, GM-38), primary; OK disabled while person/role empty. *@
 
 <MudDialog>
     <DialogContent>
-        <MudText Class="cb-placeholder">Platzhalter: Mitwirkende bearbeiten – wird im Modul web-editor implementiert.</MudText>
+        <MudText Class="cb-placeholder">Platzhalter: Mitwirkende bearbeiten – wird im Modul web-explorer-editor implementiert.</MudText>
     </DialogContent>
     <DialogActions>
         <MudButton OnClick="Cancel">Abbrechen</MudButton>

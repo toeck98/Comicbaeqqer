@@ -1,11 +1,11 @@
-@* Zu Projekt hinzufügen (module web-projects). Spec: docs/plans/03-projektansicht.md (Dateien hinzufügen).
+@* Zu Projekt hinzufügen (module web-dialogs-projects). Spec: docs/plans/03-projektansicht.md (Dateien hinzufügen).
    CONTRACT (frozen): opened only via IDialogLauncher; parameter Request (AddToProjectRequest); closes with
    MudDialog.Close(DialogResult.Ok<AddToProjectResult>(...)) or MudDialog.Cancel().
    Choose an existing project or 'Neues Projekt …' (creates it via IProjectStore), option 'als aktives Ziel verwenden'. *@
 
 <MudDialog>
     <DialogContent>
-        <MudText Class="cb-placeholder">Platzhalter: Zu Projekt hinzufügen – wird im Modul web-projects implementiert.</MudText>
+        <MudText Class="cb-placeholder">Platzhalter: Zu Projekt hinzufügen – wird im Modul web-dialogs-projects implementiert.</MudText>
     </DialogContent>
     <DialogActions>
         <MudButton OnClick="Cancel">Abbrechen</MudButton>

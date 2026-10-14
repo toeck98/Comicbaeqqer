@@ -83,7 +83,7 @@ public sealed record ProjectAddResult(int Added, int AlreadyPresent);
 /// incl. item_id primary key, placeholder_json, shared flag, partial unique index; duplicates case-insensitive on Windows).
 /// Visibility: no auth -> all projects; Windows auth -> own + shared + owner-less. Subscribes to IFileEventBus (Moved updates
 /// items; removed roots show "Freigabe nicht verfügbar", never deleted). Thread-safe singleton (WAL, short-lived connections).
-/// Module tagging-projects.
+/// Module tagging-data.
 /// </summary>
 public interface IProjectStore
 {
@@ -136,11 +136,11 @@ public interface IProjectStore
     Task ExportCsvAsync(Guid projectId, Stream target, CancellationToken cancellationToken);
 }
 
-/// <summary>Default <see cref="IProjectStore"/> (module tagging-projects).</summary>
+/// <summary>Default <see cref="IProjectStore"/> (module tagging-data).</summary>
 public sealed class ProjectStore : IProjectStore
 {
-    /// <summary>Migrations of component "projects" (the module defines the DDL from plan 03).</summary>
-    public static readonly IReadOnlyList<SchemaMigration> Migrations = [];
+    /// <summary>Migrations of component "projects" (v1 = <see cref="AppDatabaseSchema.Projects"/>; append later versions here).</summary>
+    public static readonly IReadOnlyList<SchemaMigration> Migrations = AppDatabaseSchema.Projects;
 
     /// <summary>Creates the store (no I/O in the constructor).</summary>
     public ProjectStore(IAppDatabase database, IFileAccessPolicy policy, IFileEventBus events, TimeProvider timeProvider)
@@ -165,67 +165,67 @@ public sealed class ProjectStore : IProjectStore
 
     /// <inheritdoc />
     public Task<IReadOnlyList<Project>> GetProjectsAsync(string? userName, CancellationToken cancellationToken) =>
-        throw new NotImplementedException("tagging-projects: see docs/plans/03-projektansicht.md (Speicherung, Mehrbenutzer)");
+        throw new NotImplementedException("tagging-data: see docs/plans/03-projektansicht.md (Speicherung, Mehrbenutzer)");
 
     /// <inheritdoc />
     public Task<Project?> GetProjectAsync(Guid projectId, CancellationToken cancellationToken) =>
-        throw new NotImplementedException("tagging-projects: see docs/plans/03-projektansicht.md");
+        throw new NotImplementedException("tagging-data: see docs/plans/03-projektansicht.md");
 
     /// <inheritdoc />
     public Task<Project> CreateAsync(string name, string? description, string? owner, bool shared, CancellationToken cancellationToken) =>
-        throw new NotImplementedException("tagging-projects: see docs/plans/03-projektansicht.md (Bedienung)");
+        throw new NotImplementedException("tagging-data: see docs/plans/03-projektansicht.md (Bedienung)");
 
     /// <inheritdoc />
     public Task<Project> UpdateAsync(Guid projectId, string name, string? description, bool shared, CancellationToken cancellationToken) =>
-        throw new NotImplementedException("tagging-projects: see docs/plans/03-projektansicht.md (Bedienung)");
+        throw new NotImplementedException("tagging-data: see docs/plans/03-projektansicht.md (Bedienung)");
 
     /// <inheritdoc />
     public Task<Project> DuplicateAsync(Guid projectId, string newName, string? owner, CancellationToken cancellationToken) =>
-        throw new NotImplementedException("tagging-projects: see docs/plans/03-projektansicht.md (Bedienung)");
+        throw new NotImplementedException("tagging-data: see docs/plans/03-projektansicht.md (Bedienung)");
 
     /// <inheritdoc />
     public Task DeleteAsync(Guid projectId, CancellationToken cancellationToken) =>
-        throw new NotImplementedException("tagging-projects: see docs/plans/03-projektansicht.md (Bedienung)");
+        throw new NotImplementedException("tagging-data: see docs/plans/03-projektansicht.md (Bedienung)");
 
     /// <inheritdoc />
     public Task<IReadOnlyList<ProjectItem>> GetItemsAsync(Guid projectId, CancellationToken cancellationToken) =>
-        throw new NotImplementedException("tagging-projects: see docs/plans/03-projektansicht.md (Projektansicht)");
+        throw new NotImplementedException("tagging-data: see docs/plans/03-projektansicht.md (Projektansicht)");
 
     /// <inheritdoc />
     public Task<ProjectAddResult> AddFilesAsync(Guid projectId, IReadOnlyList<FileLocation> files, CancellationToken cancellationToken) =>
-        throw new NotImplementedException("tagging-projects: see docs/plans/03-projektansicht.md (Dateien hinzufügen)");
+        throw new NotImplementedException("tagging-data: see docs/plans/03-projektansicht.md (Dateien hinzufügen)");
 
     /// <inheritdoc />
     public Task AddPlaceholdersAsync(Guid projectId, IReadOnlyList<(ProjectPlaceholder Placeholder, int SortOrder)> placeholders, CancellationToken cancellationToken) =>
-        throw new NotImplementedException("tagging-projects: see docs/plans/03-projektansicht.md (CBL-Import)");
+        throw new NotImplementedException("tagging-data: see docs/plans/03-projektansicht.md (CBL-Import)");
 
     /// <inheritdoc />
     public Task AssignPlaceholderAsync(Guid itemId, FileLocation file, CancellationToken cancellationToken) =>
-        throw new NotImplementedException("tagging-projects: see docs/plans/03-projektansicht.md (CBL-Import)");
+        throw new NotImplementedException("tagging-data: see docs/plans/03-projektansicht.md (CBL-Import)");
 
     /// <inheritdoc />
     public Task RemoveItemsAsync(Guid projectId, IReadOnlyList<Guid> itemIds, CancellationToken cancellationToken) =>
-        throw new NotImplementedException("tagging-projects: see docs/plans/03-projektansicht.md (Projektansicht)");
+        throw new NotImplementedException("tagging-data: see docs/plans/03-projektansicht.md (Projektansicht)");
 
     /// <inheritdoc />
     public Task ReorderAsync(Guid projectId, IReadOnlyList<Guid> orderedItemIds, CancellationToken cancellationToken) =>
-        throw new NotImplementedException("tagging-projects: see docs/plans/03-projektansicht.md (Eigene Reihenfolge)");
+        throw new NotImplementedException("tagging-data: see docs/plans/03-projektansicht.md (Eigene Reihenfolge)");
 
     /// <inheritdoc />
     public Task UpdateStatusesAsync(Guid projectId, IReadOnlyList<(FileLocation File, FileResult Result)> results, CancellationToken cancellationToken) =>
-        throw new NotImplementedException("tagging-projects: see docs/plans/03-projektansicht.md (Job-Ergebnisse)");
+        throw new NotImplementedException("tagging-data: see docs/plans/03-projektansicht.md (Job-Ergebnisse)");
 
     /// <inheritdoc />
     public Task MoveFileAsync(FileLocation oldLocation, FileLocation newLocation, CancellationToken cancellationToken) =>
-        throw new NotImplementedException("tagging-projects: see docs/plans/03-projektansicht.md (Pfadänderungen)");
+        throw new NotImplementedException("tagging-data: see docs/plans/03-projektansicht.md (Pfadänderungen)");
 
     /// <inheritdoc />
     public Task<FileLocation?> RelocateAsync(Guid itemId, bool recursive, CancellationToken cancellationToken) =>
-        throw new NotImplementedException("tagging-projects: see docs/plans/03-projektansicht.md (Fehlende Dateien)");
+        throw new NotImplementedException("tagging-data: see docs/plans/03-projektansicht.md (Fehlende Dateien)");
 
     /// <inheritdoc />
     public Task ExportCsvAsync(Guid projectId, Stream target, CancellationToken cancellationToken) =>
-        throw new NotImplementedException("tagging-projects: see docs/plans/03-projektansicht.md (Import/Export)");
+        throw new NotImplementedException("tagging-data: see docs/plans/03-projektansicht.md (Import/Export)");
 }
 
 /// <summary>Match quality of a reading list entry.</summary>
@@ -256,7 +256,7 @@ public sealed record ReadingListMatch(ReadingListBook Book, int Position, Readin
 
 /// <summary>
 /// Matches reading list entries to indexed files (docs/plans/03-projektansicht.md "Zuordnung": issue id, then series + number
-/// + year ±1, then series + number; normalised series names KI-REQ-09, numbers via IssueString). LAST feature. Module tagging-projects.
+/// + year ±1, then series + number; normalised series names KI-REQ-09, numbers via IssueString). LAST feature. Module tagging-data.
 /// </summary>
 public interface IReadingListMatcher
 {
@@ -264,7 +264,7 @@ public interface IReadingListMatcher
     Task<IReadOnlyList<ReadingListMatch>> MatchAsync(ReadingList list, IReadOnlyCollection<string>? rootNames, CancellationToken cancellationToken);
 }
 
-/// <summary>Default <see cref="IReadingListMatcher"/> (module tagging-projects).</summary>
+/// <summary>Default <see cref="IReadingListMatcher"/> (module tagging-data).</summary>
 public sealed class ReadingListMatcher(IMetadataIndex index) : IReadingListMatcher
 {
     /// <summary>Index.</summary>
@@ -272,5 +272,5 @@ public sealed class ReadingListMatcher(IMetadataIndex index) : IReadingListMatch
 
     /// <inheritdoc />
     public Task<IReadOnlyList<ReadingListMatch>> MatchAsync(ReadingList list, IReadOnlyCollection<string>? rootNames, CancellationToken cancellationToken) =>
-        throw new NotImplementedException("tagging-projects: see docs/plans/03-projektansicht.md (CBL-Import, Zuordnung)");
+        throw new NotImplementedException("tagging-data: see docs/plans/03-projektansicht.md (CBL-Import, Zuordnung)");
 }

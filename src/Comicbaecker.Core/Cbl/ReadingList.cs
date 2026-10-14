@@ -23,12 +23,12 @@ public sealed record ReadingList(string Name, IReadOnlyList<ReadingListBook> Boo
 /// <summary>
 /// Tolerant .cbl reading list parser (docs/plans/03-projektansicht.md "Letzte Ausbaustufe: CBL-Import"): BOM/encoding,
 /// missing attributes, unknown elements, foreign Database entries kept; XXE-safe (<c>DtdProcessing.Prohibit</c>, no resolver).
-/// NOT the CBL transformer (metadata transform). LAST feature of the project plan. Module tagging-projects.
+/// NOT the CBL transformer (metadata transform). LAST feature of the project plan. Module tagging-data.
 /// </summary>
 public static class CblReadingListParser
 {
     /// <summary>Parses a .cbl stream (size limited by the caller).</summary>
     /// <exception cref="FormatException">Not a reading list (wrong root element / not XML).</exception>
     public static ReadingList Parse(Stream stream) =>
-        throw new NotImplementedException("tagging-projects: see docs/plans/03-projektansicht.md (CBL-Import, Technik)");
+        throw new NotImplementedException("tagging-data: see docs/plans/03-projektansicht.md (CBL-Import, Technik)");
 }

@@ -5,7 +5,7 @@ namespace Comicbaecker.Core.Archives.SevenZip;
 /// "Befehle"): listing via <c>l -slt</c>, single entries (ComicInfo.xml, cover) via <c>e -so</c>, page access and full scans via
 /// <see cref="IExtractCache"/>; writes (7z/tar) on a temp copy in the same folder: <c>d</c> + <c>a</c>, verify, atomic replace.
 /// Encrypted archives -> "passwortgeschützt – nicht unterstützt". 7-Zip unavailable -> every method throws
-/// <see cref="SevenZipException"/> with <see cref="SevenZipErrorKind.NotAvailable"/>. Module core-sevenzip.
+/// <see cref="SevenZipException"/> with <see cref="SevenZipErrorKind.NotAvailable"/>. Module core-archives.
 /// </summary>
 public sealed class SevenZipArchiver : IArchiver
 {
@@ -66,22 +66,22 @@ public sealed class SevenZipArchiver : IArchiver
         : Runner.Status.Available ? null : "7-Zip is not configured";
 
     /// <inheritdoc />
-    public IReadOnlyList<string> GetEntryNames() => throw new NotImplementedException("core-sevenzip: see docs/plans/01-7zip-integration.md (Inhalt auflisten)");
+    public IReadOnlyList<string> GetEntryNames() => throw new NotImplementedException("core-archives: see docs/plans/01-7zip-integration.md (Inhalt auflisten)");
 
     /// <inheritdoc />
-    public byte[] ReadEntry(string entryName, CancellationToken cancellationToken = default) => throw new NotImplementedException("core-sevenzip: see docs/plans/01-7zip-integration.md (Eine Datei lesen)");
+    public byte[] ReadEntry(string entryName, CancellationToken cancellationToken = default) => throw new NotImplementedException("core-archives: see docs/plans/01-7zip-integration.md (Eine Datei lesen)");
 
     /// <inheritdoc />
-    public Stream OpenEntry(string entryName) => throw new NotImplementedException("core-sevenzip: see docs/plans/01-7zip-integration.md (Seiten anzeigen)");
+    public Stream OpenEntry(string entryName) => throw new NotImplementedException("core-archives: see docs/plans/01-7zip-integration.md (Seiten anzeigen)");
 
     /// <inheritdoc />
     public string GetComment() => "";
 
     /// <inheritdoc />
-    public void WriteChanges(ArchiveChangeSet changes, CancellationToken cancellationToken = default) => throw new NotImplementedException("core-sevenzip: see docs/plans/01-7zip-integration.md (ComicInfo.xml schreiben, Tags löschen)");
+    public void WriteChanges(ArchiveChangeSet changes, CancellationToken cancellationToken = default) => throw new NotImplementedException("core-archives: see docs/plans/01-7zip-integration.md (ComicInfo.xml schreiben, Tags löschen)");
 
     /// <inheritdoc />
-    public IEnumerable<(string Name, Stream Content)> ReadAllEntries(CancellationToken cancellationToken = default) => throw new NotImplementedException("core-sevenzip: see docs/plans/01-7zip-integration.md (Entpack-Cache)");
+    public IEnumerable<(string Name, Stream Content)> ReadAllEntries(CancellationToken cancellationToken = default) => throw new NotImplementedException("core-archives: see docs/plans/01-7zip-integration.md (Entpack-Cache)");
 
     /// <inheritdoc />
     public void Dispose()

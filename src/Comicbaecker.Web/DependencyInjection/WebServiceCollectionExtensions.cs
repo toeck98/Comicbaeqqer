@@ -1,6 +1,7 @@
 using Comicbaecker.Core.Configuration;
 using Comicbaecker.Tagging.Settings;
 using Comicbaecker.Web.Services;
+using Comicbaecker.Web.Services.Hosting;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 
@@ -22,6 +23,7 @@ public static class WebServiceCollectionExtensions
         services.AddSingleton<JobService>();
         services.AddSingleton<IJobService>(sp => sp.GetRequiredService<JobService>());
         services.AddHostedService(sp => sp.GetRequiredService<JobService>());
+        services.AddHostedService<MaintenanceService>();
 
         services.TryAddSingleton<IFileBrowserService, FileBrowserService>();
         services.TryAddSingleton<IImageUrlBuilder, ImageUrlBuilder>();

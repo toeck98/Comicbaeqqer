@@ -22,7 +22,14 @@ namespace Comicbaecker.Web.Dialogs;
 /// <param name="AutoIdentify">Start "Auto-Identify" immediately (spec 09 §1.10).</param>
 /// <param name="ArchivePath">Current comic (cover comparison / auto-identify), null if none.</param>
 /// <param name="CurrentMetadata">Copy of the form metadata (search terms only).</param>
-public sealed record OnlineSearchRequest(string SeriesName, string? IssueNumber, int? Year, int? IssueCount, bool Literal, bool AutoIdentify, string? ArchivePath, GenericMetadata? CurrentMetadata);
+public sealed record OnlineSearchRequest(string SeriesName, string? IssueNumber, int? Year, int? IssueCount, bool Literal, bool AutoIdentify, string? ArchivePath, GenericMetadata? CurrentMetadata)
+{
+    /// <summary>
+    /// "Volume suchen …" from the auto-tag dialog (plan 05): the flow ends after the series (volume) is chosen; the result has
+    /// <see cref="OnlineSearchResult.IssueId"/> = null and IssueNumber = "". Default false (normal series -> issue flow).
+    /// </summary>
+    public bool SeriesOnly { get; init; }
+}
 
 /// <summary>Chosen online issue (spec 09 §1 flow result {seriesId, issueId, issueNumber}).</summary>
 /// <param name="SourceId">Source id.</param>

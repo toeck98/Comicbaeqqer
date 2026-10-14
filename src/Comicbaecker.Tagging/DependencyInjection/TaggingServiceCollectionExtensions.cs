@@ -5,6 +5,7 @@ using Comicbaecker.Tagging.Data;
 using Comicbaecker.Tagging.Identification;
 using Comicbaecker.Tagging.Index;
 using Comicbaecker.Tagging.Projects;
+using Comicbaecker.Tagging.Volumes;
 using Comicbaecker.Tagging.Services;
 using Comicbaecker.Tagging.Settings;
 using Microsoft.Extensions.DependencyInjection;
@@ -29,22 +30,22 @@ public static class TaggingServiceCollectionExtensions
         // Application database comicbaecker.db (shared infrastructure, complete)
         services.TryAddSingleton<IAppDatabase, AppDatabase>();
 
-        // Metadata index (tagging-index)
+        // Metadata index (tagging-data)
         services.TryAddSingleton<IMetadataIndex, MetadataIndex>();
         services.AddSingleton<MetadataIndexingService>();
         services.AddSingleton<IIndexingQueue>(sp => sp.GetRequiredService<MetadataIndexingService>());
         services.AddHostedService(sp => sp.GetRequiredService<MetadataIndexingService>());
 
-        // Projects + reading lists (tagging-projects)
+        // Projects + reading lists (tagging-data)
         services.TryAddSingleton<IProjectStore, ProjectStore>();
         services.TryAddSingleton<IReadingListMatcher, ReadingListMatcher>();
+        services.TryAddSingleton<IVolumeAssignmentStore, VolumeAssignmentStore>();
 
         // Identification (tagging-identify)
         services.AddHttpClient(QuickTagService.HttpClientName, client => client.Timeout = TimeSpan.FromSeconds(30));
         services.TryAddSingleton<IImageHasher, ImageHasher>();
         services.TryAddSingleton<IIssueIdentifier, IssueIdentifier>();
         services.TryAddSingleton<IQuickTagService, QuickTagService>();
-        services.TryAddSingleton<IVolumeAssignmentStore, VolumeAssignmentStore>();
 
         // Tagging (tagging-services)
         services.TryAddSingleton<IMetadataPreparer, MetadataPreparer>();
@@ -55,7 +56,7 @@ public static class TaggingServiceCollectionExtensions
         services.TryAddSingleton<IBulkEditPresetStore, BulkEditPresetStore>();
         services.TryAddSingleton<IBulkEditService, BulkEditService>();
 
-        // Batch operations (tagging-batch)
+        // Batch operations (tagging-services)
         services.TryAddSingleton<IAutoTagOperation, AutoTagOperation>();
         services.TryAddSingleton<IRenameOperation, RenameOperation>();
         services.TryAddSingleton<IConvertOperation, ConvertOperation>();
@@ -64,6 +65,9 @@ public static class TaggingServiceCollectionExtensions
         services.TryAddSingleton<IParseFilenamesOperation, ParseFilenamesOperation>();
         services.TryAddSingleton<IApplyCblOperation, ApplyCblOperation>();
         services.TryAddSingleton<IApplyMatchesOperation, ApplyMatchesOperation>();
+
+        // Startup: create the IFileEventBus subscribers (index, projects, extract cache, thumbnails) eagerly (complete).
+        services.AddHostedService<FileEventSubscriberActivator>();
         return services;
     }
 }

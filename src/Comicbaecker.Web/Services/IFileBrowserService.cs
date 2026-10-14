@@ -26,7 +26,7 @@ public sealed record DirectoryListing(FileLocation Folder, FileRoot? Root, IRead
 /// Server-side file browser restricted to the configured roots (docs/plans/02-dateiexplorer.md "Dateisystem-Zugriff"): every
 /// request is RootName + relative path, resolved and checked with IFileAccessPolicy (symlinks/junctions re-checked, "..",
 /// absolute paths and ADS rejected); entries streamed with Directory.EnumerateFileSystemEntries; per-subfolder access errors
-/// become locked folders; hidden files per FileAccessOptions.ShowHiddenFiles; natural sort. Singleton. Module web-shell.
+/// become locked folders; hidden files per FileAccessOptions.ShowHiddenFiles; natural sort. Singleton. Module web-explorer-editor.
 /// </summary>
 public interface IFileBrowserService
 {
@@ -46,7 +46,7 @@ public interface IFileBrowserService
     IAsyncEnumerable<BrowserEntry> EnumerateComicsRecursiveAsync(FileLocation folder, int maxDepth, int maxResults, StrongBox<bool> truncated, CancellationToken cancellationToken);
 }
 
-/// <summary>Default <see cref="IFileBrowserService"/> (module web-shell).</summary>
+/// <summary>Default <see cref="IFileBrowserService"/> (module web-explorer-editor).</summary>
 public sealed class FileBrowserService : IFileBrowserService
 {
     /// <summary>Creates the service.</summary>
@@ -63,13 +63,13 @@ public sealed class FileBrowserService : IFileBrowserService
 
     /// <inheritdoc />
     public Task<DirectoryListing> ListAsync(FileLocation folder, bool includeAllFiles, CancellationToken cancellationToken) =>
-        throw new NotImplementedException("web-shell: see docs/plans/02-dateiexplorer.md (Dateisystem-Zugriff), KI-REQ-07");
+        throw new NotImplementedException("web-explorer-editor: see docs/plans/02-dateiexplorer.md (Dateisystem-Zugriff), KI-REQ-07");
 
     /// <inheritdoc />
     public Task<IReadOnlyList<BrowserEntry>> ListFoldersAsync(FileLocation folder, CancellationToken cancellationToken) =>
-        throw new NotImplementedException("web-shell: see docs/plans/02-dateiexplorer.md (Linke Spalte, Baum)");
+        throw new NotImplementedException("web-explorer-editor: see docs/plans/02-dateiexplorer.md (Linke Spalte, Baum)");
 
     /// <inheritdoc />
     public IAsyncEnumerable<BrowserEntry> EnumerateComicsRecursiveAsync(FileLocation folder, int maxDepth, int maxResults, StrongBox<bool> truncated, CancellationToken cancellationToken) =>
-        throw new NotImplementedException("web-shell: see docs/plans/02-dateiexplorer.md (Unterordner einbeziehen)");
+        throw new NotImplementedException("web-explorer-editor: see docs/plans/02-dateiexplorer.md (Unterordner einbeziehen)");
 }

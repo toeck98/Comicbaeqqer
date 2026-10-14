@@ -15,7 +15,8 @@ namespace Comicbaecker.Tagging.Settings;
 /// §7.3, settings dialog docs/spec/09-gui-dialogs.md §11). Stored in <c>&lt;DataDirectory&gt;/settings.json</c> by
 /// <see cref="ISettingsStore"/>, server-wide, edited on the settings page. Groups are nested classes with defaults.
 /// Not part of it: CLI-only "Commands"/"Runtime Options" (become per-job options), window geometry (browser localStorage),
-/// RAR executable (no external tools, KI-REQ-10), install id. Treat instances obtained from the store as READ-ONLY snapshots
+/// RAR executable / "RAR Tools" tab of the original (dropped: the 7-Zip console path is ADMIN configuration
+/// <c>Comicbaecker:Tools:SevenZip</c>, never a user setting – docs/plans/01-7zip-integration.md), install id. Treat instances obtained from the store as READ-ONLY snapshots
 /// (use <see cref="Clone"/> to edit).
 /// </summary>
 public sealed class AppSettings
