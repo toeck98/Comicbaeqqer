@@ -21,7 +21,7 @@ ownership and the rules for parallel implementation are in `docs/IMPLEMENTATION-
 | Archives | ZIP/CBZ read+write in-process via `System.IO.Compression` (own atomic rewrite). RAR/CBR, 7z/CB7, TAR/CBT via the **7-Zip console tool** configured by the admin (`Comicbaecker:Tools:SevenZip:Path`): 7z/CB7 and TAR/CBT read+write, RAR/CBR read-only (7-Zip cannot create RAR) -> writing to CBR = confirmed conversion to CBZ (default) or CB7. **No SharpCompress.** Details: `docs/plans/01-7zip-integration.md`. Folders as archives read+write |
 | Images | **SkiaSharp** (MIT) for decoding/encoding/thumbnails (+ `SkiaSharp.NativeAssets.Linux.NoDependencies` for Linux hosts). ImageSharp is NOT used (Split License, commercial restriction). Image hashes use our own Pillow-compatible resize/grayscale implementation on raw pixel buffers so hashes match the original |
 | HTML | **AngleSharp** (MIT) for HTML→text of online descriptions (KI-REQ-14) |
-| Database | **Microsoft.Data.Sqlite** for the online cache (WAL, short-lived connections, self-healing schema) |
+| Database | **Microsoft.Data.Sqlite**: `cache.db` for the online cache (WAL, short-lived connections, self-healing schema) and a separate `comicbaecker.db` for metadata index, projects, volume assignments and bulk edit presets (schema versioned per component, `AppDatabaseSchema`) – "clear cache" never touches projects |
 | HTTP | `IHttpClientFactory`, timeouts everywhere, `System.Threading.RateLimiting` for one process-wide limiter per API key (KI-REQ-06) |
 | Logging | `Microsoft.Extensions.Logging` + Serilog file sink (rolling, shared), in-app log viewer (ring buffer) |
 | Encodings | `System.Text.Encoding.CodePages` (CP437 for legacy ZIP names/comments) |
@@ -89,7 +89,7 @@ Two levels:
   },
   "Tools": {
     "SevenZip": { "Path": "C:\\Program Files\\7-Zip\\7z.exe", "TimeoutSeconds": 120, "MaxParallelProcesses": 4,
-                  "ExtractCacheDirectory": "", "ExtractCacheMaxMB": 2048 }
+                  "ExtractCacheDirectory": "", "ExtractCacheMaxMB": 2048, "MaxExtractSizeMB": 4096 }
   },
   "DataDirectory": "data",                 // settings.json, comicbaecker.db (index+projects), cache.db, caches, logs
   "Security": { "Authentication": "None" } // "None" | "Windows" (Negotiate)
@@ -109,7 +109,8 @@ Two levels:
   Per-path async lock so one archive is never written by two operations at once (KI-REQ-12).
 * Every batch isolates per-file errors and returns `FileResult { Path, Status, Message }` with
   `OperationStatus` = Success, NoMatch, LowConfidence, MultipleMatches, FetchFailed, RateLimited,
-  ReadFailed, WriteFailed, Skipped, Cancelled (KI-REQ-03/04). Every error message names the file.
+  ReadFailed, WriteFailed, Skipped, Unsupported (plan 01: 7-Zip missing, encrypted archive, RAR write without confirmed
+  conversion), Cancelled (KI-REQ-03/04). Every error message names the file.
 * Metadata objects are passed by value (deep `Clone()`); no service mutates a caller's instance
   (SRC-01, SRC-05, SRC-13, SRC-28).
 * All async APIs take a `CancellationToken`. UI updates only via `InvokeAsync`.

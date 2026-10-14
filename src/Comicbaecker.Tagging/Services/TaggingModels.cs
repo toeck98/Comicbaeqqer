@@ -201,10 +201,17 @@ public sealed record AutoTagOptions
     /// <summary>Search scope (plan 05): Auto, FixedVolumes or FromExistingTags.</summary>
     public IdentificationScope Scope { get; init; } = IdentificationScope.Auto;
 
-    /// <summary>Volume ids for <see cref="IdentificationScope.FixedVolumes"/> (all files).</summary>
+    /// <summary>
+    /// Volume ids for <see cref="IdentificationScope.FixedVolumes"/> (all files): plain source ids without the "4050-" prefix
+    /// (<c>ComicVineId.Id</c> from ComicVineIdParser.ParseList), as passed to IMetadataSource.FetchIssuesBySeriesAndNumberAsync.
+    /// </summary>
     public IReadOnlyList<string> VolumeIds { get; init; } = [];
 
-    /// <summary>Per-folder volume ids (folder location text "Root:/rel" -> ids) overriding <see cref="VolumeIds"/> (projects with several series).</summary>
+    /// <summary>
+    /// Per-folder volume ids (key = <c>FileLocation.ToString()</c> of the folder, "Root:/rel", compared like FileLocation.Comparer;
+    /// values = plain ids as in <see cref="VolumeIds"/>) overriding <see cref="VolumeIds"/> (projects with several series). Files in
+    /// folders without an entry use <see cref="VolumeIds"/> or, when that is empty, Auto (plan 05).
+    /// </summary>
     public IReadOnlyDictionary<string, IReadOnlyList<string>> FolderVolumeIds { get; init; } = new Dictionary<string, IReadOnlyList<string>>();
 
     /// <summary>Confirm number matches by cover (default from settings).</summary>

@@ -74,7 +74,10 @@ public sealed record IndexEntry
 /// </summary>
 public interface IMetadataIndex
 {
-    /// <summary>Returns valid rows for the given files (entries whose version differs or which are missing are omitted).</summary>
+    /// <summary>
+    /// Returns valid rows for the given files (entries whose version differs or which are missing are omitted). The dictionary
+    /// uses <see cref="FileLocation.Comparer"/> (case-insensitive on Windows).
+    /// </summary>
     Task<IReadOnlyDictionary<FileLocation, IndexEntry>> GetAsync(IReadOnlyCollection<(FileLocation Location, FileVersion Version)> files, CancellationToken cancellationToken);
 
     /// <summary>Reads the file (tags via IComicArchive) and stores/returns its row; read errors are stored in the row.</summary>

@@ -73,7 +73,10 @@ Module können **sofort** beginnen (fremde Dienste in Tests per NSubstitute erse
 ## 3. Regeln für Implementierer
 
 1. **Nur eigene Dateien ändern.** Neue Dateien nur in eigenen Ordnern (Namespace = Ordner-Namespace). Ein eigener
-   `_Imports.razor` in einem eigenen Komponentenordner ist erlaubt.
+   `_Imports.razor` in einem eigenen Komponentenordner ist erlaubt. Styles und Skripte der Web-Module nur als
+   CSS-Isolation (`Komponente.razor.css`) bzw. kollokiertes JS-Modul (`Komponente.razor.js`, per `IJSRuntime` importiert)
+   im eigenen Ordner; `wwwroot/**` gehört web-explorer-editor (Downloads wie der Projekt-CSV-Export laufen über ein eigenes
+   kollokiertes JS-Modul mit `DotNetStreamReference`).
 2. **Verträge sind stabil.** Alle im Grundgerüst öffentlich deklarierten Typen und Member (Interfaces, Records, Enums,
    Optionen, öffentliche Methoden-Signaturen) bleiben unverändert – auch in eigenen Dateien, denn andere Module rufen sie
    auf. Erlaubt: Methodenrümpfe füllen, `private`/`internal` Member und Typen ergänzen, **Konstruktoren eigener
@@ -155,7 +158,7 @@ genannten Modul, die UI beim zweiten.
 * **Bugs/Anforderungen:** Spec 01 B-05, B-06, B-08, B-09, B-11, B-12, B-14, B-17; U-01 … U-23 außer U-15 (→ Parser),
   U-17 (→ core-archives), U-18 (→ core-filesystem); T24, T30–T34; SRC-16, SRC-17, SRC-18, SRC-19, SRC-20;
   KI-REQ-01 (Merge-Funktionen), KI-REQ-08 (strenge Zahlen, totaler IssueString), KI-REQ-09, KI-REQ-14 (HTML).
-* **Vektoren:** `metadata-*.json` (außer comicinfo), `utils-*.json`, `talker-cleanup_html.json`, `talker-cv-role-titlecase.json`,
+* **Vektoren:** `metadata-*.json` (außer `metadata-comicinfo-*`, `metadata-prepare.json` → tagging-services), `utils-*.json`, `talker-cleanup_html.json`, `talker-cv-role-titlecase.json`,
   `identify-combine-notes.json`, `gui-dialogs-sequencematcher-ratio.json`, `gui-dialogs-sanitize-title.json`, `gui-dialogs-issue-sort.json`.
 * **Hinweis:** Wird von fast allen Modulen statisch benutzt – zuerst IssueString, UnicodeText, StrictNumbers, NaturalPathComparer,
   Clone/Overlay liefern und früh nach `main` mergen.
@@ -190,7 +193,8 @@ genannten Modul, die UI beim zweiten.
 * **Tests:** `tests/Comicbaecker.Core.Tests/Archives/` (Testdaten neu unter `TestData/core-archives/`, z. B. aufgezeichnete
   `7z l -slt`-Ausgaben von Windows-7z, Linux-7zz und p7zip, verschlüsselte Archive, RAR5).
 * **Implementieren:** `ArchiveDetector`, `ZipArchiver` (atomarer, verifizierter Rewrite, Raw-Copy, Kommentar-Dekodierung),
-  `FolderArchiver`, `ComicArchive`/`ComicArchiveFactory` (Capabilities, Seiten, Tags lesen/schreiben/löschen, ArchiveInfo-Cache,
+  `FolderArchiver`, `ComicArchive`/`ComicArchiveFactory` (Capabilities, Seiten, Tags lesen/schreiben/löschen, byte-genaues
+  `ReadRawTagBytesAsync`/`WriteRawTagsAsync` für das Rückgängig-Journal, ArchiveInfo-Cache,
   `ExpectedVersion`-Prüfung, Events), `PageList`, `FileHashing`, `ArchiveConverter` (CBZ/CB7, Endung korrigieren, Original erst nach
   Verifikation löschen, `Moved`/`Created` publizieren), `ThumbnailService` (SkiaSharp, LRU-Cache, Invalidierung per Event),
   `SevenZipRunner` (ohne Shell, `ArgumentList`, Standardschalter, Timeout/Abbruch mit Prozessbaum, Exit-Codes/Stderr,
@@ -383,9 +387,9 @@ genannten Modul, die UI beim zweiten.
 | Plan | Verträge |
 |---|---|
 | 01 7-Zip | `SevenZipOptions` (`Comicbaecker:Tools:SevenZip`), `ISevenZipRunner`/`SevenZipStatus`, `SevenZipListParser`, `SevenZipArchiver`, `IExtractCache`, `ArchiveCapabilities`, `OperationStatus.Unsupported`, `ConversionTargetFormat`, `ArchiveSettings.ConversionTargetFormat/DeleteOriginalAfterConversion`, `IArchiveConverter`, `TaggingContext.AllowConversion/ConversionTarget/DeleteOriginalAfterConversion`, `ConversionConfirmDialog`, Settings-Tab „Archive & 7-Zip“, `MaintenanceService` (Cache-Aufräumen) |
-| 02 Explorer | `IFileAccessPolicy.Resolve/ToLocation`, `FileLocation`, `FileVersion`, `IFileBrowserService`, `IFileSet`/`FolderFileSet`/`FileEntry`, `IWorkspace`, `IMetadataIndex`/`IIndexingQueue`, `IThumbnailService`, `/api/thumb`/`/api/page`, `IPathLockProvider`, `WriteTagsOptions.ExpectedVersion`, `ExplorerSettings` |
-| 03 Projekte | `IProjectStore`/`Project`/`ProjectItem`/`ProjectPlaceholder` (item_id, Platzhalter, owner/shared), `ProjectFileSet`, `IFileEventBus` (+ `FileEventSubscriberActivator`), `JobRequest.ProjectId`, `IWorkspace.TargetProjectId`, `AddToProjectDialog`, `ImportReadingListDialog`, `CblReadingListParser`, `IReadingListMatcher`, `AppDatabaseSchema.Projects` |
-| 04 Massenbearbeitung | `BulkEditSpec`/`FieldEdit`/`CounterOptions`/`FieldEditModes`, `BulkEditEvaluator`, `TemplateEngine` (Value-Modus), `IBulkEditService`/`BulkEditPreview.Inputs`, `IUndoJournal`, `IBulkEditPresetStore`, `BulkEditDisplay`, `MetadataFieldInfo`, `JobSnapshot.CanUndo`, `IWorkspaceActions.BulkEditAsync/UndoJobAsync` |
+| 02 Explorer | `IFileAccessPolicy.Resolve/ToLocation`, `FileLocation`, `FileVersion`, `IFileBrowserService`, `IFileSet`/`FolderFileSet`/`FileEntry`, `IFileSetFactory.CreateFolderSet(includeAllFiles)` („andere Dateien einblenden“), `IWorkspace`, `IMetadataIndex`/`IIndexingQueue`, `IThumbnailService`, `/api/thumb`/`/api/page`, `IPathLockProvider`, `WriteTagsOptions.ExpectedVersion`, `ExplorerSettings` |
+| 03 Projekte | `IProjectStore`/`Project`/`ProjectItem`/`ProjectPlaceholder` (item_id, Platzhalter, owner/shared), `IProjectStore.Changed` (andere Sitzungen aktualisieren), `IUserContext.GetProjectOwnerAsync` (Besitzer nur mit Anmeldung), Batch-Status `Skipped`/„missing“ für fehlende Dateien, `ProjectFileSet`, `IFileEventBus` (+ `FileEventSubscriberActivator`), `JobRequest.ProjectId`, `IWorkspace.TargetProjectId`, `AddToProjectDialog`, `ImportReadingListDialog`, `CblReadingListParser`, `IReadingListMatcher`, `AppDatabaseSchema.Projects` |
+| 04 Massenbearbeitung | `BulkEditSpec`/`FieldEdit`/`CounterOptions`/`FieldEditModes`, `BulkEditEvaluator`, `TemplateEngine` (Value-Modus), `IBulkEditService`/`BulkEditPreview.Inputs`, `IUndoJournal` (+ `IComicArchive.ReadRawTagBytesAsync/WriteRawTagsAsync`), `IBulkEditPresetStore`, `BulkEditDisplay`, `MetadataFieldInfo`, `JobSnapshot.CanUndo`, `IWorkspaceActions.BulkEditAsync/UndoJobAsync` |
 | 05 Volume-ID | `ComicVineIdParser`, `IdentifierOptions.Scope/VolumeIds/RequireCoverConfirmation/CompareAllCoversWhenNoNumber`, `IIssueIdentifier.IdentifyInVolumesAsync`, `IMetadataSource.FetchSeriesAsync/FetchIssuesInSeriesAsync(RefreshCache)/FetchIssuesBySeriesAndNumberAsync(ids[])/FindSeriesId`, `AutoTagOptions.Scope/VolumeIds/FolderVolumeIds`, `IVolumeAssignmentStore`, `AutoTagStartRequest/Result`, `OnlineSearchRequest.SeriesOnly`, `IndexEntry.SourceSeriesId` |
 
 `comicbaecker.db` (eine Datenbank, getrennt von `cache.db`): Infrastruktur `AppDatabase` (WAL, kurzlebige Verbindungen,
@@ -395,6 +399,12 @@ Versionierung pro Komponente in `schema_versions`), Schema Version 1 in `AppData
 ---
 
 ## 7. Offene Punkte
+
+* **Umbenennung in ComicBäqqer (Plan 06):** erfolgt direkt nach diesem Grundgerüst-Review und **vor** dem Anlegen der
+  Modul-Worktrees. Alle Pfade, Namespaces und Dateinamen in diesem Dokument gelten danach sinngemäß mit `ComicBaeqqer`.
+* **Modulübergreifende UI-Absprachen (ohne eigenen Typ):** Drag & Drop aus der Dateiliste auf ein Projekt überträgt
+  `IWorkspace.Selection` (FileList wählt die gezogene Zeile vorher aus, ProjectsPanel liest beim Drop die Auswahl und ruft
+  `IProjectStore.AddFilesAsync`). Projekt-Jobs schreiben den Status mit dem Ort von `NewPath ?? Path` zurück.
 
 * **7-Zip-Testfixtures:** Auf dem Entwicklungsrechner des Grundgerüsts ist kein 7-Zip installiert; aufgezeichnete
   `7z l -slt`-Ausgaben (Windows 7z, Linux 7zz, p7zip, verschlüsselt, RAR5, Umlaute) muss core-archives erzeugen und unter

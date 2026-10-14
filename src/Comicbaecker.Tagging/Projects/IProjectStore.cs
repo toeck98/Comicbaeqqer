@@ -87,7 +87,14 @@ public sealed record ProjectAddResult(int Added, int AlreadyPresent);
 /// </summary>
 public interface IProjectStore
 {
-    /// <summary>Projects visible to <paramref name="userName"/> (null = no authentication).</summary>
+    /// <summary>
+    /// Raised (on a background thread, after the change is committed) with the id of a project whose data or items changed –
+    /// by any user, a job status write or a followed file move. ProjectsPanel / ProjectFileSet of every circuit refresh with
+    /// InvokeAsync (plan 03 "Offene Ansichten anderer Benutzer werden ebenfalls benachrichtigt").
+    /// </summary>
+    event Action<Guid>? Changed;
+
+    /// <summary>Projects visible to <paramref name="userName"/> (null = no authentication; web: IUserContext.GetProjectOwnerAsync).</summary>
     Task<IReadOnlyList<Project>> GetProjectsAsync(string? userName, CancellationToken cancellationToken);
 
     /// <summary>One project or null.</summary>
@@ -123,7 +130,11 @@ public interface IProjectStore
     /// <summary>Sets the custom order (item ids in the new order).</summary>
     Task ReorderAsync(Guid projectId, IReadOnlyList<Guid> orderedItemIds, CancellationToken cancellationToken);
 
-    /// <summary>Writes the last-action statuses of a job into the items of a project (matched by location).</summary>
+    /// <summary>
+    /// Writes the last-action statuses of a job into the items of a project (matched by location, FileLocation.Comparer). Callers
+    /// pass the location of <c>Result.NewPath ?? Result.Path</c> (renamed/converted files: the item already follows the Moved
+    /// event, so implementations must apply pending moves before matching). Unmatched results are ignored.
+    /// </summary>
     Task UpdateStatusesAsync(Guid projectId, IReadOnlyList<(FileLocation File, FileResult Result)> results, CancellationToken cancellationToken);
 
     /// <summary>Updates all items referencing <paramref name="oldLocation"/> (rename/convert/move inside Comicbaecker).</summary>
@@ -162,6 +173,11 @@ public sealed class ProjectStore : IProjectStore
 
     /// <summary>Clock.</summary>
     public TimeProvider TimeProvider { get; }
+
+#pragma warning disable CS0067 // stub: raised once implemented (tagging-data)
+    /// <inheritdoc />
+    public event Action<Guid>? Changed;
+#pragma warning restore CS0067
 
     /// <inheritdoc />
     public Task<IReadOnlyList<Project>> GetProjectsAsync(string? userName, CancellationToken cancellationToken) =>

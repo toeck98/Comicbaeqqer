@@ -96,7 +96,7 @@ public sealed record IdentifierOptions
     /// <summary>Search scope (plan 05).</summary>
     public IdentificationScope Scope { get; init; } = IdentificationScope.Auto;
 
-    /// <summary>Volume (series) ids for <see cref="IdentificationScope.FixedVolumes"/> (several: one API request with "volume:id1|id2").</summary>
+    /// <summary>Volume (series) ids for <see cref="IdentificationScope.FixedVolumes"/>: plain source ids without "4050-" prefix (several: one API request with "volume:id1|id2").</summary>
     public IReadOnlyList<string> VolumeIds { get; init; } = [];
 
     /// <summary>Volume path: confirm a unique number match by cover comparison (mismatch -> LowConfidence). Default true ("Nummer genügt" = false).</summary>

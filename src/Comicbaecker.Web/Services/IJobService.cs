@@ -50,7 +50,11 @@ public sealed record JobRequest
     /// <summary>Job id (pre-assigned for bulk edits: the id is also the undo journal id, plan 04).</summary>
     public Guid Id { get; init; } = Guid.NewGuid();
 
-    /// <summary>When started from a project: per-file results are written to the project items (IProjectStore.UpdateStatusesAsync, plan 03).</summary>
+    /// <summary>
+    /// When started from a project: per-file results are written to the project items (IProjectStore.UpdateStatusesAsync with the
+    /// location of <c>NewPath ?? Path</c>, plan 03). Callers leave placeholder/missing rows in <see cref="Paths"/> out or pass them
+    /// so the batch reports Skipped "missing".
+    /// </summary>
     public Guid? ProjectId { get; init; }
 }
 

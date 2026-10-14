@@ -155,6 +155,21 @@ public interface IComicArchive : IDisposable
     /// <summary>Raw text of a format's entry ("" if absent).</summary>
     Task<string> ReadRawTagsAsync(string formatId, CancellationToken cancellationToken);
 
+    /// <summary>
+    /// Byte-exact content of a format's entry (e.g. ComicInfo.xml incl. foreign elements, BOM and whitespace), null if the
+    /// entry is absent. Used by the bulk edit undo journal (plan 04 "Rückgängig machen").
+    /// </summary>
+    Task<byte[]?> ReadRawTagBytesAsync(string formatId, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Restores a format's entry byte-exactly (plan 04 undo): <paramref name="content"/> = new entry bytes, null = remove the
+    /// entry. Same guarantees as <see cref="WriteTagsAsync"/> (path lock, capabilities, <see cref="WriteTagsOptions.ExpectedVersion"/>,
+    /// one atomic verified rewrite, FileEventKind.Changed); the bytes are NOT re-serialised and the page list is not touched
+    /// (<see cref="WriteTagsOptions.ApplyArchiveInfo"/> and <see cref="WriteTagsOptions.HashAlgorithm"/> are ignored).
+    /// RAR -> Unsupported (Detail "needs-conversion").
+    /// </summary>
+    Task<FileResult> WriteRawTagsAsync(string formatId, byte[]? content, WriteTagsOptions options, CancellationToken cancellationToken);
+
     /// <summary>Computes (or returns cached) <see cref="ArchiveInfo"/>; uses ReadAllEntries for solid archives.</summary>
     Task<ArchiveInfo> GetArchiveInfoAsync(ArchiveInfoOptions options, CancellationToken cancellationToken);
 

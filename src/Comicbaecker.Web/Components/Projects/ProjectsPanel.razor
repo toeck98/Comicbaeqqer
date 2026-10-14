@@ -1,6 +1,8 @@
 @* Projekte (module web-dialogs-projects). Spec: docs/plans/03-projektansicht.md (Bedienung, Dateien hinzufügen).
-   Project list (IProjectStore.GetProjectsAsync for IUserContext user) with file counts; Neu, Umbenennen, Beschreibung, Duplizieren,
-   Löschen (confirmation, never files), active target project (Ctrl+P), drop target for files from the explorer list,
+   Project list (IProjectStore.GetProjectsAsync(IUserContext.GetProjectOwnerAsync())) with file counts, refreshed on IProjectStore.Changed; Neu, Umbenennen, Beschreibung, Duplizieren,
+   Löschen (confirmation, never files), active target project (Ctrl+P), drop target for files from the explorer list (DROP CONTRACT: the payload is IWorkspace.Selection – FileList selects the dragged
+   row first if it is not selected; on drop add the selection's locations with IProjectStore.AddFilesAsync and toast the
+   ProjectAddResult, e.g. "3 Dateien waren bereits im Projekt"),
    'Leseliste importieren …' (IDialogLauncher.ShowImportReadingListAsync, last feature). *@
 
 <MudText Class="cb-placeholder">Platzhalter: Projekte – wird im Modul web-dialogs-projects implementiert.</MudText>

@@ -127,6 +127,9 @@ public abstract record BatchOptions
 /// A batch operation (spec 07 §6.3 batch loop): processes paths in order, isolates per-file errors, checks cancellation
 /// between files (and inside long files), reports progress, returns a <see cref="BatchResult"/> with one entry per path
 /// (cancelled remainder = Cancelled). Never throws except ArgumentException for invalid options. Writers hold path locks.
+/// A path that does not exist (e.g. a file of a project that was moved/deleted outside Comicbaecker) yields Skipped with
+/// Detail "missing" and is not counted as a failure (plan 03 "Fehlende Dateien"). A result for a renamed/converted file carries
+/// <c>NewPath</c>; the operation publishes FileEventKind.Moved/Created before reporting the result.
 /// </summary>
 /// <typeparam name="TOptions">Options type.</typeparam>
 public interface IBatchOperation<in TOptions>

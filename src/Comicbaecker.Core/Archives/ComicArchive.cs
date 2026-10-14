@@ -111,6 +111,14 @@ public sealed class ComicArchive : IComicArchive
         throw new NotImplementedException("core-archives: see docs/spec/03-archives.md §4.4");
 
     /// <inheritdoc />
+    public Task<byte[]?> ReadRawTagBytesAsync(string formatId, CancellationToken cancellationToken) =>
+        throw new NotImplementedException("core-archives: see docs/spec/03-archives.md §4.4, docs/plans/04-massenbearbeitung.md (Rückgängig machen)");
+
+    /// <inheritdoc />
+    public Task<FileResult> WriteRawTagsAsync(string formatId, byte[]? content, WriteTagsOptions options, CancellationToken cancellationToken) =>
+        throw new NotImplementedException("core-archives: see docs/plans/04-massenbearbeitung.md (Rückgängig machen), KI-REQ-02");
+
+    /// <inheritdoc />
     public Task<ArchiveInfo> GetArchiveInfoAsync(ArchiveInfoOptions options, CancellationToken cancellationToken) =>
         throw new NotImplementedException("core-archives: see docs/spec/03-archives.md §4.9, SRC-13");
 

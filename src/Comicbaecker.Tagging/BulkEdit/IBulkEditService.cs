@@ -48,7 +48,10 @@ public interface IBulkEditService
 /// <param name="Path">File path at the time of the edit.</param>
 /// <param name="VersionAfterEdit">Size+mtime right after the edit (undo asks before overwriting files changed since).</param>
 /// <param name="FormatId">Metadata format.</param>
-/// <param name="OriginalEntryBytes">Byte-exact original entry (e.g. ComicInfo.xml incl. foreign elements); null if the file had none.</param>
+/// <param name="OriginalEntryBytes">
+/// Byte-exact original entry (e.g. ComicInfo.xml incl. foreign elements) read with IComicArchive.ReadRawTagBytesAsync; null if
+/// the file had none. Restored with IComicArchive.WriteRawTagsAsync (null = remove the entry).
+/// </param>
 public sealed record UndoEntry(string Path, FileVersion? VersionAfterEdit, string FormatId, byte[]? OriginalEntryBytes);
 
 /// <summary>Undo outcome per file.</summary>
@@ -58,7 +61,9 @@ public sealed record UndoResult(IReadOnlyList<FileResult> Results);
 /// <summary>
 /// Undo journal in <c>&lt;DataDirectory&gt;/undo/&lt;jobId&gt;/</c> (plan 04 "Rückgängig machen"): original entries stored
 /// byte-exact before writing; restore asks (via the confirmChanged callback) before overwriting files changed since;
-/// retention (default 30 days) and max size cleanup. Module bulk-edit.
+/// retention (default 30 days) and max size cleanup. Files renamed/converted after the edit are followed through
+/// IFileEventBus (FileEventKind.Moved; the journal subscribes in its constructor – the singleton is created at startup by
+/// MaintenanceService). Module bulk-edit.
 /// </summary>
 public interface IUndoJournal
 {
@@ -129,8 +134,11 @@ public sealed class BulkEditService(ITaggingService tagging, IFilenameParser fil
 }
 
 /// <summary>Default <see cref="IUndoJournal"/> (module bulk-edit).</summary>
-public sealed class UndoJournal(IAppPaths paths, IComicArchiveFactory archives, ISettingsStore settings, TimeProvider timeProvider) : IUndoJournal
+public sealed class UndoJournal(IAppPaths paths, IComicArchiveFactory archives, ISettingsStore settings, IFileEventBus events, TimeProvider timeProvider) : IUndoJournal
 {
+    /// <summary>File events (follow moves of journaled files).</summary>
+    public IFileEventBus Events { get; } = events;
+
     /// <summary>Paths (undo directory).</summary>
     public IAppPaths Paths { get; } = paths;
 

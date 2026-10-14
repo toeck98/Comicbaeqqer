@@ -135,7 +135,10 @@ public interface IFileSet : IAsyncDisposable
 public interface IFileSetFactory
 {
     /// <summary>Folder set for the explorer route <c>/explorer/{root}/{**path}</c>.</summary>
-    IFileSet CreateFolderSet(FileLocation folder, bool recursive);
+    /// <param name="folder">Folder.</param>
+    /// <param name="recursive">"Unterordner einbeziehen".</param>
+    /// <param name="includeAllFiles">Switch "andere Dateien einblenden" (plan 02): non-comic files are listed too (State Listed, no indexing).</param>
+    IFileSet CreateFolderSet(FileLocation folder, bool recursive, bool includeAllFiles = false);
 
     /// <summary>Project set for <c>/projekt/{id}</c>.</summary>
     IFileSet CreateProjectSet(Guid projectId);
@@ -145,10 +148,11 @@ public interface IFileSetFactory
 public sealed class FolderFileSet : IFileSet
 {
     /// <summary>Creates the set (no I/O until <see cref="LoadAsync"/>).</summary>
-    public FolderFileSet(FileLocation folder, bool recursive, IFileBrowserService browser, IMetadataIndex index, IIndexingQueue indexing, IFileEventBus events)
+    public FolderFileSet(FileLocation folder, bool recursive, bool includeAllFiles, IFileBrowserService browser, IMetadataIndex index, IIndexingQueue indexing, IFileEventBus events)
     {
         Folder = folder;
         Recursive = recursive;
+        IncludeAllFiles = includeAllFiles;
         Browser = browser;
         Index = index;
         Indexing = indexing;
@@ -181,6 +185,9 @@ public sealed class FolderFileSet : IFileSet
 
     /// <inheritdoc />
     public bool Recursive { get; }
+
+    /// <summary>"Andere Dateien einblenden": non-comic files are listed too.</summary>
+    public bool IncludeAllFiles { get; }
 
     /// <inheritdoc />
     public IReadOnlyList<BrowserEntry> Subfolders { get; private set; } = [];
@@ -215,8 +222,8 @@ public sealed class FolderFileSet : IFileSet
 public sealed class FileSetFactory(IServiceProvider services) : IFileSetFactory
 {
     /// <inheritdoc />
-    public IFileSet CreateFolderSet(FileLocation folder, bool recursive) =>
-        ActivatorUtilities.CreateInstance<FolderFileSet>(services, folder, recursive);
+    public IFileSet CreateFolderSet(FileLocation folder, bool recursive, bool includeAllFiles = false) =>
+        ActivatorUtilities.CreateInstance<FolderFileSet>(services, folder, recursive, includeAllFiles);
 
     /// <inheritdoc />
     public IFileSet CreateProjectSet(Guid projectId) =>
