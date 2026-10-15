@@ -415,6 +415,16 @@ public sealed class GenericMetadataTests
     }
 
     [Fact]
+    public void MultiValuePageType_FrontCoverStory_IsRecognisedAsCover()
+    {
+        var md = new GenericMetadata { Pages = [new PageInfo { ArchiveIndex = 1, DisplayIndex = 1, Type = "FrontCover Story" }, new PageInfo { ArchiveIndex = 0, DisplayIndex = 0 }] };
+        md.ApplyDefaultPageList(["a", "b"]);
+        Assert.Equal("FrontCover Story", md.Pages[1].Type);
+        Assert.Equal("", md.Pages[0].Type); // no second cover is added
+        Assert.Equal([1], md.GetCoverPageIndexList());
+    }
+
+    [Fact]
     public void ApplyDefaultPageList_FrontCoverCompareIsCaseSensitive()
     {
         var md = new GenericMetadata { Pages = [new PageInfo { ArchiveIndex = 1, DisplayIndex = 1, Type = "frontcover" }] };

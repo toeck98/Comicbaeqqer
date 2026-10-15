@@ -220,7 +220,7 @@ public sealed class ComicArchiveTests
         Assert.False(unknown.Success);
     }
 
-    [Fact(Skip = "waits for core-metadata: GenericMetadata.ApplyDefaultPageList (P2)")]
+    [Fact]
     public async Task ReadTagsAppliesPageListAndReturnsNewInstanceEveryTime_B15_SRC28()
     {
         using var h = new Harness();
@@ -232,7 +232,7 @@ public sealed class ComicArchiveTests
         Assert.Single(first.Metadata.Pages);
     }
 
-    [Fact(Skip = "waits for core-metadata: GenericMetadata.ApplyDefaultPageList (P2)")]
+    [Fact]
     public async Task ApplyArchiveInfoWorksOnACopyAndFillsSizesAndHash()
     {
         using var h = new Harness();
