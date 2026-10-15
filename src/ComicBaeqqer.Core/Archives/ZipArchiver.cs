@@ -298,17 +298,39 @@ public sealed class ZipArchiver : IArchiver
         return bytes[..cut];
     }
 
+    private (long Length, long LastWriteTicks)? _directoryStamp;
+
+    private (long Length, long LastWriteTicks)? CurrentStamp()
+    {
+        try
+        {
+            var info = new FileInfo(Path);
+            return info.Exists ? (info.Length, info.LastWriteTimeUtc.Ticks) : null;
+        }
+        catch (IOException)
+        {
+            return null;
+        }
+    }
+
     private ZipDirectory LoadDirectory()
     {
-        if (_directory is not null)
+        // A cached listing is only valid for the file version it was read from: another operation may have replaced the
+        // archive since (atomic tag write), which makes the cached entry offsets wrong (CRC errors, unreadable entries).
+        if (_directory is not null && (_directoryStamp is null || _directoryStamp == CurrentStamp()))
         {
             return _directory;
         }
 
+        _directory = null;
+        _names = null;
         try
         {
             using var stream = OpenFile();
-            return _directory = ZipDirectory.Read(stream);
+            var stamp = (stream.Length, File.GetLastWriteTimeUtc(Path).Ticks);
+            var dir = ZipDirectory.Read(stream);
+            _directoryStamp = stamp;
+            return _directory = dir;
         }
         catch (Exception ex) when (ex is InvalidDataException or IOException or UnauthorizedAccessException or EndOfStreamException)
         {
@@ -316,7 +338,25 @@ public sealed class ZipArchiver : IArchiver
         }
     }
 
-    private FileStream OpenFile() => new(Path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete, 4096, FileOptions.None);
+    /// <summary>
+    /// Opens the archive for reading. File.Replace (atomic tag writes of another operation) leaves a window of a few
+    /// milliseconds in which the name does not resolve or is still locked, so a short retry is made before failing.
+    /// </summary>
+    private FileStream OpenFile()
+    {
+        const int attempts = 6;
+        for (var i = 0; ; i++)
+        {
+            try
+            {
+                return new FileStream(Path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete, 4096, FileOptions.None);
+            }
+            catch (Exception ex) when (i < attempts - 1 && ex is FileNotFoundException or DirectoryNotFoundException or IOException and not PathTooLongException)
+            {
+                Thread.Sleep(20);
+            }
+        }
+    }
 
     private ZipEntryInfo Find(string entryName)
     {

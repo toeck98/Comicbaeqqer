@@ -67,7 +67,7 @@ public sealed class ArchiveDetector : IArchiveDetector
                 return new ArchiveDetectionResult(ArchiveFormat.Folder, false, "");
             }
 
-            if (!File.Exists(path))
+            if (!FileExistsAllowingForReplace(path))
             {
                 return new ArchiveDetectionResult(ArchiveFormat.Unknown, false, "", "file not found");
             }
@@ -114,6 +114,30 @@ public sealed class ArchiveDetector : IArchiveDetector
     };
 
     /// <summary>Content sniffing in the order Zip, 7z, RAR, TAR.</summary>
+    /// <summary>
+    /// File.Replace (used for atomic tag writes) leaves a window of a few milliseconds on Windows in which the target name
+    /// does not resolve. A reader that opens the archive in that window must not report "file not found", so a missing
+    /// file is re-checked briefly before it is considered really gone.
+    /// </summary>
+    private static bool FileExistsAllowingForReplace(string path)
+    {
+        const int attempts = 5;
+        for (var i = 0; i < attempts; i++)
+        {
+            if (File.Exists(path))
+            {
+                return true;
+            }
+
+            if (i < attempts - 1)
+            {
+                Thread.Sleep(15);
+            }
+        }
+
+        return false;
+    }
+
     private static (ArchiveFormat Format, bool Prefixed) Sniff(string path)
     {
         using var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete, 1, FileOptions.None);

@@ -24,12 +24,13 @@ Zuständigkeiten, Verträge und Regeln: `docs/IMPLEMENTATION-PLAN.md`.
 | P2 | Metadatenmodell: Kopie, Overlay, Mitwirkende, Seiten, Merge-Reihenfolge (core-metadata Teil 2) | fertig (24bd4b1) |
 | P2b | Rest core-metadata: Verlage, SequenceMatcher, IsoCodes, HtmlDescriptionCleaner, TitleText, TextUtil (Split, SplitUrls, ParseDateStr, CombineNotes, ParseVersion) | fertig (a428e8a) |
 | P5b | 2 übersprungene P5-Tests aktivieren; P2-Fehler: ApplyDefaultPageList/GetCoverPageIndexList erkennen Leerzeichen-getrennte Seitentypen ("FrontCover Story") nicht; 1 übersprungene Assertion in P3 | fertig (in P2b erledigt) |
+| P5c | ThumbnailService | fertig (2efe769) |
 | P3 | ComicInfo.xml lesen/schreiben + XSD-Prüfung (core-comicinfo) | fertig (8afe3f8) |
 | P4 | Pfad-Freigaben, Pfadsperren, atomare Dateioperationen (core-filesystem) | fertig (6792b6d) |
 | P5 | ZIP- und Ordner-Archive, ComicArchive ohne 7-Zip (core-archives Teil 1) | fertig (a26b51f); 2 Tests warten auf P2/P3 (ReadTags mit Seitenliste, ApplyArchiveInfo): in P5b entskippen |
 | P6 | TaggingService Lesen/Speichern, Einstellungen speichern (tagging-services Teil 1) | fertig (667c669) |
 | P7 | Web: Layout, Freigaben-Baum, Explorer-Liste (web-explorer-editor Teil 1) | fertig (1cca438); Kacheln ohne Cover, Thumbnail-/Seiten-Endpunkte und UiDialogService noch offen (P8) |
-| P8 | Web: Metadaten-Editor (eine Datei), Cover-Ansicht, Speichern (web-explorer-editor Teil 2) | offen |
+| P8 | Web: Metadaten-Editor (eine Datei), Cover-Ansicht, Speichern (web-explorer-editor Teil 2) | fertig (bd36bf1); offen: Lese-/Schreibformat wird nicht gespeichert (GM-42), GTIN-Hervorhebung wartet auf GtinValidator, Dateiname-parsen wartet auf P15 |
 | R1 | Review M1 + Test im Browser mit Beispiel-CBZ | offen |
 
 ## M2 – Online
@@ -81,6 +82,8 @@ Zuständigkeiten, Verträge und Regeln: `docs/IMPLEMENTATION-PLAN.md`.
 **Messwert:** P1 + P4 parallel = 345k Subagent-Tokens in 9 Minuten. Zwei parallele Pakete pro Runde funktionieren.
 **Ablauf seit P4:** Agenten committen im eigenen Worktree und melden den Commit; der Merge nach `main` erfolgt durch den Lead (die Sandbox blockiert `git -C <main> merge` aus Worktrees).
 
-**Stand 15.10.2026 (Pause auf Wunsch):** P1–P7, P2b, P5b fertig und auf `main`, 1035 Tests grün, 0 Warnungen. Nächster Schritt: P8 (Metadaten-Editor, Cover, Speichern, UiDialogService, Thumbnail-/Seiten-Endpunkte), dann R1. Verbrauch bisher je Runde mit zwei Paketen: 345k-500k Subagent-Tokens.
+**Stand 15.10.2026 (Nach P8):** P8 und P5c sind gemerged. Ein im Test aufgefallener echter Fehler wurde behoben: ein geöffnetes ZIP-Archiv las nach einem fremden Schreibvorgang mit veraltetem Inhaltsverzeichnis (CRC-Fehler, „file not found“ im Ersetzungsfenster); Lösung: Verzeichnis nur für die gelesene Dateiversion gültig, Wiederholungsversuch beim Öffnen. Nächster Schritt: R1 (Review M1 + Browsertest).
+
+**Älterer Stand (Pause auf Wunsch):** P1–P7, P2b, P5b fertig und auf `main`, 1035 Tests grün, 0 Warnungen. Nächster Schritt: P8 (Metadaten-Editor, Cover, Speichern, UiDialogService, Thumbnail-/Seiten-Endpunkte), dann R1. Verbrauch bisher je Runde mit zwei Paketen: 345k-500k Subagent-Tokens.
 
 Die Paketzahl ist eine Schätzung und wird nach dem Pilot (P1) angepasst.
