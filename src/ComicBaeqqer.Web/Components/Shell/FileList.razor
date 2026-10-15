@@ -9,6 +9,7 @@
 @inject IWorkspace Workspace
 @inject IWorkspaceActions Actions
 @inject IFileBrowserService Browser
+@inject IImageUrlBuilder Urls
 @inject IUiDialogService Ui
 @inject NavigationManager Nav
 @inject IJSRuntime JS
@@ -183,11 +184,21 @@
         }
         else if (row.File is { } file)
         {
-            <MudIcon Icon="@(file.IsFolderComic ? Icons.Material.Filled.FolderZip : Icons.Material.Filled.MenuBook)" Size="Size.Large" />
+            <div class="cb-tile-cover" data-testid="tile-cover">
+                <MudIcon Icon="@(file.IsFolderComic ? Icons.Material.Filled.FolderZip : Icons.Material.Filled.MenuBook)" Size="Size.Large" />
+                @if (file.Location is { } location && file.State is FileEntryState.Listed or FileEntryState.Indexed)
+                {
+                    @* the cover thumbnail lies over the icon; a missing/unreadable cover (422/404) hides the image and leaves the icon *@
+                    <img class="cb-tile-img" src="@Urls.ThumbUrl(location, TileThumbWidth)" alt="" loading="lazy" draggable="false" onerror="this.style.visibility='hidden'" data-testid="tile-img" />
+                }
+            </div>
             <div class="cb-tile-name" title="@file.Name">@file.Name</div>
             <div class="cb-tile-meta">@FileListModel.FormatByExtension(file.Name) @FileListModel.FormatSize(file.Version?.Length)</div>
         }
     </div>;
+
+    /// <summary>Width (pixels) requested for the cover thumbnails of the tiles.</summary>
+    private const int TileThumbWidth = 200;
 
     /// <summary>Filter text (name and series).</summary>
     [Parameter]
