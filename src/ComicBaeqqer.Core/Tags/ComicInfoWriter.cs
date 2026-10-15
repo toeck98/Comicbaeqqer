@@ -420,13 +420,13 @@ internal sealed class ComicInfoWriter
             }
         }
 
-        if (before is not null)
-        {
-            before.AddBeforeSelf(element);
-        }
-        else if (after is not null)
+        if (after is not null && (before is null || XNode.CompareDocumentOrder(after, before) < 0))
         {
             after.AddAfterSelf(element);
+        }
+        else if (before is not null)
+        {
+            before.AddBeforeSelf(element);
         }
         else
         {

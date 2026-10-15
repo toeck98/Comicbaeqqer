@@ -24,7 +24,7 @@ internal static partial class ComicInfoReader
 
     public static TagReadResult Read(ReadOnlySpan<byte> data)
     {
-        var doc = ComicInfoDocument.TryLoad(data, out var error);
+        var doc = ComicInfoDocument.TryLoad(data, out var error, out var repaired);
         if (doc?.Root is null)
         {
             return TagReadResult.Failed(error ?? "The ComicInfo.xml block cannot be read.");
@@ -32,7 +32,10 @@ internal static partial class ComicInfoReader
 
         try
         {
-            return Convert(doc.Root);
+            var result = Convert(doc.Root);
+            return repaired
+                ? result with { Warnings = ["The block contained characters that are not allowed in XML 1.0; they were removed.", .. result.Warnings] }
+                : result;
         }
         catch (Exception ex) when (ex is not OutOfMemoryException)
         {

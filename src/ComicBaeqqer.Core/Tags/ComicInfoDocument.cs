@@ -2,6 +2,7 @@ using System.Text;
 using System.Text.RegularExpressions;
 using System.Xml;
 using System.Xml.Linq;
+using ComicBaeqqer.Core.Text;
 
 namespace ComicBaeqqer.Core.Tags;
 
@@ -31,6 +32,7 @@ internal static partial class ComicInfoDocument
         DtdProcessing = DtdProcessing.Ignore,
         XmlResolver = null,
         CheckCharacters = false,
+        IgnoreWhitespace = true,
         IgnoreProcessingInstructions = true,
     };
 
@@ -41,9 +43,13 @@ internal static partial class ComicInfoDocument
     /// Parses a block. Returns null and sets <paramref name="error"/> if it is empty, not well-formed or the root is not
     /// <c>ComicInfo</c> (matched by local name; a namespace is accepted).
     /// </summary>
-    public static XDocument? TryLoad(ReadOnlySpan<byte> data, out string? error)
+    public static XDocument? TryLoad(ReadOnlySpan<byte> data, out string? error) => TryLoad(data, out error, out _);
+
+    /// <summary>Same as <see cref="TryLoad(ReadOnlySpan{byte}, out string?)"/>; <paramref name="repaired"/> is set when characters that are invalid in XML 1.0 had to be removed (B-26).</summary>
+    public static XDocument? TryLoad(ReadOnlySpan<byte> data, out string? error, out bool repaired)
     {
         error = null;
+        repaired = false;
         if (data.IsEmpty)
         {
             error = "The ComicInfo.xml block is empty.";
@@ -71,7 +77,9 @@ internal static partial class ComicInfoDocument
             try
             {
                 var text = DecodeLenient(bytes);
-                text = DeclarationRegex().Replace(text.TrimStart(), "", 1);
+                var cleaned = UnicodeText.RemoveInvalidXmlChars(text);
+                repaired = cleaned.Length != text.Length;
+                text = DeclarationRegex().Replace(cleaned.TrimStart(), "", 1);
                 using var reader = XmlReader.Create(new StringReader(text), ReaderSettings);
                 doc = XDocument.Load(reader, LoadOptions.None);
             }
