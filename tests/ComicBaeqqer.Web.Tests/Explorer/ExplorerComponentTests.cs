@@ -478,9 +478,9 @@ public sealed class SelectionToolbarComponentTests : ExplorerComponentTestBase
         var buttons = cut.FindAll(".cb-selection-toolbar .cb-toolbtn button.mud-button-root");
         Assert.NotEmpty(buttons);
         Assert.All(buttons, b => Assert.True(b.HasAttribute("disabled")));
-        // Speichern and Tags löschen are implemented (editor part), all others are still stubs
+        // Speichern and Tags löschen are implemented (editor part), online search and auto-tag are implemented by web-dialogs-projects, all others are still stubs
         var stubs = cut.FindAll(".cb-toolbtn").Where(s => s.GetAttribute("title") is not null).ToList();
-        Assert.Equal(9, stubs.Count);
+        Assert.Equal(7, stubs.Count);
         Assert.All(stubs, s => Assert.Equal("Noch nicht implementiert", s.GetAttribute("title")));
         Assert.Contains("Keine Auswahl", cut.Markup);
     }

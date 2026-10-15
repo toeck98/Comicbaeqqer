@@ -164,3 +164,38 @@ public sealed record AutoTagSummary(int Success, int MultipleMatches, int LowCon
         return text.ToString();
     }
 }
+
+/// <summary>Stores the volume assignments the user asked to remember (plan 05 "Gemerkte Zuordnungen").</summary>
+public static class AutoTagPersistence
+{
+    /// <summary>
+    /// Per-folder table entries are stored per folder; the volumes for the whole selection go to the project (project view) or to the
+    /// current folder (explorer). Existing assignments are overwritten.
+    /// </summary>
+    public static async Task RememberVolumesAsync(Tagging.Volumes.IVolumeAssignmentStore store, AutoTagOptions options, Core.FileSystem.FileLocation? currentFolder, Guid? projectId, CancellationToken cancellationToken)
+    {
+        static IReadOnlyList<ComicVineId> ToIds(IEnumerable<string> ids) => [.. ids.Select(id => new ComicVineId(ComicVineIdKind.Volume, id))];
+
+        foreach (var (folderKey, ids) in options.FolderVolumeIds)
+        {
+            if (ids.Count > 0)
+            {
+                await store.SetAsync(Tagging.Volumes.VolumeAssignmentScope.Folder, folderKey, ToIds(ids), cancellationToken).ConfigureAwait(false);
+            }
+        }
+
+        if (options.VolumeIds.Count == 0)
+        {
+            return;
+        }
+
+        if (projectId is { } project)
+        {
+            await store.SetAsync(Tagging.Volumes.VolumeAssignmentScope.Project, VolumeScopeKeys.Project(project), ToIds(options.VolumeIds), cancellationToken).ConfigureAwait(false);
+        }
+        else if (currentFolder is not null)
+        {
+            await store.SetAsync(Tagging.Volumes.VolumeAssignmentScope.Folder, VolumeScopeKeys.Folder(currentFolder), ToIds(options.VolumeIds), cancellationToken).ConfigureAwait(false);
+        }
+    }
+}

@@ -99,15 +99,6 @@ public sealed partial class WorkspaceActions : IWorkspaceActions
     public Task CopyTagsAsync() => throw new NotImplementedException("web-explorer-editor: see docs/spec/08-gui-main-window.md §1.15, GM-06, GM-18");
 
     /// <inheritdoc />
-    public Task SearchOnlineAsync(bool literal) => throw new NotImplementedException("web-explorer-editor: see docs/spec/09-gui-dialogs.md §1 query_online");
-
-    /// <inheritdoc />
-    public Task AutoIdentifyAsync() => throw new NotImplementedException("web-explorer-editor: see docs/spec/09-gui-dialogs.md §1, §1.10");
-
-    /// <inheritdoc />
-    public Task AutoTagAsync() => throw new NotImplementedException("web-explorer-editor: see docs/spec/09-gui-dialogs.md §5, docs/plans/05-autotag-volume-id.md");
-
-    /// <inheritdoc />
     public Task RenameAsync() => throw new NotImplementedException("web-explorer-editor: see docs/spec/09-gui-dialogs.md §10.1");
 
     /// <inheritdoc />
@@ -137,7 +128,5 @@ public sealed partial class WorkspaceActions : IWorkspaceActions
     /// <inheritdoc />
     public Task CopyPathAsync() => throw new NotImplementedException("web-explorer-editor: see docs/plans/02-dateiexplorer.md (Aktionen: Pfad kopieren)");
 
-    /// <inheritdoc />
-    public Task ReviewAutoTagResultsAsync(Guid jobId) => throw new NotImplementedException("web-explorer-editor: see docs/spec/09-gui-dialogs.md §5 step 6, §9");
 
 }

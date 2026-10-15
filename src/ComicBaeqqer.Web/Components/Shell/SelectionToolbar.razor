@@ -13,8 +13,10 @@
     <MudText Typo="Typo.caption" Class="mr-2" data-testid="selection-count">@SelectionText</MudText>
     <MudToolBar Dense="true" WrapContent="true" Class="pa-0">
         @Button("Speichern", Icons.Material.Filled.Save, Actions.SaveAsync, implemented: true)
-        @Button("Online suchen", Icons.Material.Filled.Search, () => Actions.SearchOnlineAsync(false), implemented: false)
-        @Button("Auto-Tag", Icons.Material.Filled.AutoFixHigh, Actions.AutoTagAsync, implemented: false)
+        @Button("Online suchen", Icons.Material.Filled.Search, () => Actions.SearchOnlineAsync(false), implemented: true)
+        @Button("Wörtliche Suche", Icons.Material.Filled.ManageSearch, () => Actions.SearchOnlineAsync(true), implemented: true)
+        @Button("Automatisch identifizieren", Icons.Material.Filled.FindInPage, Actions.AutoIdentifyAsync, implemented: true)
+        @Button("Auto-Tag",Icons.Material.Filled.AutoFixHigh, Actions.AutoTagAsync, implemented: true)
         @Button("Umbenennen", Icons.Material.Filled.DriveFileRenameOutline, Actions.RenameAsync, implemented: false)
         @Button("Als CBZ exportieren/konvertieren", Icons.Material.Filled.Archive, Actions.ConvertAsync, implemented: false)
         @Button("Tags löschen", Icons.Material.Filled.DeleteSweep, Actions.RemoveTagsAsync, implemented: true)
