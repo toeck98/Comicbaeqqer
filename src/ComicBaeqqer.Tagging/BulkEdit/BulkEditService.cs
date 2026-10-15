@@ -274,7 +274,9 @@ public sealed class BulkEditService(ITaggingService tagging, IFilenameParser fil
 
     private sealed record BlockReason(OperationStatus Status, string Message, string Detail)
     {
-        public FileResult ToResult(string path) => new(path, Status, Message) { Detail = Detail };
+        public string MessageFor(string path) => Message.Contains(path, StringComparison.Ordinal) ? Message : $"'{path}': {Message}";
+
+        public FileResult ToResult(string path) => new(path, Status, MessageFor(path)) { Detail = Detail };
     }
 
     private sealed record Prepared(
@@ -287,7 +289,7 @@ public sealed class BulkEditService(ITaggingService tagging, IFilenameParser fil
         public BulkEditPreview ToPreview() => new(
             Rows,
             SpecErrors,
-            Blocked.ToDictionary(pair => pair.Key, pair => pair.Value.Message, PathComparer),
+            Blocked.ToDictionary(pair => pair.Key, pair => pair.Value.MessageFor(pair.Key), PathComparer),
             Inputs);
     }
 }
