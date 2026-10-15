@@ -22,13 +22,13 @@ Zuständigkeiten, Verträge und Regeln: `docs/IMPLEMENTATION-PLAN.md`.
 |---|---|---|
 | P1 | IssueString, strenge Zahlen, Unicode-Basis, natürliche Sortierung (core-metadata Teil 1) | fertig (e971cf2, 228 Tests) |
 | P2 | Metadatenmodell: Kopie, Overlay, Mitwirkende, Seiten, Merge-Reihenfolge (core-metadata Teil 2) | fertig (24bd4b1) |
-| P2b | Rest core-metadata: Verlage, SequenceMatcher, IsoCodes, HtmlDescriptionCleaner, TitleText, TextUtil (Split, SplitUrls, ParseDateStr, CombineNotes, ParseVersion) | offen |
-| P5b | 2 übersprungene P5-Tests aktivieren; P2-Fehler: ApplyDefaultPageList/GetCoverPageIndexList erkennen Leerzeichen-getrennte Seitentypen ("FrontCover Story") nicht; 1 übersprungene Assertion in P3 | offen (läuft mit P2b) |
+| P2b | Rest core-metadata: Verlage, SequenceMatcher, IsoCodes, HtmlDescriptionCleaner, TitleText, TextUtil (Split, SplitUrls, ParseDateStr, CombineNotes, ParseVersion) | fertig (a428e8a) |
+| P5b | 2 übersprungene P5-Tests aktivieren; P2-Fehler: ApplyDefaultPageList/GetCoverPageIndexList erkennen Leerzeichen-getrennte Seitentypen ("FrontCover Story") nicht; 1 übersprungene Assertion in P3 | fertig (in P2b erledigt) |
 | P3 | ComicInfo.xml lesen/schreiben + XSD-Prüfung (core-comicinfo) | fertig (8afe3f8) |
 | P4 | Pfad-Freigaben, Pfadsperren, atomare Dateioperationen (core-filesystem) | fertig (6792b6d) |
 | P5 | ZIP- und Ordner-Archive, ComicArchive ohne 7-Zip (core-archives Teil 1) | fertig (a26b51f); 2 Tests warten auf P2/P3 (ReadTags mit Seitenliste, ApplyArchiveInfo): in P5b entskippen |
 | P6 | TaggingService Lesen/Speichern, Einstellungen speichern (tagging-services Teil 1) | fertig (667c669) |
-| P7 | Web: Layout, Freigaben-Baum, Explorer-Liste (web-explorer-editor Teil 1) | offen |
+| P7 | Web: Layout, Freigaben-Baum, Explorer-Liste (web-explorer-editor Teil 1) | fertig (1cca438); Kacheln ohne Cover, Thumbnail-/Seiten-Endpunkte und UiDialogService noch offen (P8) |
 | P8 | Web: Metadaten-Editor (eine Datei), Cover-Ansicht, Speichern (web-explorer-editor Teil 2) | offen |
 | R1 | Review M1 + Test im Browser mit Beispiel-CBZ | offen |
 
@@ -80,5 +80,7 @@ Zuständigkeiten, Verträge und Regeln: `docs/IMPLEMENTATION-PLAN.md`.
 
 **Messwert:** P1 + P4 parallel = 345k Subagent-Tokens in 9 Minuten. Zwei parallele Pakete pro Runde funktionieren.
 **Ablauf seit P4:** Agenten committen im eigenen Worktree und melden den Commit; der Merge nach `main` erfolgt durch den Lead (die Sandbox blockiert `git -C <main> merge` aus Worktrees).
+
+**Stand 15.10.2026 (Pause auf Wunsch):** P1–P7, P2b, P5b fertig und auf `main`, 1035 Tests grün, 0 Warnungen. Nächster Schritt: P8 (Metadaten-Editor, Cover, Speichern, UiDialogService, Thumbnail-/Seiten-Endpunkte), dann R1. Verbrauch bisher je Runde mit zwei Paketen: 345k-500k Subagent-Tokens.
 
 Die Paketzahl ist eine Schätzung und wird nach dem Pilot (P1) angepasst.
