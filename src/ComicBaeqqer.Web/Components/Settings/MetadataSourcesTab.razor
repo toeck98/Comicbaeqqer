@@ -1,17 +1,158 @@
-@* Settings tab "Metadatenquellen" (module web-dialogs-projects). Spec: docs/spec/09-gui-dialogs.md §11.5, §12.
-   Source combo, Comic Vine API key (masked, never sent back: '(gesetzt)' + replace/clear), URL, custom parameters, shared key, rate-limit options,
-   cache TTLs, image cache limits, quick-tag server (QuickTagSettings: URL, max distance, hashes, exact only, timeout),
-   'API testen' (async, not persisted, IMetadataSource.TestApiKeyAsync).
+@inherits SettingsTabBase
+@using ComicBaeqqer.Online.Models
+@using ComicBaeqqer.Online.Settings
+@using ComicBaeqqer.Online.Sources
+@* Settings tab "Metadatenquellen" (module web-dialogs-projects). Spec: docs/spec/09-gui-dialogs.md §11.5, §12 (GD-38, GD-45, GD-46).
+   Source selection (only sources that have a settings section here, GD-45), Comic Vine options, API key (never sent back to the browser: "(gesetzt)",
+   replace/remove) with asynchronous "Schlüssel testen" (timeout, persists nothing), online cache and image cache limits.
    CONTRACT (frozen): parameters Settings (editable clone, bind directly) and Validation (errors keyed by property path). *@
+@inject IMetadataSourceRegistry Registry
 
-<MudText Class="cb-placeholder">Platzhalter: Einstellungen – Metadatenquellen – wird im Modul web-dialogs-projects implementiert.</MudText>
+<div data-testid="sources-tab">
+    <SettingsField Label="Metadatenquelle" TestId="source-select" Error="@Err("Sources.Source")">
+        <select @onchange="e => Settings.Sources.Source = e.Value?.ToString() ?? string.Empty" data-testid="source-select-input">
+            @foreach (var source in OfferedSources())
+            {
+                <option value="@source.Id" selected="@(source.Id == Settings.Sources.Source)">@source.Name</option>
+            }
+        </select>
+    </SettingsField>
+
+    <MudPaper Outlined="true" Class="pa-3 mb-3" data-testid="comicvine-section">
+        <MudText Typo="Typo.subtitle2" Class="mb-1">@(Registry.Find("comicvine")?.Name ?? "Comic Vine")</MudText>
+        @if (Registry.Find("comicvine") is { Website.Length: > 0 } cv)
+        {
+            <MudText Typo="Typo.caption" Class="d-block mb-2">Website: <a href="@cv.Website" target="_blank" rel="noopener noreferrer">@cv.Website</a></MudText>
+        }
+
+        <SettingsField Label="API-Schlüssel" TestId="api-key" Error="@Err("Sources.ComicVine.ApiKey")"
+                       Help="@(HasKey ? "Ein Schlüssel ist gespeichert (wird nie angezeigt). Zum Ersetzen einen neuen eintragen." : "Noch kein Schlüssel gespeichert.")">
+            <input type="password" autocomplete="off" value="@_keyInput" placeholder="@(HasKey ? "(gesetzt)" : "")" @oninput="OnKeyInput" data-testid="api-key-input" />
+        </SettingsField>
+        <div class="mb-2">
+            <MudButton Variant="Variant.Outlined" Size="Size.Small" Disabled="_testing" OnClick="TestKeyAsync" data-testid="test-key">Schlüssel testen</MudButton>
+            <MudButton Variant="Variant.Text" Size="Size.Small" Disabled="@(!HasKey)" OnClick="RemoveKey" data-testid="remove-key">Schlüssel entfernen</MudButton>
+            @if (_testMessage is not null)
+            {
+                <MudText Typo="Typo.caption" Class="d-block mt-1" Color="@(_testOk ? Color.Success : Color.Error)" data-testid="test-result">@_testMessage</MudText>
+            }
+        </div>
+
+        <SettingsField Label="API-Adresse" TestId="api-url" Error="@Err("Sources.ComicVine.ApiUrl")" Help="Leer lassen für die Standardadresse.">
+            <input type="text" value="@Settings.Sources.ComicVine.ApiUrl" placeholder="@ComicVineSettings.DefaultApiUrl" @oninput="e => Settings.Sources.ComicVine.ApiUrl = Blank(e.Value)" data-testid="api-url-input" />
+        </SettingsField>
+        <SettingsField Label="Zusätzliche URL-Parameter" TestId="url-params">
+            <input type="text" value="@Settings.Sources.ComicVine.CustomUrlParameters" @oninput="e => Settings.Sources.ComicVine.CustomUrlParameters = Blank(e.Value)" data-testid="url-params-input" />
+        </SettingsField>
+        <label class="d-block mb-1"><input type="checkbox" checked="@Settings.Sources.ComicVine.UseSeriesStartAsVolume" @onchange="e => Settings.Sources.ComicVine.UseSeriesStartAsVolume = (bool)e.Value!" data-testid="start-as-volume" /> Startjahr der Serie als Volume verwenden</label>
+        <label class="d-block mb-1"><input type="checkbox" checked="@Settings.Sources.ComicVine.UseSeriesStartYearAsFallbackYear" @onchange="e => Settings.Sources.ComicVine.UseSeriesStartYearAsFallbackYear = (bool)e.Value!" data-testid="start-year-fallback" /> Startjahr der Serie als Ersatz verwenden, wenn die Ausgabe kein Jahr hat</label>
+        <label class="d-block mb-1"><input type="checkbox" checked="@Settings.Sources.ComicVine.WriteIssueCount" @onchange="e => Settings.Sources.ComicVine.WriteIssueCount = (bool)e.Value!" data-testid="write-issue-count" /> Anzahl der Ausgaben mitschreiben</label>
+        <label class="d-block mb-2"><input type="checkbox" checked="@Settings.Sources.ComicVine.DisableRateLimiting" @onchange="e => Settings.Sources.ComicVine.DisableRateLimiting = (bool)e.Value!" data-testid="disable-rate-limit" /> Begrenzung der Abfragerate abschalten (nicht empfohlen)</label>
+        <SettingsField Label="Längste Wartezeit bei Abfragegrenze (Sekunden)" TestId="max-wait" Error="@Err("Sources.ComicVine.MaxRateLimitWaitSeconds")">
+            <input type="number" min="0" value="@Settings.Sources.ComicVine.MaxRateLimitWaitSeconds" @onchange="e => SetInt(e, v => Settings.Sources.ComicVine.MaxRateLimitWaitSeconds = v)" data-testid="max-wait-input" />
+        </SettingsField>
+    </MudPaper>
+
+    <MudPaper Outlined="true" Class="pa-3" data-testid="cache-section">
+        <MudText Typo="Typo.subtitle2" Class="mb-1">Online-Cache und Bilder</MudText>
+        @foreach (var field in CacheFields)
+        {
+            <SettingsField Label="@field.Label" TestId="@("cache-" + field.Id)" Error="@Err(field.Path)">
+                <input type="number" min="0" value="@field.Get(Settings.Sources)" @onchange="e => SetInt(e, v => field.Set(Settings.Sources, v))" data-testid="@("cache-" + field.Id + "-input")" />
+            </SettingsField>
+        }
+    </MudPaper>
+</div>
 
 @code {
-    /// <summary>Editable settings clone owned by the settings page.</summary>
-    [Parameter]
-    public AppSettings Settings { get; set; } = new();
+    private sealed record CacheField(string Id, string Label, string Path, Func<SourcesSettings, int> Get, Action<SourcesSettings, int> Set);
 
-    /// <summary>Validation result of the last save attempt (null = not validated yet).</summary>
-    [Parameter]
-    public SettingsValidationResult? Validation { get; set; }
+    private static readonly CacheField[] CacheFields =
+    [
+        new("search-ttl", "Suchergebnisse behalten (Stunden)", "Sources.Cache.SearchResultsTtlHours", s => s.Cache.SearchResultsTtlHours, (s, v) => s.Cache.SearchResultsTtlHours = v),
+        new("series-ttl", "Serien behalten (Stunden)", "Sources.Cache.SeriesTtlHours", s => s.Cache.SeriesTtlHours, (s, v) => s.Cache.SeriesTtlHours = v),
+        new("issuelist-ttl", "Ausgabenlisten behalten (Stunden)", "Sources.Cache.IssueListTtlHours", s => s.Cache.IssueListTtlHours, (s, v) => s.Cache.IssueListTtlHours = v),
+        new("recent-ttl", "Neue Ausgaben behalten (Tage)", "Sources.Cache.RecentIssueTtlDays", s => s.Cache.RecentIssueTtlDays, (s, v) => s.Cache.RecentIssueTtlDays = v),
+        new("issue-ttl", "Ausgaben behalten (Tage)", "Sources.Cache.IssueTtlDays", s => s.Cache.IssueTtlDays, (s, v) => s.Cache.IssueTtlDays = v),
+        new("negative-ttl", "„Nicht gefunden“ behalten (Stunden)", "Sources.Cache.NegativeTtlHours", s => s.Cache.NegativeTtlHours, (s, v) => s.Cache.NegativeTtlHours = v),
+        new("image-size", "Bild-Cache: höchste Gesamtgröße (MB)", "Sources.Images.MaxSizeMb", s => s.Images.MaxSizeMb, (s, v) => s.Images.MaxSizeMb = v),
+        new("image-age", "Bild-Cache: höchstes Alter (Tage)", "Sources.Images.MaxAgeDays", s => s.Images.MaxAgeDays, (s, v) => s.Images.MaxAgeDays = v),
+        new("image-max", "Größtes einzelnes Bild (MB)", "Sources.Images.MaxImageSizeMb", s => s.Images.MaxImageSizeMb, (s, v) => s.Images.MaxImageSizeMb = v),
+        new("image-timeout", "Zeitlimit beim Laden eines Bildes (Sekunden)", "Sources.Images.TimeoutSeconds", s => s.Images.TimeoutSeconds, (s, v) => s.Images.TimeoutSeconds = v),
+    ];
+
+    // The key is edited in a buffer: the stored secret never goes to the browser.
+    private string _keyInput = "";
+    private bool _testing;
+    private bool _testOk;
+    private string? _testMessage;
+
+    private bool HasKey => !string.IsNullOrEmpty(Settings.Sources.ComicVine.ApiKey);
+
+    // GD-45: only sources that have a settings section in this tab are offered (currently Comic Vine).
+    private IEnumerable<IMetadataSource> OfferedSources() => Registry.All.Where(s => s.Id == "comicvine");
+
+    private static string? Blank(object? value) => string.IsNullOrWhiteSpace(value?.ToString()) ? null : value!.ToString()!.Trim();
+
+    private void OnKeyInput(ChangeEventArgs e)
+    {
+        _keyInput = e.Value?.ToString() ?? "";
+        if (_keyInput.Trim().Length > 0)
+        {
+            Settings.Sources.ComicVine.ApiKey = _keyInput.Trim();
+        }
+    }
+
+    private void RemoveKey()
+    {
+        Settings.Sources.ComicVine.ApiKey = null;
+        _keyInput = "";
+        _testMessage = null;
+    }
+
+    private void SetInt(ChangeEventArgs e, Action<int> set)
+    {
+        if (ParseInt(e.Value) is { } n)
+        {
+            set(n);
+        }
+    }
+
+    // Asynchronous test with a timeout; uses the typed (or stored) key and URL, persists nothing (spec 09 §12 port requirements, GD-46).
+    private async Task TestKeyAsync()
+    {
+        var source = Registry.Find("comicvine");
+        if (source is null)
+        {
+            _testOk = false;
+            _testMessage = "Die Quelle Comic Vine ist nicht verfügbar.";
+            return;
+        }
+
+        _testing = true;
+        _testMessage = "Schlüssel wird geprüft …";
+        StateHasChanged();
+        try
+        {
+            using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(20));
+            var key = _keyInput.Trim().Length > 0 ? _keyInput.Trim() : Settings.Sources.ComicVine.ApiKey;
+            var status = await source.TestApiKeyAsync(new SourceCredentials(key, Settings.Sources.ComicVine.ApiUrl), cts.Token);
+            _testOk = status.Ok;
+            _testMessage = status.Ok ? "Der API-Schlüssel ist gültig." : "Test fehlgeschlagen: " + status.Message;
+        }
+        catch (OperationCanceledException)
+        {
+            _testOk = false;
+            _testMessage = "Test fehlgeschlagen: Zeitüberschreitung.";
+        }
+        catch (Exception ex)
+        {
+            _testOk = false;
+            _testMessage = "Test fehlgeschlagen: " + ex.Message;
+        }
+        finally
+        {
+            _testing = false;
+        }
+    }
 }

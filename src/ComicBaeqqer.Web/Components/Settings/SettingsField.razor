@@ -1,0 +1,38 @@
+@* Label + control + help + error line of one settings field (module web-dialogs-projects). *@
+<div class="sf-field" data-testid="@TestId">
+    @if (!string.IsNullOrEmpty(Label))
+    {
+        <label class="sf-label">@Label</label>
+    }
+    @ChildContent
+    @if (!string.IsNullOrEmpty(Help))
+    {
+        <div class="sf-help">@Help</div>
+    }
+    @if (!string.IsNullOrEmpty(Error))
+    {
+        <div class="sf-error" role="alert" data-testid="@(TestId is null ? null : TestId + "-error")">@Error</div>
+    }
+</div>
+
+@code {
+    /// <summary>Label text.</summary>
+    [Parameter]
+    public string? Label { get; set; }
+
+    /// <summary>Help text below the control.</summary>
+    [Parameter]
+    public string? Help { get; set; }
+
+    /// <summary>Validation error (German) or null.</summary>
+    [Parameter]
+    public string? Error { get; set; }
+
+    /// <summary>data-testid of the field wrapper (the error line gets the suffix "-error").</summary>
+    [Parameter]
+    public string? TestId { get; set; }
+
+    /// <summary>The control.</summary>
+    [Parameter]
+    public RenderFragment? ChildContent { get; set; }
+}

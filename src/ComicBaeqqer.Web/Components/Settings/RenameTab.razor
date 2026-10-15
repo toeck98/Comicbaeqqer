@@ -1,16 +1,144 @@
-@* Settings tab "Umbenennen" (module web-dialogs-projects). Spec: docs/spec/09-gui-dialogs.md §11.7.
-   Template + live preview on a COPY of sample/current metadata, HTML-encoded (GD-36, GD-42), template help, padding, smart cleanup, auto extension,
-   move / only move (forces move), strict, destination dir (validated inside roots), replacement tables, culture, named templates.
+@inherits SettingsTabBase
+@using ComicBaeqqer.Core.Renaming
+@* Settings tab "Umbenennen" (module web-dialogs-projects). Spec: docs/spec/09-gui-dialogs.md §11.7, GD-31, GD-36, GD-41, GD-42; plan 06 named templates.
+   Template + help dialog + live preview (a COPY of the sample record, HTML-encoded), padding, smart cleanup, auto extension, move / move only,
+   strict names, destination directory, literal and value replacements, named templates.
    CONTRACT (frozen): parameters Settings (editable clone, bind directly) and Validation (errors keyed by property path). *@
+@inject IFileRenamer Renamer
+@inject IDialogLauncher Dialogs
 
-<MudText Class="cb-placeholder">Platzhalter: Einstellungen – Umbenennen – wird im Modul web-dialogs-projects implementiert.</MudText>
+@{
+    var rename = Settings.FileRename;
+    var preview = RenameSettingsPreview.Build(Renamer, rename);
+    var dirLabel = RenameSettingsPreview.DirectoryLabel(rename);
+}
+
+<div data-testid="rename-tab">
+    <SettingsField Label="Vorlage" TestId="template" Error="@Err("FileRename.Template")">
+        <input type="text" value="@rename.Template" @oninput="e => rename.Template = e.Value?.ToString() ?? string.Empty" data-testid="template-input" />
+    </SettingsField>
+    <MudButton Variant="Variant.Outlined" Size="Size.Small" Class="mb-2" OnClick="() => Dialogs.ShowTemplateHelpAsync()" data-testid="template-help">Vorlagenhilfe</MudButton>
+
+    <div class="mb-3" data-testid="rename-preview">
+        <MudText Typo="Typo.caption">Vorschau (Beispieldatei „@RenameSettingsPreview.SampleFileName“)</MudText>
+        @if (preview.Error is not null)
+        {
+            <div style="color:var(--mud-palette-error);" data-testid="rename-preview-error"><b>Fehler:</b> @preview.Error</div>
+        }
+        else
+        {
+            <pre style="margin:2px 0;white-space:pre-wrap;" data-testid="rename-preview-name">@preview.Name</pre>
+            @if (preview.Warnings.Count > 0)
+            {
+                <div style="color:var(--mud-palette-error);" data-testid="rename-preview-warnings">
+                    <b>Warnungen:</b>
+                    @foreach (var warning in preview.Warnings)
+                    {
+                        <div>@warning</div>
+                    }
+                </div>
+            }
+        }
+    </div>
+
+    <SettingsField Label="Heftnummer mit Nullen auffüllen auf (Stellen)" TestId="padding" Error="@Err("FileRename.IssueNumberPadding")"
+                   Help="Gibt an, auf wie viele Stellen die Heftnummer links mit Nullen aufgefüllt wird. Bei 2 hat die Nummer immer mindestens zwei Ziffern.">
+        <input type="number" min="0" max="10" value="@rename.IssueNumberPadding" @onchange="e => SetPadding(e)" data-testid="padding-input" />
+    </SettingsField>
+    <label class="d-block mb-1" title="Entfernt leere Klammern, doppelte Leerzeichen und Striche u. a., wenn Felder der Vorlage fehlen. Experimentell."><input type="checkbox" checked="@rename.UseSmartStringCleanup" @onchange="e => rename.UseSmartStringCleanup = (bool)e.Value!" data-testid="smart-cleanup" /> Intelligente Textbereinigung verwenden</label>
+    <label class="d-block mb-1"><input type="checkbox" checked="@rename.AutoExtension" @onchange="e => rename.AutoExtension = (bool)e.Value!" data-testid="auto-extension" /> Dateiendung nach Archivtyp anpassen</label>
+    <label class="d-block mb-1" title="Verschiebt Dateien beim Umbenennen in den angegebenen Ordner"><input type="checkbox" disabled="@rename.OnlyMove" checked="@(rename.Move || rename.OnlyMove)" @onchange="e => rename.Move = (bool)e.Value!" data-testid="move-files" /> Dateien beim Umbenennen verschieben</label>
+    <label class="d-block mb-1" title="Verschiebt Dateien nur in die angegebenen Ordner, ohne den Dateinamen zu ändern. Neue Ordner folgen der Vorlage."><input type="checkbox" checked="@rename.OnlyMove" @onchange="OnOnlyMoveChanged" data-testid="only-move" /> Dateien beim Umbenennen nur verschieben</label>
+    <label class="d-block mb-3" title="Entfernt reservierte Zeichen und Namen für alle Betriebssysteme, nicht nur für das des Servers."><input type="checkbox" checked="@rename.StrictFilenames" @onchange="e => rename.StrictFilenames = (bool)e.Value!" data-testid="strict" /> Strenge Dateinamen</label>
+
+    <SettingsField Label="Zielordner" TestId="dir" Error="@Err("FileRename.Dir")" Help="Leer = Ordner des Archivs. Relative Angaben gelten ab dem Ordner des Archivs; das Ziel muss in einem freigegebenen Ordner liegen.">
+        <input type="text" value="@rename.Dir" @oninput="e => rename.Dir = e.Value?.ToString() ?? string.Empty" data-testid="dir-input" />
+    </SettingsField>
+    <MudText Typo="Typo.caption" Class="d-block mb-3" data-testid="dir-label">@dirLabel</MudText>
+
+    <MudDivider Class="my-3" />
+    <MudText Typo="Typo.subtitle2">Ersetzungen im Text (wörtlich)</MudText>
+    <ReplacementTable Rows="_literal" OnChanged="Commit" TestPrefix="literal" />
+    <MudText Typo="Typo.subtitle2" Class="mt-3">Ersetzungen von Werten</MudText>
+    <ReplacementTable Rows="_value" OnChanged="Commit" TestPrefix="value" />
+
+    <MudDivider Class="my-3" />
+    <MudText Typo="Typo.subtitle2">Benannte Vorlagen</MudText>
+    <MudText Typo="Typo.caption" Class="d-block mb-1">Häufig benutzte Vorlagen speichern und mit „Verwenden“ als aktive Vorlage übernehmen.</MudText>
+    @for (var i = 0; i < rename.NamedTemplates.Count; i++)
+    {
+        var index = i;
+        var named = rename.NamedTemplates[i];
+        <div class="d-flex align-center mb-1" style="gap:8px;" data-testid="named-template" data-index="@index">
+            <div style="flex:0 0 28%;">
+                <input type="text" value="@named.Name" placeholder="Name" aria-label="Name der Vorlage" @oninput="e => named.Name = e.Value?.ToString() ?? string.Empty" data-testid="named-name" />
+                @if (Err($"FileRename.NamedTemplates[{index}].Name") is { } nameError)
+                {
+                    <div class="sf-error-inline" style="color:var(--mud-palette-error);font-size:0.8rem;" data-testid="named-name-error">@nameError</div>
+                }
+            </div>
+            <div style="flex:1;">
+                <input type="text" value="@named.Template" placeholder="Vorlage" aria-label="Vorlage" @oninput="e => named.Template = e.Value?.ToString() ?? string.Empty" data-testid="named-template-text" />
+                @if (Err($"FileRename.NamedTemplates[{index}].Template") is { } templateError)
+                {
+                    <div style="color:var(--mud-palette-error);font-size:0.8rem;" data-testid="named-template-error">@templateError</div>
+                }
+            </div>
+            <MudButton Size="Size.Small" Variant="Variant.Text" OnClick="() => UseNamed(index)" data-testid="named-use">Verwenden</MudButton>
+            <MudButton Size="Size.Small" Variant="Variant.Text" Color="Color.Error" OnClick="() => RemoveNamed(index)" data-testid="named-remove">Entfernen</MudButton>
+        </div>
+    }
+    <MudButton Size="Size.Small" Variant="Variant.Outlined" OnClick="AddNamed" data-testid="named-add">Vorlage hinzufügen</MudButton>
+</div>
 
 @code {
-    /// <summary>Editable settings clone owned by the settings page.</summary>
-    [Parameter]
-    public AppSettings Settings { get; set; } = new();
+    private List<ReplacementRow> _literal = [];
+    private List<ReplacementRow> _value = [];
 
-    /// <summary>Validation result of the last save attempt (null = not validated yet).</summary>
-    [Parameter]
-    public SettingsValidationResult? Validation { get; set; }
+    protected override void OnInitialized()
+    {
+        SettingsDependencies.Apply(Settings);
+        _literal = [.. Settings.FileRename.Replacements.LiteralText.Select(r => new ReplacementRow(r.Find, r.Replace, r.StrictOnly))];
+        _value = [.. Settings.FileRename.Replacements.FormatValue.Select(r => new ReplacementRow(r.Find, r.Replace, r.StrictOnly))];
+    }
+
+    // Spec §11.7 get_replacements: only rows with a non-empty "Find" cell are stored.
+    private void Commit()
+    {
+        static List<Replacement> Convert(IEnumerable<ReplacementRow> rows) =>
+            [.. rows.Where(r => !string.IsNullOrEmpty(r.Find)).Select(r => new Replacement(r.Find, r.Replace, r.StrictOnly))];
+
+        Settings.FileRename.Replacements = new Replacements { LiteralText = Convert(_literal), FormatValue = Convert(_value) };
+    }
+
+    private void SetPadding(ChangeEventArgs e)
+    {
+        // Non-numeric input becomes 0 (spec §11.7: "if padding text is not all digits -> 0").
+        Settings.FileRename.IssueNumberPadding = ParseInt(e.Value) is { } n && n >= 0 ? n : 0;
+    }
+
+    // Spec §11.7 move_only_clicked: "only move" implies "move".
+    private void OnOnlyMoveChanged(ChangeEventArgs e)
+    {
+        Settings.FileRename.OnlyMove = (bool)e.Value!;
+        SettingsDependencies.Apply(Settings);
+    }
+
+    private void AddNamed() => Settings.FileRename.NamedTemplates.Add(new NamedTemplate { Name = "", Template = Settings.FileRename.Template });
+
+    private void RemoveNamed(int index)
+    {
+        if (index >= 0 && index < Settings.FileRename.NamedTemplates.Count)
+        {
+            Settings.FileRename.NamedTemplates.RemoveAt(index);
+        }
+    }
+
+    private void UseNamed(int index)
+    {
+        if (index >= 0 && index < Settings.FileRename.NamedTemplates.Count)
+        {
+            Settings.FileRename.Template = Settings.FileRename.NamedTemplates[index].Template;
+        }
+    }
 }

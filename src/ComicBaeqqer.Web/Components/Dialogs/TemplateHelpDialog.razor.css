@@ -1,0 +1,4 @@
+.th-root table { border-collapse: collapse; width: 100%; font-size: 0.85rem; }
+.th-root td, .th-root th { border: 1px solid var(--mud-palette-lines-default); text-align: left; padding: 6px 8px; }
+.th-root tbody tr:nth-child(even) { background-color: var(--mud-palette-table-striped, rgba(128, 128, 128, 0.12)); }
+.th-root pre { white-space: pre-wrap; }

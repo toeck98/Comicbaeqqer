@@ -1,0 +1,8 @@
+.sf-field { margin-bottom: 12px; }
+.sf-label { display: block; font-size: 0.85rem; font-weight: 500; margin-bottom: 2px; }
+.sf-help { font-size: 0.75rem; color: var(--mud-palette-text-secondary); margin-top: 2px; }
+.sf-error { font-size: 0.8rem; color: var(--mud-palette-error); margin-top: 2px; }
+.sf-field ::deep input[type="text"], .sf-field ::deep input[type="password"], .sf-field ::deep input[type="number"], .sf-field ::deep select, .sf-field ::deep textarea {
+    width: 100%; padding: 6px 8px; border: 1px solid var(--mud-palette-lines-inputs); border-radius: 4px;
+    background: var(--mud-palette-surface); color: var(--mud-palette-text-primary); font: inherit;
+}

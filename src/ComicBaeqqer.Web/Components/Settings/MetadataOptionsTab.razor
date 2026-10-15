@@ -1,16 +1,108 @@
+@inherits SettingsTabBase
+@using ComicBaeqqer.Core.Metadata
 @* Settings tab "Metadaten-Optionen" (module web-dialogs-projects). Spec: docs/spec/09-gui-dialogs.md §11.6.
-   Short tag names, clear tags on download, remove HTML tables, merge modes + lists with the explanation texts, CBL options/transforms,
-   embedding hashes + algorithm, preserve last write time.
+   General options, merge modes (tags / download) with explanation texts, CBL options and transforms.
    CONTRACT (frozen): parameters Settings (editable clone, bind directly) and Validation (errors keyed by property path). *@
 
-<MudText Class="cb-placeholder">Platzhalter: Einstellungen – Metadaten-Optionen – wird im Modul web-dialogs-projects implementiert.</MudText>
+@{
+    var m = Settings.MetadataOptions;
+}
+
+<div data-testid="metadata-options-tab">
+    <MudText Typo="Typo.subtitle2" Class="mb-1">Allgemein</MudText>
+    <label class="d-block mb-1" title="Kurznamen für Tags verwenden (CBI, CR usw.)"><input type="checkbox" checked="@m.UseShortTagNames" @onchange="e => m.UseShortTagNames = (bool)e.Value!" data-testid="short-names" /> „Kurze“ Namen für Tags verwenden</label>
+    <label class="d-block mb-1" title="Abschalten, um nur die CIX-Tags zu verwenden"><input type="checkbox" checked="@m.EnableComicInfo" @onchange="e => m.EnableComicInfo = (bool)e.Value!" data-testid="enable-cr" /> ComicRack-Metadaten-Tags aktivieren</label>
+    <label class="d-block mb-1" title="Standard ist, heruntergeladene Metadaten mit vorhandenen Tags zusammenzuführen"><input type="checkbox" checked="@Settings.AutoTag.ClearTags" @onchange="e => Settings.AutoTag.ClearTags = (bool)e.Value!" data-testid="clear-tags" /> Beim Herunterladen von Metadaten alle vorhandenen Tags löschen</label>
+    <label class="d-block mb-3"><input type="checkbox" checked="@m.RemoveHtmlTables" @onchange="e => m.RemoveHtmlTables = (bool)e.Value!" data-testid="remove-html-tables" /> HTML-Tabellen aus Beschreibungen entfernen</label>
+
+    <MudText Typo="Typo.subtitle2" Class="mb-1">Zusammenführen</MudText>
+    <div class="d-flex flex-wrap" style="gap:24px;">
+        <div title="Der Zusammenführungsmodus beim Lesen mehrerer Tags aus einem Archiv (ComicRack, ComicBookInfo usw.)">
+            <MudText Typo="Typo.caption">Tags (mehrere Tag-Formate in einem Archiv)</MudText>
+            <select @onchange="e => m.TagMerge = ParseMode(e.Value)" data-testid="tag-merge-mode">
+                @foreach (var mode in Modes)
+                {
+                    <option value="@mode.Value" selected="@(mode.Value == m.TagMerge)">@mode.Text</option>
+                }
+            </select>
+            <label class="d-block" title="Listen (Figuren, Tags, Orte usw.) zusammenführen oder dem Modus folgen"><input type="checkbox" checked="@m.TagMergeLists" @onchange="e => m.TagMergeLists = (bool)e.Value!" data-testid="tag-merge-lists" /> Listen zusammenführen</label>
+        </div>
+        <div title="Der Zusammenführungsmodus beim Herunterladen von Metadaten (Comic Vine usw.)">
+            <MudText Typo="Typo.caption">Download (heruntergeladene Metadaten)</MudText>
+            <select @onchange="e => m.MetadataMerge = ParseMode(e.Value)" data-testid="download-merge-mode">
+                @foreach (var mode in Modes)
+                {
+                    <option value="@mode.Value" selected="@(mode.Value == m.MetadataMerge)">@mode.Text</option>
+                }
+            </select>
+            <label class="d-block"><input type="checkbox" checked="@m.MetadataMergeLists" @onchange="e => m.MetadataMergeLists = (bool)e.Value!" data-testid="download-merge-lists" /> Listen zusammenführen</label>
+        </div>
+    </div>
+
+    <MudTabs Outlined="true" Class="mt-3 mb-3" data-testid="merge-explanation">
+        <MudTabPanel Text="Überlagern">
+            <pre class="pa-2" style="white-space:pre-wrap;font-size:0.8rem;">@OverlayText</pre>
+        </MudTabPanel>
+        <MudTabPanel Text="Fehlendes ergänzen">
+            <pre class="pa-2" style="white-space:pre-wrap;font-size:0.8rem;">@AddMissingText</pre>
+        </MudTabPanel>
+        <MudTabPanel Text="Listen">
+            <pre class="pa-2" style="white-space:pre-wrap;font-size:0.8rem;">@ListsText</pre>
+        </MudTabPanel>
+    </MudTabs>
+
+    <MudText Typo="Typo.subtitle2" Class="mb-1">CBL-Optionen</MudText>
+    <label class="d-block mb-1" title="Gilt für alle Tags, nicht nur für CBL-Tags"><input type="checkbox" checked="@m.ApplyTransformOnImport" @onchange="e => m.ApplyTransformOnImport = (bool)e.Value!" data-testid="cbl-on-import" /> CBL-Umwandlungen beim Herunterladen von Metadaten anwenden</label>
+    <label class="d-block mb-3"><input type="checkbox" checked="@m.ApplyTransformOnBulkOperation" @onchange="e => m.ApplyTransformOnBulkOperation = (bool)e.Value!" data-testid="cbl-on-bulk" /> CBL-Umwandlungen beim Kopieren in CBL-Tags anwenden</label>
+
+    <MudText Typo="Typo.subtitle2" Class="mb-1">CBL-Umwandlungen</MudText>
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:2px 16px;">
+        <label><input type="checkbox" checked="@m.AssumeLoneCreditIsPrimary" @onchange="e => m.AssumeLoneCreditIsPrimary = (bool)e.Value!" data-testid="cbl-lone-credit" /> Einzelnen Mitwirkenden als Hauptverantwortlichen annehmen</label>
+        <label><input type="checkbox" checked="@m.CopyStoryArcsToTags" @onchange="e => m.CopyStoryArcsToTags = (bool)e.Value!" data-testid="cbl-arcs" /> Handlungsbögen in allgemeine Tags kopieren</label>
+        <label><input type="checkbox" checked="@m.CopyCharactersToTags" @onchange="e => m.CopyCharactersToTags = (bool)e.Value!" data-testid="cbl-characters" /> Figuren in allgemeine Tags kopieren</label>
+        <label><input type="checkbox" checked="@m.CopyNotesToComments" @onchange="e => m.CopyNotesToComments = (bool)e.Value!" data-testid="cbl-notes" /> Notizen in Kommentare kopieren</label>
+        <label><input type="checkbox" checked="@m.CopyTeamsToTags" @onchange="e => m.CopyTeamsToTags = (bool)e.Value!" data-testid="cbl-teams" /> Teams in allgemeine Tags kopieren</label>
+        <label><input type="checkbox" checked="@m.CopyWeblinkToComments" @onchange="e => m.CopyWeblinkToComments = (bool)e.Value!" data-testid="cbl-weblink" /> Weblink in Kommentare kopieren</label>
+        <label><input type="checkbox" checked="@m.CopyLocationsToTags" @onchange="e => m.CopyLocationsToTags = (bool)e.Value!" data-testid="cbl-locations" /> Orte in allgemeine Tags kopieren</label>
+    </div>
+</div>
 
 @code {
-    /// <summary>Editable settings clone owned by the settings page.</summary>
-    [Parameter]
-    public AppSettings Settings { get; set; } = new();
+    private static readonly (MergeMode Value, string Text)[] Modes = [(MergeMode.Overlay, "Überlagern"), (MergeMode.AddMissing, "Fehlendes ergänzen")];
 
-    /// <summary>Validation result of the last save attempt (null = not validated yet).</summary>
-    [Parameter]
-    public SettingsValidationResult? Validation { get; set; }
+    private const string OverlayText = """
+        Überlagert die vorhandenen Metadaten mit allen nicht leeren Werten der neuen Metadaten (z. B. von Comic Vine).
+
+        Zum Umgang mit Listen siehe den Reiter „Listen“.
+
+        Beispiel:
+        vorhanden(Series=the batman, Issue=1, Tags=[batman,joker,robin])
+        + neu(Series=Batman, Publisher=DC Comics, Tags=[mystery,action])
+
+        = (Series=Batman, Issue=1, Publisher=DC Comics, Tags=[mystery,action])
+        """;
+
+    private const string AddMissingText = """
+        Ergänzt alles, was in den vorhandenen Metadaten fehlt, aber in den neuen Metadaten vorhanden ist.
+
+        Zum Umgang mit Listen siehe den Reiter „Listen“.
+
+        Beispiel:
+        vorhanden(Series=batman, Issue=1, Tags=[batman,joker,robin])
+        + neu(Series=Superman, Issue=10, Publisher=DC Comics, Tags=[mystery,action])
+
+        = (Series=batman, Issue=1, Tags=[batman,joker,robin], Publisher=DC Comics)
+        """;
+
+    private const string ListsText = """
+        Ist „Listen zusammenführen“ aktiv, werden Listeneinträge zusammengeführt, sonst folgen sie dem Zusammenführungsmodus (siehe „Überlagern“ und „Fehlendes ergänzen“).
+
+        Beispiel Zusammenführen:
+        (Tags=[batman,joker,robin])
+        + (Tags=[mystery,action])
+
+        = (Tags=[batman,joker,robin,mystery,action])
+        """;
+
+    private static MergeMode ParseMode(object? value) => Enum.TryParse<MergeMode>(value?.ToString(), out var mode) ? mode : MergeMode.Overlay;
 }

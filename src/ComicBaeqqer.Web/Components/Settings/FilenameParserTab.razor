@@ -1,15 +1,91 @@
-@* Settings tab "Dateinamen-Parser" (module web-dialogs-projects). Spec: docs/spec/09-gui-dialogs.md §11.4.
-   Parser choice, options enabled only for 'complicated', protofolius forces 'allow letter' (also on load, GD-41), live parser test (gui-dialogs-parser-report-labels.json).
+@inherits SettingsTabBase
+@using ComicBaeqqer.Core.FilenameParsing
+@using ComicBaeqqer.Core.Renaming
+@* Settings tab "Dateinamen-Parser" (module web-dialogs-projects). Spec: docs/spec/09-gui-dialogs.md §11.4, GD-41.
+   Parser selection, options (only for the "complicated" parser), live parser test (report per field, vector gui-dialogs-parser-report-labels.json).
    CONTRACT (frozen): parameters Settings (editable clone, bind directly) and Validation (errors keyed by property path). *@
+@inject IFilenameParser Parser
+@inject IFileRenamer Renamer
 
-<MudText Class="cb-placeholder">Platzhalter: Einstellungen – Dateinamen-Parser – wird im Modul web-dialogs-projects implementiert.</MudText>
+@{
+    var complicated = Settings.FilenameParsing.FilenameParser == FilenameParserKind.Complicated;
+    var protofolius = Settings.FilenameParsing.ProtofoliusIssueNumberScheme;
+}
+
+<div data-testid="parser-tab">
+    <SettingsField Label="Dateinamen-Parser" TestId="parser-kind">
+        <select @onchange="OnParserChanged" data-testid="parser-select">
+            @foreach (var kind in Enum.GetValues<FilenameParserKind>())
+            {
+                <option value="@kind" selected="@(kind == Settings.FilenameParsing.FilenameParser)">@Name(kind)</option>
+            }
+        </select>
+    </SettingsField>
+
+    <label class="d-block mb-1"><input type="checkbox" disabled="@(!complicated)" checked="@Settings.FilenameParsing.RemoveC2C" @onchange="e => Settings.FilenameParsing.RemoveC2C = (bool)e.Value!" data-testid="remove-c2c" /> „C2C“ aus den Scan-Infos entfernen</label>
+    <label class="d-block mb-1"><input type="checkbox" disabled="@(!complicated)" checked="@Settings.FilenameParsing.RemoveFcbd" @onchange="e => Settings.FilenameParsing.RemoveFcbd = (bool)e.Value!" data-testid="remove-fcbd" /> „FCBD“ aus den Scan-Infos entfernen</label>
+    <label class="d-block mb-1"><input type="checkbox" disabled="@(!complicated)" checked="@Settings.FilenameParsing.RemovePublisher" @onchange="e => Settings.FilenameParsing.RemovePublisher = (bool)e.Value!" data-testid="remove-publisher" /> Verlag aus dem Dateinamen entfernen</label>
+    <label class="d-block mb-1"><input type="checkbox" disabled="@(!complicated)" checked="@protofolius" @onchange="OnProtofoliusChanged" data-testid="protofolius" /> Heftnummern-Schema von protofolius verwenden</label>
+    <label class="d-block mb-1"><input type="checkbox" disabled="@(!complicated || protofolius)" checked="@(Settings.FilenameParsing.AllowIssueStartWithLetter || protofolius)" @onchange="e => Settings.FilenameParsing.AllowIssueStartWithLetter = (bool)e.Value!" data-testid="allow-letter" /> Heftnummern dürfen mit einem Buchstaben beginnen</label>
+    <label class="d-block mb-3"><input type="checkbox" checked="@_splitWords" @onchange="e => _splitWords = (bool)e.Value!" data-testid="split-words" /> Nur Vorschau: Versucht, Wörter vor dem Parsen zu trennen, z. B. „judgedredd“ zu „judge dredd“ (wird nicht gespeichert)</label>
+
+    <MudDivider Class="my-3" />
+    <MudText Typo="Typo.subtitle2" Class="mb-1">Parser testen</MudText>
+    <SettingsField Label="Dateiname" TestId="parser-test">
+        <input type="text" value="@_testName" @oninput="e => _testName = e.Value?.ToString() ?? string.Empty" data-testid="parser-test-input" />
+    </SettingsField>
+    <pre style="white-space:pre-wrap;font-size:0.85rem;" data-testid="parser-report">@string.Join("\n", Report())</pre>
+</div>
 
 @code {
-    /// <summary>Editable settings clone owned by the settings page.</summary>
-    [Parameter]
-    public AppSettings Settings { get; set; } = new();
+    private bool _splitWords;
+    private string _testName = "";
 
-    /// <summary>Validation result of the last save attempt (null = not validated yet).</summary>
-    [Parameter]
-    public SettingsValidationResult? Validation { get; set; }
+    protected override void OnInitialized()
+    {
+        SettingsDependencies.Apply(Settings);
+        var preview = RenameSettingsPreview.Build(Renamer, Settings.FileRename);
+        _testName = preview.Name ?? RenameSettingsPreview.SampleFileName;
+    }
+
+    private static string Name(FilenameParserKind kind) => kind switch
+    {
+        FilenameParserKind.Original => "original",
+        FilenameParserKind.Complicated => "complicated",
+        _ => "comicfn2dict",
+    };
+
+    private void OnParserChanged(ChangeEventArgs e)
+    {
+        if (Enum.TryParse<FilenameParserKind>(e.Value?.ToString(), out var kind))
+        {
+            Settings.FilenameParsing.FilenameParser = kind;
+        }
+    }
+
+    // GD-41: protofolius forces "allow letter" on (and disabled); the rule also holds when loading (SettingsDependencies).
+    private void OnProtofoliusChanged(ChangeEventArgs e)
+    {
+        Settings.FilenameParsing.ProtofoliusIssueNumberScheme = (bool)e.Value!;
+        SettingsDependencies.Apply(Settings);
+    }
+
+    private IReadOnlyList<string> Report()
+    {
+        try
+        {
+            var result = Parser.Parse(_testName, Settings.FilenameParsing.ToOptions(_splitWords));
+            var lines = FilenameParserReport.Build(result.Info).ToList();
+            if (result.Error is not null)
+            {
+                lines.Insert(0, "Fehler: " + result.Error);
+            }
+
+            return lines;
+        }
+        catch (Exception ex)
+        {
+            return ["Fehler: " + ex.Message];
+        }
+    }
 }

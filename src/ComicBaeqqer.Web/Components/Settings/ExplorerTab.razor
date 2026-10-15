@@ -1,0 +1,40 @@
+@inherits SettingsTabBase
+@* Settings tab "Explorer & Verlauf" (module web-dialogs-projects): explorer limits and thumbnail cache, bulk-edit undo retention (plan 02, plan 04 §6).
+   CONTRACT: parameters Settings (editable clone, bind directly) and Validation (errors keyed by property path). *@
+
+<div data-testid="explorer-tab">
+    <MudText Typo="Typo.subtitle2" Class="mb-1">Explorer</MudText>
+    <label class="d-block mb-2"><input type="checkbox" checked="@Settings.Explorer.ShowFolderComics" @onchange="e => Settings.Explorer.ShowFolderComics = (bool)e.Value!" data-testid="show-folder-comics" /> Ordner mit Comic-Dateien als Comics anzeigen</label>
+    <SettingsField Label="Rekursive Ansicht: größte Tiefe" TestId="max-depth" Error="@Err("Explorer.RecursiveMaxDepth")">
+        <input type="number" min="1" max="100" value="@Settings.Explorer.RecursiveMaxDepth" @onchange="e => SetInt(e, v => Settings.Explorer.RecursiveMaxDepth = v)" data-testid="max-depth-input" />
+    </SettingsField>
+    <SettingsField Label="Rekursive Ansicht: höchste Trefferzahl" TestId="max-results" Error="@Err("Explorer.RecursiveMaxResults")">
+        <input type="number" min="1" value="@Settings.Explorer.RecursiveMaxResults" @onchange="e => SetInt(e, v => Settings.Explorer.RecursiveMaxResults = v)" data-testid="max-results-input" />
+    </SettingsField>
+    <SettingsField Label="Parallelität beim Indizieren" TestId="index-parallelism" Error="@Err("Explorer.IndexParallelism")">
+        <input type="number" min="1" max="64" value="@Settings.Explorer.IndexParallelism" @onchange="e => SetInt(e, v => Settings.Explorer.IndexParallelism = v)" data-testid="index-parallelism-input" />
+    </SettingsField>
+    <SettingsField Label="Vorschaubild-Cache: höchste Größe (MB)" TestId="thumb-cache" Error="@Err("Explorer.ThumbnailCacheMaxMb")">
+        <input type="number" min="0" value="@Settings.Explorer.ThumbnailCacheMaxMb" @onchange="e => SetInt(e, v => Settings.Explorer.ThumbnailCacheMaxMb = v)" data-testid="thumb-cache-input" />
+    </SettingsField>
+
+    <MudDivider Class="my-3" />
+    <MudText Typo="Typo.subtitle2" Class="mb-1">Massenbearbeitung und Rückgängig</MudText>
+    <MudText Typo="Typo.caption" Class="d-block mb-1">Vor jeder Massenbearbeitung werden die alten Werte gesichert, damit sie zurückgenommen werden kann. Ältere oder zu große Sicherungen werden automatisch gelöscht. 0 = nicht begrenzen.</MudText>
+    <SettingsField Label="Sicherungen aufbewahren (Tage)" TestId="undo-days" Error="@Err("BulkEdit.UndoRetentionDays")">
+        <input type="number" min="0" value="@Settings.BulkEdit.UndoRetentionDays" @onchange="e => SetInt(e, v => Settings.BulkEdit.UndoRetentionDays = v)" data-testid="undo-days-input" />
+    </SettingsField>
+    <SettingsField Label="Sicherungen: höchste Gesamtgröße (MB)" TestId="undo-size" Error="@Err("BulkEdit.UndoMaxSizeMb")">
+        <input type="number" min="0" value="@Settings.BulkEdit.UndoMaxSizeMb" @onchange="e => SetInt(e, v => Settings.BulkEdit.UndoMaxSizeMb = v)" data-testid="undo-size-input" />
+    </SettingsField>
+</div>
+
+@code {
+    private void SetInt(ChangeEventArgs e, Action<int> set)
+    {
+        if (ParseInt(e.Value) is { } n)
+        {
+            set(n);
+        }
+    }
+}
