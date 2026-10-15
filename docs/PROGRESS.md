@@ -40,8 +40,8 @@ Zuständigkeiten, Verträge und Regeln: `docs/IMPLEMENTATION-PLAN.md`.
 | P9 | Comic Vine Quelle (online-comicvine Teil 1) | fertig (204d438); ParseUrl/FindIssueId nutzen eigenes Regex bis ComicVineIdParser (P17) steht |
 | P10 | Cache, Rate-Limiter, Bild-Cache (online-comicvine Teil 2) | fertig (7de9f76): SQLite-Cache mit WAL und selbstheilendem Schema, Rate-Limiter, Bild-Cache, Wartungsdienst. Abweichung: Schema-Version in Tabelle StoreMeta statt PRAGMA user_version (cache.db wird mit dem Bildindex geteilt); Konstruktoren mit optionalen Parametern |
 | P11 | Bild-Hash, Cover-Bewertung (tagging-identify Teil 1) | fertig (215b0a6): Pillow-kompatibles Lanczos, aHash/dHash/pHash, CoverCropping, CoverMatchScorer; Hashes stimmen mit Pillow überein. Offen: IssueIdentifier/QuickTag (Teil 2) |
-| P12 | IssueIdentifier inkl. Volume-Pfad (tagging-identify Teil 2) | offen |
-| P13 | Auto-Tag-Dienst, MetadataPreparer (tagging-services Teil 2) | offen |
+| P12 | IssueIdentifier inkl. Volume-Pfad (tagging-identify Teil 2) | fertig (6fe0160) – Detail-Feld in IdentificationResult ergänzt; QuickTag (QT-1..14) offen |
+| P13 | Auto-Tag-Dienst, MetadataPreparer (tagging-services Teil 2) | fertig (da658ca) – CBL-Transform-Test übersprungen (CblTransformer noch Stub); MapIdentification intern gemappt |
 | P14 | Web: Online-Suche, Auto-Tag-Dialoge (web-dialogs-projects Teil 1) | offen |
 | R2 | Review M2 | offen |
 
@@ -91,3 +91,5 @@ Zuständigkeiten, Verträge und Regeln: `docs/IMPLEMENTATION-PLAN.md`.
 Die Paketzahl ist eine Schätzung und wird nach dem Pilot (P1) angepasst.
 
 **Stand 15.10.2026 (Nach P10/P11):** P10 und P11 sind gemerged, 1723 Tests (5 übersprungen), 3 Läufe stabil, Build ohne Warnungen. Nächster Schritt: Teil 2 von tagging-identify (IssueIdentifier/QuickTag).
+
+**Stand 15.10.2026 (Nach P12/P13):** P12 und P13 sind gemerged, 1975 Tests (6 übersprungen), 3 Läufe (1 sporadischer Fehler im Zeitfenster-Test RateLimiterTests.ManyConcurrentCallers), Build ohne Warnungen. Nächster Schritt: QuickTag.
