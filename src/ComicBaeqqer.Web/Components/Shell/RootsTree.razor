@@ -171,6 +171,10 @@ else
                 node = next;
             }
         }
+
+        // the active folder itself is opened too, so its sub folders are visible
+        await LoadChildrenAsync(node);
+        node.Expanded = true;
     }
 
     private void OnWorkspaceChanged()

@@ -207,6 +207,8 @@
     private string? _lastFilter;
     private int _skipped;
     private int _scheduled;
+    private int _rowsVersion;
+    private int _renderedVersion;
     private bool _disposed;
     private ElementReference _root;
     private ElementReference _body;
@@ -248,9 +250,17 @@
     {
         if (!firstRender)
         {
+            // the virtualised body only re-queries its items provider on demand: after the rows changed (filter, sort, index data)
+            if (_renderedVersion != _rowsVersion)
+            {
+                _renderedVersion = _rowsVersion;
+                await RefreshVirtualizeAsync();
+            }
+
             return;
         }
 
+        _renderedVersion = _rowsVersion;
         try
         {
             _self = DotNetObjectReference.Create(this);
@@ -385,7 +395,6 @@
         }
 
         Rebuild();
-        _ = RefreshVirtualizeAsync();
     }
 
     private void ToggleColumn(FileListColumn column)
@@ -421,6 +430,7 @@
         var folders = _fileSet?.Subfolders ?? [];
         var files = _fileSet?.Entries ?? [];
         _rows = FileListModel.BuildRows(folders, files, Filter, _sort, _descending);
+        _rowsVersion++;
         _filesByKey = new Dictionary<string, FileEntry>(StringComparer.Ordinal);
         foreach (var f in files)
         {
@@ -476,11 +486,10 @@
 
             try
             {
-                await InvokeAsync(async () =>
+                await InvokeAsync(() =>
                 {
                     Rebuild();
-                    StateHasChanged();
-                    await RefreshVirtualizeAsync();
+                    StateHasChanged(); // OnAfterRender refreshes the virtualised body
                 });
             }
             catch (ObjectDisposedException)
