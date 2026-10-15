@@ -219,10 +219,26 @@ public sealed class RateLimiterTests
             }
         }, Ct)).ToArray();
         var all = Task.WhenAll(tasks);
-        for (var i = 0; i < 400 && !all.IsCompleted; i++)
+        // The fake clock only advances once the recorded stamps have settled: a continuation that is scheduled late must not
+        // stamp a request with a later fake time than the one it was granted at (that made the window check flaky under load).
+        var settledPolls = 0;
+        var lastCount = -1;
+        for (var i = 0; i < 4000 && !all.IsCompleted; i++)
         {
             await Task.Delay(5, Ct);
-            time.Advance(TimeSpan.FromSeconds(1));
+            int count;
+            lock (stamps)
+            {
+                count = stamps.Count;
+            }
+
+            settledPolls = count == lastCount ? settledPolls + 1 : 0;
+            lastCount = count;
+            if (settledPolls >= 4)
+            {
+                settledPolls = 0;
+                time.Advance(TimeSpan.FromSeconds(1));
+            }
         }
 
         await Immediate(all);
