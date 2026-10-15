@@ -1,13 +1,28 @@
+using System.Threading.Channels;
 using ComicBaeqqer.Core.FileSystem;
+using ComicBaeqqer.Core.Results;
+using ComicBaeqqer.Tagging.Batch;
 using ComicBaeqqer.Tagging.Projects;
 using Microsoft.Extensions.Hosting;
 
 namespace ComicBaeqqer.Web.Services;
 
-/// <summary>Default <see cref="IJobService"/> + hosted worker (module web-explorer-editor).</summary>
+/// <summary>
+/// Default <see cref="IJobService"/> + hosted worker (module web-explorer-editor; the queue, progress, per-file results, cancel,
+/// retry and project status handling were implemented minimally by web-dialogs-projects for the auto-tag flow). Jobs run one at a
+/// time in queue order on a background thread; no UI is touched from the worker (GD-24).
+/// </summary>
 public sealed class JobService : BackgroundService, IJobService
 {
+    private const int MaxLogLines = 10_000;
+    private const int MaxFinishedJobs = 50;
+    private static readonly TimeSpan PublishInterval = TimeSpan.FromMilliseconds(100);
+
     private readonly ILogger<JobService> _logger;
+    private readonly Lock _gate = new();
+    private readonly Channel<Guid> _queue = Channel.CreateUnbounded<Guid>(new UnboundedChannelOptions { SingleReader = true });
+    private readonly Dictionary<Guid, Entry> _jobs = [];
+    private readonly List<Action<JobSnapshot>> _subscribers = [];
 
     /// <summary>Creates the service (must not throw).</summary>
     public JobService(IProjectStore projects, IFileAccessPolicy policy, TimeProvider timeProvider, ILogger<JobService> logger)
@@ -28,36 +43,399 @@ public sealed class JobService : BackgroundService, IJobService
     public TimeProvider TimeProvider { get; }
 
     /// <inheritdoc />
-    public JobSnapshot Enqueue(JobRequest request) =>
-        throw new NotImplementedException("web-explorer-editor: see docs/spec/09-gui-dialogs.md §5 Port requirements, docs/spec/07-renamer-cbl-cli-settings.md §6.14");
-
-    /// <inheritdoc />
-    public IReadOnlyList<JobSnapshot> GetJobs() => [];
-
-    /// <inheritdoc />
-    public JobSnapshot? Get(Guid id) => null;
-
-    /// <inheritdoc />
-    public bool Cancel(Guid id) =>
-        throw new NotImplementedException("web-explorer-editor: see docs/spec/09-gui-dialogs.md §8 (cancel)");
-
-    /// <inheritdoc />
-    public JobSnapshot? RetryFailed(Guid id) =>
-        throw new NotImplementedException("web-explorer-editor: see docs/ARCHITECTURE.md (Jobs panel: retry failed)");
-
-    /// <inheritdoc />
-    public bool Remove(Guid id) =>
-        throw new NotImplementedException("web-explorer-editor: see docs/ARCHITECTURE.md (Jobs panel)");
-
-    /// <inheritdoc />
-    public IDisposable Subscribe(Action<JobSnapshot> onChanged) =>
-        throw new NotImplementedException("web-explorer-editor: see docs/ARCHITECTURE.md (Jobs panel), KI-REQ-12");
-
-    /// <inheritdoc />
-    protected override Task ExecuteAsync(CancellationToken stoppingToken)
+    public JobSnapshot Enqueue(JobRequest request)
     {
-        // web-explorer-editor: process the job channel here. The stub idles so the host starts.
-        _logger.LogDebug("JobService worker started (not implemented yet)");
-        return Task.Delay(Timeout.Infinite, stoppingToken).ContinueWith(_ => { }, TaskScheduler.Default);
+        ArgumentNullException.ThrowIfNull(request);
+        var entry = new Entry(request, TimeProvider.GetUtcNow());
+        JobSnapshot snapshot;
+        lock (_gate)
+        {
+            if (_jobs.ContainsKey(request.Id))
+            {
+                throw new InvalidOperationException($"A job with id {request.Id} already exists");
+            }
+
+            _jobs[request.Id] = entry;
+            snapshot = entry.Snapshot();
+        }
+
+        _queue.Writer.TryWrite(request.Id);
+        Publish(snapshot);
+        return snapshot;
+    }
+
+    /// <inheritdoc />
+    public IReadOnlyList<JobSnapshot> GetJobs()
+    {
+        lock (_gate)
+        {
+            return [.. _jobs.Values.OrderByDescending(e => e.Created).ThenByDescending(e => e.Sequence).Select(e => e.Snapshot())];
+        }
+    }
+
+    /// <inheritdoc />
+    public JobSnapshot? Get(Guid id)
+    {
+        lock (_gate)
+        {
+            return _jobs.TryGetValue(id, out var entry) ? entry.Snapshot() : null;
+        }
+    }
+
+    /// <inheritdoc />
+    public bool Cancel(Guid id)
+    {
+        JobSnapshot snapshot;
+        lock (_gate)
+        {
+            if (!_jobs.TryGetValue(id, out var entry) || entry.State is not (JobState.Queued or JobState.Running or JobState.Cancelling))
+            {
+                return false;
+            }
+
+            if (entry.State == JobState.Queued)
+            {
+                entry.State = JobState.Cancelled;
+                entry.Finished = TimeProvider.GetUtcNow();
+                entry.Message = "Der Auftrag wurde vor dem Start abgebrochen.";
+            }
+            else
+            {
+                entry.State = JobState.Cancelling;
+                entry.Cancellation.Cancel();
+            }
+
+            snapshot = entry.Snapshot();
+        }
+
+        Publish(snapshot);
+        return true;
+    }
+
+    /// <inheritdoc />
+    public JobSnapshot? RetryFailed(Guid id)
+    {
+        JobRequest? retry = null;
+        lock (_gate)
+        {
+            if (_jobs.TryGetValue(id, out var entry) && entry.Snapshot() is { IsFinished: true, Result: { } result } && result.FailedPaths.Count > 0)
+            {
+                retry = entry.Request with { Id = Guid.NewGuid(), Paths = result.FailedPaths, Title = entry.Request.Title + " (Wiederholung)" };
+            }
+        }
+
+        return retry is null ? null : Enqueue(retry);
+    }
+
+    /// <inheritdoc />
+    public bool Remove(Guid id)
+    {
+        lock (_gate)
+        {
+            if (!_jobs.TryGetValue(id, out var entry) || !entry.IsFinished)
+            {
+                return false;
+            }
+
+            entry.Cancellation.Dispose();
+            return _jobs.Remove(id);
+        }
+    }
+
+    /// <inheritdoc />
+    public IDisposable Subscribe(Action<JobSnapshot> onChanged)
+    {
+        ArgumentNullException.ThrowIfNull(onChanged);
+        lock (_gate)
+        {
+            _subscribers.Add(onChanged);
+        }
+
+        return new Subscription(this, onChanged);
+    }
+
+    /// <inheritdoc />
+    protected override async Task ExecuteAsync(CancellationToken stoppingToken)
+    {
+        try
+        {
+            await foreach (var id in _queue.Reader.ReadAllAsync(stoppingToken).ConfigureAwait(false))
+            {
+                Entry? entry;
+                lock (_gate)
+                {
+                    _jobs.TryGetValue(id, out entry);
+                }
+
+                if (entry is null || entry.State != JobState.Queued)
+                {
+                    continue; // cancelled or removed while queued
+                }
+
+                await RunAsync(entry, stoppingToken).ConfigureAwait(false);
+            }
+        }
+        catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)
+        {
+            // host shutdown
+        }
+    }
+
+    private async Task RunAsync(Entry entry, CancellationToken stoppingToken)
+    {
+        JobSnapshot snapshot;
+        lock (_gate)
+        {
+            entry.State = JobState.Running;
+            entry.Started = TimeProvider.GetUtcNow();
+            entry.Total = entry.Request.Paths.Count;
+            snapshot = entry.Snapshot();
+        }
+
+        Publish(snapshot);
+        var projectResults = new List<(string Path, FileResult Result)>();
+        var progress = new SyncProgress(p => OnProgress(entry, p, projectResults));
+        BatchResult? result = null;
+        string? failure = null;
+        using var link = CancellationTokenSource.CreateLinkedTokenSource(entry.Cancellation.Token, stoppingToken);
+        try
+        {
+            result = await Task.Run(() => entry.Request.Run(entry.Request.Paths, progress, link.Token), CancellationToken.None).ConfigureAwait(false);
+        }
+        catch (OperationCanceledException)
+        {
+            failure = "cancelled";
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Job {Title} failed", entry.Request.Title);
+            failure = ex.Message;
+        }
+
+        await WriteProjectStatusesAsync(entry, projectResults).ConfigureAwait(false);
+        lock (_gate)
+        {
+            entry.Finished = TimeProvider.GetUtcNow();
+            entry.RateLimit = null;
+            entry.Current = null;
+            entry.Candidate = null;
+            if (result is not null)
+            {
+                entry.Result = result;
+                entry.State = result.Outcome switch
+                {
+                    BatchOutcome.Succeeded => JobState.Succeeded,
+                    BatchOutcome.CompletedWithErrors => JobState.CompletedWithErrors,
+                    BatchOutcome.Cancelled => JobState.Cancelled,
+                    _ => JobState.Failed,
+                };
+                entry.Message = result.Message;
+                entry.Done = Math.Max(entry.Done, entry.Results.Count);
+            }
+            else
+            {
+                entry.State = failure == "cancelled" ? JobState.Cancelled : JobState.Failed;
+                entry.Message = failure == "cancelled" ? "Der Auftrag wurde abgebrochen." : failure;
+            }
+
+            TrimFinished();
+            snapshot = entry.Snapshot();
+        }
+
+        Publish(snapshot);
+    }
+
+    private void OnProgress(Entry entry, BatchProgress p, List<(string Path, FileResult Result)> projectResults)
+    {
+        JobSnapshot? snapshot = null;
+        lock (_gate)
+        {
+            if (p.Total > 0)
+            {
+                entry.Total = p.Total;
+            }
+
+            entry.Current = p.CurrentPath ?? entry.Current;
+            if (p.LogLine is { } line)
+            {
+                entry.Log.Add(line);
+                if (entry.Log.Count > MaxLogLines)
+                {
+                    entry.Log.RemoveRange(0, entry.Log.Count - MaxLogLines);
+                }
+            }
+
+            // rate-limit waits are visible while they last (KI-REQ-06); any later progress without a wait clears them
+            entry.RateLimit = p.RateLimit;
+            if (p.CandidateCoverUrl is not null)
+            {
+                entry.Candidate = p.CandidateCoverUrl;
+            }
+
+            var completed = p.Completed is not null;
+            if (p.Completed is { } file)
+            {
+                entry.Results.Add(file);
+                entry.Done = entry.Results.Count;
+                entry.Candidate = null;
+                if (entry.Request.ProjectId is not null)
+                {
+                    projectResults.Add((file.NewPath ?? file.Path, file));
+                }
+            }
+
+            var now = TimeProvider.GetTimestamp();
+            if (completed || p.RateLimit is not null || TimeProvider.GetElapsedTime(entry.LastPublish, now) >= PublishInterval)
+            {
+                entry.LastPublish = now;
+                snapshot = entry.Snapshot();
+            }
+        }
+
+        if (snapshot is not null)
+        {
+            Publish(snapshot);
+        }
+    }
+
+    private async Task WriteProjectStatusesAsync(Entry entry, List<(string Path, FileResult Result)> results)
+    {
+        if (entry.Request.ProjectId is not { } projectId || results.Count == 0)
+        {
+            return;
+        }
+
+        try
+        {
+            var items = new List<(FileLocation, FileResult)>();
+            foreach (var (path, result) in results)
+            {
+                if (Policy.ToLocation(path) is { } location)
+                {
+                    items.Add((location, result));
+                }
+            }
+
+            if (items.Count > 0)
+            {
+                await Projects.UpdateStatusesAsync(projectId, items, CancellationToken.None).ConfigureAwait(false);
+            }
+        }
+        catch (Exception ex)
+        {
+            // the job result itself stays valid; only the project status could not be stored
+            _logger.LogWarning(ex, "Could not store the job results in project {ProjectId}", projectId);
+        }
+    }
+
+    private void TrimFinished()
+    {
+        var finished = _jobs.Values.Where(e => e.IsFinished).OrderBy(e => e.Finished).ToList();
+        for (var i = 0; i < finished.Count - MaxFinishedJobs; i++)
+        {
+            finished[i].Cancellation.Dispose();
+            _jobs.Remove(finished[i].Request.Id);
+        }
+    }
+
+    private void Publish(JobSnapshot snapshot)
+    {
+        Action<JobSnapshot>[] handlers;
+        lock (_gate)
+        {
+            handlers = [.. _subscribers];
+        }
+
+        foreach (var handler in handlers)
+        {
+            try
+            {
+                handler(snapshot);
+            }
+            catch (Exception ex)
+            {
+                _logger.LogWarning(ex, "A job subscriber failed");
+            }
+        }
+    }
+
+    private sealed class SyncProgress(Action<BatchProgress> report) : IProgress<BatchProgress>
+    {
+        public void Report(BatchProgress value) => report(value);
+    }
+
+    private sealed class Subscription(JobService owner, Action<JobSnapshot> handler) : IDisposable
+    {
+        public void Dispose()
+        {
+            lock (owner._gate)
+            {
+                owner._subscribers.Remove(handler);
+            }
+        }
+    }
+
+    private sealed class Entry(JobRequest request, DateTimeOffset created)
+    {
+        private static long _sequence;
+
+        public JobRequest Request { get; } = request;
+
+        public DateTimeOffset Created { get; } = created;
+
+        public long Sequence { get; } = Interlocked.Increment(ref _sequence);
+
+        public CancellationTokenSource Cancellation { get; } = new();
+
+        public JobState State { get; set; } = JobState.Queued;
+
+        public int Done { get; set; }
+
+        public int Total { get; set; } = request.Paths.Count;
+
+        public string? Current { get; set; }
+
+        public string? Candidate { get; set; }
+
+        public Online.Models.RateLimitWait? RateLimit { get; set; }
+
+        public List<FileResult> Results { get; } = [];
+
+        public List<string> Log { get; } = [];
+
+        public BatchResult? Result { get; set; }
+
+        public string? Message { get; set; }
+
+        public DateTimeOffset? Started { get; set; }
+
+        public DateTimeOffset? Finished { get; set; }
+
+        public long LastPublish { get; set; }
+
+        public bool IsFinished => State is JobState.Succeeded or JobState.CompletedWithErrors or JobState.Failed or JobState.Cancelled;
+
+        public JobSnapshot Snapshot() => new()
+        {
+            Id = Request.Id,
+            Title = Request.Title,
+            Kind = Request.Kind,
+            State = State,
+            Owner = Request.Owner,
+            ProjectId = Request.ProjectId,
+            Paths = Request.Paths,
+            Done = Done,
+            Total = Total,
+            CurrentPath = Current,
+            Results = [.. Results],
+            Log = [.. Log],
+            RateLimit = RateLimit,
+            CandidateCoverUrl = Candidate,
+            Result = Result,
+            Message = Message,
+            CreatedUtc = Created,
+            StartedUtc = Started,
+            FinishedUtc = Finished,
+        };
     }
 }
