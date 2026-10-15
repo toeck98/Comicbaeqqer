@@ -132,7 +132,9 @@ public sealed class ZipArchiver : IArchiver
         var entry = Find(entryName);
         try
         {
-            return OpenCore(entry);
+            var stream = OpenCore(entry);
+            // R3: streaming readers (the converter) must not accept damaged data silently; ReadEntry verifies the same way.
+            return entry.Method is 0 or 8 ? new CrcCheckingStream(stream, entry.UncompressedSize, entry.Crc, Path, entryName) : stream;
         }
         catch (Exception ex) when (ex is InvalidDataException or IOException or NotSupportedException or UnauthorizedAccessException)
         {
@@ -773,6 +775,75 @@ public sealed class ZipArchiver : IArchiver
     }
 
     /// <summary>Read-only window of <c>length</c> bytes at the current position of the inner stream; disposes the inner stream.</summary>
+    /// <summary>Forward-only wrapper that checks length and CRC-32 when the end of the entry is reached.</summary>
+    private sealed class CrcCheckingStream(Stream inner, long expectedLength, uint expectedCrc, string archivePath, string entryName) : Stream
+    {
+        private uint _crc;
+        private long _length;
+        private bool _verified;
+
+        public override bool CanRead => true;
+
+        public override bool CanSeek => false;
+
+        public override bool CanWrite => false;
+
+        public override long Length => throw new NotSupportedException();
+
+        public override long Position
+        {
+            get => throw new NotSupportedException();
+            set => throw new NotSupportedException();
+        }
+
+        public override int Read(byte[] buffer, int offset, int count) => Read(buffer.AsSpan(offset, count));
+
+        public override int Read(Span<byte> buffer)
+        {
+            var read = inner.Read(buffer);
+            if (read > 0)
+            {
+                _crc = Crc32.Update(_crc, buffer[..read]);
+                _length += read;
+            }
+            else if (buffer.Length > 0 && !_verified)
+            {
+                _verified = true;
+                if (_length != expectedLength)
+                {
+                    throw new ArchiveReadException(archivePath, "size mismatch (entry is damaged)", entryName);
+                }
+
+                if (_crc != expectedCrc)
+                {
+                    throw new ArchiveReadException(archivePath, "CRC mismatch (entry is damaged)", entryName);
+                }
+            }
+
+            return read;
+        }
+
+        public override void Flush()
+        {
+        }
+
+        public override long Seek(long offset, SeekOrigin origin) => throw new NotSupportedException();
+
+        public override void SetLength(long value) => throw new NotSupportedException();
+
+        public override void Write(byte[] buffer, int offset, int count) => throw new NotSupportedException();
+
+        protected override void Dispose(bool disposing)
+        {
+            if (disposing)
+            {
+                inner.Dispose();
+            }
+
+            base.Dispose(disposing);
+        }
+    }
+
     private sealed class BoundedReadStream : Stream
     {
         private readonly Stream _inner;
