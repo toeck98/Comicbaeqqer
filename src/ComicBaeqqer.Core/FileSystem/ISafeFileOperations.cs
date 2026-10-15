@@ -55,36 +55,3 @@ public interface ISafeFileOperations
     /// <summary>Deletes a file (or, with <paramref name="recursiveDirectory"/>, a folder archive) after the policy check for <see cref="FileAccessKind.Delete"/>.</summary>
     Task DeleteAsync(string path, bool recursiveDirectory, CancellationToken cancellationToken);
 }
-
-/// <summary>Default <see cref="ISafeFileOperations"/> (module core-filesystem).</summary>
-public sealed class SafeFileOperations : ISafeFileOperations
-{
-    /// <summary>Creates the service.</summary>
-    public SafeFileOperations(IFileAccessPolicy policy)
-    {
-        Policy = policy;
-    }
-
-    /// <summary>The policy used for every check.</summary>
-    public IFileAccessPolicy Policy { get; }
-
-    /// <inheritdoc />
-    public Task<MoveResult> MoveAsync(string sourcePath, string targetPath, ConflictPolicy conflict, CancellationToken cancellationToken) =>
-        throw new NotImplementedException("core-filesystem: see docs/spec/03-archives.md §4.6, SRC-07, B-13");
-
-    /// <inheritdoc />
-    public Task<string> CreateFileAtomicAsync(string targetPath, Func<Stream, CancellationToken, Task> write, Func<string, CancellationToken, Task<bool>>? verify, ConflictPolicy conflict, CancellationToken cancellationToken) =>
-        throw new NotImplementedException("core-filesystem: see docs/spec/03-archives.md §4.11, §7.2, KI-REQ-02");
-
-    /// <inheritdoc />
-    public Task ReplaceFileAtomicAsync(string targetPath, Func<Stream, CancellationToken, Task> write, Func<string, CancellationToken, Task<bool>>? verify, bool preserveLastWriteTime, CancellationToken cancellationToken) =>
-        throw new NotImplementedException("core-filesystem: see docs/spec/03-archives.md §7.2, KI-REQ-02");
-
-    /// <inheritdoc />
-    public string GetUniquePath(string desiredPath) =>
-        throw new NotImplementedException("core-filesystem: see docs/spec/02-utils-issuestring-publishers.md §1.23");
-
-    /// <inheritdoc />
-    public Task DeleteAsync(string path, bool recursiveDirectory, CancellationToken cancellationToken) =>
-        throw new NotImplementedException("core-filesystem: see docs/spec/08-gui-main-window.md §1.15 (Export port fixes)");
-}
