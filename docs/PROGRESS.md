@@ -88,6 +88,26 @@ Zuständigkeiten, Verträge und Regeln: `docs/IMPLEMENTATION-PLAN.md`.
 
 **Älterer Stand (Pause auf Wunsch):** P1–P7, P2b, P5b fertig und auf `main`, 1035 Tests grün, 0 Warnungen. Nächster Schritt: P8 (Metadaten-Editor, Cover, Speichern, UiDialogService, Thumbnail-/Seiten-Endpunkte), dann R1. Verbrauch bisher je Runde mit zwei Paketen: 345k-500k Subagent-Tokens.
 
+## M6 – Erweiterungen (docs/plans/07-erweiterungen-m6.md)
+
+| Paket | Inhalt | Status |
+|---|---|---|
+| E1 | Änderungsprotokoll: Speicher, Protokollierung aller Schreibwege, Papierkorb, größenbasierte Aufbewahrung | offen |
+| E2 | Verlauf-/Protokoll-Oberfläche, Wiederherstellen ganz/feldweise | offen |
+| E3 | Seitenoperationen im Archiv (entfernen/hinzufügen/ersetzen/verschieben) | offen |
+| E4 | Cover austauschen/hinzufügen inkl. UI | offen |
+| E5 | Bildbereinigung Kern (Fingerabdrücke, Black-/Whitelist, Erkennung, Bereinigungsjob) | offen |
+| E6 | Bildprüfung-Oberfläche, Listenverwaltung | offen |
+| E7 | Intelligente Projekte (freie Filter) | offen |
+| E8 | Qualitäts-Dashboard | offen |
+| E9 | Lücken-Report | offen |
+| E10 | Umbenennen beim Taggen | offen |
+| E11 | Tastatur-Schnellbearbeitung | offen |
+| E12 | Cover-Vergleich nebeneinander | offen |
+| E13 | Dubletten-Finder | offen |
+| E14 | Einstellungen „Speicher & Verlauf“ mit Verbrauchsanzeige | offen |
+| R6 | Review M6 | offen |
+
 Die Paketzahl ist eine Schätzung und wird nach dem Pilot (P1) angepasst.
 
 **Stand 15.10.2026 (Nach P10/P11):** P10 und P11 sind gemerged, 1723 Tests (5 übersprungen), 3 Läufe stabil, Build ohne Warnungen. Nächster Schritt: Teil 2 von tagging-identify (IssueIdentifier/QuickTag).
