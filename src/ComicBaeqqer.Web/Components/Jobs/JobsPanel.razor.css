@@ -1,0 +1,29 @@
+.cb-job-cover {
+    max-height: 160px;
+    margin: 4px 0;
+}
+
+.cb-job-results {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.85rem;
+}
+
+    .cb-job-results th, .cb-job-results td {
+        text-align: left;
+        padding: 2px 6px;
+        border-bottom: 1px solid var(--mud-palette-lines-default);
+        vertical-align: top;
+    }
+
+.cb-job-log {
+    font-family: Consolas, Menlo, monospace;
+    font-size: 0.8rem;
+    max-height: 240px;
+    overflow: auto;
+    margin: 4px 0 0;
+    padding: 4px 8px;
+    border: 1px solid var(--mud-palette-lines-default);
+    border-radius: 4px;
+    white-space: pre-wrap;
+}

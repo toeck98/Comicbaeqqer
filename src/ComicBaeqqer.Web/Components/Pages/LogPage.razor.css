@@ -1,0 +1,45 @@
+.cb-log-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 8px;
+}
+
+.cb-log {
+    font-family: Consolas, Menlo, monospace;
+    font-size: 0.8rem;
+    max-height: calc(100vh - 220px);
+    min-height: 200px;
+    overflow: auto;
+    border: 1px solid var(--mud-palette-lines-default);
+    border-radius: 4px;
+    padding: 4px 8px;
+}
+
+.cb-log-entry {
+    white-space: pre-wrap;
+    word-break: break-word;
+}
+
+.cb-log-time, .cb-log-source {
+    color: var(--mud-palette-text-secondary);
+    margin-right: 6px;
+}
+
+.cb-log-level {
+    font-weight: 600;
+    margin-right: 6px;
+}
+
+.level-warning .cb-log-level {
+    color: var(--mud-palette-warning);
+}
+
+.level-error .cb-log-level, .level-fatal .cb-log-level {
+    color: var(--mud-palette-error);
+}
+
+.level-debug .cb-log-message, .level-verbose .cb-log-message {
+    color: var(--mud-palette-text-secondary);
+}
