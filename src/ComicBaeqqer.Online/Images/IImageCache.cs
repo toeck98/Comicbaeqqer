@@ -1,5 +1,5 @@
 using ComicBaeqqer.Core.Configuration;
-using ComicBaeqqer.Online.Settings;
+
 
 namespace ComicBaeqqer.Online.Images;
 
@@ -60,48 +60,4 @@ public interface IImageCache
 
     /// <summary>Removes all cached images and index rows (safe while running).</summary>
     Task ClearAsync(CancellationToken cancellationToken);
-}
-
-/// <summary>Default <see cref="IImageCache"/> (module online-comicvine).</summary>
-public sealed class ImageCache : IImageCache
-{
-    /// <summary>HttpClient name registered by AddComicBaeqqerOnline.</summary>
-    public const string HttpClientName = "images";
-
-    /// <summary>Creates the cache (no I/O in the constructor).</summary>
-    public ImageCache(IHttpClientFactory httpClientFactory, IAppPaths paths, IOnlineSettingsProvider settings, TimeProvider timeProvider)
-    {
-        HttpClientFactory = httpClientFactory;
-        Paths = paths;
-        Settings = settings;
-        TimeProvider = timeProvider;
-    }
-
-    /// <summary>HTTP client factory.</summary>
-    public IHttpClientFactory HttpClientFactory { get; }
-
-    /// <summary>Paths.</summary>
-    public IAppPaths Paths { get; }
-
-    /// <summary>Settings provider (limits, allow-list).</summary>
-    public IOnlineSettingsProvider Settings { get; }
-
-    /// <summary>Clock.</summary>
-    public TimeProvider TimeProvider { get; }
-
-    /// <inheritdoc />
-    public Task<ImageFetchResult> GetAsync(string url, CancellationToken cancellationToken) =>
-        throw new NotImplementedException("online-comicvine: see docs/spec/05-talkers-cache-images.md §8.4, T35-T39");
-
-    /// <inheritdoc />
-    public bool IsAllowed(string url) =>
-        throw new NotImplementedException("online-comicvine: see docs/spec/05-talkers-cache-images.md §8.4 (SSRF allow-list)");
-
-    /// <inheritdoc />
-    public Task<int> EvictAsync(CancellationToken cancellationToken) =>
-        throw new NotImplementedException("online-comicvine: see docs/spec/05-talkers-cache-images.md §8.4, T37");
-
-    /// <inheritdoc />
-    public Task ClearAsync(CancellationToken cancellationToken) =>
-        throw new NotImplementedException("online-comicvine: see docs/spec/05-talkers-cache-images.md §8.4, T38, #41, #832");
 }

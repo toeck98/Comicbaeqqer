@@ -1,5 +1,5 @@
 using ComicBaeqqer.Core.Configuration;
-using Microsoft.Extensions.Logging;
+
 
 namespace ComicBaeqqer.Online.Cache;
 
@@ -57,71 +57,4 @@ public interface IOnlineCache
 
     /// <summary>Deletes all rows (admin "Cache leeren"), safe while the app runs.</summary>
     Task ClearAsync(CancellationToken cancellationToken);
-}
-
-/// <summary>Default SQLite <see cref="IOnlineCache"/> (module online-comicvine).</summary>
-public sealed class SqliteOnlineCache : IOnlineCache
-{
-    private readonly ILogger<SqliteOnlineCache> _logger;
-
-    /// <summary>Creates the cache; must not open the DB in the constructor (schema created lazily, self-healing).</summary>
-    public SqliteOnlineCache(IAppPaths paths, TimeProvider timeProvider, ILogger<SqliteOnlineCache> logger)
-    {
-        Paths = paths;
-        TimeProvider = timeProvider;
-        _logger = logger;
-    }
-
-    /// <summary>Paths (DB location).</summary>
-    public IAppPaths Paths { get; }
-
-    /// <summary>Clock (tests use FakeTimeProvider).</summary>
-    public TimeProvider TimeProvider { get; }
-
-    /// <inheritdoc />
-    public Task AddSearchResultsAsync(string source, string searchKey, IReadOnlyList<CacheRecord> series, CancellationToken cancellationToken) =>
-        throw new NotImplementedException("online-comicvine: see docs/spec/05-talkers-cache-images.md §5.8, T6, T8");
-
-    /// <inheritdoc />
-    public Task<IReadOnlyList<CacheRecord>?> GetSearchResultsAsync(string source, string searchKey, TimeSpan maxAge, CancellationToken cancellationToken) =>
-        throw new NotImplementedException("online-comicvine: see docs/spec/05-talkers-cache-images.md §5.8, T7, T8");
-
-    /// <inheritdoc />
-    public Task AddSeriesAsync(string source, CacheRecord series, CancellationToken cancellationToken) =>
-        throw new NotImplementedException("online-comicvine: see docs/spec/05-talkers-cache-images.md §5.7");
-
-    /// <inheritdoc />
-    public Task<CacheRecord?> GetSeriesAsync(string source, string seriesId, TimeSpan maxAge, CancellationToken cancellationToken) =>
-        throw new NotImplementedException("online-comicvine: see docs/spec/05-talkers-cache-images.md §5.8");
-
-    /// <inheritdoc />
-    public Task AddIssuesAsync(string source, IReadOnlyList<CacheRecord> issues, CancellationToken cancellationToken) =>
-        throw new NotImplementedException("online-comicvine: see docs/spec/05-talkers-cache-images.md §5.7");
-
-    /// <inheritdoc />
-    public Task<IReadOnlyList<CacheRecord>> GetSeriesIssuesAsync(string source, string seriesId, TimeSpan maxAge, CancellationToken cancellationToken) =>
-        throw new NotImplementedException("online-comicvine: see docs/spec/05-talkers-cache-images.md §5.8");
-
-    /// <inheritdoc />
-    public Task<CacheRecord?> GetIssueAsync(string source, string issueId, TimeSpan maxAge, CancellationToken cancellationToken) =>
-        throw new NotImplementedException("online-comicvine: see docs/spec/05-talkers-cache-images.md §5.8");
-
-    /// <inheritdoc />
-    public Task AddNegativeLookupAsync(string source, string key, CancellationToken cancellationToken) =>
-        throw new NotImplementedException("online-comicvine: see docs/spec/05-talkers-cache-images.md T1");
-
-    /// <inheritdoc />
-    public Task<bool> HasNegativeLookupAsync(string source, string key, TimeSpan maxAge, CancellationToken cancellationToken) =>
-        throw new NotImplementedException("online-comicvine: see docs/spec/05-talkers-cache-images.md T1");
-
-    /// <inheritdoc />
-    public Task<int> ExpireAsync(CancellationToken cancellationToken)
-    {
-        _logger.LogTrace("Cache expiry requested");
-        throw new NotImplementedException("online-comicvine: see docs/spec/05-talkers-cache-images.md §5.6, §5.9");
-    }
-
-    /// <inheritdoc />
-    public Task ClearAsync(CancellationToken cancellationToken) =>
-        throw new NotImplementedException("online-comicvine: see docs/spec/05-talkers-cache-images.md §5.9, KI-REQ-05");
 }

@@ -7,7 +7,7 @@ namespace ComicBaeqqer.Online.Maintenance;
 
 /// <summary>
 /// Hosted service that expires cache rows and evicts images once per hour (spec 05 §5.9, §8.4). Failures are logged, never
-/// crash the host. The stub does nothing until module online-comicvine implements <see cref="RunOnceAsync"/>.
+/// crash the host.
 /// </summary>
 public sealed class OnlineCacheMaintenanceService : BackgroundService
 {
@@ -31,24 +31,42 @@ public sealed class OnlineCacheMaintenanceService : BackgroundService
     /// <summary>Clock.</summary>
     public TimeProvider TimeProvider { get; }
 
-    /// <summary>One maintenance pass (expire + evict). Implemented by online-comicvine.</summary>
-    public Task RunOnceAsync(CancellationToken cancellationToken) =>
-        throw new NotImplementedException("online-comicvine: see docs/spec/05-talkers-cache-images.md §5.9, §8.4");
+    /// <summary>
+    /// One maintenance pass: expires metadata cache rows, then evicts images. The two steps are independent: a failure of one
+    /// is logged and the other still runs. Only cancellation propagates.
+    /// </summary>
+    public async Task RunOnceAsync(CancellationToken cancellationToken)
+    {
+        try
+        {
+            var expired = await Cache.ExpireAsync(cancellationToken).ConfigureAwait(false);
+            _logger.LogDebug("Online cache maintenance: {Count} metadata rows expired", expired);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            _logger.LogError(ex, "Online metadata cache expiry failed");
+        }
+
+        try
+        {
+            var evicted = await Images.EvictAsync(cancellationToken).ConfigureAwait(false);
+            _logger.LogDebug("Online cache maintenance: {Count} image entries evicted", evicted);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            _logger.LogError(ex, "Image cache eviction failed");
+        }
+    }
 
     /// <inheritdoc />
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
-        // online-comicvine: replace this loop body (keep: catch everything except cancellation, hourly period).
         using var timer = new PeriodicTimer(TimeSpan.FromHours(1), TimeProvider);
         while (await timer.WaitForNextTickAsync(stoppingToken).ConfigureAwait(false))
         {
             try
             {
                 await RunOnceAsync(stoppingToken).ConfigureAwait(false);
-            }
-            catch (NotImplementedException)
-            {
-                _logger.LogDebug("Online cache maintenance not implemented yet");
             }
             catch (Exception ex) when (ex is not OperationCanceledException)
             {

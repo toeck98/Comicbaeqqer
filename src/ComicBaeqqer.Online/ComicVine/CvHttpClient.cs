@@ -219,6 +219,11 @@ internal sealed class CvHttpClient
                 }
 
                 _logger.LogInformation("Comic Vine rate limit encountered. Waiting for {Seconds:0} seconds", wait.TotalSeconds);
+                if (!call.Settings.DisableRateLimiting && _limiters.GetLimiter(ComicVineConstants.SourceId, SourceUrls.KeyFingerprint(call.ApiKey), call.Rules) is SlidingWindowRateLimiter shared)
+                {
+                    shared.BlockFor(bucket, wait); // every session sharing this key waits, not only this one
+                }
+
                 call.Options.RateLimitProgress?.Report(new RateLimitWait(wait, wait, ComicVineConstants.SourceId));
                 await Task.Delay(wait, _time, cancellationToken).ConfigureAwait(false);
                 continue;
