@@ -43,49 +43,6 @@ public interface IThumbnailService
     Task<int> TrimAsync(long maxBytes, CancellationToken cancellationToken);
 }
 
-/// <summary>Default <see cref="IThumbnailService"/> (module core-archives).</summary>
-public sealed class ThumbnailService : IThumbnailService
-{
-    private readonly ILogger<ThumbnailService> _logger;
-
-    /// <summary>Creates the service (no I/O in the constructor; subscribing to <paramref name="events"/> is allowed).</summary>
-    public ThumbnailService(IComicArchiveFactory archives, IAppPaths paths, IFileEventBus events, ILogger<ThumbnailService> logger)
-    {
-        Archives = archives;
-        Paths = paths;
-        Events = events;
-        _logger = logger;
-    }
-
-    /// <summary>File events (cache invalidation).</summary>
-    public IFileEventBus Events { get; }
-
-    /// <summary>Archive factory.</summary>
-    public IComicArchiveFactory Archives { get; }
-
-    /// <summary>Application paths (thumbnail cache).</summary>
-    public IAppPaths Paths { get; }
-
-    /// <inheritdoc />
-    public Task<PageImageResult> GetPageAsync(string archivePath, int index, int? maxWidth, CancellationToken cancellationToken) =>
-        throw new NotImplementedException("core-archives: see docs/spec/03-archives.md §6, docs/plans/02-dateiexplorer.md (Thumbnails)");
-
-    /// <inheritdoc />
-    public Task<PageImageResult> GetCoverAsync(string archivePath, int? maxWidth, CancellationToken cancellationToken) =>
-        throw new NotImplementedException("core-archives: see docs/spec/03-archives.md §6, docs/spec/08-gui-main-window.md §4");
-
-    /// <inheritdoc />
-    public void Invalidate(string archivePath) =>
-        throw new NotImplementedException("core-archives: see docs/spec/03-archives.md §7.5");
-
-    /// <inheritdoc />
-    public Task<int> TrimAsync(long maxBytes, CancellationToken cancellationToken)
-    {
-        _logger.LogTrace("Thumbnail cache trim to {MaxBytes} bytes requested", maxBytes);
-        throw new NotImplementedException("core-archives: see docs/plans/02-dateiexplorer.md (Thumbnails: Größenlimit und LRU)");
-    }
-}
-
 /// <summary>Image content-type sniffing from magic bytes (complete helper; module core-archives may extend it).</summary>
 public static class ImageFormatSniffer
 {
