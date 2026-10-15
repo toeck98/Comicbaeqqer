@@ -734,7 +734,21 @@ public sealed class ComicArchive : IComicArchive
 
         try
         {
-            _ = Archiver.GetEntryNames();
+            // The file was detected a moment ago; if it vanishes while listing it is most likely being replaced by an
+            // atomic tag write of another operation (File.Replace window under load), so wait for it a little longer.
+            for (var attempt = 0; ; attempt++)
+            {
+                try
+                {
+                    _ = Archiver.GetEntryNames();
+                    break;
+                }
+                catch (ArchiveReadException ex) when (attempt < 20 && ex.InnerException is FileNotFoundException or DirectoryNotFoundException)
+                {
+                    Thread.Sleep(50);
+                }
+            }
+
             if (Archiver is ZipArchiver zip && zip.HasEncryptedEntries)
             {
                 const string encrypted = "password protected archive";

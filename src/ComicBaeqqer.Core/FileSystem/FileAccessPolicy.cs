@@ -239,6 +239,14 @@ public sealed class FileAccessPolicy : IFileAccessPolicy
         }
 
         var file = new FileInfo(check.FullPath!);
+        // An atomic replace by another operation (File.Replace) briefly makes the name unresolvable: re-check before
+        // reporting the file as missing.
+        for (var attempt = 0; !file.Exists && attempt < 10; attempt++)
+        {
+            Thread.Sleep(20);
+            file.Refresh();
+        }
+
         if (!file.Exists)
         {
             return "file does not exist";

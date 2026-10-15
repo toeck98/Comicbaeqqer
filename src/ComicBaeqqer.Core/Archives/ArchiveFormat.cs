@@ -72,7 +72,7 @@ public sealed class ArchiveDetector : IArchiveDetector
                 return new ArchiveDetectionResult(ArchiveFormat.Unknown, false, "", "file not found");
             }
 
-            var (format, prefixed) = Sniff(path);
+            var (format, prefixed) = SniffAllowingForReplace(path);
             var extension = System.IO.Path.GetExtension(path);
             if (format == ArchiveFormat.Unknown)
             {
@@ -136,6 +136,23 @@ public sealed class ArchiveDetector : IArchiveDetector
         }
 
         return false;
+    }
+
+    /// <summary>Sniffs the format; a file that vanishes or is briefly locked while a concurrent atomic replace swaps it is retried.</summary>
+    private static (ArchiveFormat Format, bool Prefixed) SniffAllowingForReplace(string path)
+    {
+        const int attempts = 30;
+        for (var i = 0; ; i++)
+        {
+            try
+            {
+                return Sniff(path);
+            }
+            catch (Exception ex) when (i < attempts - 1 && ex is FileNotFoundException or DirectoryNotFoundException or IOException and not PathTooLongException)
+            {
+                Thread.Sleep(20);
+            }
+        }
     }
 
     private static (ArchiveFormat Format, bool Prefixed) Sniff(string path)

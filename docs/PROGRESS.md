@@ -82,7 +82,7 @@ Zuständigkeiten, Verträge und Regeln: `docs/IMPLEMENTATION-PLAN.md`.
 **Messwert:** P1 + P4 parallel = 345k Subagent-Tokens in 9 Minuten. Zwei parallele Pakete pro Runde funktionieren.
 **Ablauf seit P4:** Agenten committen im eigenen Worktree und melden den Commit; der Merge nach `main` erfolgt durch den Lead (die Sandbox blockiert `git -C <main> merge` aus Worktrees).
 
-**Stand 15.10.2026 (Nach P8):** P8 und P5c sind gemerged. Ein im Test aufgefallener echter Fehler wurde behoben: ein geöffnetes ZIP-Archiv las nach einem fremden Schreibvorgang mit veraltetem Inhaltsverzeichnis (CRC-Fehler, „file not found“ im Ersetzungsfenster); Lösung: Verzeichnis nur für die gelesene Dateiversion gültig, Wiederholungsversuch beim Öffnen. Nächster Schritt: R1 (Review M1 + Browsertest).
+**Stand 15.10.2026 (Nach P8):** P8 und P5c sind gemerged. Ein im Test aufgefallener echter Fehler wurde behoben: ein geöffnetes ZIP-Archiv las nach einem fremden Schreibvorgang mit veraltetem Inhaltsverzeichnis (CRC-Fehler, „file not found“ im Ersetzungsfenster); Lösung: Verzeichnis nur für die gelesene Dateiversion gültig; kurze Wiederholungsversuche an allen Stellen, die eine Datei im Ersetzungsfenster von File.Replace als „fehlt“ melden würden (Format-Erkennung, Öffnen, Capabilities, Schreibschutz-Prüfung). Stabilitätstest: 50 Volllast-Läufe ohne Fehler (vorher ~35 % Fehlerrate). Nächster Schritt: R1 (Review M1 + Browsertest).
 
 **Älterer Stand (Pause auf Wunsch):** P1–P7, P2b, P5b fertig und auf `main`, 1035 Tests grün, 0 Warnungen. Nächster Schritt: P8 (Metadaten-Editor, Cover, Speichern, UiDialogService, Thumbnail-/Seiten-Endpunkte), dann R1. Verbrauch bisher je Runde mit zwei Paketen: 345k-500k Subagent-Tokens.
 

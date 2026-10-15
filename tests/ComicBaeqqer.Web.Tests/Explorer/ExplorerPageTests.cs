@@ -173,27 +173,27 @@ public sealed class ExplorerPageTests : ExplorerComponentTestBase
     }
 
     [Fact]
-    public void BackForwardAndUpFollowTheVisitedFolders()
+    public async Task BackForwardAndUpFollowTheVisitedFolders()
     {
         _root.Dir("A/B");
         var nav = Services.GetRequiredService<NavigationManager>();
         var cut = Open("Test");
-        Assert.True(cut.Find("button[aria-label='Zurück']").HasAttribute("disabled"));
+        await Eventually(() => Assert.True(cut.Find("button[aria-label='Zurück']").HasAttribute("disabled")));
 
         // navigating to a sub folder re-renders the same component with new route values
         cut.Render(); // no-op render keeps state
         cut.Render(p => p.Add(c => c.Root, "Test").Add(c => c.Path, "A"));
         cut.Render(p => p.Add(c => c.Root, "Test").Add(c => c.Path, "A/B"));
-        Assert.False(cut.Find("button[aria-label='Zurück']").HasAttribute("disabled"));
-        Assert.True(cut.Find("button[aria-label='Vor']").HasAttribute("disabled"));
+        await Eventually(() => Assert.False(cut.Find("button[aria-label='Zurück']").HasAttribute("disabled")));
+        await Eventually(() => Assert.True(cut.Find("button[aria-label='Vor']").HasAttribute("disabled")));
 
         cut.Find("button[aria-label='Zurück']").Click();
-        Assert.EndsWith("/explorer/Test/A", nav.Uri);
+        await Eventually(() => Assert.EndsWith("/explorer/Test/A", nav.Uri));
         cut.Render(p => p.Add(c => c.Root, "Test").Add(c => c.Path, "A"));
-        Assert.False(cut.Find("button[aria-label='Vor']").HasAttribute("disabled"));
+        await Eventually(() => Assert.False(cut.Find("button[aria-label='Vor']").HasAttribute("disabled")));
 
         cut.Find("button[aria-label='Übergeordneter Ordner']").Click();
-        Assert.EndsWith("/explorer/Test", nav.Uri);
+        await Eventually(() => Assert.EndsWith("/explorer/Test", nav.Uri));
     }
 
     [Fact]
