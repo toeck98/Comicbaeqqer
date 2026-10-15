@@ -1,3 +1,5 @@
+using System.Globalization;
+using System.Text;
 using ComicBaeqqer.Core.Metadata;
 
 namespace ComicBaeqqer.Core.Text;
@@ -13,12 +15,42 @@ public static class TextUtil
     public static string? Xlate(string? data) => string.IsNullOrWhiteSpace(data) ? null : data.Trim();
 
     /// <summary>LEGACY Python <c>xlate_float</c>: keeps only ASCII 0-9 and '.', invariant parse (spec 02 §1.15). Compatibility only.</summary>
-    public static double? XlateFloat(string? data) =>
-        throw new NotImplementedException("core-metadata: see docs/spec/02-utils-issuestring-publishers.md §1.15");
+    public static double? XlateFloat(string? data)
+    {
+        if (string.IsNullOrWhiteSpace(data))
+        {
+            return null;
+        }
+
+        var sb = new StringBuilder(data.Length);
+        foreach (var c in data)
+        {
+            if (c is >= '0' and <= '9' or '.')
+            {
+                sb.Append(c);
+            }
+        }
+
+        if (sb.Length == 0)
+        {
+            return null;
+        }
+
+        return double.TryParse(sb.ToString(), NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture, out var d) ? d : null;
+    }
 
     /// <summary>LEGACY Python <c>xlate_int</c> = truncated <see cref="XlateFloat"/> (spec 02 §1.16). Compatibility only.</summary>
-    public static int? XlateInt(string? data) =>
-        throw new NotImplementedException("core-metadata: see docs/spec/02-utils-issuestring-publishers.md §1.16");
+    public static int? XlateInt(string? data)
+    {
+        var f = XlateFloat(data);
+        if (f is null || double.IsNaN(f.Value) || double.IsInfinity(f.Value))
+        {
+            return null;
+        }
+
+        var t = Math.Truncate(f.Value);
+        return t is > int.MaxValue or < int.MinValue ? null : (int)t;
+    }
 
     /// <summary>Python <c>split(s, sep)</c>: trim, split on the literal separator, trim items, drop empty items (spec 02 §1.18; vectors utils-split.json).</summary>
     public static List<string> Split(string? text, string separator) =>
@@ -62,18 +94,101 @@ public static class StrictNumbers
     /// Integer field (Count, Volume, Year, Month, Day, AlternateCount, PageCount): trims, accepts "12" and "12.0";
     /// any negative value (XSD default -1) -> null; anything else invalid -> null.
     /// </summary>
-    public static int? ParseOptionalInt(string? text) =>
-        throw new NotImplementedException("core-metadata: see docs/spec/01-metadata-and-tags.md §6.10, B-18");
+    public static int? ParseOptionalInt(string? text)
+    {
+        var t = text?.Trim();
+        if (string.IsNullOrEmpty(t))
+        {
+            return null;
+        }
+
+        var i = 0;
+        var negative = false;
+        if (t[0] is '+' or '-')
+        {
+            negative = t[0] == '-';
+            i = 1;
+        }
+
+        var digitsStart = i;
+        long value = 0;
+        while (i < t.Length && t[i] is >= '0' and <= '9')
+        {
+            value = (value * 10) + (t[i] - '0');
+            if (value > int.MaxValue)
+            {
+                return null;
+            }
+
+            i++;
+        }
+
+        if (i == digitsStart)
+        {
+            return null;
+        }
+
+        if (i < t.Length)
+        {
+            // Only a fraction consisting of zeros ("12.0") is accepted.
+            if (t[i] != '.')
+            {
+                return null;
+            }
+
+            for (i++; i < t.Length; i++)
+            {
+                if (t[i] != '0')
+                {
+                    return null;
+                }
+            }
+        }
+
+        return negative && value != 0 ? null : (int)value;
+    }
 
     /// <summary>CommunityRating: '.' or a single ',' as decimal separator, 0..5 inclusive, rounded to 1 fraction digit; out of range/invalid -> null (B-19).</summary>
-    public static decimal? ParseRating(string? text) =>
-        throw new NotImplementedException("core-metadata: see docs/spec/01-metadata-and-tags.md §6.10, B-19");
+    public static decimal? ParseRating(string? text)
+    {
+        var t = text?.Trim();
+        if (string.IsNullOrEmpty(t) || t.Length > 32)
+        {
+            return null;
+        }
+
+        var commas = t.Count(c => c == ',');
+        if (commas > 1 || (commas == 1 && t.Contains('.')))
+        {
+            return null;
+        }
+
+        t = t.Replace(',', '.');
+        foreach (var c in t)
+        {
+            if (c is not (>= '0' and <= '9' or '.'))
+            {
+                return null;
+            }
+        }
+
+        if (!decimal.TryParse(t, NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture, out var d) || d < 0 || d > 5)
+        {
+            return null;
+        }
+
+        return Math.Round(d, 1, MidpointRounding.AwayFromZero);
+    }
 
     /// <summary>Formats a rating invariantly with at most one fraction digit ("4", "3.5").</summary>
     public static string FormatRating(decimal rating) =>
-        throw new NotImplementedException("core-metadata: see docs/spec/01-metadata-and-tags.md §6.10");
+        Math.Round(rating, 1, MidpointRounding.AwayFromZero).ToString("0.#", CultureInfo.InvariantCulture);
 
     /// <summary>yes/true/1 -> true, no/false/0 -> false, unknown/empty/other -> null (case-insensitive, trimmed).</summary>
-    public static bool? ParseYesNo(string? text) =>
-        throw new NotImplementedException("core-metadata: see docs/spec/01-metadata-and-tags.md §6.10, B-20");
+    public static bool? ParseYesNo(string? text) => text?.Trim().ToLowerInvariant() switch
+    {
+        "yes" or "true" or "1" => true,
+        "no" or "false" or "0" => false,
+        _ => null,
+    };
 }
