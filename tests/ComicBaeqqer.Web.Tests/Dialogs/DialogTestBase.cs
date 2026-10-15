@@ -4,8 +4,10 @@ using ComicBaeqqer.Core.FileSystem;
 using ComicBaeqqer.Core.Metadata;
 using ComicBaeqqer.Online.Sources;
 using ComicBaeqqer.Tagging.Identification;
+using ComicBaeqqer.Tagging.Services;
 using ComicBaeqqer.Tagging.Settings;
 using ComicBaeqqer.Tagging.Volumes;
+using ComicBaeqqer.Web.Dialogs;
 using ComicBaeqqer.Web.Services;
 using Microsoft.Extensions.DependencyInjection;
 using MudBlazor;
@@ -35,6 +37,10 @@ public abstract class DialogTestBase : BunitContext
         Services.AddSingleton(ArchiveFactory);
         Services.AddSingleton(Assignments);
         Services.AddSingleton(Policy);
+        Services.AddSingleton(Tagging);
+        Services.AddSingleton(Workspace);
+        Services.AddSingleton(Jobs);
+        Workspace.CreateContext(Arg.Any<bool>(), Arg.Any<ConversionConfirmResult?>()).Returns(_ => TaggingContext.FromSettings(Settings));
         Services.AddSingleton<IImageUrlBuilder>(new ImageUrlBuilder());
         Provider = Render<MudDialogProvider>();
         Render<MudPopoverProvider>();
@@ -61,6 +67,12 @@ public abstract class DialogTestBase : BunitContext
     protected IVolumeAssignmentStore Assignments { get; } = Substitute.For<IVolumeAssignmentStore>();
 
     protected IFileAccessPolicy Policy { get; } = Substitute.For<IFileAccessPolicy>();
+
+    protected ITaggingService Tagging { get; } = Substitute.For<ITaggingService>();
+
+    protected IWorkspace Workspace { get; } = Substitute.For<IWorkspace>();
+
+    protected IJobService Jobs { get; } = Substitute.For<IJobService>();
 
     protected static CancellationToken Ct => Xunit.TestContext.Current.CancellationToken;
 
