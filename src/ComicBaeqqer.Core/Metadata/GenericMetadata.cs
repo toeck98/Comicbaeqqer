@@ -180,7 +180,7 @@ public sealed class GenericMetadata
     /// from "metadata is empty" by the archive layer.
     /// </summary>
     public bool IsEmpty =>
-        DataOrigin is null && Str(IssueId) && Str(SeriesId) && OriginalHash is null && Str(Series) && SeriesAliases.Count == 0 &&
+        DataOrigin is null && Str(IssueId) && Str(SeriesId) && (OriginalHash is null || (OriginalHash.Name.Length == 0 && OriginalHash.Hash.Length == 0)) && Str(Series) && SeriesAliases.Count == 0 &&
         Str(Issue) && Num(IssueCount) && Str(Title) && TitleAliases.Count == 0 && Num(Volume) && Num(VolumeCount) &&
         Genres.Count == 0 && Str(Description) && Str(Notes) && Str(AlternateSeries) && Str(AlternateNumber) && Num(AlternateCount) &&
         StoryArcs.Count == 0 && StoryArcNumbers.Count == 0 && SeriesGroups.Count == 0 && Str(Gtin) && Str(Publisher) && Str(Imprint) &&
@@ -258,8 +258,22 @@ public sealed class GenericMetadata
     /// <item><paramref name="removeFields"/> (the <c>REMOVE</c> sentinel replacement): those fields are cleared regardless of mode.</item>
     /// </list>
     /// </summary>
-    public void Overlay(GenericMetadata newMetadata, MergeMode mode = MergeMode.Overlay, bool mergeLists = false, IReadOnlySet<MetadataField>? removeFields = null) =>
-        throw new NotImplementedException("core-metadata: see docs/spec/01-metadata-and-tags.md §3.5, §4");
+    public void Overlay(GenericMetadata newMetadata, MergeMode mode = MergeMode.Overlay, bool mergeLists = false, IReadOnlySet<MetadataField>? removeFields = null)
+    {
+        ArgumentNullException.ThrowIfNull(newMetadata);
+        var source = ReferenceEquals(newMetadata, this) ? Clone() : newMetadata;
+        foreach (var ops in MetadataFieldOps.All)
+        {
+            if (removeFields is not null && removeFields.Contains(ops.Field))
+            {
+                ops.Clear(this);
+            }
+            else
+            {
+                ops.Merge(this, source, mode, mergeLists);
+            }
+        }
+    }
 
     /// <summary>
     /// Applies the archive's sorted image list (spec 01 §3.6): merges existing pages by archive index, sets filenames,
@@ -268,24 +282,108 @@ public sealed class GenericMetadata
     /// </summary>
     /// <param name="pageNames">Natural-sorted image entry names of the archive.</param>
     /// <returns>Warnings (e.g. "ComicInfo lists 30 pages, archive has 24 images; 6 entries dropped").</returns>
-    public IReadOnlyList<string> ApplyDefaultPageList(IReadOnlyList<string> pageNames) =>
-        throw new NotImplementedException("core-metadata: see docs/spec/01-metadata-and-tags.md §3.6, B-05, B-06");
+    public IReadOnlyList<string> ApplyDefaultPageList(IReadOnlyList<string> pageNames)
+    {
+        ArgumentNullException.ThrowIfNull(pageNames);
+        var warnings = new List<string>();
+        var byIndex = new Dictionary<int, PageInfo>();
+        var dropped = 0;
+        foreach (var page in Pages)
+        {
+            if (page.ArchiveIndex < 0 || page.ArchiveIndex >= pageNames.Count)
+            {
+                dropped++;
+                continue;
+            }
+
+            byIndex[page.ArchiveIndex] = page; // later duplicates win
+        }
+
+        var result = new List<PageInfo>(pageNames.Count);
+        for (var i = 0; i < pageNames.Count; i++)
+        {
+            if (!byIndex.TryGetValue(i, out var page))
+            {
+                page = new PageInfo { ArchiveIndex = i, DisplayIndex = i };
+            }
+
+            page.Filename = pageNames[i];
+            result.Add(page);
+        }
+
+        if (dropped > 0)
+        {
+            warnings.Add(string.Create(
+                System.Globalization.CultureInfo.InvariantCulture,
+                $"ComicInfo lists {Pages.Count} pages, archive has {pageNames.Count} images; {dropped} entries dropped"));
+        }
+
+        Pages = result;
+        PageCount = result.Count;
+        if (result.Count > 0 && !result.Any(p => p.Type == PageType.FrontCover))
+        {
+            var first = GetArchivePageIndex(0);
+            result[first >= 0 && first < result.Count ? first : 0].Type = PageType.FrontCover;
+        }
+
+        return warnings;
+    }
 
     /// <summary>Archive index of the page at reading position <paramref name="displayIndex"/>; 0 if out of range or negative (spec 01 §3.7).</summary>
-    public int GetArchivePageIndex(int displayIndex) =>
-        throw new NotImplementedException("core-metadata: see docs/spec/01-metadata-and-tags.md §3.7");
+    public int GetArchivePageIndex(int displayIndex)
+    {
+        if (displayIndex < 0 || displayIndex >= Pages.Count)
+        {
+            return 0;
+        }
+
+        return Pages.OrderBy(p => p.DisplayIndex).ElementAt(displayIndex).ArchiveIndex; // OrderBy is stable
+    }
 
     /// <summary>Archive indices of all FrontCover pages (list order); <c>[0]</c> without pages; else <c>[GetArchivePageIndex(0)]</c> (spec 01 §3.7).</summary>
-    public IReadOnlyList<int> GetCoverPageIndexList() =>
-        throw new NotImplementedException("core-metadata: see docs/spec/01-metadata-and-tags.md §3.7");
+    public IReadOnlyList<int> GetCoverPageIndexList()
+    {
+        if (Pages.Count == 0)
+        {
+            return [0];
+        }
+
+        var list = Pages.Where(p => p.Type == PageType.FrontCover).Select(p => p.ArchiveIndex).ToList();
+        if (list.Count == 0)
+        {
+            list.Add(GetArchivePageIndex(0));
+        }
+
+        return list;
+    }
 
     /// <summary>
     /// Adds a credit (the object is cloned). Empty person ("" exactly) is ignored. If a credit with the same
     /// (NormFold(person), NormFold(role)) exists, only <c>Primary |= credit.Primary</c> is applied (B-08 fixed: uses the
     /// credit's own flag). Vectors: metadata-credits.json (kind add_credit). Returns true if a new entry was appended.
     /// </summary>
-    public bool AddCredit(Credit credit) =>
-        throw new NotImplementedException("core-metadata: see docs/spec/01-metadata-and-tags.md §3.8, B-08");
+    public bool AddCredit(Credit credit)
+    {
+        ArgumentNullException.ThrowIfNull(credit);
+        if (credit.Person.Length == 0)
+        {
+            return false;
+        }
+
+        var person = UnicodeText.NormFold(credit.Person);
+        var role = UnicodeText.NormFold(credit.Role);
+        foreach (var c in Credits)
+        {
+            if (UnicodeText.NormFold(c.Person) == person && UnicodeText.NormFold(c.Role) == role)
+            {
+                c.Primary |= credit.Primary; // B-08: the credit's own flag
+                return false;
+            }
+        }
+
+        Credits.Add(credit.Clone());
+        return true;
+    }
 
     /// <summary>Convenience overload of <see cref="AddCredit(Credit)"/>.</summary>
     public bool AddCredit(string person, string role, bool primary = false, string language = "") =>
@@ -295,29 +393,189 @@ public sealed class GenericMetadata
     /// Last credit flagged primary for the role, else the first credit with that role; role compared with full case
     /// folding only (no synonyms, no trimming) – spec 01 §3.9, used by the renamer.
     /// </summary>
-    public Credit? GetPrimaryCredit(string role) =>
-        throw new NotImplementedException("core-metadata: see docs/spec/01-metadata-and-tags.md §3.9");
+    public Credit? GetPrimaryCredit(string role)
+    {
+        ArgumentNullException.ThrowIfNull(role);
+        var wanted = UnicodeText.CaseFold(role);
+        Credit? primary = null;
+        foreach (var credit in Credits)
+        {
+            if (UnicodeText.CaseFold(credit.Role) != wanted)
+            {
+                continue;
+            }
+
+            if (primary is null || credit.Primary)
+            {
+                primary = credit;
+            }
+        }
+
+        return primary;
+    }
 
     /// <summary>
     /// Auto-imprint (spec 01 §3.11): canonicalises <see cref="Publisher"/> and fills/canonicalises <see cref="Imprint"/> via
     /// <paramref name="publishers"/>. Fix B-17: compare full normalised names (equality), not substrings.
     /// </summary>
-    public void FixPublisher(IPublisherRegistry publishers) =>
-        throw new NotImplementedException("core-metadata: see docs/spec/01-metadata-and-tags.md §3.11, B-17");
+    public void FixPublisher(IPublisherRegistry publishers)
+    {
+        ArgumentNullException.ThrowIfNull(publishers);
+        if (Publisher is null)
+        {
+            return;
+        }
+
+        var imprint = Imprint ?? "";
+        var (foundImprint, publisher) = publishers.GetPublisher(Publisher);
+        Publisher = publisher;
+
+        // B-17: full (case-folded) equality instead of the original substring test.
+        if (UnicodeText.CaseFold(imprint) == UnicodeText.CaseFold(publisher))
+        {
+            imprint = "";
+        }
+
+        if (imprint.Length == 0)
+        {
+            imprint = foundImprint ?? "";
+        }
+        else if (!string.IsNullOrEmpty(foundImprint) && UnicodeText.CaseFold(imprint) == UnicodeText.CaseFold(foundImprint))
+        {
+            imprint = foundImprint; // canonical casing
+        }
+
+        Imprint = imprint;
+    }
 
     /// <summary>
     /// Structural value equality of all fields (collections in order, credits/pages with full equality). Used for dirty
     /// tracking in the editor (spec 08 §1.7) and in tests.
     /// </summary>
-    public bool ValueEquals(GenericMetadata other) =>
-        throw new NotImplementedException("core-metadata: see docs/spec/01-metadata-and-tags.md §3.3 (port: full structural equality)");
+    public bool ValueEquals(GenericMetadata other)
+    {
+        ArgumentNullException.ThrowIfNull(other);
+        return MetadataFieldOps.All.All(ops => ops.Equal(this, other));
+    }
 
     /// <summary>
     /// Multi-line "tag: value" listing used for the "show metadata" report (spec 01 §3.10, vector metadata-str.json;
     /// the port prints lists as "a, b" instead of Python reprs and sorts nothing). "No metadata" when empty.
     /// </summary>
-    public string ToDisplayString() =>
-        throw new NotImplementedException("core-metadata: see docs/spec/01-metadata-and-tags.md §3.10");
+    public string ToDisplayString()
+    {
+        if (IsEmpty)
+        {
+            return "No metadata";
+        }
+
+        var lines = new List<(string Tag, string Value)>();
+        void Text(string tag, string? v)
+        {
+            if (!string.IsNullOrEmpty(v))
+            {
+                lines.Add((tag, v));
+            }
+        }
+
+        void Int(string tag, int? v)
+        {
+            if (v is not null)
+            {
+                lines.Add((tag, v.Value.ToString(System.Globalization.CultureInfo.InvariantCulture)));
+            }
+        }
+
+        void Dec(string tag, decimal? v)
+        {
+            if (v is not null)
+            {
+                var text = v.Value.ToString(System.Globalization.CultureInfo.InvariantCulture);
+                lines.Add((tag, text.Contains('.', StringComparison.Ordinal) ? text : text + ".0"));
+            }
+        }
+
+        void Many(string tag, IEnumerable<string> v)
+        {
+            var items = v.ToList();
+            if (items.Count > 0)
+            {
+                lines.Add((tag, string.Join(", ", items)));
+            }
+        }
+
+        Text("data_origin", DataOrigin?.ToString());
+        Text("series", Series);
+        if (OriginalHash is not null && (OriginalHash.Name.Length > 0 || OriginalHash.Hash.Length > 0))
+        {
+            lines.Add(("original_hash", OriginalHash.ToString()));
+        }
+
+        Many("series_aliases", SeriesAliases);
+        Text("issue", Issue);
+        Int("issue_count", IssueCount);
+        Text("title", Title);
+        Many("title_aliases", TitleAliases);
+        Text("publisher", Publisher);
+        Int("year", Year);
+        Int("month", Month);
+        Int("day", Day);
+        Int("volume", Volume);
+        Int("volume_count", VolumeCount);
+        Many("genres", Genres);
+        Text("language", Language);
+        Text("country", Country);
+        Dec("critical_rating", CriticalRating);
+        Text("alternate_series", AlternateSeries);
+        Text("alternate_number", AlternateNumber);
+        Int("alternate_count", AlternateCount);
+        Text("imprint", Imprint);
+        Many("web_links", WebLinks.Select(w => w.Raw));
+        Text("format", Format);
+        Text("manga", Manga);
+        Text("gtin", Gtin);
+        Dec("price", Price);
+        Text("is_version_of", IsVersionOf);
+        Text("rights", Rights);
+        Text("identifier", Identifier);
+        Text("last_mark", LastMark);
+        if (BlackAndWhite == true)
+        {
+            lines.Add(("black_and_white", "True"));
+        }
+
+        Text("maturity_rating", MaturityRating);
+        Many("story_arcs", StoryArcs);
+        Many("story_arc_numbers", StoryArcNumbers);
+        Many("series_groups", SeriesGroups);
+        Text("main_character_or_team", MainCharacterOrTeam);
+        Text("scan_info", ScanInfo);
+        Many("characters", Characters);
+        Many("teams", Teams);
+        Many("locations", Locations);
+        Text("description", Description);
+        Text("notes", Notes);
+        Text("review", Review);
+        Many("tags", Tags);
+        foreach (var credit in Credits)
+        {
+            lines.Add(("credit", credit.ToString() + (credit.Primary ? " [P]" : "")));
+        }
+
+        if (lines.Count == 0)
+        {
+            return "No metadata";
+        }
+
+        var width = lines.Max(l => l.Tag.Length) + 1;
+        var sb = new System.Text.StringBuilder();
+        foreach (var (tag, value) in lines)
+        {
+            sb.Append((tag + ":").PadRight(width)).Append(' ').Append(value).Append('\n');
+        }
+
+        return sb.ToString();
+    }
 
     /// <inheritdoc />
     public override string ToString() => $"{Series} #{Issue} ({Year})";

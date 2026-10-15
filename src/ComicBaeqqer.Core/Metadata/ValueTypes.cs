@@ -72,8 +72,47 @@ public sealed record WebLink(string Raw, Uri? Uri)
     /// keeps the input; only http/https accepted. Never throws; returns null only for null/whitespace input.
     /// Module core-metadata. Vectors: utils-split-urls.json.
     /// </summary>
-    public static WebLink? TryParse(string? text) =>
-        throw new NotImplementedException("core-metadata: see docs/spec/02-utils-issuestring-publishers.md §4");
+    public static WebLink? TryParse(string? text)
+    {
+        var raw = text?.Trim();
+        if (string.IsNullOrEmpty(raw))
+        {
+            return null;
+        }
+
+        Uri? uri = null;
+        try
+        {
+            var hasScheme = raw.Contains("://", StringComparison.Ordinal);
+            if (!hasScheme && raw.IndexOfAny([' ', '\t', '\r', '\n']) < 0 && LooksLikeHost(raw))
+            {
+                if (Uri.TryCreate("http://" + raw, UriKind.Absolute, out var prefixed))
+                {
+                    uri = prefixed;
+                }
+            }
+            else if (hasScheme && Uri.TryCreate(raw, UriKind.Absolute, out var parsed) &&
+                     (parsed.Scheme == Uri.UriSchemeHttp || parsed.Scheme == Uri.UriSchemeHttps) && parsed.Host.Length > 0)
+            {
+                uri = parsed;
+            }
+        }
+        catch (Exception ex) when (ex is UriFormatException or ArgumentException)
+        {
+            uri = null;
+        }
+
+        return new WebLink(raw, uri);
+    }
+
+    private static bool LooksLikeHost(string s)
+    {
+        // "example.com", "example.com/path", "localhost:8080" - a dot (or port) in the authority part, nothing else odd.
+        var end = s.IndexOfAny(['/', '?', '#']);
+        var authority = end < 0 ? s : s[..end];
+        return authority.Length > 0 && !authority.Contains('@', StringComparison.Ordinal) && (authority.Contains('.', StringComparison.Ordinal) || authority.Contains(':', StringComparison.Ordinal)) &&
+               !authority.StartsWith('.') && !authority.EndsWith('.');
+    }
 
     /// <summary>Text written to ComicInfo: <see cref="Raw"/> (keeps unedited links byte-identical).</summary>
     public override string ToString() => Raw;

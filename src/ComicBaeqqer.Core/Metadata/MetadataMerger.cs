@@ -54,8 +54,14 @@ public static class MetadataMerger
     /// Returns a deep copy of <paramref name="target"/> with <paramref name="source"/> overlaid (see
     /// <see cref="GenericMetadata.Overlay"/> for the semantics).
     /// </summary>
-    public static GenericMetadata Overlay(GenericMetadata target, GenericMetadata source, MergeMode mode, bool mergeLists) =>
-        throw new NotImplementedException("core-metadata: see docs/spec/01-metadata-and-tags.md §3.5");
+    public static GenericMetadata Overlay(GenericMetadata target, GenericMetadata source, MergeMode mode, bool mergeLists)
+    {
+        ArgumentNullException.ThrowIfNull(target);
+        ArgumentNullException.ThrowIfNull(source);
+        var result = target.Clone();
+        result.Overlay(source, mode, mergeLists);
+        return result;
+    }
 
     /// <summary>
     /// List merge (Python <c>merge_lists</c>, spec 01 §4.2) de-duplicating by <paramref name="key"/> (normally
@@ -63,17 +69,125 @@ public static class MetadataMerger
     /// AddMissing (fixed B-12): old items first in original order with old spelling, then new-only items.
     /// Duplicates inside one side collapse. Vectors: metadata-merge-lists.json (<c>overlay</c>, <c>add_missing_port</c>).
     /// </summary>
-    public static List<T> MergeLists<T>(IEnumerable<T> oldItems, IEnumerable<T> newItems, Func<T, string> key, MergeMode mode) =>
-        throw new NotImplementedException("core-metadata: see docs/spec/01-metadata-and-tags.md §4.2, B-12");
+    public static List<T> MergeLists<T>(IEnumerable<T> oldItems, IEnumerable<T> newItems, Func<T, string> key, MergeMode mode)
+    {
+        ArgumentNullException.ThrowIfNull(oldItems);
+        ArgumentNullException.ThrowIfNull(newItems);
+        ArgumentNullException.ThrowIfNull(key);
+        var positions = new Dictionary<string, int>(StringComparer.Ordinal);
+        var items = new List<T>();
+
+        // Within one side the last duplicate wins at the first one's position (Python dict semantics).
+        void Put(T item, string k)
+        {
+            if (positions.TryGetValue(k, out var index))
+            {
+                items[index] = item;
+            }
+            else
+            {
+                positions[k] = items.Count;
+                items.Add(item);
+            }
+        }
+
+        foreach (var item in oldItems)
+        {
+            Put(item, key(item));
+        }
+
+        var oldKeys = mode == MergeMode.AddMissing ? new HashSet<string>(positions.Keys, StringComparer.Ordinal) : null;
+        foreach (var item in newItems)
+        {
+            var k = key(item);
+            if (oldKeys is not null && oldKeys.Contains(k))
+            {
+                continue; // add-missing: the old spelling wins
+            }
+
+            Put(item, k);
+        }
+
+        return items;
+    }
 
     /// <summary>Applies explicit edits to a copy of <paramref name="target"/> (see <see cref="MetadataPatch"/>).</summary>
     /// <exception cref="ArgumentException">A field is listed in more than one patch set.</exception>
-    public static GenericMetadata ApplyPatch(GenericMetadata target, MetadataPatch patch) =>
-        throw new NotImplementedException("core-metadata: see docs/spec/10-known-github-issues.md KI-REQ-01, #853");
+    public static GenericMetadata ApplyPatch(GenericMetadata target, MetadataPatch patch)
+    {
+        ArgumentNullException.ThrowIfNull(target);
+        ArgumentNullException.ThrowIfNull(patch);
+        var seen = new HashSet<MetadataField>();
+        foreach (var field in patch.FieldsToSet.Concat(patch.FieldsToClear).Concat(patch.ListFieldsToAppend))
+        {
+            if (!seen.Add(field))
+            {
+                throw new ArgumentException($"Field {field} is listed in more than one patch set.", nameof(patch));
+            }
+        }
+
+        var result = target.Clone();
+        foreach (var field in patch.FieldsToClear)
+        {
+            Ops(field).Clear(result);
+        }
+
+        foreach (var field in patch.FieldsToSet)
+        {
+            Ops(field).Assign(result, patch.Values);
+        }
+
+        foreach (var field in patch.ListFieldsToAppend)
+        {
+            var append = Ops(field).Append
+                ?? throw new ArgumentException($"Field {field} is not a list field and cannot be appended to.", nameof(patch));
+            append(result, patch.Values);
+        }
+
+        return result;
+    }
+
+    private static MetadataFieldOps Ops(MetadataField field) =>
+        MetadataFieldOps.Find(field)
+        ?? throw new ArgumentException($"Field {field} cannot be patched (sub-attributes are edited through Pages/Credits).", nameof(field));
 
     /// <summary>Runs the full pipeline described on <see cref="MetadataMergeInput"/> and returns the merged result.</summary>
-    public static GenericMetadata Compose(MetadataMergeInput input) =>
-        throw new NotImplementedException("core-metadata: see docs/spec/10-known-github-issues.md KI-REQ-01; docs/spec/07-renamer-cbl-cli-settings.md §6.5");
+    public static GenericMetadata Compose(MetadataMergeInput input)
+    {
+        ArgumentNullException.ThrowIfNull(input);
+
+        // 1. existing tags in read order
+        var result = new GenericMetadata();
+        foreach (var tag in input.TagsInReadOrder)
+        {
+            result.Overlay(tag, input.TagMergeMode, input.TagMergeLists);
+        }
+
+        // 2. filename data: only fills gaps unless the user prefers the filename
+        if (input.FromFilename is not null)
+        {
+            result.Overlay(input.FromFilename, input.PreferFilename ? MergeMode.Overlay : MergeMode.AddMissing, mergeLists: false);
+        }
+
+        // 3. online match; "clear existing" applies only here and only when a match is applied (#845)
+        if (input.Online is not null)
+        {
+            if (input.ClearExistingOnOnline)
+            {
+                result = new GenericMetadata();
+            }
+
+            result.Overlay(input.Online, input.OnlineMergeMode, input.OnlineMergeLists);
+        }
+
+        // 4. explicit user edits always win
+        if (input.UserEdits is not null && !input.UserEdits.IsEmpty)
+        {
+            result = ApplyPatch(result, input.UserEdits);
+        }
+
+        return result;
+    }
 
     /// <summary>
     /// The "empty" test of the merge (spec 01 §4.3): null, "" and empty collections are empty; numbers and booleans never are.
