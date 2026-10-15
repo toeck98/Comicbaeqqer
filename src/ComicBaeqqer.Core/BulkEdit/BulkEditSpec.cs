@@ -192,23 +192,3 @@ public sealed record BulkEditFileResult(string Path, int Position, int Number, G
     /// <summary>True if there are no errors.</summary>
     public bool IsValid => Errors.Count == 0;
 }
-
-/// <summary>
-/// Pure bulk edit evaluation (docs/plans/04-massenbearbeitung.md "Auswertung (Core)"): uses TemplateEngine in Value mode;
-/// variable context per file = copy of the previous metadata + {filename} {ext} {folder} {share} + {fn.*} + {n} {total};
-/// strict number/date validation (StrictNumbers, no "1,5" -> 15, SRC-16). No I/O, fully unit-testable. Module bulk-edit.
-/// </summary>
-public static class BulkEditEvaluator
-{
-    /// <summary>Validates a spec without files (syntax of templates/regex, field/mode compatibility). Empty = valid.</summary>
-    public static IReadOnlyList<string> Validate(BulkEditSpec spec) =>
-        throw new NotImplementedException("bulk-edit: see docs/plans/04-massenbearbeitung.md (Variablen, Prüfung)");
-
-    /// <summary>Evaluates the spec for all files: orders them per <see cref="CounterOptions"/>, assigns {n}, applies the edits.</summary>
-    public static IReadOnlyList<BulkEditFileResult> Evaluate(IReadOnlyList<BulkEditFile> files, BulkEditSpec spec) =>
-        throw new NotImplementedException("bulk-edit: see docs/plans/04-massenbearbeitung.md (Auswertung, Beispiele)");
-
-    /// <summary>Variables offered by the {x} menu (template fields + filename, ext, folder, share, fn.*, n, n:03, total).</summary>
-    public static IReadOnlyList<string> AvailableVariables =>
-        throw new NotImplementedException("bulk-edit: see docs/plans/04-massenbearbeitung.md (Variablen einfügen)");
-}
