@@ -180,6 +180,20 @@ public sealed class LexerKeywords
 public static class FilenameLexer
 {
     /// <summary>Tokenises the basename of <paramref name="fileName"/> (extension included).</summary>
-    public static IReadOnlyList<LexItem> Lex(string fileName, bool allowIssueStartWithLetter, LexerKeywords keywords) =>
-        throw new NotImplementedException("core-filename-parser: see docs/spec/04-filename-parser.md §1, FN-01, FN-10");
+    public static IReadOnlyList<LexItem> Lex(string fileName, bool allowIssueStartWithLetter, LexerKeywords keywords)
+    {
+        ArgumentNullException.ThrowIfNull(fileName);
+        ArgumentNullException.ThrowIfNull(keywords);
+        var baseName = Path.GetFileName(fileName);
+        try
+        {
+            baseName = baseName.Normalize(System.Text.NormalizationForm.FormC);
+        }
+        catch (ArgumentException)
+        {
+            // Invalid code unit sequences cannot be normalised; lex the text as it is.
+        }
+
+        return new LexerImpl(baseName, allowIssueStartWithLetter, keywords).Run();
+    }
 }
