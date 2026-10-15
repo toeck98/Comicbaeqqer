@@ -24,30 +24,3 @@ public interface IFilenameParser
     /// </summary>
     GenericMetadata ExtractMetadata(string fileName, FilenameParserOptions options);
 }
-
-/// <summary>Default <see cref="IFilenameParser"/> (module core-filename-parser).</summary>
-public sealed class FilenameParser : IFilenameParser
-{
-    private readonly ILogger<FilenameParser> _logger;
-
-    /// <summary>Creates the service (must not throw; keyword table is built lazily).</summary>
-    public FilenameParser(IPublisherRegistry publishers, ILogger<FilenameParser> logger)
-    {
-        Publishers = publishers;
-        _logger = logger;
-    }
-
-    /// <summary>Publisher registry (keyword source).</summary>
-    public IPublisherRegistry Publishers { get; }
-
-    /// <inheritdoc />
-    public FilenameParseResult Parse(string fileName, FilenameParserOptions options)
-    {
-        _logger.LogTrace("Parsing {FileName}", fileName);
-        throw new NotImplementedException("core-filename-parser: see docs/spec/02-utils-issuestring-publishers.md §1.6, docs/spec/04-filename-parser.md §4");
-    }
-
-    /// <inheritdoc />
-    public GenericMetadata ExtractMetadata(string fileName, FilenameParserOptions options) =>
-        throw new NotImplementedException("core-filename-parser: see docs/spec/03-archives.md §4.10");
-}
