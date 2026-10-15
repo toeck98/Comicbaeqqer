@@ -20,9 +20,9 @@ public sealed class RenamerSafetyTests
     [InlineData("CON", "CON_.cbz")]
     [InlineData("NUL ", "NUL_.cbz")]
     [InlineData("nul.", "nul_.cbz")]
-    [InlineData("CON .x", "CON_.x.cbz")]
-    [InlineData("NUL.5", "NUL_.5.cbz")]
-    [InlineData("aux.txt", "aux_.txt.cbz")]
+    [InlineData("CON .x", "CON_.x_.cbz")]
+    [InlineData("NUL.5", "NUL_.5_.cbz")]
+    [InlineData("aux.txt", "aux_.txt_.cbz")]
     [InlineData("LPT1", "LPT1_.cbz")]
     [InlineData("COM10", "COM10.cbz")]
     [InlineData("CONSOLE", "CONSOLE.cbz")]
@@ -38,7 +38,7 @@ public sealed class RenamerSafetyTests
     {
         var renamer = new FileRenamer(Formatter, NSubstitute.Substitute.For<Core.FileSystem.IFileAccessPolicy>());
         var result = renamer.DetermineName(Md(), "x.cbz", ".cbz", Opt("AUX/CON.x/{series}", move: true));
-        Assert.Equal("AUX_/CON_.x/Batman.cbz", result.RelativePath);
+        Assert.Equal("AUX_/CON_.x_/Batman.cbz", result.RelativePath);
     }
 
     [Fact]
