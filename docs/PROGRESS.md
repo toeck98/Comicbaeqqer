@@ -20,10 +20,11 @@ Zuständigkeiten, Verträge und Regeln: `docs/IMPLEMENTATION-PLAN.md`.
 
 | Paket | Inhalt | Status |
 |---|---|---|
-| P1 | IssueString, strenge Zahlen, Unicode-Basis, natürliche Sortierung (core-metadata Teil 1) | offen |
+| P1 | IssueString, strenge Zahlen, Unicode-Basis, natürliche Sortierung (core-metadata Teil 1) | fertig (e971cf2, 228 Tests) |
 | P2 | Metadatenmodell: Kopie, Overlay, Mitwirkende, Seiten, Merge-Reihenfolge (core-metadata Teil 2) | offen |
+| P2b | Rest core-metadata: Verlage, SequenceMatcher, IsoCodes, HtmlDescriptionCleaner, TitleText, TextUtil (Split, SplitUrls, ParseDateStr, CombineNotes, ParseVersion) | offen |
 | P3 | ComicInfo.xml lesen/schreiben + XSD-Prüfung (core-comicinfo) | offen |
-| P4 | Pfad-Freigaben, Pfadsperren, atomare Dateioperationen (core-filesystem) | offen |
+| P4 | Pfad-Freigaben, Pfadsperren, atomare Dateioperationen (core-filesystem) | fertig (6792b6d) |
 | P5 | ZIP- und Ordner-Archive, ComicArchive ohne 7-Zip (core-archives Teil 1) | offen |
 | P6 | TaggingService Lesen/Speichern, Einstellungen speichern (tagging-services Teil 1) | offen |
 | P7 | Web: Layout, Freigaben-Baum, Explorer-Liste (web-explorer-editor Teil 1) | offen |
@@ -75,5 +76,8 @@ Zuständigkeiten, Verträge und Regeln: `docs/IMPLEMENTATION-PLAN.md`.
 | P29 | Web: Einstellungsseite (alle Tabs), Vorlagen-Hilfe, Export-Dialog | offen |
 | P30 | CBL-Import (Leselisten-Parser, Matcher, Dialog) | offen |
 | R5 | Gesamt-Review, Gesamt-Test im Browser | offen |
+
+**Messwert:** P1 + P4 parallel = 345k Subagent-Tokens in 9 Minuten. Zwei parallele Pakete pro Runde funktionieren.
+**Ablauf seit P4:** Agenten committen im eigenen Worktree und melden den Commit; der Merge nach `main` erfolgt durch den Lead (die Sandbox blockiert `git -C <main> merge` aus Worktrees).
 
 Die Paketzahl ist eine Schätzung und wird nach dem Pilot (P1) angepasst.
