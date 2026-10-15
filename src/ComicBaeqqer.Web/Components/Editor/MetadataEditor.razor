@@ -4,18 +4,208 @@
    One selected file: direct edit bound to IWorkspace.EditedMetadata (UpdateEditedMetadata on every change), "Speichern &
    nächste". Several files (IWorkspace.IsBulkMode): renders BulkEditor instead (docs/plans/04-massenbearbeitung.md).
    Tabs: Details, Mitwirkende, Notizen/Sonstiges, Seiten. *@
+@implements IDisposable
+@inject IWorkspace Workspace
+@inject IWorkspaceActions Actions
+@inject IUiDialogService Ui
+@inject ComicBaeqqer.Core.Tags.IMetadataFormatRegistry Formats
+@inject ILogger<MetadataEditor> Logger
 
-<MudTabs Outlined="true" TabPanelsClass="pa-2">
-    <MudTabPanel Text="Details">
-        <DetailsTab />
-    </MudTabPanel>
-    <MudTabPanel Text="Mitwirkende">
-        <CreditsTab />
-    </MudTabPanel>
-    <MudTabPanel Text="Notizen/Sonstiges">
-        <NotesTab />
-    </MudTabPanel>
-    <MudTabPanel Text="Seiten">
-        <PageListEditor />
-    </MudTabPanel>
-</MudTabs>
+<div class="cb-editor" data-testid="metadata-editor">
+    @if (Workspace.IsBulkMode)
+    {
+        <BulkEditor />
+    }
+    else if (Workspace.Current is null)
+    {
+        <MudText Class="cb-placeholder pa-2" data-testid="editor-empty">Keine Datei ausgewählt.</MudText>
+    }
+    else
+    {
+        <ErrorBoundary @ref="_boundary">
+            <ChildContent>
+                @RenderEditor()
+            </ChildContent>
+            <ErrorContent Context="ex">
+                <MudAlert Severity="Severity.Error" Class="ma-2" data-testid="editor-error">
+                    Im Editor ist ein Fehler aufgetreten: @ex.Message
+                    <MudButton Variant="Variant.Text" OnClick="RecoverAsync">Neu aufbauen</MudButton>
+                </MudAlert>
+            </ErrorContent>
+        </ErrorBoundary>
+    }
+</div>
+
+@code {
+    private ErrorBoundary? _boundary;
+    private EditorSession? _session;
+    private GenericMetadata? _lastLoaded;
+    private string? _lastKey;
+    private bool _disposed;
+
+    protected override void OnInitialized()
+    {
+        Workspace.Changed += OnWorkspaceChanged;
+        SyncFromWorkspace();
+    }
+
+    private RenderFragment RenderEditor() =>
+        @<div>
+            <div class="d-flex align-center mb-1">
+                <MudText Typo="Typo.subtitle1" Class="flex-grow-1" title="@Workspace.Current?.Name" data-testid="editor-title">
+                    @Workspace.Current?.Name@(Workspace.IsDirty ? " [geändert]" : "")
+                </MudText>
+            </div>
+            @if (Workspace.IsBusy)
+            {
+                <MudProgressLinear Indeterminate="true" Class="mb-1" data-testid="editor-busy" />
+            }
+            @if (Workspace.CurrentReadResult is { } read && read.Status.IsFailure())
+            {
+                <MudAlert Severity="Severity.Error" Dense="true" Class="mb-1" data-testid="editor-read-error">@read.Message</MudAlert>
+            }
+            else if (Workspace.CurrentReadResult is { FormatErrors.Count: > 0 } partial)
+            {
+                <MudAlert Severity="Severity.Warning" Dense="true" Class="mb-1" data-testid="editor-read-warning">
+                    Nicht alle Tag-Formate konnten gelesen werden: @string.Join("; ", partial.FormatErrors.Select(e => e.Key + ": " + e.Value))
+                </MudAlert>
+            }
+            @if (Workspace.WriteFormats.Count == 0)
+            {
+                <MudAlert Severity="Severity.Info" Dense="true" Class="mb-1" data-testid="editor-no-write-format">Bitte mindestens ein Schreibformat wählen.</MudAlert>
+            }
+            @if (_session is { } session && Workspace.LoadedMetadata is not null)
+            {
+                @if (session.Issues.Where(i => i.IsError).ToList() is { Count: > 0 } errors)
+                {
+                    <MudAlert Severity="Severity.Error" Dense="true" Class="mb-1" data-testid="editor-validation">
+                        Speichern nicht möglich: @string.Join(" ", errors.Select(e => e.Message))
+                    </MudAlert>
+                }
+                <div class="d-flex flex-wrap mb-1" style="gap: 4px">
+                    <MudButton Variant="Variant.Filled" Color="Color.Primary" Size="Size.Small" StartIcon="@Icons.Material.Filled.Save" Disabled="@Workspace.IsBusy"
+                               OnClick="() => RunAsync(Actions.SaveAsync)" data-testid="editor-save">Speichern</MudButton>
+                    <MudButton Variant="Variant.Outlined" Size="Size.Small" Disabled="@Workspace.IsBusy" OnClick="() => RunAsync(Actions.SaveAndNextAsync)" data-testid="editor-save-next">Speichern &amp; nächste</MudButton>
+                    <MudButton Variant="Variant.Text" Size="Size.Small" Disabled="@Workspace.IsBusy" OnClick="ReloadAsync" data-testid="editor-reload">Neu laden</MudButton>
+                    <MudButton Variant="Variant.Text" Size="Size.Small" Disabled="@Workspace.IsBusy" OnClick="Workspace.ClearForm" data-testid="editor-clear">Formular leeren</MudButton>
+                    <MudButton Variant="Variant.Text" Size="Size.Small" Color="Color.Error" Disabled="@Workspace.IsBusy" OnClick="() => RunAsync(Actions.RemoveTagsAsync)" data-testid="editor-remove-tags">Tags löschen</MudButton>
+                </div>
+                <MudTabs Outlined="true" TabPanelsClass="pa-2" KeepPanelsAlive="false">
+                    <MudTabPanel Text="Details">
+                        <DetailsTab Session="session" />
+                    </MudTabPanel>
+                    <MudTabPanel Text="Mitwirkende">
+                        <CreditsTab Session="session" />
+                    </MudTabPanel>
+                    <MudTabPanel Text="Notizen/Sonstiges">
+                        <NotesTab Session="session" />
+                    </MudTabPanel>
+                    <MudTabPanel Text="Seiten">
+                        <PageListEditor />
+                    </MudTabPanel>
+                </MudTabs>
+            }
+        </div>;
+
+    private void OnWorkspaceChanged() => _ = InvokeAsync(() =>
+    {
+        if (_disposed)
+        {
+            return;
+        }
+
+        try
+        {
+            SyncFromWorkspace();
+            StateHasChanged();
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Editor refresh failed");
+        }
+    });
+
+    // Rebuilds the form when the workspace replaced the metadata (load, reload, clear, online result); edits made by the
+    // form itself round-trip to equal metadata and keep the form (and the text the user is typing) untouched.
+    private void SyncFromWorkspace()
+    {
+        var edited = Workspace.EditedMetadata;
+        var key = Workspace.Current?.Key;
+        if (key != _lastKey)
+        {
+            _lastKey = key;
+            _boundary?.Recover();
+        }
+
+        if (edited is null || Workspace.IsBulkMode)
+        {
+            _session = null;
+            _lastLoaded = null;
+            return;
+        }
+
+        var reloaded = !ReferenceEquals(Workspace.LoadedMetadata, _lastLoaded);
+        if (_session is null || reloaded || !_session.Form.ToMetadata(edited).ValueEquals(edited))
+        {
+            _lastLoaded = Workspace.LoadedMetadata;
+            var form = EditFormModel.FromMetadata(edited);
+            _session = new EditorSession(Workspace, Formats, form, Push);
+        }
+
+        _session.Issues = _session.Form.Validate(edited);
+    }
+
+    private void Push()
+    {
+        if (_session is null)
+        {
+            return;
+        }
+
+        var md = _session.Form.ToMetadata(Workspace.EditedMetadata);
+        _session.Issues = _session.Form.Validate(md);
+        Workspace.UpdateEditedMetadata(md);
+    }
+
+    private async Task ReloadAsync()
+    {
+        if (Workspace.IsDirty && !await Ui.ConfirmAsync("Neu laden", "Die ungespeicherten Änderungen gehen verloren. Trotzdem neu laden?", "Neu laden", "Abbrechen", destructive: true))
+        {
+            return;
+        }
+
+        await RunAsync(() => Workspace.ReloadCurrentAsync(CancellationToken.None));
+    }
+
+    private async Task RecoverAsync()
+    {
+        _session = null;
+        _lastLoaded = null;
+        SyncFromWorkspace();
+        _boundary?.Recover();
+        await Task.CompletedTask;
+    }
+
+    private async Task RunAsync(Func<Task> action)
+    {
+        try
+        {
+            await action();
+        }
+        catch (NotImplementedException)
+        {
+            Ui.Notify("Noch nicht implementiert", NotificationLevel.Warning);
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Editor action failed");
+            Ui.Notify("Fehler: " + ex.Message, NotificationLevel.Error);
+        }
+    }
+
+    public void Dispose()
+    {
+        _disposed = true;
+        Workspace.Changed -= OnWorkspaceChanged;
+    }
+}

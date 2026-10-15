@@ -1,0 +1,56 @@
+@* Generic modal of IUiDialogService (module web-explorer-editor; spec 08 §12): plain-text message (never markup, GM-14 / injection safe),
+   free buttons, optional check box, optional expandable details. Esc/X = the request's CancelIndex. Internal protocol only. *@
+
+<MudDialog>
+    <DialogContent>
+        @if (Request.Severity != Severity.Normal)
+        {
+            <MudAlert Severity="Request.Severity" Dense="true" Class="mb-3" data-testid="ui-dialog-message">
+                <span style="white-space: pre-wrap">@Request.Message</span>
+            </MudAlert>
+        }
+        else
+        {
+            <MudText Style="white-space: pre-wrap" data-testid="ui-dialog-message">@Request.Message</MudText>
+        }
+        @if (Request.CheckText is not null)
+        {
+            <MudCheckBox T="bool" @bind-Value="_checked" Label="@Request.CheckText" Class="mt-2" data-testid="ui-dialog-check" />
+        }
+        @if (Request.Details is not null)
+        {
+            <MudButton Variant="Variant.Text" Size="Size.Small" OnClick="() => _showDetails = !_showDetails" Class="mt-2">
+                @(_showDetails ? "Details ausblenden" : "Details anzeigen")
+            </MudButton>
+            @if (_showDetails)
+            {
+                <MudPaper Outlined="true" Class="pa-2 mt-1" Style="max-height: 240px; overflow: auto">
+                    <pre style="margin: 0; white-space: pre-wrap" data-testid="ui-dialog-details">@Request.Details</pre>
+                </MudPaper>
+            }
+        }
+    </DialogContent>
+    <DialogActions>
+        @for (var i = 0; i < Request.Buttons.Count; i++)
+        {
+            var index = i;
+            var button = Request.Buttons[i];
+            <MudButton Variant="@(button.Filled ? Variant.Filled : Variant.Text)" Color="button.Color" OnClick="() => Choose(index)" data-testid="@("ui-dialog-button-" + index)">@button.Text</MudButton>
+        }
+    </DialogActions>
+</MudDialog>
+
+@code {
+    private bool _checked;
+    private bool _showDetails;
+
+    /// <summary>Dialog instance (cascaded by MudBlazor).</summary>
+    [CascadingParameter]
+    private IMudDialogInstance MudDialog { get; set; } = default!;
+
+    /// <summary>Content.</summary>
+    [Parameter]
+    public UiDialogRequest Request { get; set; } = default!;
+
+    private void Choose(int index) => MudDialog.Close(DialogResult.Ok(new UiDialogOutcome(index, _checked)));
+}

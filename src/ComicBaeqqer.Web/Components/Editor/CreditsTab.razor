@@ -2,5 +2,110 @@
    Credit list bound to a List<Credit> (object references, GM-05), columns Primär/Rolle/Sprache/Name, add/edit via
    IDialogLauncher.ShowCreditEditorAsync, remove, duplicate detection (NormFold person+role) offering Merge/Cancel only (GM-39, #836),
    at most one primary per role, role cells coloured when the role is not supported by the write formats. *@
+@inherits EditorTabBase
+@inject IDialogLauncher Dialogs
 
-<MudText Class="cb-placeholder">Platzhalter: Mitwirkende – wird im Modul web-explorer-editor implementiert.</MudText>
+<div data-testid="credits-tab">
+    <MudSimpleTable Dense="true" Hover="true" Bordered="true" Style="overflow-x: auto">
+        <thead>
+            <tr>
+                <th>Primär</th>
+                <th>Rolle</th>
+                <th>Sprache</th>
+                <th>Name</th>
+                <th></th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var credit in Form.Credits)
+            {
+                var current = credit;
+                var roleSupported = EditorOptions.RoleSupported(Session.Formats, Session.Workspace.WriteFormats, current.Role);
+                var primaryGrey = !Session.IsEnabled(MetadataField.CreditPrimary);
+                var languageGrey = !Session.IsEnabled(MetadataField.CreditLanguage);
+                <tr data-testid="credit-row" @ondblclick="() => EditAsync(current)">
+                    <td class="@(primaryGrey ? "cb-field-unsupported" : null)" title="@(primaryGrey ? EditorSession.UnsupportedTip : null)">@(current.Primary ? "Ja" : "")</td>
+                    <td class="@(roleSupported ? null : "cb-field-unsupported")" title="@(roleSupported ? current.Role : "Diese Rolle wird von den gewählten Schreibformaten nicht gespeichert")">@current.Role</td>
+                    <td class="@(languageGrey ? "cb-field-unsupported" : null)" title="@(languageGrey ? EditorSession.UnsupportedTip : current.Language)">@EditorOptions.LanguageDisplay(current.Language)</td>
+                    <td title="@current.Person">@current.Person</td>
+                    <td style="white-space: nowrap">
+                        <MudIconButton Icon="@Icons.Material.Filled.Edit" Size="Size.Small" title="Bearbeiten" Disabled="@Session.Workspace.IsBusy" OnClick="() => EditAsync(current)" />
+                        <MudIconButton Icon="@Icons.Material.Filled.Delete" Size="Size.Small" title="Entfernen" Disabled="@Session.Workspace.IsBusy" OnClick="() => Remove(current)" />
+                    </td>
+                </tr>
+            }
+            @if (Form.Credits.Count == 0)
+            {
+                <tr><td colspan="5" class="cb-placeholder">Keine Mitwirkenden</td></tr>
+            }
+        </tbody>
+    </MudSimpleTable>
+    <MudButton Variant="Variant.Text" Size="Size.Small" StartIcon="@Icons.Material.Filled.Add" Class="mt-1" Disabled="@Session.Workspace.IsBusy"
+               OnClick="AddAsync" data-testid="credit-add">Mitwirkende hinzufügen</MudButton>
+</div>
+
+@code {
+    private EditFormModel Form => Session.Form;
+
+    private Task AddAsync() => SafeAsync(async () =>
+    {
+        var credit = await Dialogs.ShowCreditEditorAsync(new CreditEditorRequest("Neue Mitwirkende", null, Session.Workspace.WriteFormats));
+        if (credit is null)
+        {
+            return;
+        }
+
+        // GH #836: a duplicate (same person + role) is merged or rejected, never added twice
+        if (CreditList.FindDuplicate(Form.Credits, credit) is { } duplicate)
+        {
+            if (await AskMergeAsync(credit))
+            {
+                CreditList.MergeInto(Form.Credits, duplicate, credit);
+                Session.Changed();
+            }
+
+            return;
+        }
+
+        CreditList.Add(Form.Credits, credit);
+        Session.Changed();
+    });
+
+    private Task EditAsync(Credit target) => SafeAsync(async () =>
+    {
+        var edited = await Dialogs.ShowCreditEditorAsync(new CreditEditorRequest("Mitwirkende bearbeiten", target.Clone(), Session.Workspace.WriteFormats));
+        if (edited is null)
+        {
+            return;
+        }
+
+        if (CreditList.FindDuplicate(Form.Credits, edited, target) is not null)
+        {
+            if (!await AskMergeAsync(edited))
+            {
+                return;
+            }
+
+            CreditList.Replace(Form.Credits, target, edited, mergeIntoDuplicate: true);
+        }
+        else
+        {
+            CreditList.Replace(Form.Credits, target, edited, mergeIntoDuplicate: false);
+        }
+
+        Session.Changed();
+    });
+
+    private void Remove(Credit credit)
+    {
+        if (Form.Credits.Remove(credit))
+        {
+            Session.Changed();
+        }
+    }
+
+    private Task<bool> AskMergeAsync(Credit credit) =>
+        Ui.ConfirmAsync("Doppelter Eintrag",
+            $"'{credit.Person}' ist bereits mit der Rolle '{credit.Role}' eingetragen. Die Einträge zusammenführen?",
+            yesText: "Zusammenführen", noText: "Abbrechen");
+}

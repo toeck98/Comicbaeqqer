@@ -2,17 +2,49 @@
    CONTRACT (frozen): opened only via IDialogLauncher; parameter Request (CreditEditorRequest); closes with
    MudDialog.Close(DialogResult.Ok<Credit>(...)) or MudDialog.Cancel().
    Role combo (CreditRoles.EditorChoices, free text), person, language (IsoCodes, typed text wins, GM-38), primary; OK disabled while person/role empty. *@
+@inject ComicBaeqqer.Core.Tags.IMetadataFormatRegistry Formats
 
 <MudDialog>
     <DialogContent>
-        <MudText Class="cb-placeholder">Platzhalter: Mitwirkende bearbeiten – wird im Modul web-explorer-editor implementiert.</MudText>
+        <datalist id="cb-credit-roles">
+            @foreach (var role in CreditRoles.EditorChoices)
+            {
+                <option value="@role"></option>
+            }
+        </datalist>
+        <datalist id="cb-credit-languages">
+            @foreach (var (_, name) in EditorOptions.Languages)
+            {
+                <option value="@name"></option>
+            }
+        </datalist>
+        <MudTextField T="string" Label="Rolle" @bind-Value="_role" Immediate="true" Variant="Variant.Outlined" Margin="Margin.Dense" Required="true"
+                      UserAttributes="@(new Dictionary<string, object> { ["list"] = "cb-credit-roles" })"
+                      HelperText="@RoleHint" data-testid="credit-role" />
+        <MudTextField T="string" Label="Name" @bind-Value="_person" Immediate="true" Variant="Variant.Outlined" Margin="Margin.Dense" Required="true" Class="mt-2"
+                      Error="@(_touched && string.IsNullOrWhiteSpace(_person))" ErrorText="Ein Name ist erforderlich." data-testid="credit-person" />
+        <div title="@(LanguageSupported ? null : EditorSession.UnsupportedTip)">
+            <MudTextField T="string" Label="Sprache" @bind-Value="_language" Immediate="true" Variant="Variant.Outlined" Margin="Margin.Dense" Class="mt-2"
+                          Disabled="@(!LanguageSupported)" UserAttributes="@(new Dictionary<string, object> { ["list"] = "cb-credit-languages" })"
+                          HelperText="Sprachname oder -code" data-testid="credit-language" />
+        </div>
+        <div title="@(PrimarySupported ? null : EditorSession.UnsupportedTip)">
+            <MudCheckBox T="bool" @bind-Value="_primary" Label="Hauptverantwortlich" Disabled="@(!PrimarySupported)" data-testid="credit-primary" />
+        </div>
     </DialogContent>
     <DialogActions>
-        <MudButton OnClick="Cancel">Abbrechen</MudButton>
+        <MudButton OnClick="Cancel" data-testid="credit-cancel">Abbrechen</MudButton>
+        <MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="Ok" Disabled="@(!CanOk)" data-testid="credit-ok">OK</MudButton>
     </DialogActions>
 </MudDialog>
 
 @code {
+    private string _role = "";
+    private string _person = "";
+    private string _language = "";
+    private bool _primary;
+    private bool _touched;
+
     /// <summary>Dialog instance (cascaded by MudBlazor).</summary>
     [CascadingParameter]
     private IMudDialogInstance MudDialog { get; set; } = default!;
@@ -20,6 +52,54 @@
     /// <summary>Request (set by IDialogLauncher).</summary>
     [Parameter]
     public CreditEditorRequest Request { get; set; } = default!;
+
+    private bool CanOk => !string.IsNullOrWhiteSpace(_person) && !string.IsNullOrWhiteSpace(_role);
+
+    private bool LanguageSupported => Supports(MetadataField.CreditLanguage);
+
+    private bool PrimarySupported => Supports(MetadataField.CreditPrimary);
+
+    private string? RoleHint => !string.IsNullOrWhiteSpace(_role) && !EditorOptions.RoleSupported(Formats, Request.WriteFormats, _role)
+        ? "Diese Rolle wird von den gewählten Schreibformaten nicht gespeichert."
+        : null;
+
+    protected override void OnParametersSet()
+    {
+        if (Request.Credit is { } credit && !_touched && _person.Length == 0 && _role.Length == 0)
+        {
+            _role = credit.Role;
+            _person = credit.Person;
+            _primary = credit.Primary;
+            _language = credit.Language.Length > 0 ? EditorOptions.LanguageDisplay(credit.Language) : "";
+        }
+    }
+
+    private bool Supports(MetadataField field)
+    {
+        try
+        {
+            return Formats.SupportedFieldsOf(Request.WriteFormats).Contains(field);
+        }
+        catch (Exception)
+        {
+            return true;
+        }
+    }
+
+    private void Ok()
+    {
+        _touched = true;
+        if (!CanOk)
+        {
+            return;
+        }
+
+        MudDialog.Close(DialogResult.Ok(BuildCredit(_person, _role, _language, _primary)));
+    }
+
+    /// <summary>Builds the result credit: trimmed texts, language resolved from the TYPED text (GM-38).</summary>
+    internal static Credit BuildCredit(string person, string role, string languageText, bool primary) =>
+        new(person.Trim(), role.Trim(), primary, EditorOptions.ResolveLanguageText(languageText));
 
     private void Cancel() => MudDialog.Cancel();
 }

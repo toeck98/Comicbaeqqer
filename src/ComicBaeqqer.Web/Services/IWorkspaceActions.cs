@@ -68,7 +68,7 @@ public interface IWorkspaceActions
 }
 
 /// <summary>Default <see cref="IWorkspaceActions"/> (module web-explorer-editor).</summary>
-public sealed class WorkspaceActions : IWorkspaceActions
+public sealed partial class WorkspaceActions : IWorkspaceActions
 {
     /// <summary>Creates the actions service.</summary>
     public WorkspaceActions(IWorkspace workspace, IJobService jobs, IDialogLauncher dialogs, IUiDialogService ui, IServiceProvider services)
@@ -94,15 +94,6 @@ public sealed class WorkspaceActions : IWorkspaceActions
 
     /// <summary>Service provider (batch operations, bulk edit, projects, settings, tagging).</summary>
     public IServiceProvider Services { get; }
-
-    /// <inheritdoc />
-    public Task SaveAsync() => throw new NotImplementedException("web-explorer-editor: see docs/spec/08-gui-main-window.md §1.14, GM-02, docs/plans/01-7zip-integration.md, docs/plans/02-dateiexplorer.md");
-
-    /// <inheritdoc />
-    public Task SaveAndNextAsync() => throw new NotImplementedException("web-explorer-editor: see docs/plans/02-dateiexplorer.md (Speichern & nächste)");
-
-    /// <inheritdoc />
-    public Task RemoveTagsAsync() => throw new NotImplementedException("web-explorer-editor: see docs/spec/08-gui-main-window.md §1.15");
 
     /// <inheritdoc />
     public Task CopyTagsAsync() => throw new NotImplementedException("web-explorer-editor: see docs/spec/08-gui-main-window.md §1.15, GM-06, GM-18");
@@ -149,6 +140,4 @@ public sealed class WorkspaceActions : IWorkspaceActions
     /// <inheritdoc />
     public Task ReviewAutoTagResultsAsync(Guid jobId) => throw new NotImplementedException("web-explorer-editor: see docs/spec/09-gui-dialogs.md §5 step 6, §9");
 
-    /// <inheritdoc />
-    public Task<bool> ConfirmLeaveCurrentAsync() => throw new NotImplementedException("web-explorer-editor: see docs/spec/08-gui-main-window.md §1.7, GM-01");
 }

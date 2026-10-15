@@ -4,7 +4,9 @@ using ComicBaeqqer.Core.Results;
 using ComicBaeqqer.Core.Tags;
 using ComicBaeqqer.Tagging.Services;
 using ComicBaeqqer.Tagging.Settings;
+using ComicBaeqqer.Web.Components.Editor;
 using ComicBaeqqer.Web.Dialogs;
+using Microsoft.Extensions.Logging;
 
 namespace ComicBaeqqer.Web.Services;
 
@@ -112,15 +114,23 @@ public interface IWorkspace
 public sealed class WorkspaceState : IWorkspace, IAsyncDisposable
 {
     private readonly Lock _gate = new();
+    private readonly SemaphoreSlim _saveGate = new(1, 1);
+    private readonly IFileAccessPolicy? _policy;
+    private readonly ILogger? _logger;
+    private CancellationTokenSource? _loadCts;
+    private int _generation;
 
     /// <summary>Creates the workspace.</summary>
-    public WorkspaceState(ITaggingService tagging, IMetadataFormatRegistry formats, ISettingsStore settings)
+    public WorkspaceState(ITaggingService tagging, IMetadataFormatRegistry formats, ISettingsStore settings, IFileAccessPolicy? policy = null, ILogger<WorkspaceState>? logger = null)
     {
         Tagging = tagging;
         Formats = formats;
         Settings = settings;
+        _policy = policy;
+        _logger = logger;
         ReadFormats = [.. settings.Current.Ui.ReadTags];
         WriteFormats = [.. settings.Current.Ui.WriteTags];
+        EnabledFields = ComputeEnabledFields();
     }
 
     /// <summary>Tagging service.</summary>
@@ -169,7 +179,7 @@ public sealed class WorkspaceState : IWorkspace, IAsyncDisposable
     public IReadOnlyList<string> WriteFormats { get; private set; }
 
     /// <inheritdoc />
-    public IReadOnlySet<MetadataField> EnabledFields { get; private set; } = new HashSet<MetadataField>();
+    public IReadOnlySet<MetadataField> EnabledFields { get; private set; }
 
     /// <inheritdoc />
     public Guid? TargetProjectId { get; private set; }
@@ -199,7 +209,7 @@ public sealed class WorkspaceState : IWorkspace, IAsyncDisposable
             previous = FileSet;
             FileSet = fileSet;
             Selection = [];
-            Current = null;
+            ResetEditorState();
         }
 
         if (previous is not null && !ReferenceEquals(previous, fileSet))
@@ -212,19 +222,206 @@ public sealed class WorkspaceState : IWorkspace, IAsyncDisposable
     }
 
     /// <inheritdoc />
-    public Task SetSelectionAsync(IReadOnlyList<FileEntry> selection, CancellationToken cancellationToken)
+    public async Task SetSelectionAsync(IReadOnlyList<FileEntry> selection, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(selection);
+        FileEntry? toLoad = null;
         lock (_gate)
         {
             Selection = [.. selection];
-            Current = Selection.Count == 1 ? Selection[0] : null;
+            var next = Selection.Count == 1 ? Selection[0] : null;
+            if (next is null)
+            {
+                ResetEditorState();
+            }
+            else if (Current is not null && Current.Key == next.Key && (LoadedMetadata is not null || IsBusy))
+            {
+                Current = next; // same file (row refreshed by the file set): keep the edits
+            }
+            else
+            {
+                ResetEditorState();
+                Current = next;
+                toLoad = next;
+            }
         }
 
-        // metadata loading / dirty tracking of the single selected file follows with the editor part (P8)
         RaiseChanged();
-        return Task.CompletedTask;
+        if (toLoad is not null)
+        {
+            await LoadAsync(toLoad, cancellationToken).ConfigureAwait(false);
+        }
     }
+
+    /// <inheritdoc />
+    public async Task ReloadCurrentAsync(CancellationToken cancellationToken)
+    {
+        FileEntry? entry;
+        lock (_gate)
+        {
+            entry = Current;
+        }
+
+        if (entry is not null)
+        {
+            await LoadAsync(entry, cancellationToken).ConfigureAwait(false);
+        }
+    }
+
+    /// <inheritdoc />
+    public void UpdateEditedMetadata(GenericMetadata edited)
+    {
+        ArgumentNullException.ThrowIfNull(edited);
+        lock (_gate)
+        {
+            if (Current is null || LoadedMetadata is null || IsBusy)
+            {
+                return; // nothing loaded (or loading/saving): the form is disabled
+            }
+
+            EditedMetadata = edited.Clone();
+            IsDirty = !EditedMetadata.ValueEquals(LoadedMetadata);
+        }
+
+        RaiseChanged();
+    }
+
+    /// <inheritdoc />
+    public void ClearForm()
+    {
+        lock (_gate)
+        {
+            if (Current is null || LoadedMetadata is null)
+            {
+                return;
+            }
+
+            // GM-12: the form no longer matches the file -> dirty is computed from the snapshot, never forced to false
+            EditedMetadata = new GenericMetadata();
+            IsDirty = !EditedMetadata.ValueEquals(LoadedMetadata);
+        }
+
+        RaiseChanged();
+    }
+
+    /// <inheritdoc />
+    public async Task<FileResult> SaveCurrentAsync(bool force, ConversionConfirmResult? conversion, CancellationToken cancellationToken)
+    {
+        FileEntry? entry;
+        GenericMetadata? edited;
+        FileVersion? expected;
+        lock (_gate)
+        {
+            entry = Current;
+            edited = EditedMetadata?.Clone();
+            expected = force ? null : LoadedVersion;
+        }
+
+        var path = entry is null ? null : PathOf(entry);
+        if (entry is null || path is null || edited is null)
+        {
+            return FileResult.Fail(path ?? entry?.Name ?? "", OperationStatus.Skipped, "No file is loaded in the editor") with { Detail = "no-file" };
+        }
+
+        if (WriteFormats.Count == 0)
+        {
+            return FileResult.Fail(path, OperationStatus.Skipped, "No write tags selected") with { Detail = "no-write-formats" };
+        }
+
+        var errors = MetadataValidator.Validate(edited).Where(i => i.IsError).ToList();
+        if (errors.Count > 0)
+        {
+            return FileResult.Fail(path, OperationStatus.Skipped, "Invalid values: " + string.Join("; ", errors.Select(e => e.Message))) with { Detail = "invalid" };
+        }
+
+        if (!await _saveGate.WaitAsync(0, cancellationToken).ConfigureAwait(false))
+        {
+            return FileResult.Fail(path, OperationStatus.Skipped, "Another save is still running") with { Detail = "busy" };
+        }
+
+        try
+        {
+            SetBusy(true);
+            FileResult result;
+            try
+            {
+                result = await Tagging.SaveMetadataAsync(path, edited, CreateContext(conversion: conversion), cancellationToken, expected).ConfigureAwait(false);
+            }
+            catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+            {
+                result = FileResult.Fail(path, OperationStatus.Cancelled, "Save cancelled");
+            }
+            catch (Exception ex)
+            {
+                _logger?.LogError(ex, "Saving tags of {Path} failed", path);
+                result = FileResult.Fail(path, OperationStatus.WriteFailed, $"Saving '{path}' failed: {ex.Message}");
+            }
+
+            if (result.Status != OperationStatus.Success)
+            {
+                return result;
+            }
+
+            var target = entry;
+            if (!string.IsNullOrEmpty(result.NewPath) && !string.Equals(result.NewPath, path, StringComparison.Ordinal))
+            {
+                target = MoveCurrentTo(entry, result.NewPath);
+            }
+
+            var reread = await ReadAsync(target, cancellationToken).ConfigureAwait(false);
+            if (reread is { } read)
+            {
+                Apply(target, read.Result, read.Version, generation: null);
+                if (read.Result.Status.IsFailure())
+                {
+                    result = result with { Warnings = [.. result.Warnings, "Read Failed: " + (read.Result.Message ?? "unknown error")] };
+                }
+            }
+
+            return result;
+        }
+        finally
+        {
+            SetBusy(false);
+            _saveGate.Release();
+        }
+    }
+
+    /// <inheritdoc />
+    public async Task SetReadFormatsAsync(IReadOnlyList<string> formatIds, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(formatIds);
+        var cleaned = CleanFormats(formatIds);
+        if (cleaned.SequenceEqual(ReadFormats, StringComparer.Ordinal))
+        {
+            return; // GM-25: only a real change reloads (and costs the form)
+        }
+
+        ReadFormats = cleaned;
+        RaiseChanged();
+        await ReloadCurrentAsync(cancellationToken).ConfigureAwait(false);
+    }
+
+    /// <inheritdoc />
+    public void SetWriteFormats(IReadOnlyList<string> formatIds)
+    {
+        ArgumentNullException.ThrowIfNull(formatIds);
+        WriteFormats = CleanFormats(formatIds);
+        EnabledFields = ComputeEnabledFields();
+        RaiseChanged();
+    }
+
+    /// <inheritdoc />
+    public TaggingContext CreateContext(bool dryRun = false, ConversionConfirmResult? conversion = null) => new()
+    {
+        Settings = Settings.Current,
+        ReadFormats = [.. ReadFormats],
+        WriteFormats = [.. WriteFormats],
+        DryRun = dryRun,
+        AllowConversion = conversion is not null,
+        ConversionTarget = conversion?.Target,
+        DeleteOriginalAfterConversion = conversion?.DeleteOriginal,
+    };
 
     /// <summary>Disposes the active file set (end of the circuit).</summary>
     public async ValueTask DisposeAsync()
@@ -234,11 +431,180 @@ public sealed class WorkspaceState : IWorkspace, IAsyncDisposable
         {
             set = FileSet;
             FileSet = null;
+            _loadCts?.Cancel();
         }
 
         if (set is not null)
         {
             await set.DisposeAsync().ConfigureAwait(false);
+        }
+    }
+
+    // ---- internals -------------------------------------------------------------------------------------------------------
+
+    private string? PathOf(FileEntry entry)
+    {
+        if (!string.IsNullOrEmpty(entry.FullPath))
+        {
+            return entry.FullPath;
+        }
+
+        return entry.Location is { } location && _policy is not null && _policy.Resolve(location, FileAccessKind.Read) is { Allowed: true, FullPath: { } full } ? full : null;
+    }
+
+    private IReadOnlyList<string> CleanFormats(IReadOnlyList<string> ids)
+    {
+        var result = new List<string>();
+        foreach (var id in ids)
+        {
+            if (!string.IsNullOrWhiteSpace(id) && !result.Contains(id, StringComparer.Ordinal) && Formats.Find(id) is { Enabled: true })
+            {
+                result.Add(id);
+            }
+        }
+
+        return result;
+    }
+
+    private IReadOnlySet<MetadataField> ComputeEnabledFields()
+    {
+        try
+        {
+            return new HashSet<MetadataField>(Formats.SupportedFieldsOf(WriteFormats));
+        }
+        catch (Exception ex)
+        {
+            _logger?.LogWarning(ex, "Could not determine the fields supported by the write formats");
+            return new HashSet<MetadataField>();
+        }
+    }
+
+    // caller holds _gate
+    private void ResetEditorState()
+    {
+        _generation++;
+        _loadCts?.Cancel();
+        Current = null;
+        CurrentReadResult = null;
+        LoadedMetadata = null;
+        LoadedVersion = null;
+        EditedMetadata = null;
+        IsDirty = false;
+        IsBusy = false;
+    }
+
+    private void SetBusy(bool busy)
+    {
+        lock (_gate)
+        {
+            IsBusy = busy;
+        }
+
+        RaiseChanged();
+    }
+
+    private FileEntry MoveCurrentTo(FileEntry old, string newPath)
+    {
+        var location = _policy?.ToLocation(newPath);
+        var moved = old with
+        {
+            FullPath = newPath,
+            Name = System.IO.Path.GetFileName(newPath),
+            Location = location ?? old.Location,
+            Version = null,
+            Index = null,
+            Capabilities = null,
+            State = FileEntryState.Listed,
+        };
+        lock (_gate)
+        {
+            if (Current is not null && Current.Key == old.Key)
+            {
+                Current = moved;
+            }
+
+            Selection = [.. Selection.Select(s => s.Key == old.Key ? moved : s)];
+        }
+
+        return moved;
+    }
+
+    private async Task LoadAsync(FileEntry entry, CancellationToken cancellationToken)
+    {
+        CancellationTokenSource cts;
+        int generation;
+        lock (_gate)
+        {
+            _loadCts?.Cancel();
+            cts = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+            _loadCts = cts;
+            generation = ++_generation;
+            IsBusy = true;
+        }
+
+        RaiseChanged();
+        try
+        {
+            var read = await ReadAsync(entry, cts.Token).ConfigureAwait(false);
+            if (read is { } value)
+            {
+                Apply(entry, value.Result, value.Version, generation);
+            }
+        }
+        finally
+        {
+            lock (_gate)
+            {
+                if (generation == _generation)
+                {
+                    IsBusy = false;
+                }
+            }
+
+            RaiseChanged();
+        }
+    }
+
+    private async Task<(LocalMetadataResult Result, FileVersion? Version)?> ReadAsync(FileEntry entry, CancellationToken cancellationToken)
+    {
+        var path = PathOf(entry);
+        if (path is null)
+        {
+            return (new LocalMetadataResult { Path = entry.Name, Metadata = new GenericMetadata(), Status = OperationStatus.ReadFailed, Message = $"'{entry.Name}' cannot be resolved to an allowed path" }, null);
+        }
+
+        var version = FileVersion.Of(path); // before reading: a change during the read is detected on save
+        try
+        {
+            var result = await Tagging.ReadLocalMetadataAsync(path, CreateContext(), new ReadMetadataOptions(), cancellationToken).ConfigureAwait(false);
+            result ??= new LocalMetadataResult { Path = path, Metadata = new GenericMetadata(), Status = OperationStatus.ReadFailed, Message = $"Failed to load tags from '{path}': no result" };
+            return (result, version);
+        }
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+        {
+            return null;
+        }
+        catch (Exception ex)
+        {
+            _logger?.LogError(ex, "Reading tags of {Path} failed", path);
+            return (new LocalMetadataResult { Path = path, Metadata = new GenericMetadata(), Status = OperationStatus.ReadFailed, Message = $"Failed to load tags from '{path}': {ex.Message}" }, version);
+        }
+    }
+
+    private void Apply(FileEntry entry, LocalMetadataResult result, FileVersion? version, int? generation)
+    {
+        lock (_gate)
+        {
+            if ((generation is not null && generation != _generation) || Current is null || Current.Key != entry.Key)
+            {
+                return; // another file was selected meanwhile
+            }
+
+            CurrentReadResult = result;
+            LoadedMetadata = result.Metadata.Clone();
+            EditedMetadata = result.Metadata.Clone();
+            LoadedVersion = version;
+            IsDirty = false;
         }
     }
 
@@ -253,32 +619,4 @@ public sealed class WorkspaceState : IWorkspace, IAsyncDisposable
             // a failing subscriber must not break the workspace
         }
     }
-
-    /// <inheritdoc />
-    public Task ReloadCurrentAsync(CancellationToken cancellationToken) =>
-        throw new NotImplementedException("web-explorer-editor: see docs/spec/08-gui-main-window.md §1.15 _reload_page");
-
-    /// <inheritdoc />
-    public void UpdateEditedMetadata(GenericMetadata edited) =>
-        throw new NotImplementedException("web-explorer-editor: see docs/spec/08-gui-main-window.md §1.7");
-
-    /// <inheritdoc />
-    public void ClearForm() =>
-        throw new NotImplementedException("web-explorer-editor: see docs/spec/08-gui-main-window.md §1.8 clear_form, GM-12");
-
-    /// <inheritdoc />
-    public Task<FileResult> SaveCurrentAsync(bool force, ConversionConfirmResult? conversion, CancellationToken cancellationToken) =>
-        throw new NotImplementedException("web-explorer-editor: see docs/spec/08-gui-main-window.md §1.14, docs/plans/02-dateiexplorer.md (Gleichzeitiges Arbeiten), docs/plans/01-7zip-integration.md");
-
-    /// <inheritdoc />
-    public Task SetReadFormatsAsync(IReadOnlyList<string> formatIds, CancellationToken cancellationToken) =>
-        throw new NotImplementedException("web-explorer-editor: see docs/spec/08-gui-main-window.md §1.10, GM-25");
-
-    /// <inheritdoc />
-    public void SetWriteFormats(IReadOnlyList<string> formatIds) =>
-        throw new NotImplementedException("web-explorer-editor: see docs/spec/08-gui-main-window.md §1.10");
-
-    /// <inheritdoc />
-    public TaggingContext CreateContext(bool dryRun = false, ConversionConfirmResult? conversion = null) =>
-        throw new NotImplementedException("web-explorer-editor: see docs/spec/07-renamer-cbl-cli-settings.md §7.6 (snapshot per job)");
 }

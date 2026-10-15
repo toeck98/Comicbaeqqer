@@ -1,0 +1,60 @@
+@* One text input of the metadata editor (module web-explorer-editor): FieldBox + MudTextField with immediate updates, inline
+   error/warning text and the "unsupported by the write formats" greying. The value is always a raw string (GM-14). *@
+
+<FieldBox Session="Session" Field="Field" Xs="Xs" Sm="Sm">
+    <MudTextField T="string" Label="@Label" Value="@Value" ValueChanged="OnValueChanged" Immediate="true"
+                  Disabled="@Session.Disabled(Field)" Error="@Session.HasError(Field)" ErrorText="@Session.ErrorText(Field)"
+                  HelperText="@(Session.HasError(Field) ? null : (Hint ?? Session.WarningText(Field)))"
+                  Variant="Variant.Outlined" Margin="Margin.Dense" Lines="@Lines" Sizing="@(Lines > 1 ? InputSizing.Auto : InputSizing.Fixed)" MaxLines="@(Lines > 1 ? 20 : 1)"
+                  Style="@Style" UserAttributes="@Attributes" data-testid="@("field-" + Field)" />
+</FieldBox>
+
+@code {
+    /// <summary>Session.</summary>
+    [Parameter, EditorRequired]
+    public EditorSession Session { get; set; } = default!;
+
+    /// <summary>Field (enabling, validation).</summary>
+    [Parameter, EditorRequired]
+    public ComicBaeqqer.Core.Metadata.MetadataField Field { get; set; }
+
+    /// <summary>German label.</summary>
+    [Parameter, EditorRequired]
+    public string Label { get; set; } = "";
+
+    /// <summary>Current text.</summary>
+    [Parameter]
+    public string Value { get; set; } = "";
+
+    /// <summary>Raised with the new text.</summary>
+    [Parameter]
+    public EventCallback<string> ValueChanged { get; set; }
+
+    /// <summary>Columns on phones.</summary>
+    [Parameter]
+    public int Xs { get; set; } = 12;
+
+    /// <summary>Columns from small screens.</summary>
+    [Parameter]
+    public int Sm { get; set; } = 6;
+
+    /// <summary>Number of lines (&gt; 1 = text area).</summary>
+    [Parameter]
+    public int Lines { get; set; } = 1;
+
+    /// <summary>Id of a datalist for free-text suggestions (editable combo).</summary>
+    [Parameter]
+    public string? DataList { get; set; }
+
+    /// <summary>Static helper text.</summary>
+    [Parameter]
+    public string? Hint { get; set; }
+
+    /// <summary>Inline style (e.g. colouring an invalid GTIN).</summary>
+    [Parameter]
+    public string? Style { get; set; }
+
+    private Dictionary<string, object>? Attributes => DataList is null ? null : new() { ["list"] = DataList };
+
+    private Task OnValueChanged(string value) => ValueChanged.InvokeAsync(value);
+}

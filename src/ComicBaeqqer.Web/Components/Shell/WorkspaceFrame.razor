@@ -1,6 +1,14 @@
 @* Three-column workspace frame (module web-explorer-editor; docs/ARCHITECTURE.md "UI", plan 02 layout sketch):
    left = RootsTree ("Freigaben") + ProjectsPanel; center = CenterContent (file list of the active IFileSet + SelectionToolbar);
-   right = CoverViewer + MetadataEditor (single file) / bulk editor (several files). Used by ExplorerPage and ProjectPage. *@
+   right = CoverViewer + MetadataEditor (single file) / bulk editor (several files). Used by ExplorerPage and ProjectPage.
+   Leaving the page with unsaved edits asks "Speichern / Verwerfen / Abbrechen" (NavigationLock) and every column sits in its own
+   error boundary so an exception never ends the circuit. *@
+@implements IDisposable
+@inject IWorkspace Workspace
+@inject IWorkspaceActions Actions
+@inject NavigationManager Nav
+
+<NavigationLock OnBeforeInternalNavigation="OnBeforeNavigationAsync" ConfirmExternalNavigation="@Workspace.IsDirty" />
 
 <div class="cb-workspace">
     <MudPaper Class="cb-panel pa-2" Elevation="1">
@@ -13,13 +21,85 @@
         @CenterContent
     </MudPaper>
     <MudPaper Class="cb-panel pa-2" Elevation="1">
-        <CoverViewer />
-        <MetadataEditor />
+        <ErrorBoundary @ref="_editorBoundary">
+            <ChildContent>
+                <CoverViewer />
+                <MetadataEditor />
+            </ChildContent>
+            <ErrorContent Context="ex">
+                <MudAlert Severity="Severity.Error" data-testid="workspace-error">
+                    Der Editor ist abgestürzt: @ex.Message
+                    <MudButton Variant="Variant.Text" OnClick="() => _editorBoundary?.Recover()">Neu aufbauen</MudButton>
+                </MudAlert>
+            </ErrorContent>
+        </ErrorBoundary>
     </MudPaper>
 </div>
 
 @code {
+    private ErrorBoundary? _editorBoundary;
+
     /// <summary>Center column content (breadcrumb + file list, or project header + file list).</summary>
     [Parameter]
     public RenderFragment? CenterContent { get; set; }
+
+    protected override void OnInitialized() => Workspace.Changed += OnChanged;
+
+    private async Task OnBeforeNavigationAsync(LocationChangingContext context)
+    {
+        if (!Workspace.IsDirty || SamePath(context.TargetLocation, Nav.Uri))
+        {
+            return; // same page (filter/query changes) keeps the edits
+        }
+
+        bool leave;
+        try
+        {
+            leave = await Actions.ConfirmLeaveCurrentAsync();
+        }
+        catch (NotImplementedException)
+        {
+            leave = true;
+        }
+
+        if (!leave)
+        {
+            context.PreventNavigation();
+        }
+    }
+
+    private static bool SamePath(string a, string b)
+    {
+        try
+        {
+            return string.Equals(new Uri(a, UriKind.RelativeOrAbsolute).GetComponents(UriComponents.Path, UriFormat.Unescaped),
+                new Uri(b, UriKind.RelativeOrAbsolute).GetComponents(UriComponents.Path, UriFormat.Unescaped), StringComparison.Ordinal);
+        }
+        catch (InvalidOperationException)
+        {
+            return false; // relative URIs have no components: treat as different
+        }
+    }
+
+    private bool _dirty;
+
+    private void OnChanged() => _ = InvokeAsync(() =>
+    {
+        if (_dirty == Workspace.IsDirty)
+        {
+            return; // only the dirty flag matters here (ConfirmExternalNavigation); keystrokes must not re-render the frame
+        }
+
+        _dirty = Workspace.IsDirty;
+        try
+        {
+            StateHasChanged();
+        }
+        catch (ObjectDisposedException)
+        {
+            // circuit gone
+        }
+    });
+
+    public void Dispose() => Workspace.Changed -= OnChanged;
 }

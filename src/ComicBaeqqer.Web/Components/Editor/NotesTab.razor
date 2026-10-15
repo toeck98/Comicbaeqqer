@@ -1,5 +1,25 @@
 @* Notizen/Sonstiges (module web-explorer-editor). Spec: docs/spec/08-gui-main-window.md §1.2 (teComments, teNotes, characters/teams/locations, tags), GM-14, GM-16.
    Summary and Notes as raw text (never interpreted as HTML, GM-14), Characters/Teams/Locations one per line, Tags comma/line separated (GM-16),
    Main character/team, Review, warning when a list item contains ',' (KI #617). *@
+@inherits EditorTabBase
 
-<MudText Class="cb-placeholder">Platzhalter: Notizen/Sonstiges – wird im Modul web-explorer-editor implementiert.</MudText>
+<MudGrid Spacing="1">
+    <EditorText Session="Session" Field="MetadataField.Description" Label="Zusammenfassung" Sm="12" Lines="6" Value="@Form.Description" ValueChanged="@(v => Set(() => Form.Description = v))" />
+    <EditorText Session="Session" Field="MetadataField.Notes" Label="Notizen" Sm="12" Lines="3" Value="@Form.Notes" ValueChanged="@(v => Set(() => Form.Notes = v))" />
+    <EditorText Session="Session" Field="MetadataField.Review" Label="Rezension" Sm="12" Lines="3" Value="@Form.Review" ValueChanged="@(v => Set(() => Form.Review = v))" />
+    <EditorText Session="Session" Field="MetadataField.MainCharacterOrTeam" Label="Hauptfigur/-team" Sm="12" Value="@Form.MainCharacterOrTeam" ValueChanged="@(v => Set(() => Form.MainCharacterOrTeam = v))" />
+    <EditorText Session="Session" Field="MetadataField.Characters" Label="Charaktere" Sm="4" Lines="4" Hint="Einer pro Zeile" Value="@Form.Characters" ValueChanged="@(v => Set(() => Form.Characters = v))" />
+    <EditorText Session="Session" Field="MetadataField.Teams" Label="Teams" Sm="4" Lines="4" Hint="Eines pro Zeile" Value="@Form.Teams" ValueChanged="@(v => Set(() => Form.Teams = v))" />
+    <EditorText Session="Session" Field="MetadataField.Locations" Label="Orte" Sm="4" Lines="4" Hint="Einer pro Zeile" Value="@Form.Locations" ValueChanged="@(v => Set(() => Form.Locations = v))" />
+    <EditorText Session="Session" Field="MetadataField.Tags" Label="Tags" Sm="12" Lines="2" Hint="Durch Komma oder Zeilenumbruch getrennt" Value="@Form.Tags" ValueChanged="@(v => Set(() => Form.Tags = v))" />
+</MudGrid>
+
+@code {
+    private EditFormModel Form => Session.Form;
+
+    private void Set(Action change)
+    {
+        change();
+        Session.Changed();
+    }
+}

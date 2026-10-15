@@ -12,12 +12,12 @@
 <div class="cb-selection-toolbar">
     <MudText Typo="Typo.caption" Class="mr-2" data-testid="selection-count">@SelectionText</MudText>
     <MudToolBar Dense="true" WrapContent="true" Class="pa-0">
-        @Button("Speichern", Icons.Material.Filled.Save, Actions.SaveAsync, implemented: false)
+        @Button("Speichern", Icons.Material.Filled.Save, Actions.SaveAsync, implemented: true)
         @Button("Online suchen", Icons.Material.Filled.Search, () => Actions.SearchOnlineAsync(false), implemented: false)
         @Button("Auto-Tag", Icons.Material.Filled.AutoFixHigh, Actions.AutoTagAsync, implemented: false)
         @Button("Umbenennen", Icons.Material.Filled.DriveFileRenameOutline, Actions.RenameAsync, implemented: false)
         @Button("Als CBZ exportieren/konvertieren", Icons.Material.Filled.Archive, Actions.ConvertAsync, implemented: false)
-        @Button("Tags löschen", Icons.Material.Filled.DeleteSweep, Actions.RemoveTagsAsync, implemented: false)
+        @Button("Tags löschen", Icons.Material.Filled.DeleteSweep, Actions.RemoveTagsAsync, implemented: true)
         @Button("Tags kopieren", Icons.Material.Filled.ContentCopy, Actions.CopyTagsAsync, implemented: false)
         @Button("Dateiname parsen", Icons.Material.Filled.TextFields, () => Actions.ParseFilenameAsync(false), implemented: false)
         @Button("CBL-Transformation", Icons.Material.Filled.Transform, Actions.ApplyCblTransformAsync, implemented: false)

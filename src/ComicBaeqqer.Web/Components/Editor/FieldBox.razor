@@ -1,0 +1,29 @@
+@* Grid cell around one editor field: greyed + tooltip when the write formats do not support the field (spec 08 §1.10). *@
+
+<MudItem xs="@Xs" sm="@Sm">
+    <div title="@Session.Tip(Field)" class="@(Session.IsEnabled(Field) ? null : "cb-field-unsupported")" data-field="@Field">
+        @ChildContent
+    </div>
+</MudItem>
+
+@code {
+    /// <summary>Session.</summary>
+    [Parameter, EditorRequired]
+    public EditorSession Session { get; set; } = default!;
+
+    /// <summary>Field for the enabling check.</summary>
+    [Parameter]
+    public MetadataField Field { get; set; }
+
+    /// <summary>Columns on phones.</summary>
+    [Parameter]
+    public int Xs { get; set; } = 12;
+
+    /// <summary>Columns from small screens.</summary>
+    [Parameter]
+    public int Sm { get; set; } = 6;
+
+    /// <summary>Field content.</summary>
+    [Parameter]
+    public RenderFragment? ChildContent { get; set; }
+}

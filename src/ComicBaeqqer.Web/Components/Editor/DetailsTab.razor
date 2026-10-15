@@ -2,5 +2,123 @@
    Series, Number (IssueString normalised), Title, Publisher, Imprint, Day/Month/Year, Count, Volume, Volume count, Alternate series/number (free text, GM-09)/count,
    Genre, Language (combo by IsoCodes, unknown values preserved, GM-03), Country, Format, Manga, Black&White (tri-state), Age rating, Rating 0-5,
    GTIN (GtinValidator colouring), Story arcs + numbers, Series groups, Web links (http/https only, validated on blur, GM-07), Scan info. *@
+@inherits EditorTabBase
 
-<MudText Class="cb-placeholder">Platzhalter: Details – wird im Modul web-explorer-editor implementiert.</MudText>
+<datalist id="cb-formats">
+    @foreach (var f in EditorOptions.Formats)
+    {
+        <option value="@f"></option>
+    }
+</datalist>
+<datalist id="cb-ratings">
+    @foreach (var r in EditorOptions.MaturityRatings)
+    {
+        <option value="@r"></option>
+    }
+</datalist>
+
+<MudGrid Spacing="1">
+    <EditorText Session="Session" Field="MetadataField.Series" Label="Serie" Sm="8" Value="@Form.Series" ValueChanged="@(v => Set(() => Form.Series = v))" />
+    <EditorText Session="Session" Field="MetadataField.Issue" Label="Nummer" Sm="4" Value="@Form.Issue" ValueChanged="@(v => Set(() => Form.Issue = v))" />
+    <EditorText Session="Session" Field="MetadataField.Title" Label="Titel" Sm="12" Value="@Form.Title" ValueChanged="@(v => Set(() => Form.Title = v))" />
+    <EditorText Session="Session" Field="MetadataField.Publisher" Label="Verlag" Value="@Form.Publisher" ValueChanged="@(v => Set(() => Form.Publisher = v))" />
+    <EditorText Session="Session" Field="MetadataField.Imprint" Label="Imprint" Value="@Form.Imprint" ValueChanged="@(v => Set(() => Form.Imprint = v))" />
+    <EditorText Session="Session" Field="MetadataField.Year" Label="Jahr" Xs="4" Sm="4" Value="@Form.Year" ValueChanged="@(v => Set(() => Form.Year = v))" />
+    <EditorText Session="Session" Field="MetadataField.Month" Label="Monat" Xs="4" Sm="4" Value="@Form.Month" ValueChanged="@(v => Set(() => Form.Month = v))" />
+    <EditorText Session="Session" Field="MetadataField.Day" Label="Tag" Xs="4" Sm="4" Value="@Form.Day" ValueChanged="@(v => Set(() => Form.Day = v))" />
+    <EditorText Session="Session" Field="MetadataField.IssueCount" Label="Anzahl Ausgaben" Sm="4" Value="@Form.IssueCount" ValueChanged="@(v => Set(() => Form.IssueCount = v))" />
+    <EditorText Session="Session" Field="MetadataField.Volume" Label="Band" Sm="4" Value="@Form.Volume" ValueChanged="@(v => Set(() => Form.Volume = v))" />
+    <EditorText Session="Session" Field="MetadataField.VolumeCount" Label="Anzahl Bände" Sm="4" Value="@Form.VolumeCount" ValueChanged="@(v => Set(() => Form.VolumeCount = v))" />
+    <EditorText Session="Session" Field="MetadataField.AlternateSeries" Label="Alternative Serie" Sm="6" Value="@Form.AlternateSeries" ValueChanged="@(v => Set(() => Form.AlternateSeries = v))" />
+    <EditorText Session="Session" Field="MetadataField.AlternateNumber" Label="Alternative Nummer" Sm="3" Value="@Form.AlternateNumber" ValueChanged="@(v => Set(() => Form.AlternateNumber = v))" />
+    <EditorText Session="Session" Field="MetadataField.AlternateCount" Label="Alternative Anzahl" Sm="3" Value="@Form.AlternateCount" ValueChanged="@(v => Set(() => Form.AlternateCount = v))" />
+    <EditorText Session="Session" Field="MetadataField.Genres" Label="Genres" Sm="12" Hint="Kommagetrennt" Value="@Form.Genres" ValueChanged="@(v => Set(() => Form.Genres = v))" />
+
+    <FieldBox Session="Session" Field="MetadataField.Language">
+        <MudSelect T="string" Label="Sprache" Value="@Form.Language" ValueChanged="@(v => Set(() => Form.Language = v ?? ""))" Disabled="@Session.Disabled(MetadataField.Language)"
+                   Variant="Variant.Outlined" Margin="Margin.Dense" Clearable="true" data-testid="field-Language">
+            @if (Form.Language.Length > 0 && !EditorOptions.Languages.Any(l => l.Code == Form.Language))
+            {
+                <MudSelectItem T="string" Value="@Form.Language">(unbekannt: @Form.Language)</MudSelectItem>
+            }
+            @foreach (var (langCode, langName) in EditorOptions.Languages)
+            {
+                <MudSelectItem T="string" Value="@langCode">@langName</MudSelectItem>
+            }
+        </MudSelect>
+    </FieldBox>
+    <FieldBox Session="Session" Field="MetadataField.Country">
+        <MudSelect T="string" Label="Land" Value="@Form.Country" ValueChanged="@(v => Set(() => Form.Country = v ?? ""))" Disabled="@Session.Disabled(MetadataField.Country)"
+                   Variant="Variant.Outlined" Margin="Margin.Dense" Clearable="true" data-testid="field-Country">
+            @foreach (var country in EditorOptions.WithCurrent(EditorOptions.Countries, Form.Country))
+            {
+                <MudSelectItem T="string" Value="@country">@country</MudSelectItem>
+            }
+        </MudSelect>
+    </FieldBox>
+
+    <EditorText Session="Session" Field="MetadataField.Format" Label="Format" Sm="4" DataList="cb-formats" Value="@Form.Format" ValueChanged="@(v => Set(() => Form.Format = v))" />
+    <FieldBox Session="Session" Field="MetadataField.Manga" Sm="4">
+        <MudSelect T="string" Label="Manga" Value="@Form.Manga" ValueChanged="@(v => Set(() => Form.Manga = v ?? ""))" Disabled="@Session.Disabled(MetadataField.Manga)"
+                   Variant="Variant.Outlined" Margin="Margin.Dense" data-testid="field-Manga">
+            @foreach (var (value, label) in EditorOptions.MangaChoices)
+            {
+                <MudSelectItem T="string" Value="@value">@label</MudSelectItem>
+            }
+            @if (Form.Manga.Length > 0 && !EditorOptions.MangaChoices.Any(c => c.Value == Form.Manga))
+            {
+                <MudSelectItem T="string" Value="@Form.Manga">(unbekannt: @Form.Manga)</MudSelectItem>
+            }
+        </MudSelect>
+    </FieldBox>
+    <FieldBox Session="Session" Field="MetadataField.BlackAndWhite" Sm="4">
+        <MudCheckBox T="bool?" TriState="true" Label="Schwarz-Weiß" Value="@Form.BlackAndWhite" ValueChanged="@(v => Set(() => Form.BlackAndWhite = v))"
+                     Disabled="@Session.Disabled(MetadataField.BlackAndWhite)" data-testid="field-BlackAndWhite" />
+    </FieldBox>
+    <EditorText Session="Session" Field="MetadataField.MaturityRating" Label="Altersfreigabe" Sm="4" DataList="cb-ratings" Value="@Form.MaturityRating" ValueChanged="@(v => Set(() => Form.MaturityRating = v))" />
+    <EditorText Session="Session" Field="MetadataField.CriticalRating" Label="Bewertung (0–5)" Sm="4" Value="@Form.CriticalRating" ValueChanged="@(v => Set(() => Form.CriticalRating = v))" />
+    <EditorText Session="Session" Field="MetadataField.Gtin" Label="GTIN/ISBN" Sm="4" Value="@Form.Gtin" ValueChanged="@(v => Set(() => Form.Gtin = v))"
+                Style="@(MetadataValidator.IsGtinInvalid(Form.Gtin) ? "background-color: salmon" : null)" />
+
+    <EditorText Session="Session" Field="MetadataField.StoryArcs" Label="Story-Arcs" Sm="6" Hint="Kommagetrennt" Value="@Form.StoryArcs" ValueChanged="@(v => Set(() => Form.StoryArcs = v))" />
+    <EditorText Session="Session" Field="MetadataField.StoryArcNumbers" Label="Story-Arc-Nummern" Sm="6" Hint="Kommagetrennt, parallel zu den Arcs" Value="@Form.StoryArcNumbers" ValueChanged="@(v => Set(() => Form.StoryArcNumbers = v))" />
+    <EditorText Session="Session" Field="MetadataField.SeriesGroups" Label="Seriengruppen" Sm="12" Hint="Kommagetrennt" Value="@Form.SeriesGroups" ValueChanged="@(v => Set(() => Form.SeriesGroups = v))" />
+    <EditorText Session="Session" Field="MetadataField.ScanInfo" Label="Scan-Informationen" Sm="12" Value="@Form.ScanInfo" ValueChanged="@(v => Set(() => Form.ScanInfo = v))" />
+
+    <FieldBox Session="Session" Field="MetadataField.WebLinks" Sm="12">
+        <MudText Typo="Typo.subtitle2">Weblinks</MudText>
+        @for (var i = 0; i < Form.WebLinks.Count; i++)
+        {
+            var index = i;
+            var uri = ComicBaeqqer.Core.Metadata.WebLink.TryParse(Form.WebLinks[index])?.Uri;
+            <div class="d-flex align-center" data-testid="weblink-row">
+                <MudTextField T="string" Value="@Form.WebLinks[index]" ValueChanged="@(v => Set(() => Form.WebLinks[index] = v))" Immediate="true"
+                              Disabled="@Session.Disabled(MetadataField.WebLinks)" Variant="Variant.Outlined" Margin="Margin.Dense"
+                              Error="@(!string.IsNullOrWhiteSpace(Form.WebLinks[index]) && uri is null)"
+                              ErrorText="Ungültiger Link (nur http/https)" />
+                @if (uri is not null)
+                {
+                    <a href="@uri.AbsoluteUri" target="_blank" rel="noopener noreferrer" class="mx-2" title="Link öffnen">Öffnen</a>
+                }
+                <MudIconButton Icon="@Icons.Material.Filled.Delete" Size="Size.Small" title="Link entfernen" Disabled="@Session.Disabled(MetadataField.WebLinks)"
+                               OnClick="@(() => Set(() => Form.WebLinks.RemoveAt(index)))" />
+            </div>
+        }
+        <MudButton Variant="Variant.Text" Size="Size.Small" StartIcon="@Icons.Material.Filled.Add" Disabled="@Session.Disabled(MetadataField.WebLinks)"
+                   OnClick="@(() => Set(() => Form.WebLinks.Add("")))" data-testid="weblink-add">Link hinzufügen</MudButton>
+        @if (Session.ErrorText(MetadataField.WebLinks) is { } linkError)
+        {
+            <MudText Color="Color.Error" Typo="Typo.caption" data-testid="weblink-error">@linkError</MudText>
+        }
+    </FieldBox>
+</MudGrid>
+
+@code {
+    private EditFormModel Form => Session.Form;
+
+    private void Set(Action change)
+    {
+        change();
+        Session.Changed();
+    }
+}

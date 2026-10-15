@@ -103,8 +103,28 @@ public sealed class DataProtectionSecretProtector : ISecretProtector
     public IDataProtectionProvider Provider { get; }
 
     /// <inheritdoc />
-    public string? Protect(string? plaintext) => throw new NotImplementedException("web-explorer-editor: see docs/spec/07-renamer-cbl-cli-settings.md §7.3.13 (API keys stored encrypted)");
+    public string? Protect(string? plaintext) =>
+        string.IsNullOrEmpty(plaintext) ? plaintext : Prefix + Provider.CreateProtector(Purpose).Protect(plaintext);
 
     /// <inheritdoc />
-    public string? Unprotect(string? protectedText) => throw new NotImplementedException("web-explorer-editor: see docs/spec/07-renamer-cbl-cli-settings.md §7.3.13");
+    public string? Unprotect(string? protectedText)
+    {
+        if (string.IsNullOrEmpty(protectedText) || !protectedText.StartsWith(Prefix, StringComparison.Ordinal))
+        {
+            return protectedText; // legacy / hand-edited plain text value
+        }
+
+        try
+        {
+            return Provider.CreateProtector(Purpose).Unprotect(protectedText[Prefix.Length..]);
+        }
+        catch (System.Security.Cryptography.CryptographicException)
+        {
+            return null; // key ring lost: the key must be entered again, never crash
+        }
+    }
+
+    private const string Prefix = "dp:";
+
+    private const string Purpose = "ComicBaeqqer.Settings.Secrets";
 }

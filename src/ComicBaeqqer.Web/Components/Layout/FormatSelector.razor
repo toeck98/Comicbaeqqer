@@ -1,8 +1,145 @@
 @* Read/write tag format selection ("Lese-/Schreibformat", spec 08 §1.10) – module web-explorer-editor.
-   Read formats: ordered list with checkboxes (later overlays earlier); write formats: checkbox list. Changing read formats
-   asks the dirty question (GM-25: only when the list really changed). Placeholder until implemented. *@
+   Read formats: ordered list with checkboxes (later overlays earlier); write formats: checkbox list (applied at once, re-evaluates the
+   greyed fields). Changing read formats asks the dirty question and reloads (GM-25: only when the list really changed). *@
+@implements IDisposable
 @inject IWorkspace Workspace
+@inject IWorkspaceActions Actions
+@inject ComicBaeqqer.Core.Tags.IMetadataFormatRegistry Formats
+@inject IUiDialogService Ui
+@inject ILogger<FormatSelector> Logger
 
-<MudText Typo="Typo.caption" Class="ml-2 cb-placeholder">
-    Lesen: @string.Join(", ", Workspace.ReadFormats) · Schreiben: @string.Join(", ", Workspace.WriteFormats)
-</MudText>
+<span class="cb-format-selector" data-testid="format-selector">
+    <MudButton Variant="Variant.Text" StartIcon="@Icons.Material.Filled.Tune" OnClick="Toggle" data-testid="format-toggle">
+        Lesen: @Names(Workspace.ReadFormats) · Schreiben: @Names(Workspace.WriteFormats)
+    </MudButton>
+    <MudPopover Open="_open" AnchorOrigin="Origin.BottomLeft" TransformOrigin="Origin.TopLeft" Paper="true" Style="padding: 12px; min-width: 300px">
+        <MudText Typo="Typo.subtitle2">Lesen (Reihenfolge, spätere überlagern frühere)</MudText>
+        @foreach (var id in _readOrder)
+        {
+            var current = id;
+            <div class="d-flex align-center" data-testid="@("read-row-" + current)">
+                <MudCheckBox T="bool" Value="@_readChecked.Contains(current)" ValueChanged="@(v => SetReadChecked(current, v))" Label="@NameOf(current)" Dense="true" />
+                <MudIconButton Icon="@Icons.Material.Filled.ArrowUpward" Size="Size.Small" title="Nach oben" OnClick="() => Move(current, -1)" />
+                <MudIconButton Icon="@Icons.Material.Filled.ArrowDownward" Size="Size.Small" title="Nach unten" OnClick="() => Move(current, 1)" />
+            </div>
+        }
+        <MudText Typo="Typo.subtitle2" Class="mt-2">Schreiben</MudText>
+        @foreach (var format in Formats.Enabled)
+        {
+            var id = format.Id;
+            <MudCheckBox T="bool" Value="@Workspace.WriteFormats.Contains(id)" ValueChanged="@(v => SetWrite(id, v))" Label="@format.DisplayName" Dense="true" data-testid="@("write-" + id)" />
+        }
+        @if (Workspace.WriteFormats.Count == 0)
+        {
+            <MudText Typo="Typo.caption" Color="Color.Warning">Bitte mindestens ein Schreibformat wählen.</MudText>
+        }
+        <div class="d-flex justify-end mt-2" style="gap: 4px">
+            <MudButton Variant="Variant.Text" OnClick="Close" data-testid="format-cancel">Schließen</MudButton>
+            <MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="ApplyAsync" data-testid="format-apply">Übernehmen</MudButton>
+        </div>
+    </MudPopover>
+</span>
+
+@code {
+    private bool _open;
+    private List<string> _readOrder = [];
+    private HashSet<string> _readChecked = [];
+
+    protected override void OnInitialized() => Workspace.Changed += OnChanged;
+
+    private string Names(IEnumerable<string> ids) => string.Join(", ", ids.Select(id => Formats.Find(id)?.ShortName ?? id));
+
+    private string NameOf(string id) => Formats.Find(id)?.DisplayName ?? id;
+
+    private void Toggle()
+    {
+        if (!_open)
+        {
+            // checked formats first in overlay order, then the remaining enabled formats
+            _readOrder = [.. Workspace.ReadFormats, .. Formats.Enabled.Select(f => f.Id).Where(id => !Workspace.ReadFormats.Contains(id))];
+            _readChecked = [.. Workspace.ReadFormats];
+        }
+
+        _open = !_open;
+    }
+
+    private void Close() => _open = false;
+
+    private void SetReadChecked(string id, bool value)
+    {
+        if (value)
+        {
+            _readChecked.Add(id);
+        }
+        else
+        {
+            _readChecked.Remove(id);
+        }
+    }
+
+    private void Move(string id, int delta)
+    {
+        var index = _readOrder.IndexOf(id);
+        var target = index + delta;
+        if (index < 0 || target < 0 || target >= _readOrder.Count)
+        {
+            return;
+        }
+
+        (_readOrder[index], _readOrder[target]) = (_readOrder[target], _readOrder[index]);
+    }
+
+    private void SetWrite(string id, bool value)
+    {
+        var list = Workspace.WriteFormats.ToList();
+        if (value && !list.Contains(id))
+        {
+            list.Add(id);
+        }
+        else if (!value)
+        {
+            list.Remove(id);
+        }
+
+        Workspace.SetWriteFormats(list);
+    }
+
+    private async Task ApplyAsync()
+    {
+        _open = false;
+        var wanted = _readOrder.Where(_readChecked.Contains).ToList();
+        if (wanted.SequenceEqual(Workspace.ReadFormats, StringComparer.Ordinal))
+        {
+            return; // GM-25: nothing changed -> no question, no reload
+        }
+
+        try
+        {
+            if (Workspace.IsDirty && !await Actions.ConfirmLeaveCurrentAsync())
+            {
+                return;
+            }
+
+            await Workspace.SetReadFormatsAsync(wanted, CancellationToken.None);
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Changing the read formats failed");
+            Ui.Notify("Lesformate konnten nicht geändert werden: " + ex.Message, NotificationLevel.Error);
+        }
+    }
+
+    private void OnChanged() => _ = InvokeAsync(() =>
+    {
+        try
+        {
+            StateHasChanged();
+        }
+        catch (ObjectDisposedException)
+        {
+            // circuit gone
+        }
+    });
+
+    public void Dispose() => Workspace.Changed -= OnChanged;
+}

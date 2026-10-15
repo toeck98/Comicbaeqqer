@@ -1,5 +1,115 @@
 @* Cover / Seitenansicht (module web-explorer-editor). Spec: docs/spec/08-gui-main-window.md §4 (CoverImageWidget), §6 (page browser), §11 (image popup).
    Shows the cover (IImageUrlBuilder.ThumbUrl) of IWorkspace.Current and lets the user browse pages (IImageUrlBuilder.PageUrl; wrap with >= / < 0 checks, GM-27),
    unreadable pages show a 'Seite nicht lesbar' marker (GM-28), zoom popup. Images are <img> tags pointing to the API endpoints. *@
+@implements IDisposable
+@inject IWorkspace Workspace
+@inject IImageUrlBuilder Urls
+@inject ComicBaeqqer.Tagging.Settings.ISettingsStore Settings
 
-<MudText Class="cb-placeholder">Platzhalter: Cover / Seitenansicht – wird im Modul web-explorer-editor implementiert.</MudText>
+@if (Workspace.Current?.Location is { } location && !Workspace.IsBulkMode)
+{
+    <div class="cb-cover" data-testid="cover-viewer">
+        <div class="cb-cover-frame">
+            <img src="@CurrentUrl(location)" alt="@Caption" class="cb-cover-img" style="@BlurStyle" loading="lazy" data-testid="cover-img"
+                 @attributes="ErrorAttributes" @ondblclick="() => _zoom = true" title="Doppelklick zum Vergrößern" />
+        </div>
+        <div class="d-flex align-center justify-center">
+            @if (PageCount > 1)
+            {
+                <MudIconButton Icon="@Icons.Material.Filled.ChevronLeft" Size="Size.Small" OnClick="Previous" title="Vorherige Seite" data-testid="cover-prev" />
+            }
+            <MudText Typo="Typo.caption" data-testid="cover-caption">@Caption</MudText>
+            @if (PageCount > 1)
+            {
+                <MudIconButton Icon="@Icons.Material.Filled.ChevronRight" Size="Size.Small" OnClick="Next" title="Nächste Seite" data-testid="cover-next" />
+            }
+        </div>
+    </div>
+    <MudOverlay Visible="_zoom" DarkBackground="true" OnClick="() => _zoom = false" ZIndex="2000" data-testid="cover-zoom">
+        @if (_zoom)
+        {
+            <img src="@ZoomUrl(location)" alt="@Caption" style="max-width: 95vw; max-height: 95vh; @BlurStyle" @attributes="ErrorAttributes" />
+        }
+    </MudOverlay>
+}
+
+@code {
+    // inline error handler: no JS module needed, no race with the load (GM-28: a failed page shows a marker, never the previous image)
+    private const string Placeholder = "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='200' height='280'><rect width='100%25' height='100%25' fill='%23ddd'/><text x='100' y='140' font-family='sans-serif' font-size='16' text-anchor='middle' fill='%23666'>Seite nicht lesbar</text></svg>";
+
+    private static readonly string OnError = "this.onerror=null;this.dataset.failed='1';this.src=\"" + Placeholder.Replace("\"", "'", StringComparison.Ordinal) + "\"";
+
+    private static readonly Dictionary<string, object> ErrorAttributes = new() { ["onerror"] = OnError };
+
+    private int _index = -1; // -1 = cover (thumbnail), else display index of the page
+    private string? _key;
+
+    private int PageCount
+    {
+        get
+        {
+            var md = Workspace.LoadedMetadata;
+            return md is null ? 1 : Math.Max(1, Math.Max(md.Pages.Count, md.PageCount ?? 0));
+        }
+    }
+
+    private string Caption => _index < 0 ? "Cover" : $"Seite {_index + 1} (von {PageCount})";
+
+    private string? BlurStyle => Settings.Current.General.Blur ? "filter: blur(24px)" : null;
+
+    protected override void OnInitialized() => Workspace.Changed += OnChanged;
+
+    protected override void OnParametersSet() => Sync();
+
+    private void Sync()
+    {
+        var key = Workspace.Current?.Key;
+        if (key != _key)
+        {
+            _key = key;
+            _index = -1;
+            _zoom = false;
+        }
+        else if (_index >= PageCount)
+        {
+            _index = PageCount - 1; // count changed underneath (GM-27)
+        }
+    }
+
+    private bool _zoom;
+
+    private string CurrentUrl(FileLocation location) => _index < 0 ? Urls.ThumbUrl(location, 400) : Urls.PageUrl(location, ArchiveIndexOf(_index), 800);
+
+    private string ZoomUrl(FileLocation location) => _index < 0 ? Urls.PageUrl(location, CoverArchiveIndex(), null) : Urls.PageUrl(location, ArchiveIndexOf(_index), null);
+
+    private int CoverArchiveIndex() => Workspace.LoadedMetadata?.GetCoverPageIndexList() is { Count: > 0 } list ? Math.Max(0, list[0]) : 0;
+
+    private int ArchiveIndexOf(int displayIndex) => Workspace.LoadedMetadata is { Pages.Count: > 0 } md ? Math.Max(0, md.GetArchivePageIndex(displayIndex)) : displayIndex;
+
+    private void Next()
+    {
+        var next = _index + 1;
+        _index = next >= PageCount || next < 0 ? 0 : next; // wrap, GM-27
+    }
+
+    private void Previous()
+    {
+        var previous = _index - 1;
+        _index = previous < 0 ? PageCount - 1 : Math.Min(previous, PageCount - 1);
+    }
+
+    private void OnChanged() => _ = InvokeAsync(() =>
+    {
+        try
+        {
+            Sync();
+            StateHasChanged();
+        }
+        catch (ObjectDisposedException)
+        {
+            // circuit gone
+        }
+    });
+
+    public void Dispose() => Workspace.Changed -= OnChanged;
+}
