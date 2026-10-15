@@ -1,10 +1,259 @@
 @* Jobs (module web-explorer-editor). Spec: docs/ARCHITECTURE.md (Jobs panel), docs/spec/09-gui-dialogs.md §5, §8.
-   Lists IJobService.GetJobs() (Subscribe + InvokeAsync, throttled): title, owner, state, progress i/n (1-based), current file (display path),
+   Lists IJobService.GetJobs() (Subscribe + InvokeAsync, throttled): title, owner, state, progress i/n, current file (file name only),
    rate-limit wait, candidate cover, log (monospace, capped), per-file results with OperationStatus (German labels), buttons Abbrechen,
-   Fehlgeschlagene wiederholen, Entfernen, Treffer prüfen (auto-tag review, IWorkspaceActions.ReviewAutoTagResultsAsync). *@
+   Fehlgeschlagene wiederholen, Entfernen, Rückgängig, Treffer prüfen (auto-tag review, IWorkspaceActions.ReviewAutoTagResultsAsync). *@
+@implements IDisposable
+@inject IJobService Jobs
+@inject IWorkspaceActions Actions
+@inject IUiDialogService Ui
+@inject IImageUrlBuilder Urls
+@inject ILogger<JobsPanel> Logger
 
-<MudText Class="cb-placeholder">Platzhalter: Jobs – wird im Modul web-explorer-editor implementiert.</MudText>
+<div class="cb-jobs" data-testid="jobs-panel">
+    @if (_jobs.Count == 0)
+    {
+        <MudText Class="cb-placeholder pa-2" data-testid="jobs-empty">Keine Aufträge.</MudText>
+    }
+    else
+    {
+        @if (_jobs.Any(j => j.IsFinished))
+        {
+            <div class="d-flex justify-end mb-1">
+                <MudButton Variant="Variant.Text" Size="Size.Small" OnClick="RemoveFinished" data-testid="jobs-remove-finished">Beendete entfernen</MudButton>
+            </div>
+        }
+        @foreach (var job in _jobs)
+        {
+            <MudPaper Class="pa-2 mb-2" Outlined="true" data-testid="@("job-" + job.Id)">
+                <div class="d-flex align-center flex-wrap" style="gap: 8px">
+                    <MudText Typo="Typo.subtitle1" Class="flex-grow-1" data-testid="job-title">@job.Title</MudText>
+                    <MudChip T="string" Size="Size.Small" Color="@StateColor(job.State)" data-testid="job-state">@JobsText.StateLabel(job.State)</MudChip>
+                </div>
+                <MudText Typo="Typo.caption" data-testid="job-meta">
+                    @JobsText.KindLabel(job.Kind)@(string.IsNullOrEmpty(job.Owner) ? "" : " · " + job.Owner)@(job.StartedUtc is { } started ? " · gestartet " + started.ToLocalTime().ToString("HH:mm:ss", System.Globalization.CultureInfo.InvariantCulture) : "")
+                </MudText>
+                <MudProgressLinear Value="@JobsText.Percent(job)" Color="Color.Primary" Class="my-1" data-testid="job-progress-bar" />
+                <MudText Typo="Typo.body2" data-testid="job-progress">
+                    @JobsText.Progress(job)
+                    @if (job.State == JobState.Running && job.CurrentPath is { Length: > 0 } current)
+                    {
+                        <span data-testid="job-current"> · @JobsText.DisplayName(current)</span>
+                    }
+                </MudText>
+                @if (job.RateLimit is { } wait)
+                {
+                    <RateLimitNotice Wait="wait" />
+                }
+                @if (job.CandidateCoverUrl is { Length: > 0 } cover)
+                {
+                    <img src="@Urls.RemoteImageUrl(cover)" alt="Kandidaten-Cover" class="cb-job-cover" loading="lazy" data-testid="job-cover" />
+                }
+                @if (!string.IsNullOrEmpty(job.Message) && job.IsFinished)
+                {
+                    <MudText Typo="Typo.body2" Color="@(job.State is JobState.Failed ? Color.Error : Color.Default)" data-testid="job-message">@JobsText.HidePaths(job.Message, job)</MudText>
+                }
+                @if (job.Results.Count > 0)
+                {
+                    <MudText Typo="Typo.caption" data-testid="job-summary">@JobsText.Summary(job.Results)</MudText>
+                }
+                <div class="d-flex flex-wrap mt-1" style="gap: 4px">
+                    @if (JobsText.CanCancel(job))
+                    {
+                        <MudButton Variant="Variant.Outlined" Size="Size.Small" Color="Color.Warning" OnClick="() => Cancel(job)" data-testid="job-cancel">Abbrechen</MudButton>
+                    }
+                    @if (JobsText.CanRetry(job))
+                    {
+                        <MudButton Variant="Variant.Outlined" Size="Size.Small" OnClick="() => Retry(job)" data-testid="job-retry">Fehlgeschlagene wiederholen</MudButton>
+                    }
+                    @if (JobsText.CanReview(job))
+                    {
+                        <MudButton Variant="Variant.Outlined" Size="Size.Small" OnClick="() => ReviewAsync(job)" data-testid="job-review">Treffer prüfen</MudButton>
+                    }
+                    @if (job.CanUndo)
+                    {
+                        <MudButton Variant="Variant.Outlined" Size="Size.Small" OnClick="() => UndoAsync(job)" data-testid="job-undo">Rückgängig</MudButton>
+                    }
+                    <MudButton Variant="Variant.Text" Size="Size.Small" OnClick="() => ToggleDetails(job.Id)" data-testid="job-details-toggle">@(_expanded.Contains(job.Id) ? "Details ausblenden" : "Details")</MudButton>
+                    @if (job.IsFinished)
+                    {
+                        <MudButton Variant="Variant.Text" Size="Size.Small" OnClick="() => Remove(job)" data-testid="job-remove">Entfernen</MudButton>
+                    }
+                </div>
+                @if (_expanded.Contains(job.Id))
+                {
+                    <div data-testid="job-details">
+                        @if (job.Results.Count > 0)
+                        {
+                            <table class="cb-job-results" data-testid="job-results">
+                                <thead><tr><th>Datei</th><th>Status</th><th>Meldung</th></tr></thead>
+                                <tbody>
+                                    @foreach (var result in job.Results.Take(MaxShownResults))
+                                    {
+                                        <tr data-testid="job-result">
+                                            <td title="@JobsText.DisplayName(result.Path)">@JobsText.DisplayName(result.NewPath ?? result.Path)</td>
+                                            <td><MudChip T="string" Size="Size.Small" Color="@ResultColor(result.Status)">@JobsText.StatusLabel(result.Status)</MudChip></td>
+                                            <td>@JobsText.HidePaths(result.Message, job)</td>
+                                        </tr>
+                                    }
+                                </tbody>
+                            </table>
+                            @if (job.Results.Count > MaxShownResults)
+                            {
+                                <MudText Typo="Typo.caption">Es werden nur die ersten @MaxShownResults von @job.Results.Count Ergebnissen angezeigt.</MudText>
+                            }
+                        }
+                        @if (job.Log.Count > 0)
+                        {
+                            <pre class="cb-job-log" data-testid="job-log">@string.Join("\n", job.Log.Skip(Math.Max(0, job.Log.Count - MaxShownLogLines)).Select(l => JobsText.HidePaths(l, job)))</pre>
+                        }
+                    </div>
+                }
+            </MudPaper>
+        }
+    }
+</div>
 
 @code {
-    // web-explorer-editor: inject IJobService here.
+    private const int MaxShownResults = 1000;
+    private const int MaxShownLogLines = 500;
+
+    private IReadOnlyList<JobSnapshot> _jobs = [];
+    private readonly HashSet<Guid> _expanded = [];
+    private IDisposable? _subscription;
+    private int _refreshPending;
+    private bool _disposed;
+
+    protected override void OnInitialized()
+    {
+        _jobs = Jobs.GetJobs();
+        _subscription = Jobs.Subscribe(_ => ScheduleRefresh());
+    }
+
+    // handler runs on the worker thread: coalesce bursts into one render and marshal with InvokeAsync
+    private void ScheduleRefresh()
+    {
+        if (_disposed || Interlocked.Exchange(ref _refreshPending, 1) == 1)
+        {
+            return;
+        }
+
+        _ = InvokeAsync(async () =>
+        {
+            try
+            {
+                await Task.Delay(100); // throttle: at most ~10 renders per second
+                Interlocked.Exchange(ref _refreshPending, 0);
+                if (_disposed)
+                {
+                    return;
+                }
+
+                _jobs = Jobs.GetJobs();
+                StateHasChanged();
+            }
+            catch (Exception ex)
+            {
+                Interlocked.Exchange(ref _refreshPending, 0);
+                Logger.LogDebug(ex, "Jobs panel refresh failed");
+            }
+        });
+    }
+
+    private void Refresh()
+    {
+        _jobs = Jobs.GetJobs();
+    }
+
+    private static Color StateColor(JobState state) => state switch
+    {
+        JobState.Running or JobState.Cancelling => Color.Info,
+        JobState.Succeeded => Color.Success,
+        JobState.CompletedWithErrors => Color.Warning,
+        JobState.Failed => Color.Error,
+        _ => Color.Default,
+    };
+
+    private static Color ResultColor(OperationStatus status) => JobsText.StatusColor(status) switch
+    {
+        "success" => Color.Success,
+        "error" => Color.Error,
+        "warning" => Color.Warning,
+        _ => Color.Default,
+    };
+
+    private void ToggleDetails(Guid id)
+    {
+        if (!_expanded.Remove(id))
+        {
+            _expanded.Add(id);
+        }
+    }
+
+    private void Cancel(JobSnapshot job)
+    {
+        if (!Jobs.Cancel(job.Id))
+        {
+            Ui.Notify("Der Auftrag läuft nicht mehr.", NotificationLevel.Info);
+        }
+
+        Refresh();
+    }
+
+    private void Retry(JobSnapshot job)
+    {
+        var retry = Jobs.RetryFailed(job.Id);
+        Ui.Notify(retry is null ? "Es gibt nichts zu wiederholen." : $"Neuer Auftrag für {retry.Total} fehlgeschlagene Datei(en) gestartet.", retry is null ? NotificationLevel.Info : NotificationLevel.Success);
+        Refresh();
+    }
+
+    private void Remove(JobSnapshot job)
+    {
+        Jobs.Remove(job.Id);
+        _expanded.Remove(job.Id);
+        Refresh();
+    }
+
+    private void RemoveFinished()
+    {
+        foreach (var job in _jobs.Where(j => j.IsFinished))
+        {
+            Jobs.Remove(job.Id);
+            _expanded.Remove(job.Id);
+        }
+
+        Refresh();
+    }
+
+    private async Task ReviewAsync(JobSnapshot job) => await SafeAsync(() => Actions.ReviewAutoTagResultsAsync(job.Id));
+
+    private async Task UndoAsync(JobSnapshot job) => await SafeAsync(() => Actions.UndoJobAsync(job.Id));
+
+    private async Task SafeAsync(Func<Task> action)
+    {
+        try
+        {
+            await action();
+        }
+        catch (NotImplementedException)
+        {
+            Ui.Notify("Noch nicht implementiert", NotificationLevel.Warning);
+        }
+        catch (OperationCanceledException)
+        {
+            // dialog closed
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Job action failed");
+            Ui.Notify("Fehler: " + ex.Message, NotificationLevel.Error);
+        }
+
+        Refresh();
+    }
+
+    public void Dispose()
+    {
+        _disposed = true;
+        _subscription?.Dispose();
+    }
 }

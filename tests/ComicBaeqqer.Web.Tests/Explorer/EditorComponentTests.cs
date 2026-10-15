@@ -40,7 +40,13 @@ public abstract class EditorUiTestBase : BunitContext, IDisposable
         Services.AddSingleton(Formats);
         Services.AddSingleton(Settings);
         Services.AddSingleton<IImageUrlBuilder>(new ImageUrlBuilder());
+        ConfigureServices(Services);
         Popovers = Render<MudPopoverProvider>();
+    }
+
+    /// <summary>Hook for derived tests to register more services before the first render (must not use instance state).</summary>
+    protected virtual void ConfigureServices(IServiceCollection services)
+    {
     }
 
     protected IRenderedComponent<MudPopoverProvider> Popovers { get; }

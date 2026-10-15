@@ -10,6 +10,7 @@
 @inject IUiDialogService Ui
 @inject ComicBaeqqer.Core.Tags.IMetadataFormatRegistry Formats
 @inject ILogger<MetadataEditor> Logger
+@inject IServiceProvider Services
 
 <div class="cb-editor" data-testid="metadata-editor">
     @if (Workspace.IsBulkMode)
@@ -74,6 +75,10 @@
             {
                 <MudAlert Severity="Severity.Info" Dense="true" Class="mb-1" data-testid="editor-no-write-format">Bitte mindestens ein Schreibformat wählen.</MudAlert>
             }
+            @if (ReadOnlyReason is { } readOnly)
+            {
+                <MudAlert Severity="Severity.Info" Dense="true" Class="mb-1" data-testid="editor-read-only">@readOnly Speichern ist nicht möglich.</MudAlert>
+            }
             @if (_session is { } session && Workspace.LoadedMetadata is not null)
             {
                 @if (session.Issues.Where(i => i.IsError).ToList() is { Count: > 0 } errors)
@@ -83,12 +88,12 @@
                     </MudAlert>
                 }
                 <div class="d-flex flex-wrap mb-1" style="gap: 4px">
-                    <MudButton Variant="Variant.Filled" Color="Color.Primary" Size="Size.Small" StartIcon="@Icons.Material.Filled.Save" Disabled="@Workspace.IsBusy"
-                               OnClick="() => RunAsync(Actions.SaveAsync)" data-testid="editor-save">Speichern</MudButton>
-                    <MudButton Variant="Variant.Outlined" Size="Size.Small" Disabled="@Workspace.IsBusy" OnClick="() => RunAsync(Actions.SaveAndNextAsync)" data-testid="editor-save-next">Speichern &amp; nächste</MudButton>
+                    <MudButton Variant="Variant.Filled" Color="Color.Primary" Size="Size.Small" StartIcon="@Icons.Material.Filled.Save" Disabled="@(Workspace.IsBusy || ReadOnlyReason is not null)"
+                               title="@ReadOnlyReason" OnClick="() => RunAsync(Actions.SaveAsync)" data-testid="editor-save">Speichern</MudButton>
+                    <MudButton Variant="Variant.Outlined" Size="Size.Small" Disabled="@(Workspace.IsBusy || ReadOnlyReason is not null)" title="@ReadOnlyReason" OnClick="() => RunAsync(Actions.SaveAndNextAsync)" data-testid="editor-save-next">Speichern &amp; nächste</MudButton>
                     <MudButton Variant="Variant.Text" Size="Size.Small" Disabled="@Workspace.IsBusy" OnClick="ReloadAsync" data-testid="editor-reload">Neu laden</MudButton>
                     <MudButton Variant="Variant.Text" Size="Size.Small" Disabled="@Workspace.IsBusy" OnClick="Workspace.ClearForm" data-testid="editor-clear">Formular leeren</MudButton>
-                    <MudButton Variant="Variant.Text" Size="Size.Small" Color="Color.Error" Disabled="@Workspace.IsBusy" OnClick="() => RunAsync(Actions.RemoveTagsAsync)" data-testid="editor-remove-tags">Tags löschen</MudButton>
+                    <MudButton Variant="Variant.Text" Size="Size.Small" Color="Color.Error" Disabled="@(Workspace.IsBusy || ReadOnlyReason is not null)" title="@ReadOnlyReason" OnClick="() => RunAsync(Actions.RemoveTagsAsync)" data-testid="editor-remove-tags">Tags löschen</MudButton>
                 </div>
                 <MudTabs Outlined="true" TabPanelsClass="pa-2" KeepPanelsAlive="false">
                     <MudTabPanel Text="Details">
@@ -106,6 +111,10 @@
                 </MudTabs>
             }
         </div>;
+
+    // a read-only share or archive can be viewed and edited in the form but never saved (KI-REQ-04)
+    private string? ReadOnlyReason =>
+        EditorReadOnly.Reason(Workspace.Current, (Services.GetService(typeof(IFileBrowserService)) as IFileBrowserService)?.GetRoots());
 
     private void OnWorkspaceChanged() => _ = InvokeAsync(() =>
     {

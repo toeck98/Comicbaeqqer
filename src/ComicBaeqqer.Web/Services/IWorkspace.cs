@@ -117,6 +117,9 @@ public sealed class WorkspaceState : IWorkspace, IAsyncDisposable
     private readonly SemaphoreSlim _saveGate = new(1, 1);
     private readonly IFileAccessPolicy? _policy;
     private readonly ILogger? _logger;
+    private readonly SemaphoreSlim _persistGate = new(1, 1);
+    private CancellationTokenSource? _persistCts;
+    private bool _persistPending;
     private CancellationTokenSource? _loadCts;
     private int _generation;
 
@@ -407,6 +410,7 @@ public sealed class WorkspaceState : IWorkspace, IAsyncDisposable
         }
 
         ReadFormats = cleaned;
+        SchedulePersistFormats();
         RaiseChanged();
         await ReloadCurrentAsync(cancellationToken).ConfigureAwait(false);
     }
@@ -417,7 +421,89 @@ public sealed class WorkspaceState : IWorkspace, IAsyncDisposable
         ArgumentNullException.ThrowIfNull(formatIds);
         WriteFormats = CleanFormats(formatIds);
         EnabledFields = ComputeEnabledFields();
+        SchedulePersistFormats();
         RaiseChanged();
+    }
+
+    /// <summary>Delay before a changed read/write format choice is written to the settings (debounce, GM-42); tests set it to zero.</summary>
+    public TimeSpan PersistDelay { get; set; } = TimeSpan.FromMilliseconds(500);
+
+    /// <summary>
+    /// Writes the read/write format choice to the settings store now (GM-42: runtime state is persisted immediately, debounced,
+    /// not only on shutdown). An empty write format list is not stored (the settings keep the last valid choice). Never throws.
+    /// </summary>
+    public async Task PersistFormatsNowAsync()
+    {
+        var read = ReadFormats.ToList();
+        var write = WriteFormats.ToList();
+        await _persistGate.WaitAsync().ConfigureAwait(false);
+        try
+        {
+            lock (_gate)
+            {
+                _persistPending = false;
+            }
+
+            var ui = Settings.Current.Ui;
+            var readChanged = read.Count > 0 && !read.SequenceEqual(ui.ReadTags, StringComparer.Ordinal);
+            var writeChanged = write.Count > 0 && !write.SequenceEqual(ui.WriteTags, StringComparer.Ordinal);
+            if (!readChanged && !writeChanged)
+            {
+                return;
+            }
+
+            await UiStatePersistence.SaveAsync(Settings, s =>
+            {
+                if (readChanged)
+                {
+                    s.Ui.ReadTags = [.. read];
+                }
+
+                if (writeChanged)
+                {
+                    s.Ui.WriteTags = [.. write];
+                }
+            }, _logger).ConfigureAwait(false);
+        }
+        finally
+        {
+            _persistGate.Release();
+        }
+    }
+
+    private void SchedulePersistFormats()
+    {
+        CancellationTokenSource cts;
+        lock (_gate)
+        {
+            _persistCts?.Cancel();
+            _persistCts?.Dispose();
+            cts = _persistCts = new CancellationTokenSource();
+            _persistPending = true;
+        }
+
+        _ = PersistAfterDelayAsync(cts.Token);
+    }
+
+    private async Task PersistAfterDelayAsync(CancellationToken token)
+    {
+        try
+        {
+            if (PersistDelay > TimeSpan.Zero)
+            {
+                await Task.Delay(PersistDelay, token).ConfigureAwait(false);
+            }
+
+            await PersistFormatsNowAsync().ConfigureAwait(false);
+        }
+        catch (OperationCanceledException)
+        {
+            // superseded by a newer change or the circuit ended (flushed by DisposeAsync)
+        }
+        catch (Exception ex)
+        {
+            _logger?.LogWarning(ex, "The format choice could not be saved");
+        }
     }
 
     /// <inheritdoc />
@@ -436,11 +522,27 @@ public sealed class WorkspaceState : IWorkspace, IAsyncDisposable
     public async ValueTask DisposeAsync()
     {
         IFileSet? set;
+        bool flush;
         lock (_gate)
         {
             set = FileSet;
             FileSet = null;
             _loadCts?.Cancel();
+            _persistCts?.Cancel();
+            flush = _persistPending;
+        }
+
+        if (flush)
+        {
+            // the debounce timer is cancelled: write the last choice now so it survives the end of the circuit
+            try
+            {
+                await PersistFormatsNowAsync().ConfigureAwait(false);
+            }
+            catch (Exception ex)
+            {
+                _logger?.LogWarning(ex, "The format choice could not be saved");
+            }
         }
 
         if (set is not null)

@@ -130,7 +130,8 @@ public static class ImageEndpoints
 
             if (result.NotFound)
             {
-                return Results.NotFound();
+                // "no such page" is a 404, but a corrupt/empty archive has no pages at all: that is an unreadable file (422 + placeholder)
+                return await NotFoundOrUnreadableAsync(context, fullPath, index, cover, result.Error, ct).ConfigureAwait(false);
             }
 
             var type = result.Data is { Length: > 0 } data ? ImageFormatSniffer.DetectContentType(data) : null;
@@ -149,6 +150,54 @@ public static class ImageEndpoints
         catch (Exception ex)
         {
             Log(context).LogWarning(ex, "Image request for '{Path}' failed", fullPath);
+            return Unreadable(context, ex.Message, fullPath);
+        }
+    }
+
+    // Decides what a "not found" answer of the thumbnail service means: out of range page of a readable archive -> 404;
+    // vanished file -> 404; archive that cannot be opened or holds no images -> 422 with the placeholder (never a silent 404).
+    private static async Task<IResult> NotFoundOrUnreadableAsync(HttpContext context, string fullPath, int index, bool cover, string? error, CancellationToken ct)
+    {
+        if (!File.Exists(fullPath) && !Directory.Exists(fullPath))
+        {
+            return Results.NotFound();
+        }
+
+        var archives = context.RequestServices.GetService<IComicArchiveFactory>();
+        if (archives is null)
+        {
+            return Results.NotFound();
+        }
+
+        try
+        {
+            var reason = await Task.Run(() =>
+            {
+                ct.ThrowIfCancellationRequested();
+                using var archive = archives.Open(fullPath);
+                var caps = archive.GetCapabilities();
+                if (!caps.CanRead)
+                {
+                    return caps.UnsupportedReason ?? "the archive cannot be read";
+                }
+
+                var count = archive.PageCount;
+                if (count == 0)
+                {
+                    return "the archive contains no readable images";
+                }
+
+                return cover || index < count ? error ?? "the page cannot be read" : null; // in range = a real read problem, beyond = no such page
+            }, ct).ConfigureAwait(false);
+            return reason is null ? Results.NotFound() : Unreadable(context, reason, fullPath);
+        }
+        catch (OperationCanceledException) when (ct.IsCancellationRequested)
+        {
+            return Results.StatusCode(499);
+        }
+        catch (Exception ex)
+        {
+            Log(context).LogWarning(ex, "Opening '{Path}' for the image request failed", fullPath);
             return Unreadable(context, ex.Message, fullPath);
         }
     }

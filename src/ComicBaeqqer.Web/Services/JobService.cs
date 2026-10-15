@@ -2,6 +2,7 @@ using System.Threading.Channels;
 using ComicBaeqqer.Core.FileSystem;
 using ComicBaeqqer.Core.Results;
 using ComicBaeqqer.Tagging.Batch;
+using ComicBaeqqer.Tagging.BulkEdit;
 using ComicBaeqqer.Tagging.Projects;
 using Microsoft.Extensions.Hosting;
 
@@ -25,8 +26,9 @@ public sealed class JobService : BackgroundService, IJobService
     private readonly List<Action<JobSnapshot>> _subscribers = [];
 
     /// <summary>Creates the service (must not throw).</summary>
-    public JobService(IProjectStore projects, IFileAccessPolicy policy, TimeProvider timeProvider, ILogger<JobService> logger)
+    public JobService(IProjectStore projects, IFileAccessPolicy policy, TimeProvider timeProvider, ILogger<JobService> logger, IUndoJournal? undoJournal = null)
     {
+        UndoJournal = undoJournal;
         Projects = projects;
         Policy = policy;
         TimeProvider = timeProvider;
@@ -42,6 +44,9 @@ public sealed class JobService : BackgroundService, IJobService
     /// <summary>Clock.</summary>
     public TimeProvider TimeProvider { get; }
 
+    /// <summary>Undo journal of bulk edits (the undo hook: finished BulkEdit jobs with a journal report <see cref="JobSnapshot.CanUndo"/>); null = no undo.</summary>
+    public IUndoJournal? UndoJournal { get; }
+
     /// <inheritdoc />
     public JobSnapshot Enqueue(JobRequest request)
     {
@@ -56,7 +61,7 @@ public sealed class JobService : BackgroundService, IJobService
             }
 
             _jobs[request.Id] = entry;
-            snapshot = entry.Snapshot();
+            snapshot = Snap(entry);
         }
 
         _queue.Writer.TryWrite(request.Id);
@@ -69,7 +74,7 @@ public sealed class JobService : BackgroundService, IJobService
     {
         lock (_gate)
         {
-            return [.. _jobs.Values.OrderByDescending(e => e.Created).ThenByDescending(e => e.Sequence).Select(e => e.Snapshot())];
+            return [.. _jobs.Values.OrderByDescending(e => e.Created).ThenByDescending(e => e.Sequence).Select(Snap)];
         }
     }
 
@@ -78,7 +83,7 @@ public sealed class JobService : BackgroundService, IJobService
     {
         lock (_gate)
         {
-            return _jobs.TryGetValue(id, out var entry) ? entry.Snapshot() : null;
+            return _jobs.TryGetValue(id, out var entry) ? Snap(entry) : null;
         }
     }
 
@@ -105,7 +110,7 @@ public sealed class JobService : BackgroundService, IJobService
                 entry.Cancellation.Cancel();
             }
 
-            snapshot = entry.Snapshot();
+            snapshot = Snap(entry);
         }
 
         Publish(snapshot);
@@ -118,7 +123,7 @@ public sealed class JobService : BackgroundService, IJobService
         JobRequest? retry = null;
         lock (_gate)
         {
-            if (_jobs.TryGetValue(id, out var entry) && entry.Snapshot() is { IsFinished: true, Result: { } result } && result.FailedPaths.Count > 0)
+            if (_jobs.TryGetValue(id, out var entry) && Snap(entry) is { IsFinished: true, Result: { } result } && result.FailedPaths.Count > 0)
             {
                 retry = entry.Request with { Id = Guid.NewGuid(), Paths = result.FailedPaths, Title = entry.Request.Title + " (Wiederholung)" };
             }
@@ -172,12 +177,62 @@ public sealed class JobService : BackgroundService, IJobService
                     continue; // cancelled or removed while queued
                 }
 
-                await RunAsync(entry, stoppingToken).ConfigureAwait(false);
+                try
+                {
+                    await RunAsync(entry, stoppingToken).ConfigureAwait(false);
+                }
+                catch (Exception ex) when (ex is not OperationCanceledException)
+                {
+                    // one broken job must never stop the queue
+                    _logger.LogError(ex, "Job {Title} crashed the runner", entry.Request.Title);
+                    FinishAsFailed(entry, ex.Message);
+                }
             }
         }
         catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)
         {
             // host shutdown
+        }
+    }
+
+    private void FinishAsFailed(Entry entry, string message)
+    {
+        JobSnapshot snapshot;
+        lock (_gate)
+        {
+            if (entry.IsFinished)
+            {
+                return;
+            }
+
+            entry.State = JobState.Failed;
+            entry.Finished = TimeProvider.GetUtcNow();
+            entry.Message = message;
+            entry.RateLimit = null;
+            entry.Current = null;
+            entry.Candidate = null;
+            snapshot = Snap(entry);
+        }
+
+        Publish(snapshot);
+    }
+
+    private JobSnapshot Snap(Entry entry)
+    {
+        var snapshot = entry.Snapshot();
+        if (UndoJournal is null || entry.Request.Kind != BatchKind.BulkEdit || !entry.IsFinished)
+        {
+            return snapshot;
+        }
+
+        try
+        {
+            return UndoJournal.CanUndo(entry.Request.Id) ? snapshot with { CanUndo = true } : snapshot;
+        }
+        catch (Exception ex)
+        {
+            _logger.LogDebug(ex, "Could not check the undo journal of job {JobId}", entry.Request.Id);
+            return snapshot;
         }
     }
 
@@ -189,7 +244,7 @@ public sealed class JobService : BackgroundService, IJobService
             entry.State = JobState.Running;
             entry.Started = TimeProvider.GetUtcNow();
             entry.Total = entry.Request.Paths.Count;
-            snapshot = entry.Snapshot();
+            snapshot = Snap(entry);
         }
 
         Publish(snapshot);
@@ -230,6 +285,13 @@ public sealed class JobService : BackgroundService, IJobService
                     _ => JobState.Failed,
                 };
                 entry.Message = result.Message;
+                if (result.Files.Count >= entry.Results.Count)
+                {
+                    // the batch result holds one entry per input path (also for files that never reported their own completion)
+                    entry.Results.Clear();
+                    entry.Results.AddRange(result.Files);
+                }
+
                 entry.Done = Math.Max(entry.Done, entry.Results.Count);
             }
             else
@@ -239,7 +301,7 @@ public sealed class JobService : BackgroundService, IJobService
             }
 
             TrimFinished();
-            snapshot = entry.Snapshot();
+            snapshot = Snap(entry);
         }
 
         Publish(snapshot);
@@ -288,7 +350,7 @@ public sealed class JobService : BackgroundService, IJobService
             if (completed || p.RateLimit is not null || TimeProvider.GetElapsedTime(entry.LastPublish, now) >= PublishInterval)
             {
                 entry.LastPublish = now;
-                snapshot = entry.Snapshot();
+                snapshot = Snap(entry);
             }
         }
 
