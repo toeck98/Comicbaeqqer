@@ -47,7 +47,7 @@
 
     private async Task OnBeforeNavigationAsync(LocationChangingContext context)
     {
-        if (!Workspace.IsDirty || SamePath(context.TargetLocation, Nav.Uri))
+        if (!Workspace.IsDirty || SamePath(Nav.ToAbsoluteUri(context.TargetLocation).ToString(), Nav.Uri))
         {
             return; // same page (filter/query changes) keeps the edits
         }

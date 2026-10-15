@@ -26,6 +26,7 @@ public abstract class EditorUiTestBase : BunitContext, IDisposable
     {
         JSInterop.Mode = JSRuntimeMode.Loose;
         Directory.CreateDirectory(_directory);
+        Formats = CreateFormats();
         Services.AddMudServices();
         Services.AddLogging();
         Settings.Current.Returns(new AppSettings());
@@ -39,14 +40,18 @@ public abstract class EditorUiTestBase : BunitContext, IDisposable
         Services.AddSingleton(Formats);
         Services.AddSingleton(Settings);
         Services.AddSingleton<IImageUrlBuilder>(new ImageUrlBuilder());
-        Render<MudPopoverProvider>();
+        Popovers = Render<MudPopoverProvider>();
     }
+
+    protected IRenderedComponent<MudPopoverProvider> Popovers { get; }
 
     protected ITaggingService Tagging { get; } = Substitute.For<ITaggingService>();
 
     protected ISettingsStore Settings { get; } = Substitute.For<ISettingsStore>();
 
-    protected IMetadataFormatRegistry Formats { get; } = new MetadataFormatRegistry([new ComicInfoFormat()]);
+    protected IMetadataFormatRegistry Formats { get; }
+
+    protected virtual IMetadataFormatRegistry CreateFormats() => new MetadataFormatRegistry([new ComicInfoFormat()]);
 
     protected WorkspaceState Workspace { get; }
 
