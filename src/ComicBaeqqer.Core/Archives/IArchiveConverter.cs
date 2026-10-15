@@ -59,7 +59,7 @@ public interface IArchiveConverter
 }
 
 /// <summary>Default <see cref="IArchiveConverter"/> (module core-archives).</summary>
-public sealed class ArchiveConverter : IArchiveConverter
+public sealed partial class ArchiveConverter : IArchiveConverter
 {
     /// <summary>Creates the converter.</summary>
     public ArchiveConverter(IComicArchiveFactory archives, ISevenZipRunner sevenZip, ISafeFileOperations fileOperations, IPathLockProvider locks, IFileEventBus events)
@@ -85,12 +85,4 @@ public sealed class ArchiveConverter : IArchiveConverter
 
     /// <summary>File events.</summary>
     public IFileEventBus Events { get; }
-
-    /// <inheritdoc />
-    public Task<FileResult> ConvertAsync(string sourcePath, ArchiveConversionOptions options, CancellationToken cancellationToken) =>
-        throw new NotImplementedException("core-archives: see docs/plans/01-7zip-integration.md (Konvertieren), docs/spec/03-archives.md §4.11, docs/spec/08-gui-main-window.md §1.15, B-22, GM-08, GM-10");
-
-    /// <inheritdoc />
-    public string GetTargetPath(string sourcePath, ArchiveConversionOptions options) =>
-        throw new NotImplementedException("core-archives: see docs/spec/08-gui-main-window.md §1.15, GM-10, CLI-12");
 }

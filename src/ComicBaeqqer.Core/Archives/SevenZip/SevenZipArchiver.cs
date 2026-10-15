@@ -168,7 +168,23 @@ public sealed class SevenZipArchiver : IArchiver
             throw new ArchiveWriteException(Path, ReadOnlyReason ?? "archive format is read-only");
         }
 
-        throw new NotImplementedException("core-archives (write side, next package): see docs/plans/01-7zip-integration.md (ComicInfo.xml schreiben, Tags löschen)");
+        if (changes.IsEmpty)
+        {
+            return;
+        }
+
+        cancellationToken.ThrowIfCancellationRequested();
+        try
+        {
+            SevenZipRewriter.Apply(this, changes, cancellationToken);
+        }
+        finally
+        {
+            // the file changed (or may have): listings and the version snapshot are stale
+            _listing = null;
+            _names = null;
+            _version = null;
+        }
     }
 
     /// <inheritdoc />
