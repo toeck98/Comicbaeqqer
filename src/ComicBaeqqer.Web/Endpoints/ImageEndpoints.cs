@@ -164,6 +164,11 @@ public static class ImageEndpoints
         try
         {
             using var archive = archives.Open(fullPath);
+            if (archive.PageCount == 0)
+            {
+                return new PageImageResult(null, null, null, "the archive contains no readable images");
+            }
+
             if (index >= archive.PageCount)
             {
                 return new PageImageResult(null, null, null, null, NotFound: true);
