@@ -1,18 +1,67 @@
-@* Treffer auswählen (module web-dialogs-projects). Spec: docs/spec/09-gui-dialogs.md §3.
+@* Treffer auswählen (module web-dialogs-projects). Spec: docs/spec/09-gui-dialogs.md §3 (GD-19).
    CONTRACT (frozen): opened only via IDialogLauncher; parameter Request (MatchSelectionRequest); closes with
    MudDialog.Close(DialogResult.Ok<IssueResult>(...)) or MudDialog.Cancel().
-   Archive cover left, candidates (Serie, Verlag, Datum, Titel) middle, candidate covers right. *@
+   Own cover left, candidate table (Serie, Verlag, Datum, Titel; sorted by the date text, row 0 selected), candidate covers + description right;
+   a candidate without cover or id shows a placeholder instead of failing. *@
+@inject IFileAccessPolicy Policy
+@inject IImageUrlBuilder Images
 
 <MudDialog>
     <DialogContent>
-        <MudText Class="cb-placeholder">Platzhalter: Treffer auswählen – wird im Modul web-dialogs-projects implementiert.</MudText>
+        <MudText Typo="Typo.subtitle1" data-testid="match-title">Passenden Treffer auswählen@(FileName is null ? "" : ": " + FileName)</MudText>
+        <div class="d-flex flex-wrap mt-2" style="gap:16px;">
+            <div style="flex:0 0 200px;max-width:100%;text-align:center;">
+                @if (_ownCover is not null)
+                {
+                    <img src="@_ownCover" alt="Cover der Datei" data-testid="match-own-cover" style="max-width:100%;max-height:350px;" />
+                }
+                else
+                {
+                    <div data-testid="match-own-placeholder" style="height:350px;display:flex;align-items:center;justify-content:center;border:1px dashed var(--mud-palette-lines-default);">
+                        <MudText Typo="Typo.caption">Kein Cover</MudText>
+                    </div>
+                }
+            </div>
+            <div style="flex:1 1 420px;min-width:0;">
+                <div style="max-height:260px;overflow:auto;">
+                    <table class="mud-table-root" style="width:100%;" data-testid="match-table">
+                        <thead>
+                            <tr><th>Serie</th><th>Verlag</th><th>Datum</th><th>Titel</th></tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var (candidate, index) in _rows)
+                            {
+                                var date = OnlineDialogText.MatchDate(candidate.Metadata.Year, candidate.Metadata.Month);
+                                var publisher = string.IsNullOrEmpty(candidate.Series.Publisher) ? "Unbekannt" : candidate.Series.Publisher;
+                                <tr @key="index" style="cursor:pointer;@(index == _selected ? "background:var(--mud-palette-action-default-hover);" : "")"
+                                    data-testid="match-row" @onclick="() => _selected = index" @ondblclick="() => Accept(index)">
+                                    <td title="@candidate.Series.Name">@candidate.Series.Name</td>
+                                    <td title="@publisher">@publisher</td>
+                                    <td title="@date">@date</td>
+                                    <td title="@candidate.Metadata.Title">@candidate.Metadata.Title</td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+                <div class="mt-2" style="max-height:140px;overflow:auto;" data-testid="match-description">@((MarkupString)Description)</div>
+            </div>
+            <div style="flex:0 0 200px;max-width:100%;">
+                <CoverGallery Urls="CandidateCovers" Height="350" />
+            </div>
+        </div>
     </DialogContent>
     <DialogActions>
-        <MudButton OnClick="Cancel">Abbrechen</MudButton>
+        <MudButton OnClick="Cancel" data-testid="match-cancel">Abbrechen</MudButton>
+        <MudButton Variant="Variant.Filled" Color="Color.Primary" Disabled="@(Current is null)" OnClick="() => Accept(_selected)" data-testid="match-ok">OK</MudButton>
     </DialogActions>
 </MudDialog>
 
 @code {
+    private List<(IssueResult Candidate, int Index)> _rows = [];
+    private int _selected = -1;
+    private string? _ownCover;
+
     /// <summary>Dialog instance (cascaded by MudBlazor).</summary>
     [CascadingParameter]
     private IMudDialogInstance MudDialog { get; set; } = default!;
@@ -20,6 +69,38 @@
     /// <summary>Request (set by IDialogLauncher).</summary>
     [Parameter]
     public MatchSelectionRequest Request { get; set; } = default!;
+
+    private string? FileName => string.IsNullOrEmpty(Request.ArchivePath) ? null : System.IO.Path.GetFileName(Request.ArchivePath);
+
+    private IssueResult? Current => _selected >= 0 && _selected < Request.Candidates.Count ? Request.Candidates[_selected] : null;
+
+    private string Description => DescriptionHtml.Sanitize(Current?.Metadata.Description);
+
+    private IReadOnlyList<string?> CandidateCovers => Current is { } c ? [c.Metadata.CoverImage?.Url, .. c.Metadata.AlternateImages.Select(a => a.Url)] : [];
+
+    protected override void OnParametersSet()
+    {
+        // sorted by the date TEXT ascending ("????" sorts after digits), stable; row 0 selected
+        _rows = [.. Request.Candidates.Select((c, i) => (c, i)).OrderBy(x => OnlineDialogText.MatchDate(x.c.Metadata.Year, x.c.Metadata.Month), StringComparer.Ordinal)];
+        if (_selected < 0 && _rows.Count > 0)
+        {
+            _selected = _rows[0].Index;
+        }
+
+        _ownCover = null;
+        if (!string.IsNullOrEmpty(Request.ArchivePath) && Policy.ToLocation(Request.ArchivePath) is { } location)
+        {
+            _ownCover = Images.ThumbUrl(location, 400);
+        }
+    }
+
+    private void Accept(int index)
+    {
+        if (index >= 0 && index < Request.Candidates.Count)
+        {
+            MudDialog.Close(DialogResult.Ok(Request.Candidates[index]));
+        }
+    }
 
     private void Cancel() => MudDialog.Cancel();
 }

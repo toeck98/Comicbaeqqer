@@ -1,19 +1,102 @@
-@* Treffer prüfen (module web-dialogs-projects). Spec: docs/spec/09-gui-dialogs.md §9.
+@* Auto-Tag-Prüfung (module web-dialogs-projects). Spec: docs/spec/09-gui-dialogs.md §9 (GD-19, GD-23, GD-28, GD-29).
    CONTRACT (frozen): opened only via IDialogLauncher; parameter Request (AutoTagReviewRequest); closes with
    MudDialog.Close(DialogResult.Ok<AutoTagReviewResult>(...)) or MudDialog.Cancel().
-   One archive at a time ('n von m', relative path), 'Übernehmen und Tags schreiben' -> ITaggingService.ApplyMatchAsync (async, busy state),
-   stays on the archive with Retry/Skip on failure, only verified writes count as matched (GD-29), cancel asks Yes/No (GD-28). *@
+   Per archive: candidate table + covers, 'Übernehmen und Tags schreiben' / 'Überspringen' / 'Abbrechen' (Ja/Nein-Rückfrage). Writing runs
+   asynchronously with a busy state; a failure keeps the archive (Erneut versuchen / Überspringen); only verified writes are reported. *@
+@using ComicBaeqqer.Core.Results
+@implements IDisposable
+@inject ITaggingService Tagging
+@inject IWorkspace Workspace
+@inject ISettingsStore SettingsStore
+@inject IDialogLauncher Dialogs
+@inject IUiDialogService Ui
+@inject IFileAccessPolicy Policy
+@inject IImageUrlBuilder Images
+@inject ILogger<AutoTagReviewDialog> Logger
 
 <MudDialog>
     <DialogContent>
-        <MudText Class="cb-placeholder">Platzhalter: Treffer prüfen – wird im Modul web-dialogs-projects implementiert.</MudText>
+        @if (Current is { } item)
+        {
+            <MudText Typo="Typo.subtitle1" data-testid="review-title">Passenden Treffer auswählen oder überspringen (@(_index + 1) von @Request.Items.Count): @FileName</MudText>
+            <div class="d-flex flex-wrap mt-2" style="gap:16px;">
+                <div style="flex:0 0 200px;max-width:100%;text-align:center;">
+                    @if (OwnCover is { } own)
+                    {
+                        <img src="@own" alt="Cover der Datei" style="max-width:100%;max-height:350px;" data-testid="review-own-cover" />
+                    }
+                    else
+                    {
+                        <div style="height:350px;display:flex;align-items:center;justify-content:center;border:1px dashed var(--mud-palette-lines-default);"><MudText Typo="Typo.caption">Kein Cover</MudText></div>
+                    }
+                </div>
+                <div style="flex:1 1 420px;min-width:0;">
+                    @if (_rows.Count == 0)
+                    {
+                        <MudText data-testid="review-none">Für diese Datei gibt es keine Kandidaten.</MudText>
+                    }
+                    else
+                    {
+                        <div style="max-height:240px;overflow:auto;">
+                            <table class="mud-table-root" style="width:100%;" data-testid="review-table">
+                                <thead><tr><th>Serie</th><th>Verlag</th><th>Datum</th><th>Titel</th></tr></thead>
+                                <tbody>
+                                    @foreach (var (candidate, index) in _rows)
+                                    {
+                                        var date = OnlineDialogText.MatchDate(candidate.Metadata.Year, candidate.Metadata.Month);
+                                        var publisher = string.IsNullOrEmpty(candidate.Series.Publisher) ? "Unbekannt" : candidate.Series.Publisher;
+                                        <tr @key="index" style="cursor:pointer;@(index == _selected ? "background:var(--mud-palette-action-default-hover);" : "")"
+                                            data-testid="review-row" @onclick="() => _selected = index" @ondblclick="() => AcceptAsync(index)">
+                                            <td>@candidate.Series.Name</td><td>@publisher</td><td>@date</td><td>@candidate.Metadata.Title</td>
+                                        </tr>
+                                    }
+                                </tbody>
+                            </table>
+                        </div>
+                        <div class="mt-2" style="max-height:120px;overflow:auto;" data-testid="review-description">@((MarkupString)DescriptionHtml.Sanitize(SelectedCandidate?.Metadata.Description))</div>
+                    }
+
+                    <div class="mt-2">
+                        <label class="d-block"><input type="checkbox" checked="@_clear" @onchange="e => _clear = e.Value is true" data-testid="review-clear" /> Vorhandene Tags beim Schreiben löschen</label>
+                        <label class="d-block"><input type="checkbox" checked="@_imprint" @onchange="e => _imprint = e.Value is true" data-testid="review-imprint" /> Auto-Imprint</label>
+                    </div>
+                    <RateLimitNotice Wait="_rateLimit" />
+                    @if (_error is not null)
+                    {
+                        <MudAlert Severity="Severity.Error" Dense="true" Class="mt-2" data-testid="review-error">@_error</MudAlert>
+                    }
+                </div>
+                <div style="flex:0 0 200px;max-width:100%;">
+                    <CoverGallery Urls="CandidateCovers" Height="350" />
+                </div>
+            </div>
+        }
+        else
+        {
+            <MudText data-testid="review-empty">Es gibt nichts zu prüfen.</MudText>
+        }
     </DialogContent>
     <DialogActions>
-        <MudButton OnClick="Cancel">Abbrechen</MudButton>
+        <MudButton OnClick="CancelAsync" Disabled="_busy" data-testid="review-cancel">Abbrechen</MudButton>
+        <MudButton OnClick="Skip" Disabled="@(_busy || Current is null)" data-testid="review-skip">@(IsLast ? "Überspringen" : "Weiter")</MudButton>
+        <MudButton Variant="Variant.Filled" Color="Color.Primary" Disabled="@(_busy || SelectedCandidate is null)" OnClick="() => AcceptAsync(_selected)" data-testid="review-accept">
+            @(_busy ? "Schreibe …" : _error is not null ? "Erneut versuchen" : "Übernehmen und Tags schreiben")
+        </MudButton>
     </DialogActions>
 </MudDialog>
 
 @code {
+    private readonly List<AutoTagFileResult> _written = [];
+    private readonly CancellationTokenSource _cts = new();
+    private List<(IssueResult Candidate, int Index)> _rows = [];
+    private int _index;
+    private int _selected = -1;
+    private bool _busy;
+    private bool _clear;
+    private bool _imprint;
+    private string? _error;
+    private RateLimitWait? _rateLimit;
+
     /// <summary>Dialog instance (cascaded by MudBlazor).</summary>
     [CascadingParameter]
     private IMudDialogInstance MudDialog { get; set; } = default!;
@@ -22,5 +105,129 @@
     [Parameter]
     public AutoTagReviewRequest Request { get; set; } = default!;
 
-    private void Cancel() => MudDialog.Cancel();
+    private AutoTagFileResult? Current => _index >= 0 && _index < Request.Items.Count ? Request.Items[_index] : null;
+
+    private bool IsLast => _index >= Request.Items.Count - 1;
+
+    private string FileName => Current is null ? "" : System.IO.Path.GetFileName(Current.Path);
+
+    private IssueResult? SelectedCandidate => Current is { } c && _selected >= 0 && _selected < c.Candidates.Count ? c.Candidates[_selected] : null;
+
+    private IReadOnlyList<string?> CandidateCovers => SelectedCandidate is { } c ? [c.Metadata.CoverImage?.Url, .. c.Metadata.AlternateImages.Select(a => a.Url)] : [];
+
+    private string? OwnCover => Current is { } c && Policy.ToLocation(c.Path) is { } location ? Images.ThumbUrl(location, 400) : null;
+
+    protected override void OnInitialized()
+    {
+        _clear = SettingsStore.Current.AutoTag.ClearTags;
+        _imprint = SettingsStore.Current.AutoTag.AutoImprint;
+        LoadCurrent();
+    }
+
+    private void LoadCurrent()
+    {
+        _error = null;
+        _rateLimit = null;
+        var candidates = Current?.Candidates ?? [];
+        // sorted by the date text ascending, stable (spec 09 §3); row 0 selected
+        _rows = [.. candidates.Select((c, i) => (c, i)).OrderBy(x => OnlineDialogText.MatchDate(x.c.Metadata.Year, x.c.Metadata.Month), StringComparer.Ordinal)];
+        _selected = _rows.Count > 0 ? _rows[0].Index : -1;
+    }
+
+    private async Task AcceptAsync(int index)
+    {
+        if (_busy || Current is not { } item || index < 0 || index >= item.Candidates.Count)
+        {
+            return;
+        }
+
+        var candidate = item.Candidates[index];
+        _selected = index;
+        _busy = true;
+        _error = null;
+        try
+        {
+            var match = new OnlineMatchRef(item.SourceId ?? SettingsStore.Current.Sources.Source, candidate.Metadata.IssueId, candidate.Series.Id, candidate.Metadata.Issue);
+            var options = new ApplyMatchOptions
+            {
+                ClearExisting = _clear,
+                AutoImprint = _imprint,
+                RateLimitProgress = new CallbackProgress<RateLimitWait>(w => _ = InvokeAsync(() =>
+                {
+                    _rateLimit = w;
+                    Ui.Notify(OnlineDialogText.RateLimitMessageGerman(w), NotificationLevel.Warning);
+                    StateHasChanged();
+                })),
+            };
+            var result = await Tagging.ApplyMatchAsync(item.Path, match, Workspace.CreateContext(), options, _cts.Token);
+            if (result.Detail == "needs-conversion")
+            {
+                var app = SettingsStore.Current.Archives;
+                var conversion = await Dialogs.ShowConversionConfirmAsync(new ConversionConfirmRequest([System.IO.Path.GetFileName(item.Path)], app.ConversionTargetFormat, app.DeleteOriginalAfterConversion));
+                if (conversion is null)
+                {
+                    _error = "Die Datei wurde nicht konvertiert; die Tags wurden nicht geschrieben.";
+                    return;
+                }
+
+                result = await Tagging.ApplyMatchAsync(item.Path, match, Workspace.CreateContext(conversion: conversion), options, _cts.Token);
+            }
+
+            if (result.Status == OperationStatus.Success)
+            {
+                _written.Add(result with { Candidates = [] }); // GD-29: only verified writes are reported
+                Advance();
+            }
+            else
+            {
+                // GD-29: stay on the archive; the user can retry or skip
+                _error = $"'{System.IO.Path.GetFileName(item.Path)}': {result.Message ?? result.Status.ToString()}";
+            }
+        }
+        catch (OperationCanceledException)
+        {
+            // dialog closed while writing
+        }
+        catch (Exception ex)
+        {
+            Logger.LogWarning(ex, "Writing the chosen match to {Path} failed", item.Path);
+            _error = $"'{System.IO.Path.GetFileName(item.Path)}': {ex.Message}";
+        }
+        finally
+        {
+            _busy = false;
+            _rateLimit = null;
+        }
+    }
+
+    private void Skip() => Advance();
+
+    private void Advance()
+    {
+        _index++;
+        if (_index >= Request.Items.Count)
+        {
+            MudDialog.Close(DialogResult.Ok(new AutoTagReviewResult([.. _written])));
+            return;
+        }
+
+        LoadCurrent();
+    }
+
+    private async Task CancelAsync()
+    {
+        // GD-28: a real Yes/No question; "No" keeps the dialog open
+        if (await Ui.ConfirmAsync("Zuordnung abbrechen", "Soll die Zuordnung wirklich abgebrochen werden?", "Ja", "Nein"))
+        {
+            // writes that already happened are still reported to the caller
+            MudDialog.Close(DialogResult.Ok(new AutoTagReviewResult([.. _written])));
+        }
+    }
+
+    /// <inheritdoc />
+    public void Dispose()
+    {
+        _cts.Cancel();
+        _cts.Dispose();
+    }
 }

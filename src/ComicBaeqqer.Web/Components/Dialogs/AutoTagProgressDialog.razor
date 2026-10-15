@@ -1,0 +1,139 @@
+@* Auto-Tag-Fortschritt (module web-dialogs-projects). Spec: docs/spec/09-gui-dialogs.md §8 (GD-22, GD-27), KI-REQ-06 (sichtbares Warten).
+   Not part of IDialogLauncher: opened by the auto-tag flow through IDialogService with the parameter JobId. Follows one job of IJobService:
+   progress 'i / n' (1-based), current file name (never the absolute server path), monospace log, candidate cover, attribution, rate-limit wait
+   with cancel. Closes with DialogResult.Ok(JobSnapshot) when the job finished; the 'Im Hintergrund fortsetzen' button / Escape closes it
+   cancelled while the job keeps running. *@
+@using ComicBaeqqer.Online.Sources
+@implements IDisposable
+@inject IJobService Jobs
+@inject IMetadataSourceRegistry Sources
+@inject ISettingsStore SettingsStore
+@inject IFileAccessPolicy Policy
+
+<MudDialog>
+    <DialogContent>
+        @if (_job is { } job)
+        {
+            <MudText Typo="Typo.subtitle1" data-testid="progress-title">@job.Title</MudText>
+            <MudText data-testid="progress-count">@StateText(job)</MudText>
+            <MudProgressLinear Color="Color.Primary" Value="@job.Done" Max="@Math.Max(1, job.Total)" Class="my-2" data-testid="progress-bar" />
+            @if (job.CurrentPath is { } current && !job.IsFinished)
+            {
+                <MudText Typo="Typo.caption" data-testid="progress-file" title="@DisplayName(current)">@DisplayName(current)</MudText>
+            }
+
+            <RateLimitNotice Wait="job.RateLimit" OnCancel="CancelJob" />
+            <div class="d-flex" style="gap:12px;">
+                <pre style="flex:1;min-width:0;max-height:240px;overflow:auto;font-family:monospace;margin:0;" data-testid="progress-log">@LogText(job)</pre>
+                @if (job.CandidateCoverUrl is { } cover)
+                {
+                    <div style="flex:0 0 110px;"><CoverGallery Urls="@([cover])" Height="165" Alt="Cover des geprüften Kandidaten" /></div>
+                }
+            </div>
+            <MudText Typo="Typo.caption" Class="mt-2">@((MarkupString)Attribution)</MudText>
+        }
+        else
+        {
+            <MudText data-testid="progress-missing">Der Auftrag ist nicht mehr vorhanden.</MudText>
+        }
+    </DialogContent>
+    <DialogActions>
+        <MudButton OnClick="Background" data-testid="progress-background">Im Hintergrund fortsetzen</MudButton>
+        <MudButton Color="Color.Error" Disabled="@(_job is null || _job.IsFinished || _job.State == JobState.Cancelling)" OnClick="CancelJob" data-testid="progress-cancel">@(_job?.State == JobState.Cancelling ? "Abbruch läuft …" : "Abbrechen")</MudButton>
+    </DialogActions>
+</MudDialog>
+
+@code {
+    private const int LogLinesShown = 500;
+    private IDisposable? _subscription;
+    private JobSnapshot? _job;
+    private bool _closed;
+
+    /// <summary>Dialog instance (cascaded by MudBlazor).</summary>
+    [CascadingParameter]
+    private IMudDialogInstance MudDialog { get; set; } = default!;
+
+    /// <summary>Id of the followed job.</summary>
+    [Parameter]
+    public Guid JobId { get; set; }
+
+    private string Attribution => (Sources.Find(SettingsStore.Current.Sources.Source) ?? Sources.All.FirstOrDefault())?.AttributionHtml ?? "";
+
+    protected override void OnInitialized()
+    {
+        _job = Jobs.Get(JobId);
+        _subscription = Jobs.Subscribe(OnJobChanged);
+    }
+
+    protected override void OnAfterRender(bool firstRender)
+    {
+        if (firstRender && _job is { IsFinished: true })
+        {
+            Finish(_job);
+        }
+    }
+
+    private void OnJobChanged(JobSnapshot snapshot)
+    {
+        if (snapshot.Id != JobId)
+        {
+            return;
+        }
+
+        _ = InvokeAsync(() =>
+        {
+            if (_closed)
+            {
+                return;
+            }
+
+            _job = snapshot;
+            if (snapshot.IsFinished)
+            {
+                Finish(snapshot);
+                return;
+            }
+
+            StateHasChanged();
+        });
+    }
+
+    private void Finish(JobSnapshot snapshot)
+    {
+        if (_closed)
+        {
+            return;
+        }
+
+        _closed = true;
+        MudDialog.Close(DialogResult.Ok(snapshot));
+    }
+
+    private static string StateText(JobSnapshot job) => job.State switch
+    {
+        JobState.Queued => "Wartet in der Warteschlange …",
+        JobState.Cancelling => $"Abbruch läuft … ({job.Done} / {job.Total})",
+        _ when job.IsFinished => $"Fertig: {job.Done} / {job.Total}",
+        _ => $"Auto-Tag {Math.Min(job.Done + 1, Math.Max(job.Total, 1))} / {job.Total}", // GD-22: 1-based
+    };
+
+    private string DisplayName(string path) =>
+        Policy.ToLocation(path) is { } location ? location.RelativePath : System.IO.Path.GetFileName(path);
+
+    private static string LogText(JobSnapshot job) =>
+        string.Join("\n", job.Log.Count > LogLinesShown ? job.Log.Skip(job.Log.Count - LogLinesShown) : job.Log);
+
+    private void CancelJob() => Jobs.Cancel(JobId);
+
+    private void Background()
+    {
+        if (!_closed)
+        {
+            _closed = true;
+            MudDialog.Cancel();
+        }
+    }
+
+    /// <inheritdoc />
+    public void Dispose() => _subscription?.Dispose();
+}

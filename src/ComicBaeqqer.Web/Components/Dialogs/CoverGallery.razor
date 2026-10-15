@@ -1,0 +1,56 @@
+@* Remote cover with alternate covers (prev/next). Module web-dialogs-projects. Spec: docs/spec/09-gui-dialogs.md §2 (alt-cover mode), §3 (GD-19:
+   a candidate without cover shows a placeholder instead of failing). Images always go through the server proxy (never hot-linked). *@
+@inject IImageUrlBuilder Images
+
+<div class="cb-cover-gallery" data-testid="cover-gallery" style="text-align:center;">
+    @if (_urls.Count == 0)
+    {
+        <div data-testid="cover-placeholder" style="height:@(Height)px;display:flex;align-items:center;justify-content:center;border:1px dashed var(--mud-palette-lines-default);">
+            <MudText Typo="Typo.caption">Kein Cover</MudText>
+        </div>
+    }
+    else
+    {
+        <img src="@Images.RemoteImageUrl(_urls[_index])" alt="@Alt" data-testid="cover-img" style="max-width:100%;max-height:@(Height)px;" />
+        @if (_urls.Count > 1)
+        {
+            <div class="d-flex align-center justify-center">
+                <MudIconButton Icon="@Icons.Material.Filled.ChevronLeft" Size="Size.Small" OnClick="Previous" aria-label="Vorheriges Cover" data-testid="cover-prev" />
+                <MudText Typo="Typo.caption" data-testid="cover-index">@(_index + 1) / @_urls.Count</MudText>
+                <MudIconButton Icon="@Icons.Material.Filled.ChevronRight" Size="Size.Small" OnClick="Next" aria-label="Nächstes Cover" data-testid="cover-next" />
+            </div>
+        }
+    }
+</div>
+
+@code {
+    private IReadOnlyList<string> _urls = [];
+    private int _index;
+
+    /// <summary>Cover URLs (empty entries are skipped).</summary>
+    [Parameter]
+    public IReadOnlyList<string?>? Urls { get; set; }
+
+    /// <summary>Maximum image height in pixels.</summary>
+    [Parameter]
+    public int Height { get; set; } = 450;
+
+    /// <summary>Alternative text.</summary>
+    [Parameter]
+    public string Alt { get; set; } = "Cover";
+
+    /// <inheritdoc />
+    protected override void OnParametersSet()
+    {
+        var next = (Urls ?? []).Where(u => !string.IsNullOrWhiteSpace(u)).Select(u => u!).ToList();
+        if (!next.SequenceEqual(_urls))
+        {
+            _urls = next;
+            _index = 0;
+        }
+    }
+
+    private void Previous() => _index = (_index - 1 + _urls.Count) % _urls.Count;
+
+    private void Next() => _index = (_index + 1) % _urls.Count;
+}

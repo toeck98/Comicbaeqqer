@@ -1,19 +1,175 @@
-@* Auto-Tag starten (module web-dialogs-projects). Spec: docs/spec/09-gui-dialogs.md §6.
+@* Auto-Tag starten (module web-dialogs-projects). Spec: docs/spec/09-gui-dialogs.md §6, plan 05 "Suchbereich".
    CONTRACT (frozen): opened only via IDialogLauncher; parameter Request (AutoTagStartRequest); closes with
    MudDialog.Close(DialogResult.Ok<AutoTagStartResult>(...)) or MudDialog.Cancel().
    All options initialised from AppSettings.AutoTag (incl. 'Vorhandene Tags beim Herunterladen löschen', GD-20); search string only when
-   'Seriensuche für alle festlegen' is checked and non-blank (GD-21); threshold spin 1-100. *@
+   'Seriensuche für alle festlegen' is checked and non-blank (GD-21); threshold spin 1-100.
+   Suchbereich: Automatisch / bestimmte Volumes (confirmation cards, 'Volume suchen …', per-folder table) / aus vorhandenen Tags;
+   remembered per folder or project through IVolumeAssignmentStore. *@
+@using ComicBaeqqer.Core.Identifiers
+@using ComicBaeqqer.Online.Sources
+@using ComicBaeqqer.Tagging.Identification
+@using ComicBaeqqer.Tagging.Volumes
+@implements IDisposable
+@inject ISettingsStore SettingsStore
+@inject IMetadataSourceRegistry Sources
+@inject IVolumeAssignmentStore Assignments
+@inject IDialogLauncher Dialogs
+@inject IImageUrlBuilder Images
+@inject IUiDialogService Ui
+@inject ILogger<AutoTagStartDialog> Logger
 
 <MudDialog>
     <DialogContent>
-        <MudText Class="cb-placeholder">Platzhalter: Auto-Tag starten – wird im Modul web-dialogs-projects implementiert.</MudText>
+        <MudText data-testid="start-message" Class="mb-3" Style="white-space:pre-line;">Es @(Request.FileCount == 1 ? "ist 1 Archiv" : $"sind {Request.FileCount} Archive") ausgewählt, die automatisch identifiziert werden. Geschrieben werden @Request.WriteFormatNames-Tags.
+
+Bitte die Optionen wählen und mit „Starten“ den Auto-Tag beginnen.</MudText>
+
+        <fieldset style="border:1px solid var(--mud-palette-lines-default);padding:8px;margin-bottom:12px;" data-testid="scope-section">
+            <legend>Suchbereich</legend>
+            <label class="d-block"><input type="radio" name="scope" checked="@(_scope == IdentificationScope.Auto)" @onchange="() => _scope = IdentificationScope.Auto" data-testid="scope-auto" /> Automatisch (Seriensuche über Serienname/Jahr/Verlag)</label>
+            <label class="d-block"><input type="radio" name="scope" checked="@(_scope == IdentificationScope.FixedVolumes)" @onchange="() => _scope = IdentificationScope.FixedVolumes" data-testid="scope-volumes" /> Nur in bestimmten Volumes</label>
+            @if (_scope == IdentificationScope.FixedVolumes)
+            {
+                <div class="ml-6 my-1" data-testid="volumes-section">
+                    <textarea rows="2" style="width:100%;padding:6px;" placeholder="Volume-ID(s) oder Comic-Vine-URL(s), getrennt durch Komma oder Zeilenumbruch" aria-label="Volume-IDs"
+                              data-testid="volume-ids" @onchange="OnVolumeTextChanged">@_volumeText</textarea>
+                    <MudButton Size="Size.Small" OnClick="SearchVolumeAsync" data-testid="volume-search">Volume suchen …</MudButton>
+                    <RateLimitNotice Wait="_rateLimit" OnCancel="CancelLoading" />
+                    @foreach (var invalid in _invalid)
+                    {
+                        <MudText Color="Color.Error" Typo="Typo.caption" data-testid="volume-invalid">Ungültige Eingabe: @invalid</MudText>
+                    }
+
+                    @foreach (var card in _cards)
+                    {
+                        <MudPaper Class="d-flex pa-2 my-1" Outlined="true" data-testid="volume-card" data-volume-id="@card.Id.Id">
+                            @if (card.Series is { } s)
+                            {
+                                <div style="width:60px;flex:0 0 60px;" class="mr-2">
+                                    @if (!string.IsNullOrEmpty(s.ImageUrl))
+                                    {
+                                        <img src="@Images.RemoteImageUrl(s.ImageUrl)" alt="Cover" style="max-width:60px;max-height:90px;" data-testid="volume-card-cover" />
+                                    }
+                                </div>
+                                <div>
+                                    <MudText Typo="Typo.subtitle2" data-testid="volume-card-name">@s.Name@(s.StartYear is { } year ? $" ({year})" : "")</MudText>
+                                    <MudText Typo="Typo.caption" data-testid="volume-card-details">@card.Id · @(string.IsNullOrEmpty(s.Publisher) ? "Verlag unbekannt" : s.Publisher) · @(s.CountOfIssues is { } n ? $"{n} Hefte" : "Heftanzahl unbekannt")</MudText>
+                                </div>
+                            }
+                            else if (card.Loading)
+                            {
+                                <MudText data-testid="volume-card-loading">Volume @card.Id wird geprüft …</MudText>
+                            }
+                            else
+                            {
+                                <MudText Color="Color.Error" data-testid="volume-card-error">@card.Error</MudText>
+                            }
+                        </MudPaper>
+                    }
+                </div>
+                @if (_folderRows.Count > 1)
+                {
+                    <div class="ml-6 my-2" data-testid="folder-table">
+                        <MudText Typo="Typo.caption">Volume pro Ordner (Ordner ohne Eintrag verwenden die obigen Volumes bzw. „Automatisch“):</MudText>
+                        <table class="mud-table-root" style="width:100%;">
+                            <thead><tr><th>Ordner</th><th>Volume-ID(s)</th></tr></thead>
+                            <tbody>
+                                @foreach (var row in _folderRows)
+                                {
+                                    <tr data-testid="folder-row">
+                                        <td title="@row.Folder">@row.Display</td>
+                                        <td>
+                                            <input type="text" style="width:100%;padding:4px;" aria-label="Volume-IDs für @row.Display" data-testid="folder-volume"
+                                                   value="@row.Text" @onchange="e => { row.Text = e.Value?.ToString() ?? string.Empty; }" />
+                                            @if (RowInvalid(row) is { } bad)
+                                            {
+                                                <MudText Color="Color.Error" Typo="Typo.caption" data-testid="folder-invalid">Ungültige Eingabe: @bad</MudText>
+                                            }
+                                        </td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                }
+            }
+
+            <label class="d-block"><input type="radio" name="scope" checked="@(_scope == IdentificationScope.FromExistingTags)" @onchange="() => _scope = IdentificationScope.FromExistingTags" data-testid="scope-tags" /> Volume aus vorhandenen Tags verwenden (Dateien ohne ID: Automatisch)</label>
+            @if (RememberLabel is not null)
+            {
+                <label class="d-block mt-2"><input type="checkbox" checked="@_remember" @onchange="e => _remember = e.Value is true" data-testid="remember" /> @RememberLabel</label>
+            }
+        </fieldset>
+
+        <label class="d-block"><input type="checkbox" checked="@_saveOnLow" @onchange="e => _saveOnLow = e.Value is true" data-testid="opt-save-low" /> Bei geringer Übereinstimmung trotzdem speichern</label>
+        <label class="d-block"><input type="checkbox" checked="@_dontUseYear" @onchange="e => _dontUseYear = e.Value is true" data-testid="opt-dont-use-year" /> Erscheinungsjahr bei der Identifikation nicht verwenden</label>
+        <label class="d-block"><input type="checkbox" checked="@_assumeOne" @onchange="e => _assumeOne = e.Value is true" data-testid="opt-assume-one" /> Wenn keine Heftnummer vorhanden ist, „1“ annehmen</label>
+        <label class="d-block"><input type="checkbox" checked="@_ignoreLeading" @onchange="e => _ignoreLeading = e.Value is true" data-testid="opt-ignore-leading" /> Führende (Sequenz-)Nummern im Dateinamen ignorieren</label>
+        <label class="d-block" title="Prüft den Verlag gegen eine Liste von Imprints."><input type="checkbox" checked="@_autoImprint" @onchange="e => _autoImprint = e.Value is true" data-testid="opt-auto-imprint" /> Auto-Imprint</label>
+        <label class="d-block" title="Entfernt vorhandene Tags, bevor die heruntergeladenen Metadaten angewendet werden."><input type="checkbox" checked="@_clearExisting" @onchange="e => _clearExisting = e.Value is true" data-testid="opt-clear" /> Vorhandene Tags beim Herunterladen löschen</label>
+        <label class="d-block"><input type="checkbox" checked="@_splitWords" @onchange="e => _splitWords = e.Value is true" data-testid="opt-split-words" /> Wörter in Dateinamen trennen, z. B. „judgedredd“ zu „judge dredd“ (experimentell)</label>
+        <label class="d-block"><input type="checkbox" checked="@_numberSuffices" @onchange="e => _numberSuffices = e.Value is true" data-testid="opt-number-suffices" /> Nummer genügt: keine Cover-Kontrolle bei eindeutiger Heftnummer</label>
+        <label class="d-block"><input type="checkbox" checked="@_compareAll" @onchange="e => _compareAll = e.Value is true" data-testid="opt-compare-all" /> Ohne Heftnummer: Cover mit allen Heften des Volumes vergleichen (langsamer)</label>
+        <div class="d-flex align-center mt-1" style="gap:8px;">
+            <label class="d-flex align-center" title="Der Serien-Suchbegriff gilt für alle ausgewählten Archive. Alle Archive sollten zur selben Serie gehören."><input type="checkbox" checked="@_specifySearch" @onchange="e => _specifySearch = e.Value is true" data-testid="opt-specify" /> &nbsp;Seriensuche für alle festlegen:</label>
+            <input type="text" style="flex:1;padding:4px;" disabled="@(!_specifySearch)" value="@_searchString" @oninput="e => _searchString = e.Value?.ToString() ?? string.Empty" aria-label="Seriensuche" data-testid="opt-search-string" />
+        </div>
+        <div class="d-flex align-center mt-2" style="gap:8px;" title="Je niedriger der Wert, desto eher gibt es einen Treffer, aber jede Suche dauert länger und braucht mehr Bandbreite. Zu hoch, und nur die engsten Treffer werden geprüft.">
+            <span>Namensübereinstimmung (Schwellwert) Auto-Identify:</span>
+            <input type="number" min="1" max="100" style="width:70px;padding:4px;" value="@_threshold" @onchange="e => _threshold = ParseThreshold(e.Value)" aria-label="Schwellwert" data-testid="opt-threshold" /> %
+        </div>
     </DialogContent>
     <DialogActions>
-        <MudButton OnClick="Cancel">Abbrechen</MudButton>
+        <MudButton OnClick="Cancel" data-testid="start-cancel">Abbrechen</MudButton>
+        <MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="Start" Disabled="@(!CanStart)" data-testid="start-ok">Starten</MudButton>
     </DialogActions>
 </MudDialog>
 
 @code {
+    private sealed class VolumeCard
+    {
+        public required ComicVineId Id { get; init; }
+
+        public ComicSeries? Series { get; set; }
+
+        public string? Error { get; set; }
+
+        public bool NotFound { get; set; }
+
+        public bool Loading { get; set; } = true;
+    }
+
+    private sealed class FolderRow
+    {
+        public required FileLocation Folder { get; init; }
+
+        public string Display => Folder.RelativePath.Length == 0 ? Folder.RootName : Folder.RootName + "/" + Folder.RelativePath;
+
+        public string Text { get; set; } = "";
+    }
+
+    private readonly List<VolumeCard> _cards = [];
+    private List<string> _invalid = [];
+    private List<FolderRow> _folderRows = [];
+    private CancellationTokenSource _cts = new();
+    private int _loadGeneration;
+    private IdentificationScope _scope = IdentificationScope.Auto;
+    private string _volumeText = "";
+    private bool _remember;
+    private bool _saveOnLow;
+    private bool _dontUseYear;
+    private bool _assumeOne;
+    private bool _ignoreLeading;
+    private bool _autoImprint;
+    private bool _clearExisting;
+    private bool _splitWords;
+    private bool _numberSuffices;
+    private bool _compareAll;
+    private bool _specifySearch;
+    private string _searchString = "";
+    private int _threshold = 91;
+    private RateLimitWait? _rateLimit;
+
     /// <summary>Dialog instance (cascaded by MudBlazor).</summary>
     [CascadingParameter]
     private IMudDialogInstance MudDialog { get; set; } = default!;
@@ -22,5 +178,266 @@
     [Parameter]
     public AutoTagStartRequest Request { get; set; } = default!;
 
+    private string? RememberLabel => Request.ProjectId is not null ? "Für dieses Projekt merken" : Request.CurrentFolder is not null ? "Für diesen Ordner merken" : null;
+
+    private bool CanStart
+    {
+        get
+        {
+            if (_specifySearch && string.IsNullOrWhiteSpace(_searchString))
+            {
+                return false; // GD-21
+            }
+
+            if (_scope == IdentificationScope.FixedVolumes)
+            {
+                var (ids, invalid) = VolumeInput.ParseList(_volumeText, ComicVineIdKind.Volume);
+                var rowIds = _folderRows.Any(r => RowIds(r).Count > 0);
+                return invalid.Count == 0 && ids.All(i => i.Kind == ComicVineIdKind.Volume) && !_cards.Any(c => c.NotFound)
+                    && _folderRows.All(r => RowInvalid(r) is null) && (ids.Count > 0 || rowIds);
+            }
+
+            return true;
+        }
+    }
+
+    protected override async Task OnInitializedAsync()
+    {
+        var s = SettingsStore.Current;
+        _saveOnLow = s.AutoTag.SaveOnLowConfidence;
+        _dontUseYear = !s.AutoTag.UseYearWhenIdentifying;
+        _assumeOne = s.AutoTag.AssumeIssueOne;
+        _ignoreLeading = s.AutoTag.IgnoreLeadingNumbersInFilename;
+        _autoImprint = s.AutoTag.AutoImprint;
+        _clearExisting = s.AutoTag.ClearTags; // GD-20
+        _splitWords = false;
+        _numberSuffices = !s.AutoTag.RequireCoverConfirmation;
+        _compareAll = s.AutoTag.CompareAllCoversWhenNoNumber;
+        _threshold = Math.Clamp(s.IssueIdentifier.SeriesMatchIdentifyThreshold, 1, 100);
+        _folderRows = [.. Request.Folders.DistinctBy(f => f.ToString(), StringComparer.Ordinal).Select(f => new FolderRow { Folder = f })];
+        await LoadRememberedAsync();
+    }
+
+    /// <summary>Pre-selects the volumes remembered for the project / folder and fills the per-folder table.</summary>
+    private async Task LoadRememberedAsync()
+    {
+        try
+        {
+            VolumeAssignment? own = null;
+            if (Request.ProjectId is { } projectId)
+            {
+                own = await Assignments.GetAsync(VolumeAssignmentScope.Project, VolumeScopeKeys.Project(projectId), CancellationToken.None);
+            }
+            else if (Request.CurrentFolder is { } folder)
+            {
+                own = await Assignments.GetAsync(VolumeAssignmentScope.Folder, VolumeScopeKeys.Folder(folder), CancellationToken.None);
+            }
+
+            if (_folderRows.Count > 1)
+            {
+                var many = await Assignments.GetManyAsync(VolumeAssignmentScope.Folder, [.. _folderRows.Select(r => VolumeScopeKeys.Folder(r.Folder))], CancellationToken.None);
+                foreach (var assignment in many)
+                {
+                    var row = _folderRows.FirstOrDefault(r => VolumeScopeKeys.Folder(r.Folder) == assignment.ScopeKey);
+                    if (row is not null)
+                    {
+                        row.Text = string.Join(", ", assignment.VolumeIds.Select(v => v.Id));
+                    }
+                }
+            }
+
+            if (own is { VolumeIds.Count: > 0 })
+            {
+                _volumeText = string.Join(", ", own.VolumeIds.Select(v => v.Id));
+                _scope = IdentificationScope.FixedVolumes;
+                _remember = true;
+                await ReloadCardsAsync();
+            }
+            else if (_folderRows.Any(r => r.Text.Length > 0))
+            {
+                _scope = IdentificationScope.FixedVolumes;
+                _remember = true;
+            }
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            // remembered volumes are a convenience: the dialog stays usable without them
+            Logger.LogWarning(ex, "Remembered volume assignments could not be loaded");
+        }
+    }
+
+    private static int ParseThreshold(object? value) =>
+        int.TryParse(value?.ToString(), System.Globalization.NumberStyles.Integer, System.Globalization.CultureInfo.InvariantCulture, out var n) ? Math.Clamp(n, 1, 100) : 91;
+
+    private async Task OnVolumeTextChanged(ChangeEventArgs e)
+    {
+        _volumeText = e.Value?.ToString() ?? "";
+        await ReloadCardsAsync();
+    }
+
+    private IReadOnlyList<ComicVineId> RowIds(FolderRow row) => VolumeInput.ParseList(row.Text, ComicVineIdKind.Volume).Ids.Where(i => i.Kind == ComicVineIdKind.Volume).ToList();
+
+    private static string? RowInvalid(FolderRow row)
+    {
+        var (ids, invalid) = VolumeInput.ParseList(row.Text, ComicVineIdKind.Volume);
+        var bad = invalid.Concat(ids.Where(i => i.Kind != ComicVineIdKind.Volume).Select(i => i.ToString())).ToList();
+        return bad.Count == 0 ? null : string.Join(", ", bad);
+    }
+
+    /// <summary>Immediate confirmation (plan 05): loads every entered volume and shows its card; wrong ids are marked red.</summary>
+    private async Task ReloadCardsAsync()
+    {
+        var generation = ++_loadGeneration;
+        _cts.Cancel();
+        _cts.Dispose();
+        _cts = new CancellationTokenSource();
+        var token = _cts.Token;
+        var (ids, invalid) = VolumeInput.ParseList(_volumeText, ComicVineIdKind.Volume);
+        _invalid = [.. invalid, .. ids.Where(i => i.Kind != ComicVineIdKind.Volume).Select(i => i.ToString())];
+        _cards.Clear();
+        foreach (var id in ids.Where(i => i.Kind == ComicVineIdKind.Volume))
+        {
+            _cards.Add(new VolumeCard { Id = id });
+        }
+
+        var source = Sources.Find(SettingsStore.Current.Sources.Source) ?? Sources.All.FirstOrDefault();
+        foreach (var card in _cards.ToList())
+        {
+            if (generation != _loadGeneration)
+            {
+                return;
+            }
+
+            if (source is null)
+            {
+                card.Loading = false;
+                card.Error = "Es ist keine Metadatenquelle verfügbar.";
+                continue;
+            }
+
+            try
+            {
+                var options = new MetadataRequestOptions
+                {
+                    RateLimitProgress = new CallbackProgress<RateLimitWait>(w => _ = InvokeAsync(() =>
+                    {
+                        if (generation == _loadGeneration)
+                        {
+                            _rateLimit = w;
+                            Ui.Notify(OnlineDialogText.RateLimitMessageGerman(w), NotificationLevel.Warning);
+                            StateHasChanged();
+                        }
+                    })),
+                };
+                var series = await source.FetchSeriesAsync(card.Id.Id, options, token);
+                if (generation != _loadGeneration)
+                {
+                    return;
+                }
+
+                card.Loading = false;
+                card.Series = series;
+                if (series is null)
+                {
+                    card.NotFound = true;
+                    card.Error = $"Volume {card.Id} nicht gefunden";
+                }
+            }
+            catch (OperationCanceledException)
+            {
+                return;
+            }
+            catch (Exception ex)
+            {
+                // a network error or an exhausted rate limit is NOT "not found"
+                Logger.LogWarning(ex, "Volume {Id} could not be checked", card.Id);
+                card.Loading = false;
+                card.Error = $"Volume {card.Id} konnte nicht geprüft werden: {ex.Message}";
+            }
+            finally
+            {
+                if (generation == _loadGeneration)
+                {
+                    _rateLimit = null;
+                }
+            }
+        }
+    }
+
+    private async Task SearchVolumeAsync()
+    {
+        var seed = _specifySearch && !string.IsNullOrWhiteSpace(_searchString)
+            ? _searchString.Trim()
+            : (Request.CurrentFolder ?? Request.Folders.FirstOrDefault())?.Name ?? "";
+        var found = await Dialogs.ShowOnlineSearchAsync(new OnlineSearchRequest(seed, "", null, null, false, false, null, null) { SeriesOnly = true });
+        if (found is null)
+        {
+            return;
+        }
+
+        var existing = VolumeInput.ParseList(_volumeText, ComicVineIdKind.Volume).Ids;
+        if (!existing.Any(i => i.Kind == ComicVineIdKind.Volume && i.Id == found.SeriesId))
+        {
+            _volumeText = string.IsNullOrWhiteSpace(_volumeText) ? found.SeriesId : _volumeText.TrimEnd().TrimEnd(',') + ", " + found.SeriesId;
+        }
+
+        await ReloadCardsAsync();
+    }
+
+    private void CancelLoading()
+    {
+        _loadGeneration++;
+        _cts.Cancel();
+        _rateLimit = null;
+    }
+
+    private void Start()
+    {
+        if (!CanStart)
+        {
+            return;
+        }
+
+        var (ids, _) = VolumeInput.ParseList(_volumeText, ComicVineIdKind.Volume);
+        var perFolder = new Dictionary<string, IReadOnlyList<ComicVineId>>(StringComparer.Ordinal);
+        foreach (var row in _folderRows)
+        {
+            var rowIds = RowIds(row);
+            if (rowIds.Count > 0)
+            {
+                perFolder[VolumeScopeKeys.Folder(row.Folder)] = rowIds;
+            }
+        }
+
+        var values = new AutoTagDialogValues
+        {
+            SaveOnLowConfidence = _saveOnLow,
+            DontUseYear = _dontUseYear,
+            AssumeIssueOne = _assumeOne,
+            IgnoreLeadingNumbers = _ignoreLeading,
+            AutoImprint = _autoImprint,
+            ClearExisting = _clearExisting,
+            SplitWords = _splitWords,
+            SpecifySearch = _specifySearch,
+            SearchString = _searchString,
+            Threshold = _threshold,
+            Scope = _scope,
+            NumberSuffices = _numberSuffices,
+            CompareAllCovers = _compareAll,
+            VolumeIds = ids.Where(i => i.Kind == ComicVineIdKind.Volume).ToList(),
+            FolderVolumeIds = perFolder,
+        };
+        var options = AutoTagOptionsBuilder.Build(SettingsStore.Current, values);
+        MudDialog.Close(DialogResult.Ok(new AutoTagStartResult(options, _remember && _scope == IdentificationScope.FixedVolumes && RememberLabel is not null)));
+    }
+
     private void Cancel() => MudDialog.Cancel();
+
+    /// <inheritdoc />
+    public void Dispose()
+    {
+        _loadGeneration++;
+        _cts.Cancel();
+        _cts.Dispose();
+    }
 }

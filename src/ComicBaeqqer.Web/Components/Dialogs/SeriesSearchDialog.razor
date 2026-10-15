@@ -1,20 +1,194 @@
-@* Seriensuche (module web-dialogs-projects). Spec: docs/spec/09-gui-dialogs.md §1.1-§1.10, §4 (identify progress inside this dialog).
+@* Seriensuche (module web-dialogs-projects). Spec: docs/spec/09-gui-dialogs.md §1.1-§1.10, §4 (identify progress inside this dialog), plan 05 (Volume-ID / URL).
    CONTRACT (frozen): opened only via IDialogLauncher; parameter Request (OnlineSearchRequest); closes with
    MudDialog.Close(DialogResult.Ok<OnlineSearchResult>(...)) or MudDialog.Cancel().
    Background search with progress + cancel, ranking (§1.5.1, vectors gui-dialogs-series-ranking.json), publisher filter toggle, filter box,
    lazy series details/cover, 'Neu suchen' (refresh cache), 'Automatisch identifizieren' (§1.10), rate-limit toasts (§1.9);
-   chooses an issue through IDialogLauncher.ShowIssueSelectionAsync / ShowMatchSelectionAsync; result always carries the issue id (GD-05). *@
+   chooses an issue through IDialogLauncher.ShowIssueSelectionAsync / ShowMatchSelectionAsync; result always carries the issue id (GD-05).
+   Never an empty search (KI-REQ-09); late results of superseded searches are ignored (GD-11); cancel really cancels (GD-07). *@
+@using ComicBaeqqer.Core.Archives
+@using ComicBaeqqer.Core.Identifiers
+@using ComicBaeqqer.Online.Sources
+@using ComicBaeqqer.Tagging.Identification
+@implements IDisposable
+@inject IMetadataSourceRegistry Sources
+@inject ISettingsStore SettingsStore
+@inject IDialogLauncher Dialogs
+@inject IUiDialogService Ui
+@inject IIssueIdentifier Identifier
+@inject IComicArchiveFactory Archives
+@inject ILogger<SeriesSearchDialog> Logger
 
 <MudDialog>
     <DialogContent>
-        <MudText Class="cb-placeholder">Platzhalter: Seriensuche – wird im Modul web-dialogs-projects implementiert.</MudText>
+        <div class="d-flex flex-wrap" style="gap:16px;">
+            <div style="flex:1 1 520px;min-width:0;">
+                @* search terms (KI-REQ-09: the search button stays disabled while the text is blank) *@
+                <div class="d-flex align-center flex-wrap" style="gap:8px;">
+                    <input type="text" style="flex:1 1 240px;padding:6px;" placeholder="Serienname" aria-label="Serienname" data-testid="search-input"
+                           value="@_searchText" @oninput="e => _searchText = e.Value?.ToString() ?? string.Empty" @onkeydown="OnSearchKey" />
+                    <label class="d-flex align-center"><input type="checkbox" checked="@_literal" @onchange="e => _literal = e.Value is true" data-testid="literal" /> Wörtlich</label>
+                    <MudButton Variant="Variant.Filled" Color="Color.Primary" Size="Size.Small" Disabled="@(string.IsNullOrWhiteSpace(_searchText) || _identifying)" OnClick="() => SearchAsync(false)" data-testid="search-button">Suchen</MudButton>
+                </div>
+                <div class="d-flex align-center flex-wrap mt-2" style="gap:8px;">
+                    <input type="text" style="flex:1 1 240px;padding:6px;" placeholder="Volume-ID / URL (oder Issue-ID / URL)" aria-label="Volume-ID / URL" data-testid="volume-input"
+                           value="@_volumeText" @oninput="e => _volumeText = e.Value?.ToString() ?? string.Empty" @onkeydown="OnVolumeKey" />
+                    <MudButton Size="Size.Small" Disabled="@(string.IsNullOrWhiteSpace(_volumeText) || _volumeBusy)" OnClick="ApplyVolumeInputAsync" data-testid="volume-apply">Direkt laden</MudButton>
+                </div>
+                @if (_volumeError is not null)
+                {
+                    <MudText Color="Color.Error" Typo="Typo.caption" data-testid="volume-error">@_volumeError</MudText>
+                }
+
+                @if (_issueCard is { } card)
+                {
+                    <MudPaper Class="pa-2 my-2" Outlined="true" data-testid="issue-card">
+                        <MudText Typo="Typo.subtitle2">@(card.Series ?? "Serie") #@card.Issue</MudText>
+                        <MudText Typo="Typo.caption">@card.Title</MudText>
+                        <div><MudButton Size="Size.Small" Variant="Variant.Filled" Color="Color.Primary" OnClick="AcceptIssueCard" data-testid="issue-card-ok">Diese Ausgabe übernehmen</MudButton></div>
+                    </MudPaper>
+                }
+
+                <RateLimitNotice Wait="_rateLimit" OnCancel="CancelAll" />
+
+                @if (_busy)
+                {
+                    <div class="my-3" data-testid="search-progress">
+                        <MudText>Online-Suche läuft …</MudText>
+                        @if (_progressTotal > 0)
+                        {
+                            <MudProgressLinear Color="Color.Primary" Value="@_progressCurrent" Max="@_progressTotal" Class="my-1" />
+                        }
+                        else
+                        {
+                            <MudProgressLinear Color="Color.Primary" Indeterminate="true" Class="my-1" />
+                        }
+
+                        <MudButton Size="Size.Small" OnClick="CancelAll" data-testid="search-cancel">Abbrechen</MudButton>
+                    </div>
+                }
+                else if (_error is not null)
+                {
+                    <MudAlert Severity="Severity.Error" Class="my-2" data-testid="search-error">
+                        @_error
+                        <MudButton Size="Size.Small" Class="ml-3" OnClick="() => SearchAsync(true)" data-testid="search-retry">Erneut versuchen</MudButton>
+                    </MudAlert>
+                }
+                else if (_noSearchText)
+                {
+                    <MudText Class="my-3" data-testid="empty-hint">Bitte einen Seriennamen oder eine Volume-ID eingeben.</MudText>
+                }
+                else if (_searched && _ranked.Count == 0)
+                {
+                    <MudText Class="my-3" data-testid="empty-state">Keine Treffer gefunden!</MudText>
+                }
+
+                @if (_ranked.Count > 0)
+                {
+                    <input type="text" style="width:100%;margin:6px 0;padding:6px;" placeholder="Filter" aria-label="Filter" data-testid="series-filter"
+                           value="@_filter" @oninput="e => _filter = e.Value?.ToString() ?? string.Empty" />
+                    <div style="max-height:300px;overflow:auto;">
+                        <table class="mud-table-root" style="width:100%;" data-testid="series-table">
+                            <thead>
+                                <tr>
+                                    <th><button type="button" style="background:none;border:none;padding:0;font:inherit;font-weight:600;cursor:pointer;color:inherit;" @onclick="() => SortBy(0)" data-testid="series-sort-name">Serie@(SortMark(0))</button></th>
+                                    <th><button type="button" style="background:none;border:none;padding:0;font:inherit;font-weight:600;cursor:pointer;color:inherit;" @onclick="() => SortBy(1)" data-testid="series-sort-year">Jahr@(SortMark(1))</button></th>
+                                    <th><button type="button" style="background:none;border:none;padding:0;font:inherit;font-weight:600;cursor:pointer;color:inherit;" @onclick="() => SortBy(2)" data-testid="series-sort-issues">Hefte@(SortMark(2))</button></th>
+                                    <th><button type="button" style="background:none;border:none;padding:0;font:inherit;font-weight:600;cursor:pointer;color:inherit;" @onclick="() => SortBy(3)" data-testid="series-sort-publisher">Verlag@(SortMark(3))</button></th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach (var row in Visible())
+                                {
+                                    var s = row.Series;
+                                    <tr @key="s.Id" style="cursor:pointer;@(s.Id == _selectedId ? "background:var(--mud-palette-action-default-hover);" : "")"
+                                        data-testid="series-row" data-series-id="@s.Id" @onclick="() => SelectAsync(s.Id)" @ondblclick="() => ShowIssuesAsync(s.Id)">
+                                        <td title="@s.Name" style="white-space:normal;">@s.Name</td>
+                                        <td title="@OnlineDialogText.SeriesYear(s.StartYear)">@OnlineDialogText.SeriesYear(s.StartYear)</td>
+                                        <td title="@(s.CountOfIssues?.ToString(System.Globalization.CultureInfo.InvariantCulture))">@(s.CountOfIssues?.ToString(System.Globalization.CultureInfo.InvariantCulture))</td>
+                                        <td title="@s.Publisher">@s.Publisher</td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                    <div class="mt-2" style="max-height:140px;overflow:auto;" data-testid="series-description">@((MarkupString)_description)</div>
+                }
+
+                @if (_identifying || _identifyLog.Count > 0)
+                {
+                    <MudPaper Class="pa-2 my-2" Outlined="true" data-testid="identify-panel">
+                        <MudText Typo="Typo.subtitle2">Ausgabe-Identifikation</MudText>
+                        <MudProgressLinear Color="Color.Primary" Value="@_identifyCurrent" Max="@Math.Max(1, _identifyTotal)" Class="my-1" />
+                        <pre style="max-height:140px;overflow:auto;font-family:monospace;margin:0;" data-testid="identify-log">@string.Join("\n", _identifyLog)</pre>
+                        @if (_identifying)
+                        {
+                            <MudButton Size="Size.Small" OnClick="CancelIdentify" data-testid="identify-cancel">Abbrechen</MudButton>
+                        }
+                    </MudPaper>
+                }
+
+                <div class="d-flex align-center flex-wrap mt-2" style="gap:8px;">
+                    <MudButton Size="Size.Small" Disabled="@(_ranked.Count == 0 && _raw.Count == 0 || _identifying)" OnClick="AutoIdentifyAsync" data-testid="btn-identify">Automatisch identifizieren</MudButton>
+                    <MudButton Size="Size.Small" Disabled="@(string.IsNullOrWhiteSpace(_searchText) || _identifying)" OnClick="() => SearchAsync(true)" data-testid="btn-requery">Neu suchen</MudButton>
+                    @if (!Request.SeriesOnly)
+                    {
+                        <MudButton Size="Size.Small" Disabled="@(_selectedId is null || _identifying)" OnClick="() => ShowIssuesAsync(_selectedId)" data-testid="btn-issues">Ausgaben anzeigen</MudButton>
+                    }
+                    <label class="d-flex align-center"><input type="checkbox" checked="@_useFilter" @onchange="OnPublisherFilterChanged" data-testid="publisher-filter" /> Verlage filtern</label>
+                </div>
+            </div>
+            <div style="flex:0 0 300px;max-width:100%;">
+                <CoverGallery Urls="_coverUrls" Alt="Cover der Serie" />
+                <MudText Typo="Typo.caption" Class="mt-2">@((MarkupString)Attribution)</MudText>
+                @if (_link is not null)
+                {
+                    <div><a href="@_link" target="_blank" rel="noopener noreferrer" data-testid="series-link">Link zur Serie</a></div>
+                }
+            </div>
+        </div>
     </DialogContent>
     <DialogActions>
-        <MudButton OnClick="Cancel">Abbrechen</MudButton>
+        <MudButton OnClick="CancelAll" data-testid="btn-cancel">Abbrechen</MudButton>
+        <MudButton Variant="Variant.Filled" Color="Color.Primary" Disabled="@(_selectedId is null || _identifying)" OnClick="() => OkAsync()" data-testid="btn-ok">@(Request.SeriesOnly ? "Volume übernehmen" : "OK")</MudButton>
     </DialogActions>
 </MudDialog>
 
 @code {
+    private IReadOnlyList<ComicSeries> _raw = [];
+    private IReadOnlyList<RankedSeries> _ranked = [];
+    private CancellationTokenSource _cts = new();
+    private CancellationTokenSource? _identifyCts;
+    private int _generation;
+    private int _detailGeneration;
+    private string _searchText = "";
+    private string _issueNumber = "";
+    private bool _literal;
+    private bool _useFilter;
+    private bool _busy;
+    private bool _searched;
+    private bool _noSearchText;
+    private string? _error;
+    private int _progressCurrent;
+    private int _progressTotal;
+    private RateLimitWait? _rateLimit;
+    private string _filter = "";
+    private int _sortColumn = -1;
+    private bool _descending;
+    private string? _selectedId;
+    private string _description = "";
+    private string? _link;
+    private IReadOnlyList<string?> _coverUrls = [];
+    private string _volumeText = "";
+    private string? _volumeError;
+    private bool _volumeBusy;
+    private GenericMetadata? _issueCard;
+    private string? _issueCardSeriesId;
+    private bool _identifying;
+    private int _identifyCurrent;
+    private int _identifyTotal;
+    private readonly List<string> _identifyLog = [];
+    private bool _showingIssues;
+
     /// <summary>Dialog instance (cascaded by MudBlazor).</summary>
     [CascadingParameter]
     private IMudDialogInstance MudDialog { get; set; } = default!;
@@ -23,5 +197,532 @@
     [Parameter]
     public OnlineSearchRequest Request { get; set; } = default!;
 
-    private void Cancel() => MudDialog.Cancel();
+    private AppSettings Settings => SettingsStore.Current;
+
+    private IMetadataSource? Source => Sources.Find(Settings.Sources.Source) ?? Sources.All.FirstOrDefault();
+
+    private string SourceId => Source?.Id ?? Settings.Sources.Source;
+
+    private string Attribution => Source?.AttributionHtml ?? "";
+
+    protected override async Task OnInitializedAsync()
+    {
+        _searchText = (Request.SeriesName ?? "").Trim();
+        _issueNumber = (Request.IssueNumber ?? "").Trim();
+        _literal = Request.Literal;
+        _useFilter = Settings.AutoTag.UsePublisherFilter;
+        await SearchAsync(false);
+        if (Request.AutoIdentify && _raw.Count > 0)
+        {
+            await AutoIdentifyAsync();
+        }
+    }
+
+    private MetadataRequestOptions Options(bool refresh, int generation) => new()
+    {
+        RefreshCache = refresh,
+        RateLimitProgress = new CallbackProgress<RateLimitWait>(w => _ = Notify(w, generation)),
+    };
+
+    private async Task Notify(RateLimitWait wait, int generation)
+    {
+        await InvokeAsync(() =>
+        {
+            if (generation != _generation)
+            {
+                return;
+            }
+
+            _rateLimit = wait;
+            Ui.Notify(OnlineDialogText.RateLimitMessageGerman(wait), NotificationLevel.Warning);
+            StateHasChanged();
+        });
+    }
+
+    private async Task SearchAsync(bool refresh)
+    {
+        var generation = ++_generation; // GD-11: only the newest search may fill the list
+        _cts.Cancel();
+        _cts.Dispose();
+        _cts = new CancellationTokenSource();
+        var token = _cts.Token;
+        _error = null;
+        _rateLimit = null;
+        _noSearchText = false;
+        var name = _searchText.Trim();
+        if (name.Length == 0)
+        {
+            _busy = false;
+            _noSearchText = true; // KI-REQ-09: never send an empty search
+            return;
+        }
+
+        var source = Source;
+        if (source is null)
+        {
+            _error = "Es ist keine Metadatenquelle verfügbar.";
+            return;
+        }
+
+        _busy = true;
+        _progressCurrent = 0;
+        _progressTotal = 0;
+        try
+        {
+            var progress = new CallbackProgress<SearchProgress>(p => _ = InvokeAsync(() =>
+            {
+                if (generation == _generation)
+                {
+                    _progressCurrent = Math.Min(p.Current + 1, p.Total);
+                    _progressTotal = p.Total;
+                    StateHasChanged();
+                }
+            }));
+            var request = new SeriesSearchRequest { SeriesName = name, Literal = _literal, SeriesMatchThreshold = Settings.IssueIdentifier.SeriesMatchSearchThreshold };
+            var result = await source.SearchSeriesAsync(request, progress, Options(refresh, generation), token);
+            if (generation != _generation)
+            {
+                return;
+            }
+
+            // later duplicates overwrite the earlier value but keep its position (dict semantics)
+            var byId = new Dictionary<string, int>(StringComparer.Ordinal);
+            var list = new List<ComicSeries>();
+            foreach (var s in result)
+            {
+                if (byId.TryGetValue(s.Id, out var at))
+                {
+                    list[at] = s;
+                }
+                else
+                {
+                    byId[s.Id] = list.Count;
+                    list.Add(s);
+                }
+            }
+
+            _raw = list;
+            _searched = true;
+            _selectedId = null;
+            ApplyRanking();
+        }
+        catch (OperationCanceledException)
+        {
+            // superseded or cancelled by the user
+        }
+        catch (Exception ex)
+        {
+            Logger.LogWarning(ex, "Series search for '{Name}' failed", name);
+            if (generation == _generation)
+            {
+                _error = "Die Suche ist fehlgeschlagen: " + ex.Message; // GD-08: error + retry inside the dialog
+                _raw = [];
+                _ranked = [];
+            }
+        }
+        finally
+        {
+            if (generation == _generation)
+            {
+                _busy = false;
+                _rateLimit = null;
+            }
+        }
+
+        if (generation == _generation && _ranked.Count > 0 && _selectedId is null)
+        {
+            await SelectAsync(_ranked[0].Series.Id);
+        }
+    }
+
+    /// <summary>Filter + ranking of the already loaded raw result (no new query, spec 09 §1.8).</summary>
+    private void ApplyRanking()
+    {
+        IEnumerable<ComicSeries> list = _raw;
+        if (_useFilter)
+        {
+            list = SeriesRanking.FilterPublishers(list, Settings.AutoTag.PublisherFilter);
+        }
+
+        _ranked = SeriesRanking.Rank(_searchText.Trim(), list, Settings.IssueIdentifier.SortSeriesByYear, Settings.IssueIdentifier.ExactSeriesMatchesFirst);
+        if (_selectedId is not null && _ranked.All(r => r.Series.Id != _selectedId))
+        {
+            _selectedId = null;
+        }
+    }
+
+    private async Task OnPublisherFilterChanged(ChangeEventArgs e)
+    {
+        _useFilter = e.Value is true;
+        ApplyRanking();
+        if (_selectedId is null && _ranked.Count > 0)
+        {
+            await SelectAsync(_ranked[0].Series.Id);
+        }
+    }
+
+    private IEnumerable<RankedSeries> Visible()
+    {
+        var rows = _ranked.Where(r => SeriesRanking.MatchesFilter(_filter, [r.Series.Name, OnlineDialogText.SeriesYear(r.Series.StartYear), r.Series.CountOfIssues?.ToString(System.Globalization.CultureInfo.InvariantCulture), r.Series.Publisher]));
+        if (_sortColumn < 0)
+        {
+            return rows;
+        }
+
+        var list = rows.ToList();
+        var sign = _descending ? -1 : 1;
+        return _sortColumn switch
+        {
+            0 => list.OrderBy(r => r.Series.Name ?? "", _descending ? new ReverseComparer() : StringComparer.CurrentCultureIgnoreCase).ToList(),
+            1 => list.OrderBy(r => r.Series.StartYear is null ? 1 : 0).ThenBy(r => sign * (r.Series.StartYear ?? 0)).ToList(),
+            2 => list.OrderBy(r => r.Series.CountOfIssues is null ? 1 : 0).ThenBy(r => sign * (r.Series.CountOfIssues ?? 0)).ToList(),
+            _ => list.OrderBy(r => r.Series.Publisher ?? "", _descending ? new ReverseComparer() : StringComparer.CurrentCultureIgnoreCase).ToList(),
+        };
+    }
+
+    private sealed class ReverseComparer : IComparer<string>
+    {
+        public int Compare(string? x, string? y) => StringComparer.CurrentCultureIgnoreCase.Compare(y, x);
+    }
+
+    private void SortBy(int column)
+    {
+        _descending = _sortColumn == column && !_descending;
+        _sortColumn = column;
+    }
+
+    private string SortMark(int column) => _sortColumn != column ? "" : _descending ? " ▼" : " ▲";
+
+    private ComicSeries? Find(string? id) => id is null ? null : _ranked.FirstOrDefault(r => r.Series.Id == id)?.Series;
+
+    private async Task SelectAsync(string id)
+    {
+        var series = Find(id);
+        if (series is null)
+        {
+            return;
+        }
+
+        _selectedId = id;
+        var generation = ++_detailGeneration; // a newer selection ignores older detail loads
+        ShowDetails(series);
+        if (string.IsNullOrEmpty(series.Name) || series.StartYear is null || series.CountOfIssues is null || string.IsNullOrEmpty(series.Publisher)
+            || string.IsNullOrEmpty(series.Description) || string.IsNullOrEmpty(series.ImageUrl))
+        {
+            if (Source is not { } source)
+            {
+                return;
+            }
+
+            try
+            {
+                var fetched = await source.FetchSeriesAsync(id, Options(false, _generation), _cts.Token);
+                if (fetched is not null)
+                {
+                    // GD-12: replace the model item by id and keep its ranking position; the grid re-renders from the model
+                    var at = _raw.ToList().FindIndex(s => s.Id == id);
+                    if (at >= 0)
+                    {
+                        var copy = _raw.ToList();
+                        copy[at] = fetched;
+                        _raw = copy;
+                    }
+
+                    _ranked = [.. _ranked.Select(r => r.Series.Id == id ? r with { Series = fetched } : r)];
+                }
+            }
+            catch (Exception ex) when (ex is not OperationCanceledException)
+            {
+                Logger.LogDebug(ex, "Series details of {SeriesId} could not be loaded", id); // keep the partial record
+            }
+        }
+
+        if (generation == _detailGeneration && _selectedId == id && Find(id) is { } current)
+        {
+            _rateLimit = null;
+            ShowDetails(current);
+        }
+    }
+
+    private void ShowDetails(ComicSeries series)
+    {
+        _description = DescriptionHtml.Sanitize(series.Description);
+        _link = series.WebLinks.FirstOrDefault(l => l.IsValid)?.Uri?.AbsoluteUri;
+        _coverUrls = [series.ImageUrl];
+    }
+
+    private Task OkAsync() => ShowIssuesAsync(_selectedId); // GD-05: OK behaves like "Show Issues"; SeriesOnly ends here
+
+    private async Task ShowIssuesAsync(string? id)
+    {
+        var series = Find(id);
+        if (series is null || _showingIssues)
+        {
+            return;
+        }
+
+        _selectedId = id;
+        if (Request.SeriesOnly)
+        {
+            MudDialog.Close(DialogResult.Ok(new OnlineSearchResult(SourceId, series.Id, null, "")));
+            return;
+        }
+
+        await ChooseIssueAsync(series, _issueNumber);
+    }
+
+    private async Task ChooseIssueAsync(ComicSeries series, string? wantedNumber)
+    {
+        _showingIssues = true;
+        try
+        {
+            var chosen = await Dialogs.ShowIssueSelectionAsync(new IssueSelectionRequest(SourceId, series, wantedNumber));
+            if (chosen is not null)
+            {
+                MudDialog.Close(DialogResult.Ok(new OnlineSearchResult(SourceId, series.Id, chosen.IssueId, chosen.IssueNumber)));
+            }
+        }
+        finally
+        {
+            _showingIssues = false;
+        }
+    }
+
+    private async Task OnSearchKey(KeyboardEventArgs e)
+    {
+        if (e.Key == "Enter" && !string.IsNullOrWhiteSpace(_searchText))
+        {
+            await SearchAsync(false);
+        }
+    }
+
+    private async Task OnVolumeKey(KeyboardEventArgs e)
+    {
+        if (e.Key == "Enter")
+        {
+            await ApplyVolumeInputAsync();
+        }
+    }
+
+    /// <summary>"Volume-ID / URL" (plan 05): skips the series search; an issue id loads exactly that issue.</summary>
+    private async Task ApplyVolumeInputAsync()
+    {
+        _volumeError = null;
+        _issueCard = null;
+        if (!VolumeInput.TryParse(_volumeText, ComicVineIdKind.Volume, out var id) || id is null)
+        {
+            _volumeError = "Ungültige Eingabe. Erlaubt sind eine Volume-ID (z. B. 4605 oder 4050-4605), eine Issue-ID (4000-…) oder eine Comic-Vine-URL.";
+            return;
+        }
+
+        var source = Source;
+        if (source is null)
+        {
+            _volumeError = "Es ist keine Metadatenquelle verfügbar.";
+            return;
+        }
+
+        _volumeBusy = true;
+        var generation = _generation;
+        try
+        {
+            if (id.Kind == ComicVineIdKind.Volume)
+            {
+                var series = await source.FetchSeriesAsync(id.Id, Options(false, generation), CancellationToken.None);
+                if (series is null)
+                {
+                    _volumeError = $"Volume {id} nicht gefunden.";
+                    return;
+                }
+
+                if (Request.SeriesOnly)
+                {
+                    MudDialog.Close(DialogResult.Ok(new OnlineSearchResult(source.Id, series.Id, null, "")));
+                    return;
+                }
+
+                await ChooseIssueAsync(series, _issueNumber);
+                return;
+            }
+
+            var issue = await source.FetchIssueAsync(id.Id, Options(false, generation), CancellationToken.None);
+            if (issue is null)
+            {
+                _volumeError = $"Ausgabe {id} nicht gefunden.";
+                return;
+            }
+
+            var seriesId = !string.IsNullOrEmpty(issue.SeriesId) ? issue.SeriesId : source.FindSeriesId(issue);
+            if (string.IsNullOrEmpty(seriesId))
+            {
+                _volumeError = $"Die Serie der Ausgabe {id} ist unbekannt.";
+                return;
+            }
+
+            issue.IssueId ??= id.Id;
+            if (Request.SeriesOnly)
+            {
+                MudDialog.Close(DialogResult.Ok(new OnlineSearchResult(source.Id, seriesId, null, "")));
+                return;
+            }
+
+            _issueCard = issue;
+            _issueCardSeriesId = seriesId;
+        }
+        catch (Exception ex)
+        {
+            Logger.LogWarning(ex, "Loading {Id} failed", id);
+            _volumeError = $"{id} konnte nicht geladen werden: {ex.Message}";
+        }
+        finally
+        {
+            _volumeBusy = false;
+            _rateLimit = null;
+        }
+    }
+
+    private void AcceptIssueCard()
+    {
+        if (_issueCard is { } issue && _issueCardSeriesId is { } seriesId)
+        {
+            MudDialog.Close(DialogResult.Ok(new OnlineSearchResult(SourceId, seriesId, issue.IssueId, issue.Issue ?? "")));
+        }
+    }
+
+    /// <summary>Auto-Identify (spec 09 §1.10); the identifier uses the dialog's publisher filter state (GD-16).</summary>
+    private async Task AutoIdentifyAsync()
+    {
+        if (string.IsNullOrEmpty(Request.ArchivePath))
+        {
+            await Ui.ShowMessageAsync("Automatisch identifizieren", "Bitte zuerst einen Comic laden!");
+            return;
+        }
+
+        if (string.IsNullOrWhiteSpace(_issueNumber))
+        {
+            await Ui.ShowMessageAsync("Automatisch identifizieren", "Ohne Heftnummer kann nicht automatisch identifiziert werden. Beim Auto-Tag gibt es die Option „Wenn keine Heftnummer, '1' annehmen“.");
+            return;
+        }
+
+        _identifyCts?.Dispose();
+        _identifyCts = new CancellationTokenSource();
+        var token = _identifyCts.Token;
+        _identifying = true;
+        _identifyCurrent = 0;
+        _identifyTotal = 0;
+        _identifyLog.Clear();
+        IdentificationResult? result = null;
+        try
+        {
+            var local = new GenericMetadata { Series = _searchText.Trim(), Issue = _issueNumber, Year = Request.Year, IssueCount = Request.IssueCount };
+            var options = IdentifierOptions.FromSettings(Settings) with { UsePublisherFilter = _useFilter };
+            var progress = new CallbackProgress<IdentifyProgress>(p => _ = InvokeAsync(() =>
+            {
+                _identifyCurrent = p.Current;
+                _identifyTotal = p.Total;
+                if (!string.IsNullOrWhiteSpace(p.LogLine))
+                {
+                    _identifyLog.Add(p.LogLine.TrimEnd());
+                }
+
+                StateHasChanged();
+            }));
+            var rate = new CallbackProgress<RateLimitWait>(w => _ = Notify(w, _generation));
+            using var archive = Archives.Open(Request.ArchivePath);
+            result = await Identifier.IdentifyAsync(archive, local, new IdentificationHints(), options, progress, rate, token);
+        }
+        catch (OperationCanceledException)
+        {
+            _identifyLog.Add("Abgebrochen.");
+        }
+        catch (Exception ex)
+        {
+            Logger.LogWarning(ex, "Auto-identify of {Path} failed", Request.ArchivePath);
+            await Ui.ShowErrorAsync("Automatisch identifizieren", "Die Identifikation ist fehlgeschlagen: " + ex.Message);
+        }
+        finally
+        {
+            _identifying = false;
+            _rateLimit = null;
+        }
+
+        if (result is not null)
+        {
+            await HandleIdentificationAsync(result);
+        }
+    }
+
+    private async Task HandleIdentificationAsync(IdentificationResult result)
+    {
+        var candidates = result.Candidates;
+        switch (result.Outcome)
+        {
+            case IdentificationOutcome.SingleGoodMatch when candidates.Count > 0:
+                await UpdateMatchAsync(candidates[0]);
+                break;
+            case IdentificationOutcome.NoMatches:
+                await Ui.ShowMessageAsync("Ergebnis der automatischen Identifikation", "Keine Treffer gefunden :-(");
+                break;
+            case IdentificationOutcome.SingleBadCoverScore when candidates.Count > 0:
+                await Ui.ShowMessageAsync("Ergebnis der automatischen Identifikation", "Ein Treffer gefunden, aber das Cover scheint nicht zu passen. Bitte vor dem Übernehmen prüfen!", MudBlazor.Severity.Warning);
+                await UpdateMatchAsync(candidates[0]);
+                break;
+            case IdentificationOutcome.MultipleBadCoverScores when candidates.Count > 0:
+                await Ui.ShowMessageAsync("Ergebnis der automatischen Identifikation", "Mögliche Treffer gefunden, aber ohne sichere Übereinstimmung. Bitte manuell fortfahren.");
+                await ChooseMatchAsync(candidates);
+                break;
+            case IdentificationOutcome.MultipleGoodMatches when candidates.Count > 0:
+                await Ui.ShowMessageAsync("Ergebnis der automatischen Identifikation", "Mehrere wahrscheinliche Treffer gefunden. Bitte auswählen.");
+                await ChooseMatchAsync(candidates);
+                break;
+            case IdentificationOutcome.Failed:
+                await Ui.ShowErrorAsync("Automatisch identifizieren", result.Message ?? "Die Identifikation ist fehlgeschlagen.");
+                break;
+            default:
+                await Ui.ShowMessageAsync("Ergebnis der automatischen Identifikation", "Manuelle Auswahl nötig :-(");
+                break;
+        }
+    }
+
+    private async Task ChooseMatchAsync(IReadOnlyList<IssueResult> candidates)
+    {
+        var chosen = await Dialogs.ShowMatchSelectionAsync(new MatchSelectionRequest(Request.ArchivePath, candidates));
+        if (chosen is not null)
+        {
+            await UpdateMatchAsync(chosen);
+        }
+    }
+
+    /// <summary>Selects the matched series (when listed) and opens the issue selection with the matched issue pre-selected.</summary>
+    private async Task UpdateMatchAsync(IssueResult match)
+    {
+        var listed = Find(match.Series.Id);
+        if (listed is not null)
+        {
+            _selectedId = listed.Id;
+            ShowDetails(listed);
+        }
+
+        await ChooseIssueAsync(listed ?? match.Series, match.Metadata.Issue);
+    }
+
+    private void CancelIdentify() => _identifyCts?.Cancel(); // GD-02: ends cleanly, no error box
+
+    private void CancelAll()
+    {
+        _generation++;
+        _cts.Cancel(); // GD-07: the search really stops
+        _identifyCts?.Cancel();
+        MudDialog.Cancel();
+    }
+
+    /// <inheritdoc />
+    public void Dispose()
+    {
+        _generation++;
+        _cts.Cancel();
+        _cts.Dispose();
+        _identifyCts?.Cancel();
+        _identifyCts?.Dispose();
+    }
 }

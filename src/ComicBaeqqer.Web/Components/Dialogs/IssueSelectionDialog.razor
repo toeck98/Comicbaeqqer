@@ -1,19 +1,103 @@
-@* Ausgabe auswählen (module web-dialogs-projects). Spec: docs/spec/09-gui-dialogs.md §2.
+@* Ausgabe auswählen (module web-dialogs-projects). Spec: docs/spec/09-gui-dialogs.md §2 (GD-06, GD-07, GD-09, GD-10, GD-17, GD-18).
    CONTRACT (frozen): opened only via IDialogLauncher; parameter Request (IssueSelectionRequest); closes with
    MudDialog.Close(DialogResult.Ok<IssueSelectionResult>(...)) or MudDialog.Cancel().
-   Issues of the series (IMetadataSource.FetchIssuesInSeriesAsync), natural issue sort (IssueNumberComparer, gui-dialogs-issue-sort.json),
-   date column (gui-dialogs-date-column.json), preselect (gui-dialogs-issue-preselect.json), cover + description of the selected issue. *@
+   Issue list of the series (sortable, filter box, numeric issue sort), cover + alternates, description, link; pre-selects the requested
+   number (first match in sorted order); cancel really cancels the fetch; errors are shown with "Erneut versuchen". *@
+@using ComicBaeqqer.Online.Sources
+@implements IDisposable
+@inject IMetadataSourceRegistry Sources
+@inject IUiDialogService Ui
+@inject ILogger<IssueSelectionDialog> Logger
 
 <MudDialog>
     <DialogContent>
-        <MudText Class="cb-placeholder">Platzhalter: Ausgabe auswählen – wird im Modul web-dialogs-projects implementiert.</MudText>
+        <div class="d-flex flex-wrap" style="gap:16px;">
+            <div style="flex:1 1 480px;min-width:0;">
+                <MudText Typo="Typo.subtitle1" data-testid="issue-title">@Request.Series.Name@(Request.Series.StartYear is { } y ? $" ({OnlineDialogText.SeriesYear(y)})" : "")</MudText>
+                <RateLimitNotice Wait="_rateLimit" OnCancel="CancelAll" />
+                @if (_loading)
+                {
+                    <div class="d-flex align-center my-4" data-testid="issue-loading">
+                        <MudProgressCircular Indeterminate="true" Size="Size.Small" Class="mr-3" />
+                        <MudText>Ausgaben werden geladen …</MudText>
+                        <MudButton Class="ml-3" Size="Size.Small" OnClick="CancelAll" data-testid="issue-cancel-load">Abbrechen</MudButton>
+                    </div>
+                }
+                else if (_error is not null)
+                {
+                    <MudAlert Severity="Severity.Error" Class="my-2" data-testid="issue-error">
+                        @_error
+                        <MudButton Size="Size.Small" Class="ml-3" OnClick="LoadAsync" data-testid="issue-retry">Erneut versuchen</MudButton>
+                    </MudAlert>
+                }
+                else
+                {
+                    <input type="text" class="mud-input-slot mud-input-root-outlined" style="width:100%;margin:4px 0;padding:6px;" placeholder="Filter" aria-label="Filter"
+                           data-testid="issue-filter" value="@_filter" @oninput="e => _filter = e.Value?.ToString() ?? string.Empty" />
+                    <div style="max-height:360px;overflow:auto;">
+                        <table class="mud-table-root" style="width:100%;" data-testid="issue-table">
+                            <thead>
+                                <tr>
+                                    <th><button type="button" style="background:none;border:none;padding:0;font:inherit;font-weight:600;cursor:pointer;color:inherit;" @onclick="() => SortBy(0)" data-testid="issue-sort-number">Ausgabe@(SortMark(0))</button></th>
+                                    <th><button type="button" style="background:none;border:none;padding:0;font:inherit;font-weight:600;cursor:pointer;color:inherit;" @onclick="() => SortBy(1)" data-testid="issue-sort-date">Datum@(SortMark(1))</button></th>
+                                    <th><button type="button" style="background:none;border:none;padding:0;font:inherit;font-weight:600;cursor:pointer;color:inherit;" @onclick="() => SortBy(2)" data-testid="issue-sort-title">Titel@(SortMark(2))</button></th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach (var issue in Visible())
+                                {
+                                    var id = issue.IssueId!;
+                                    var date = OnlineDialogText.IssueDate(issue.Year, issue.Month);
+                                    <tr @key="id" class="@(id == _selectedId ? "mud-selected-item" : null)" style="cursor:pointer;@(id == _selectedId ? "background:var(--mud-palette-action-default-hover);" : "")"
+                                        data-testid="issue-row" data-issue-id="@id" @onclick="() => SelectAsync(id)" @ondblclick="() => AcceptAsync(id)">
+                                        <td title="@issue.Issue">@issue.Issue</td>
+                                        <td title="@date">@date</td>
+                                        <td title="@issue.Title">@issue.Title</td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                        @if (_issues.Count == 0)
+                        {
+                            <MudText Class="my-2" data-testid="issue-empty">Diese Serie enthält keine Ausgaben.</MudText>
+                        }
+                    </div>
+                    <div class="mt-2" style="max-height:160px;overflow:auto;" data-testid="issue-description">@((MarkupString)_description)</div>
+                }
+            </div>
+            <div style="flex:0 0 300px;max-width:100%;">
+                <CoverGallery Urls="_coverUrls" />
+                <MudText Typo="Typo.caption" Class="mt-2">@((MarkupString)Attribution)</MudText>
+                @if (_link is not null)
+                {
+                    <div><a href="@_link" target="_blank" rel="noopener noreferrer" data-testid="issue-link">Link zur Ausgabe</a></div>
+                }
+            </div>
+        </div>
     </DialogContent>
     <DialogActions>
-        <MudButton OnClick="Cancel">Abbrechen</MudButton>
+        <MudButton OnClick="CancelAll" data-testid="issue-cancel">Abbrechen</MudButton>
+        <MudButton Variant="Variant.Filled" Color="Color.Primary" Disabled="@(_selectedId is null)" OnClick="() => AcceptAsync(_selectedId!)" data-testid="issue-ok">OK</MudButton>
     </DialogActions>
 </MudDialog>
 
 @code {
+    private readonly List<GenericMetadata> _issues = [];
+    private readonly HashSet<string> _detailed = new(StringComparer.Ordinal);
+    private CancellationTokenSource _cts = new();
+    private int _generation;
+    private int _detailGeneration;
+    private bool _loading = true;
+    private string? _error;
+    private string _filter = "";
+    private string? _selectedId;
+    private int _sortColumn;
+    private bool _descending;
+    private RateLimitWait? _rateLimit;
+    private string _description = "";
+    private string? _link;
+    private IReadOnlyList<string?> _coverUrls = [];
+
     /// <summary>Dialog instance (cascaded by MudBlazor).</summary>
     [CascadingParameter]
     private IMudDialogInstance MudDialog { get; set; } = default!;
@@ -22,5 +106,189 @@
     [Parameter]
     public IssueSelectionRequest Request { get; set; } = default!;
 
-    private void Cancel() => MudDialog.Cancel();
+    private IMetadataSource? Source => Sources.Find(Request.SourceId);
+
+    private string Attribution => Source?.AttributionHtml ?? "";
+
+    protected override async Task OnInitializedAsync() => await LoadAsync();
+
+    private async Task LoadAsync()
+    {
+        // GD-10: every query starts from scratch (no stale selection, no stale wanted number)
+        var generation = ++_generation;
+        _cts.Cancel();
+        _cts.Dispose();
+        _cts = new CancellationTokenSource();
+        var token = _cts.Token;
+        _loading = true;
+        _error = null;
+        _rateLimit = null;
+        _issues.Clear();
+        _selectedId = null;
+        ShowDetails(null);
+        var source = Source;
+        if (source is null)
+        {
+            _loading = false;
+            _error = $"Die Metadatenquelle '{Request.SourceId}' ist nicht verfügbar.";
+            return;
+        }
+
+        try
+        {
+            var options = new MetadataRequestOptions { RateLimitProgress = new CallbackProgress<RateLimitWait>(w => _ = Notify(w, generation)) };
+            var issues = await source.FetchIssuesInSeriesAsync(Request.Series.Id, options, token);
+            if (generation != _generation)
+            {
+                return; // superseded (GD-07/GD-11)
+            }
+
+            _issues.AddRange(issues.Where(i => !string.IsNullOrEmpty(i.IssueId)));
+            _sortColumn = 0;
+            _descending = false;
+            var sorted = Sorted(_issues, 0, false);
+            var index = OnlineDialogText.PreselectIndex([.. sorted.Select(i => i.Issue)], Request.IssueNumber);
+            _loading = false;
+            _rateLimit = null;
+            if (index >= 0)
+            {
+                await SelectAsync(sorted[index].IssueId!);
+            }
+        }
+        catch (OperationCanceledException)
+        {
+            // cancelled by the user or superseded: nothing to show
+        }
+        catch (Exception ex)
+        {
+            Logger.LogWarning(ex, "Loading the issues of series {SeriesId} failed", Request.Series.Id);
+            if (generation == _generation)
+            {
+                _error = "Die Ausgaben konnten nicht geladen werden: " + ex.Message;
+                _loading = false;
+                _rateLimit = null;
+            }
+        }
+        finally
+        {
+            if (generation == _generation)
+            {
+                _loading = false;
+            }
+        }
+    }
+
+    private async Task Notify(RateLimitWait wait, int generation)
+    {
+        await InvokeAsync(() =>
+        {
+            if (generation != _generation)
+            {
+                return;
+            }
+
+            _rateLimit = wait;
+            Ui.Notify(OnlineDialogText.RateLimitMessageGerman(wait), NotificationLevel.Warning);
+            StateHasChanged();
+        });
+    }
+
+    private static IReadOnlyList<GenericMetadata> Sorted(IEnumerable<GenericMetadata> items, int column, bool descending) => column switch
+    {
+        0 => OnlineDialogText.SortIssues(items, i => i.Issue, descending),
+        1 => [.. (descending ? items.OrderByDescending(i => OnlineDialogText.IssueDate(i.Year, i.Month), StringComparer.Ordinal) : items.OrderBy(i => OnlineDialogText.IssueDate(i.Year, i.Month), StringComparer.Ordinal))],
+        _ => [.. (descending ? items.OrderByDescending(i => i.Title ?? "", StringComparer.CurrentCultureIgnoreCase) : items.OrderBy(i => i.Title ?? "", StringComparer.CurrentCultureIgnoreCase))],
+    };
+
+    private IReadOnlyList<GenericMetadata> Visible() =>
+        Sorted(_issues.Where(i => SeriesRanking.MatchesFilter(_filter, [i.Issue, OnlineDialogText.IssueDate(i.Year, i.Month), i.Title])), _sortColumn, _descending);
+
+    private void SortBy(int column)
+    {
+        _descending = _sortColumn == column && !_descending;
+        _sortColumn = column;
+    }
+
+    private string SortMark(int column) => _sortColumn != column ? "" : _descending ? " ▼" : " ▲";
+
+    private async Task SelectAsync(string id)
+    {
+        if (_selectedId == id)
+        {
+            return;
+        }
+
+        _selectedId = id;
+        var generation = ++_detailGeneration;
+        var issue = _issues.FirstOrDefault(i => i.IssueId == id);
+        ShowDetails(issue);
+        if (issue is null || _detailed.Contains(id) || Source is not { } source)
+        {
+            return;
+        }
+
+        if (string.IsNullOrEmpty(issue.Issue) || issue.Year is null || issue.Month is null || issue.CoverImage is null || string.IsNullOrEmpty(issue.Title))
+        {
+            try
+            {
+                var options = new MetadataRequestOptions { RateLimitProgress = new CallbackProgress<RateLimitWait>(w => _ = Notify(w, _generation)) };
+                var fetched = await source.FetchIssueAsync(id, options, _cts.Token);
+                if (fetched is not null)
+                {
+                    // GD-12: update the model item by id, never by visual row
+                    var position = _issues.FindIndex(i => i.IssueId == id);
+                    if (position >= 0)
+                    {
+                        fetched.IssueId ??= id;
+                        _issues[position] = fetched;
+                        _detailed.Add(id);
+                    }
+                }
+            }
+            catch (Exception ex) when (ex is not OperationCanceledException)
+            {
+                Logger.LogDebug(ex, "Issue details of {IssueId} could not be loaded", id); // keep the partial record
+            }
+        }
+
+        if (generation == _detailGeneration && _selectedId == id)
+        {
+            _rateLimit = null;
+            ShowDetails(_issues.FirstOrDefault(i => i.IssueId == id));
+        }
+    }
+
+    private void ShowDetails(GenericMetadata? issue)
+    {
+        _description = DescriptionHtml.Sanitize(issue?.Description);
+        _link = issue?.WebLinks.FirstOrDefault(l => l.IsValid)?.Uri?.AbsoluteUri;
+        _coverUrls = issue is null ? [] : [issue.CoverImage?.Url, .. issue.AlternateImages.Select(a => a.Url)];
+    }
+
+    private Task AcceptAsync(string id)
+    {
+        var issue = _issues.FirstOrDefault(i => i.IssueId == id);
+        if (issue is null)
+        {
+            return Task.CompletedTask;
+        }
+
+        MudDialog.Close(DialogResult.Ok(new IssueSelectionResult(id, issue.Issue ?? "")));
+        return Task.CompletedTask;
+    }
+
+    private void CancelAll()
+    {
+        _generation++;
+        _cts.Cancel(); // GD-07: the fetch really stops
+        MudDialog.Cancel();
+    }
+
+    /// <inheritdoc />
+    public void Dispose()
+    {
+        _generation++;
+        _cts.Cancel();
+        _cts.Dispose();
+    }
 }

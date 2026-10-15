@@ -1,0 +1,24 @@
+@* Visible rate-limit waiting with cancel (KI-REQ-06). Module web-dialogs-projects. Spec: docs/spec/09-gui-dialogs.md §1.9. *@
+
+@if (Wait is { } wait)
+{
+    <MudAlert Severity="Severity.Warning" Dense="true" Class="mb-2" data-testid="rate-limit">
+        <div class="d-flex align-center">
+            <span data-testid="rate-limit-text">@OnlineDialogText.RateLimitMessageGerman(wait)</span>
+            @if (OnCancel.HasDelegate)
+            {
+                <MudButton Size="Size.Small" Class="ml-3" OnClick="OnCancel" data-testid="rate-limit-cancel">Abbrechen</MudButton>
+            }
+        </div>
+    </MudAlert>
+}
+
+@code {
+    /// <summary>Current wait, null when none.</summary>
+    [Parameter]
+    public RateLimitWait? Wait { get; set; }
+
+    /// <summary>Cancel callback (button hidden without handler).</summary>
+    [Parameter]
+    public EventCallback OnCancel { get; set; }
+}
