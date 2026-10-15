@@ -123,9 +123,6 @@ public sealed partial class WorkspaceActions : IWorkspaceActions
     public Task UndoJobAsync(Guid jobId) => throw new NotImplementedException("web-explorer-editor: see docs/plans/04-massenbearbeitung.md (Rückgängig machen)");
 
     /// <inheritdoc />
-    public Task AddToProjectAsync(bool useActiveTarget) => throw new NotImplementedException("web-explorer-editor: see docs/plans/03-projektansicht.md (Dateien hinzufügen)");
-
-    /// <inheritdoc />
     public Task CopyPathAsync() => throw new NotImplementedException("web-explorer-editor: see docs/plans/02-dateiexplorer.md (Aktionen: Pfad kopieren)");
 
 

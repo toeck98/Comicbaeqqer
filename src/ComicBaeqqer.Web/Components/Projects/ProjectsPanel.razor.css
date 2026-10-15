@@ -1,0 +1,71 @@
+.cb-projects-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+}
+
+.cb-project-form {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    margin: 4px 0 8px;
+}
+
+.cb-project-form-buttons {
+    display: flex;
+    justify-content: flex-end;
+    gap: 4px;
+}
+
+.cb-project-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+}
+
+.cb-project {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 2px 4px;
+    border-radius: 4px;
+    border: 1px solid transparent;
+}
+
+.cb-project.cb-drop {
+    border-color: var(--mud-palette-primary);
+    background: var(--mud-palette-action-default-hover);
+}
+
+.cb-project.cb-target .cb-project-name {
+    font-weight: 600;
+}
+
+.cb-project-name {
+    flex: 1 1 auto;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    color: inherit;
+    text-decoration: none;
+}
+
+.cb-project-count {
+    font-size: 0.75rem;
+    opacity: 0.7;
+}
+
+.cb-project-actions {
+    display: none;
+    white-space: nowrap;
+}
+
+.cb-project:hover .cb-project-actions,
+.cb-project:focus-within .cb-project-actions {
+    display: inline;
+}
+
+.cb-muted {
+    opacity: 0.7;
+}

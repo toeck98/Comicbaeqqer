@@ -2,17 +2,57 @@
    CONTRACT (frozen): opened only via IDialogLauncher; parameter Request (AddToProjectRequest); closes with
    MudDialog.Close(DialogResult.Ok<AddToProjectResult>(...)) or MudDialog.Cancel().
    Choose an existing project or 'Neues Projekt …' (creates it via IProjectStore), option 'als aktives Ziel verwenden'. *@
+@inject IProjectStore Store
+@inject IUserContext User
+@inject IWorkspace Workspace
+@inject ILogger<AddToProjectDialog> Logger
 
 <MudDialog>
     <DialogContent>
-        <MudText Class="cb-placeholder">Platzhalter: Zu Projekt hinzufügen – wird im Modul web-dialogs-projects implementiert.</MudText>
+        <MudText Class="mb-2" data-testid="addproj-count">@CountText</MudText>
+        @if (_error is not null)
+        {
+            <MudAlert Severity="Severity.Error" Dense="true" Class="mb-2" data-testid="addproj-error">@_error</MudAlert>
+        }
+
+        @if (!_loaded)
+        {
+            <MudProgressLinear Indeterminate="true" />
+        }
+        else
+        {
+            <MudSelect T="Guid" Label="Projekt" Value="_selected" ValueChanged="OnSelected" Disabled="@_busy" data-testid="addproj-select">
+                @foreach (var project in _projects)
+                {
+                    <MudSelectItem T="Guid" Value="project.Id">@project.Name (@project.ItemCount)</MudSelectItem>
+                }
+                <MudSelectItem T="Guid" Value="NewProjectKey">Neues Projekt …</MudSelectItem>
+            </MudSelect>
+            @if (_selected == NewProjectKey)
+            {
+                <MudTextField T="string" Label="Name des neuen Projekts" @bind-Value="_newName" Immediate="true" Disabled="@_busy" Class="mt-2" data-testid="addproj-name" />
+            }
+
+            <MudCheckBox T="bool" @bind-Value="_setActive" Label="Als aktives Ziel verwenden (Strg+P fügt ohne Rückfrage hinzu)" Class="mt-2" data-testid="addproj-active" />
+        }
     </DialogContent>
     <DialogActions>
-        <MudButton OnClick="Cancel">Abbrechen</MudButton>
+        <MudButton OnClick="Cancel" Disabled="@_busy" data-testid="addproj-cancel">Abbrechen</MudButton>
+        <MudButton Color="Color.Primary" Variant="Variant.Filled" OnClick="OkAsync" Disabled="@(!CanOk)" data-testid="addproj-ok">Hinzufügen</MudButton>
     </DialogActions>
 </MudDialog>
 
 @code {
+    private static readonly Guid NewProjectKey = Guid.Empty;
+
+    private IReadOnlyList<Project> _projects = [];
+    private Guid _selected = NewProjectKey;
+    private string _newName = "";
+    private bool _setActive;
+    private bool _loaded;
+    private bool _busy;
+    private string? _error;
+
     /// <summary>Dialog instance (cascaded by MudBlazor).</summary>
     [CascadingParameter]
     private IMudDialogInstance MudDialog { get; set; } = default!;
@@ -20,6 +60,59 @@
     /// <summary>Request (set by IDialogLauncher).</summary>
     [Parameter]
     public AddToProjectRequest Request { get; set; } = default!;
+
+    private string CountText => Request.FileCount == 1 ? "1 Datei zu einem Projekt hinzufügen" : $"{Request.FileCount} Dateien zu einem Projekt hinzufügen";
+
+    private bool CanOk => _loaded && !_busy && (_selected != NewProjectKey || !string.IsNullOrWhiteSpace(_newName));
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            _projects = await Store.GetProjectsAsync(await User.GetProjectOwnerAsync(), CancellationToken.None);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            Logger.LogWarning(ex, "Project list could not be loaded");
+            _error = "Die Projekte konnten nicht geladen werden: " + ex.Message;
+        }
+
+        // preselect the active target project, else the first project; no project yet -> "Neues Projekt …"
+        var target = Workspace.TargetProjectId;
+        _selected = _projects.FirstOrDefault(p => p.Id == target)?.Id ?? _projects.FirstOrDefault()?.Id ?? NewProjectKey;
+        _setActive = target is not null && _selected == target;
+        _loaded = true;
+    }
+
+    private void OnSelected(Guid id) => _selected = id;
+
+    private async Task OkAsync()
+    {
+        if (!CanOk)
+        {
+            return;
+        }
+
+        _busy = true;
+        _error = null;
+        try
+        {
+            var id = _selected;
+            if (id == NewProjectKey)
+            {
+                var created = await Store.CreateAsync(_newName.Trim(), null, await User.GetProjectOwnerAsync(), false, CancellationToken.None);
+                id = created.Id;
+            }
+
+            MudDialog.Close(DialogResult.Ok(new AddToProjectResult(id, _setActive)));
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            Logger.LogWarning(ex, "Creating the project failed");
+            _error = "Das Projekt konnte nicht angelegt werden: " + ex.Message;
+            _busy = false;
+        }
+    }
 
     private void Cancel() => MudDialog.Cancel();
 }
