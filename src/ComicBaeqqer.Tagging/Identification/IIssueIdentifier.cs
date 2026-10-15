@@ -179,7 +179,27 @@ public sealed record IdentificationResult
 
     /// <summary>Log lines of the run (for the job log).</summary>
     public IReadOnlyList<string> Log { get; init; } = [];
+
+    /// <summary>Structured detail for the UI (volume path: issue/volume that was not found, no issue number, ...), null if none.</summary>
+    public IdentificationDetail? Detail { get; init; }
 }
+
+/// <summary>A volume (series) mentioned by an <see cref="IdentificationDetail"/>.</summary>
+/// <param name="Id">Plain source id (no "4050-" prefix).</param>
+/// <param name="Name">Series name, null if the volume does not exist.</param>
+/// <param name="StartYear">Start year, if known.</param>
+/// <param name="IssueCount">Number of issues in the volume, if known.</param>
+public sealed record IdentifiedVolume(string Id, string? Name, int? StartYear, int? IssueCount);
+
+/// <summary>
+/// Machine readable reason of a volume-path result so the UI can build a localised message (plan 05).
+/// Codes: "issue-not-in-volume", "volume-not-found", "no-issue-number", "not-enough-info", "no-volume".
+/// </summary>
+/// <param name="Code">Reason code.</param>
+/// <param name="IssueNumber">Normalised issue number that was searched, if any.</param>
+/// <param name="Volumes">Volumes involved.</param>
+/// <param name="Reloaded">True if the issue list was reloaded fresh once (#846).</param>
+public sealed record IdentificationDetail(string Code, string? IssueNumber, IReadOnlyList<IdentifiedVolume> Volumes, bool Reloaded);
 
 /// <summary>
 /// Classic auto-identification (Python <c>IssueIdentifier.identify</c>, docs/spec/06-identification.md §3): search keys
@@ -224,7 +244,7 @@ public interface IIssueIdentifier
 }
 
 /// <summary>Default <see cref="IIssueIdentifier"/> (module tagging-identify).</summary>
-public sealed class IssueIdentifier : IIssueIdentifier
+public sealed partial class IssueIdentifier : IIssueIdentifier
 {
     private readonly ILogger<IssueIdentifier> _logger;
 
@@ -246,33 +266,19 @@ public sealed class IssueIdentifier : IIssueIdentifier
     /// <summary>Hasher.</summary>
     public IImageHasher Hasher { get; }
 
-    /// <inheritdoc />
-    public Task<IdentificationResult> IdentifyAsync(
-        IComicArchive archive,
-        GenericMetadata localMetadata,
-        IdentificationHints hints,
-        IdentifierOptions options,
-        IProgress<IdentifyProgress>? progress,
-        IProgress<RateLimitWait>? rateLimitProgress,
-        CancellationToken cancellationToken)
-    {
-        _logger.LogDebug("Identify {Path}", archive.Path);
-        throw new NotImplementedException("tagging-identify: see docs/spec/06-identification.md §3, §4.2, SRC-27, ID-B1..ID-B16");
-    }
-
-    /// <inheritdoc />
-    public Task<IdentificationResult> IdentifyInVolumesAsync(
-        IComicArchive archive,
-        GenericMetadata localMetadata,
-        IReadOnlyList<string> volumeIds,
-        IdentificationHints hints,
-        IdentifierOptions options,
-        IProgress<IdentifyProgress>? progress,
-        IProgress<RateLimitWait>? rateLimitProgress,
-        CancellationToken cancellationToken) =>
-        throw new NotImplementedException("tagging-identify: see docs/plans/05-autotag-volume-id.md (Zuordnung der Hefte, Technische Umsetzung)");
-
     /// <summary>Pure mapping of spec 06 §4.2 (outcome + save_on_low_confidence -> status/match status).</summary>
-    public static (OperationStatus Status, MatchStatus MatchStatus) MapOutcome(IdentificationOutcome outcome, bool saveOnLowConfidence) =>
-        throw new NotImplementedException("tagging-identify: see docs/spec/06-identification.md §4.2, ID-B15");
+    public static (OperationStatus Status, MatchStatus MatchStatus) MapOutcome(IdentificationOutcome outcome, bool saveOnLowConfidence) => outcome switch
+    {
+        IdentificationOutcome.SingleGoodMatch => (OperationStatus.Success, MatchStatus.GoodMatch),
+        IdentificationOutcome.NoMatches => (OperationStatus.NoMatch, MatchStatus.NoMatch),
+
+        // ID-B15: a saved single low-confidence match keeps the LowConfidenceMatch match status.
+        IdentificationOutcome.SingleBadCoverScore => saveOnLowConfidence
+            ? (OperationStatus.Success, MatchStatus.LowConfidenceMatch)
+            : (OperationStatus.LowConfidence, MatchStatus.LowConfidenceMatch),
+        IdentificationOutcome.MultipleBadCoverScores => (OperationStatus.LowConfidence, MatchStatus.LowConfidenceMatch),
+        IdentificationOutcome.MultipleGoodMatches => (OperationStatus.MultipleMatches, MatchStatus.MultipleMatch),
+        IdentificationOutcome.Failed => (OperationStatus.FetchFailed, MatchStatus.GoodMatch),
+        _ => throw new ArgumentOutOfRangeException(nameof(outcome), outcome, null),
+    };
 }
