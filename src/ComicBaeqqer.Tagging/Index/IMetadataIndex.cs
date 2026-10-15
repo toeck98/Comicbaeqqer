@@ -1,8 +1,5 @@
 using ComicBaeqqer.Core.Archives;
 using ComicBaeqqer.Core.FileSystem;
-using ComicBaeqqer.Tagging.Data;
-using Microsoft.Extensions.Hosting;
-using Microsoft.Extensions.Logging;
 
 namespace ComicBaeqqer.Tagging.Index;
 
@@ -121,88 +118,4 @@ public interface IIndexingQueue
 
     /// <summary>Raised (on a background thread) after a row was written; views refresh their columns with InvokeAsync.</summary>
     event Action<IndexEntry>? Indexed;
-}
-
-/// <summary>Default <see cref="IMetadataIndex"/> (module tagging-data).</summary>
-public sealed class MetadataIndex : IMetadataIndex
-{
-    /// <summary>Migrations of component "metadata-index" (v1 = <see cref="AppDatabaseSchema.MetadataIndex"/>; append later versions here).</summary>
-    public static readonly IReadOnlyList<SchemaMigration> Migrations = AppDatabaseSchema.MetadataIndex;
-
-    /// <summary>Creates the index (no I/O in the constructor).</summary>
-    public MetadataIndex(IAppDatabase database, IComicArchiveFactory archives, IFileAccessPolicy policy, IFileEventBus events)
-    {
-        Database = database;
-        Archives = archives;
-        Policy = policy;
-        Events = events;
-    }
-
-    /// <summary>Database.</summary>
-    public IAppDatabase Database { get; }
-
-    /// <summary>Archive factory.</summary>
-    public IComicArchiveFactory Archives { get; }
-
-    /// <summary>Policy.</summary>
-    public IFileAccessPolicy Policy { get; }
-
-    /// <summary>File events.</summary>
-    public IFileEventBus Events { get; }
-
-    /// <inheritdoc />
-    public Task<IReadOnlyDictionary<FileLocation, IndexEntry>> GetAsync(IReadOnlyCollection<(FileLocation Location, FileVersion Version)> files, CancellationToken cancellationToken) =>
-        throw new NotImplementedException("tagging-data: see docs/plans/02-dateiexplorer.md (Metadaten-Index)");
-
-    /// <inheritdoc />
-    public Task<IndexEntry> IndexFileAsync(string fullPath, CancellationToken cancellationToken) =>
-        throw new NotImplementedException("tagging-data: see docs/plans/02-dateiexplorer.md (Metadaten-Index)");
-
-    /// <inheritdoc />
-    public Task<IReadOnlyList<IndexEntry>> FindByIssueIdAsync(string sourceIssueId, CancellationToken cancellationToken) =>
-        throw new NotImplementedException("tagging-data: see docs/plans/03-projektansicht.md (CBL-Import, Zuordnung)");
-
-    /// <inheritdoc />
-    public Task<IReadOnlyList<IndexEntry>> FindBySeriesAsync(string series, string issue, int? year, int yearTolerance, IReadOnlyCollection<string>? rootNames, CancellationToken cancellationToken) =>
-        throw new NotImplementedException("tagging-data: see docs/plans/03-projektansicht.md (CBL-Import, Zuordnung), KI-REQ-09");
-
-    /// <inheritdoc />
-    public Task<(int NotIndexed, int WithoutTags)> CountCoverageAsync(IReadOnlyCollection<string> rootNames, CancellationToken cancellationToken) =>
-        throw new NotImplementedException("tagging-data: see docs/plans/03-projektansicht.md (CBL-Import, Zuordnung)");
-
-    /// <inheritdoc />
-    public Task InvalidateAsync(FileLocation location, CancellationToken cancellationToken) =>
-        throw new NotImplementedException("tagging-data: see docs/plans/02-dateiexplorer.md (Index-Tests: erneute Prüfung)");
-}
-
-/// <summary>Hosted indexing worker + <see cref="IIndexingQueue"/> (module tagging-data). The stub idles so the host starts.</summary>
-public sealed class MetadataIndexingService : BackgroundService, IIndexingQueue
-{
-    private readonly ILogger<MetadataIndexingService> _logger;
-
-    /// <summary>Creates the service.</summary>
-    public MetadataIndexingService(IMetadataIndex index, ILogger<MetadataIndexingService> logger)
-    {
-        Index = index;
-        _logger = logger;
-    }
-
-    /// <summary>Index.</summary>
-    public IMetadataIndex Index { get; }
-
-#pragma warning disable CS0067 // stub: raised once indexing is implemented (tagging-data)
-    /// <inheritdoc />
-    public event Action<IndexEntry>? Indexed;
-#pragma warning restore CS0067
-
-    /// <inheritdoc />
-    public void Request(IEnumerable<string> fullPaths, IndexPriority priority, CancellationToken scope)
-    {
-        _logger.LogTrace("Indexing requested ({Priority})", priority);
-        throw new NotImplementedException("tagging-data: see docs/plans/02-dateiexplorer.md (Metadaten-Index: Vorrang, max N parallel, Abbruch)");
-    }
-
-    /// <inheritdoc />
-    protected override Task ExecuteAsync(CancellationToken stoppingToken) =>
-        Task.Delay(Timeout.Infinite, stoppingToken).ContinueWith(_ => { }, TaskScheduler.Default);
 }
