@@ -118,13 +118,19 @@ public static class TemplateEngine
 {
     /// <summary>Parses a template.</summary>
     /// <exception cref="TemplateException">Syntax error (unbalanced braces, positional field "{1}", bad conversion).</exception>
-    public static ParsedTemplate Parse(string template) =>
-        throw new NotImplementedException("core-templates-renamer: see docs/spec/07-renamer-cbl-cli-settings.md §1.5");
+    public static ParsedTemplate Parse(string template) => new(template, TemplateParser.ParseTokens(template));
 
     /// <summary>Renders a parsed template against <paramref name="values"/>.</summary>
     /// <exception cref="TemplateException">Value mode: unknown field; any mode: bad format spec / conversion for the value type.</exception>
-    public static TemplateRenderResult Render(ParsedTemplate template, ITemplateValueProvider values, TemplateRenderOptions options) =>
-        throw new NotImplementedException("core-templates-renamer: see docs/spec/07-renamer-cbl-cli-settings.md §1.7, docs/plans/04-massenbearbeitung.md (Auswertung)");
+    public static TemplateRenderResult Render(ParsedTemplate template, ITemplateValueProvider values, TemplateRenderOptions options)
+    {
+        ArgumentNullException.ThrowIfNull(template);
+        ArgumentNullException.ThrowIfNull(values);
+        ArgumentNullException.ThrowIfNull(options);
+        var renderer = new TemplateRenderer(values, options);
+        var text = renderer.Render(template.Tokens);
+        return new TemplateRenderResult(text, renderer.Warnings);
+    }
 
     /// <summary>
     /// Builds the field dictionary of a metadata object from a COPY (never mutates it, R-1/SRC-05): all GenericMetadata fields
@@ -132,9 +138,8 @@ public static class TemplateEngine
     /// singulars, credit_&lt;role&gt;/credit_item_&lt;role&gt; and the deprecated role aliases (spec 07 §1.9/§1.10).
     /// </summary>
     public static IReadOnlyDictionary<string, object?> BuildMetadataFields(GenericMetadata metadata, int issueZeroPadding, string culture) =>
-        throw new NotImplementedException("core-templates-renamer: see docs/spec/07-renamer-cbl-cli-settings.md §1.9, §1.10, R-1, R-2");
+        MetadataFieldValues.Build(metadata, issueZeroPadding, culture);
 
     /// <summary>Names of all fields available for templates (template help, {x} menu of the bulk editor).</summary>
-    public static IReadOnlyList<string> KnownFieldNames =>
-        throw new NotImplementedException("core-templates-renamer: see docs/spec/07-renamer-cbl-cli-settings.md §1.10, docs/spec/09-gui-dialogs.md §11.9");
+    public static IReadOnlyList<string> KnownFieldNames => MetadataFieldValues.KnownFieldNames;
 }

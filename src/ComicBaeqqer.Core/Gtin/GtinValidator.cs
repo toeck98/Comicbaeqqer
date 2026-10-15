@@ -34,9 +34,80 @@ public enum GtinKind
 public static class GtinValidator
 {
     /// <summary>Validates and classifies a code.</summary>
-    public static GtinKind Classify(string? code) =>
-        throw new NotImplementedException("core-templates-renamer: see docs/spec/07-renamer-cbl-cli-settings.md §3, G-1");
+    public static GtinKind Classify(string? code)
+    {
+        if (code is null)
+        {
+            return GtinKind.Invalid;
+        }
+
+        var s = code.Trim().Replace("-", "", StringComparison.Ordinal).Replace(" ", "", StringComparison.Ordinal);
+        if (s.Length == 0)
+        {
+            return GtinKind.Invalid;
+        }
+
+        if (s.Length == 10)
+        {
+            return IsValidIsbn10(s) ? GtinKind.Isbn10 : GtinKind.Invalid;
+        }
+
+        if (!s.All(char.IsAsciiDigit))
+        {
+            return GtinKind.Invalid;
+        }
+
+        return s.Length switch
+        {
+            8 => HasValidCheckDigit(s) ? GtinKind.Ean8 : GtinKind.Invalid,
+            12 => HasValidCheckDigit(s) ? GtinKind.UpcA : GtinKind.Invalid,
+            13 => HasValidCheckDigit(s) ? GtinKind.Ean13 : GtinKind.Invalid,
+            14 => HasValidCheckDigit(s) ? GtinKind.Gtin14 : GtinKind.Invalid,
+            17 => HasValidCheckDigit(s[..12]) ? GtinKind.UpcWithAddOn : GtinKind.Invalid,
+            _ => GtinKind.Invalid,
+        };
+    }
 
     /// <summary><c>Classify(code) != Invalid</c>.</summary>
     public static bool IsValid(string? code) => Classify(code) != GtinKind.Invalid;
+
+    /// <summary>GS1 check digit: weights 3,1,3,1,... counted from the RIGHT starting left of the check digit (fix G-1).</summary>
+    private static bool HasValidCheckDigit(string digits)
+    {
+        var sum = 0;
+        var weight = 3;
+        for (var i = digits.Length - 2; i >= 0; i--)
+        {
+            sum += (digits[i] - '0') * weight;
+            weight = 4 - weight;
+        }
+
+        return (10 - (sum % 10)) % 10 == digits[^1] - '0';
+    }
+
+    private static bool IsValidIsbn10(string s)
+    {
+        var sum = 0;
+        for (var i = 0; i < 10; i++)
+        {
+            var c = s[i];
+            int value;
+            if (char.IsAsciiDigit(c))
+            {
+                value = c - '0';
+            }
+            else if (i == 9 && c is 'X' or 'x')
+            {
+                value = 10;
+            }
+            else
+            {
+                return false;
+            }
+
+            sum += value * (10 - i);
+        }
+
+        return sum % 11 == 0;
+    }
 }
