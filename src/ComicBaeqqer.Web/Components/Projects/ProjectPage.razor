@@ -3,18 +3,235 @@
    (IFileSetFactory.CreateProjectSet), shows header (name, description, counts), grouping by folder / flat by series+number /
    custom order, project status column + filter ("nur Dateien mit Problemen"), "Aus Projekt entfernen", "Im Explorer zeigen",
    missing files ("Erneut suchen", "Entfernen"), CSV export. Same list, editor and actions as the explorer. *@
+@implements IAsyncDisposable
+@inject IFileSetFactory Factory
+@inject IWorkspace Workspace
+@inject IProjectStore Store
+@inject IUiDialogService Ui
+@inject NavigationManager Nav
+@inject IJSRuntime JS
+@inject ILogger<ProjectPage> Logger
 
-<PageTitle>Projekt – ComicBäqqer</PageTitle>
+<PageTitle>@(_set?.Title is { Length: > 0 } title ? title : "Projekt") – ComicBäqqer</PageTitle>
 
 <WorkspaceFrame>
     <CenterContent>
-        <MudText Class="cb-placeholder">Platzhalter: Projektansicht @ProjectId – wird im Modul web-dialogs-projects implementiert.</MudText>
-        <FileList />
+        @if (_set is null)
+        {
+            <MudProgressLinear Indeterminate="true" />
+        }
+        else if (_set.NotFound)
+        {
+            <MudAlert Severity="Severity.Warning" data-testid="project-notfound">Dieses Projekt existiert nicht (mehr).</MudAlert>
+        }
+        else
+        {
+            @if (_set.Error is { } error)
+            {
+                <MudAlert Severity="Severity.Error" Dense="true" Class="mb-1" data-testid="project-error">@error</MudAlert>
+            }
+
+            <div class="cb-project-header" data-testid="project-header">
+                <MudText Typo="Typo.h6" data-testid="project-title">@_set.Title</MudText>
+                @if (_set.Project?.Description is { Length: > 0 } description)
+                {
+                    <MudText Typo="Typo.body2" Class="cb-muted" data-testid="project-description">@description</MudText>
+                }
+
+                <MudText Typo="Typo.caption" data-testid="project-counts">@CountsText</MudText>
+            </div>
+
+            <div class="cb-project-bar">
+                <label>Ansicht
+                    <select data-testid="project-view" @onchange="OnViewChanged" value="@_set.ViewMode">
+                        <option value="@ProjectViewMode.CustomOrder">Eigene Reihenfolge</option>
+                        <option value="@ProjectViewMode.ByFolder">Nach Ordner gruppiert</option>
+                        <option value="@ProjectViewMode.Flat">Flach (Serie, Nr.)</option>
+                    </select>
+                </label>
+                <label>Status
+                    <select data-testid="project-filter" @onchange="OnFilterChanged" value="@_set.StatusFilter">
+                        <option value="@ProjectStatusFilter.All">Alle</option>
+                        <option value="@ProjectStatusFilter.Problems">Nur Dateien mit Problemen</option>
+                        <option value="@ProjectStatusFilter.Succeeded">Nur erfolgreiche</option>
+                        <option value="@ProjectStatusFilter.Missing">Nur fehlende</option>
+                    </select>
+                </label>
+                <MudButton Size="Size.Small" StartIcon="@Icons.Material.Filled.Refresh" OnClick="ReloadAsync" data-testid="project-refresh">Aktualisieren</MudButton>
+                <MudButton Size="Size.Small" Disabled="@(_set.ProblemCount == 0)" OnClick="SelectProblemsAsync" data-testid="project-select-problems">Probleme auswählen</MudButton>
+                <MudButton Size="Size.Small" Disabled="@(Workspace.Selection.Count == 0)" OnClick="RemoveSelectedAsync" data-testid="project-remove">Aus Projekt entfernen</MudButton>
+                <MudButton Size="Size.Small" Disabled="@(Workspace.Selection.Count == 0)" OnClick="ShowInExplorer" data-testid="project-show">Im Explorer zeigen</MudButton>
+                <MudButton Size="Size.Small" StartIcon="@Icons.Material.Filled.Download" Disabled="@_exporting" OnClick="ExportCsvAsync" data-testid="project-export">CSV exportieren</MudButton>
+            </div>
+
+            <ProjectList @ref="_list" Set="_set" />
+        }
     </CenterContent>
 </WorkspaceFrame>
 
 @code {
+    private ProjectFileSet? _set;
+    private ProjectList? _list;
+    private Guid _loadedId;
+    private bool _exporting;
+    private bool _disposed;
+    private IJSObjectReference? _module;
+
     /// <summary>Project id from the route.</summary>
     [Parameter]
     public Guid ProjectId { get; set; }
+
+    private string CountsText
+    {
+        get
+        {
+            var total = _set!.AllEntries.Count;
+            var text = total == 1 ? "1 Datei" : $"{total} Dateien";
+            if (_set.MissingCount > 0)
+            {
+                text += $" · {_set.MissingCount} fehlen";
+            }
+
+            if (_set.ProblemCount > 0)
+            {
+                text += $" · {_set.ProblemCount} mit Problemen";
+            }
+
+            return text;
+        }
+    }
+
+    protected override async Task OnParametersSetAsync()
+    {
+        if (_set is not null && _loadedId == ProjectId)
+        {
+            return;
+        }
+
+        await DisposeSetAsync();
+        _loadedId = ProjectId;
+        var set = (ProjectFileSet)Factory.CreateProjectSet(ProjectId);
+        _set = set;
+        set.Changed += OnSetChanged;
+        try
+        {
+            await Workspace.SetFileSetAsync(set, CancellationToken.None);
+            await set.LoadAsync(CancellationToken.None);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            Logger.LogWarning(ex, "Opening project {ProjectId} failed", ProjectId);
+            await Ui.ShowErrorAsync("Projekt öffnen", "Das Projekt konnte nicht geöffnet werden: " + ex.Message);
+        }
+    }
+
+    private void OnSetChanged() => _ = InvokeAsync(() =>
+    {
+        if (_disposed)
+        {
+            return;
+        }
+
+        try
+        {
+            StateHasChanged();
+        }
+        catch (ObjectDisposedException)
+        {
+            // circuit gone
+        }
+    });
+
+    private void OnViewChanged(ChangeEventArgs e) =>
+        _set?.SetView(Enum.TryParse<ProjectViewMode>(e.Value?.ToString(), out var mode) ? mode : ProjectViewMode.CustomOrder, _set.StatusFilter);
+
+    private void OnFilterChanged(ChangeEventArgs e) =>
+        _set?.SetView(_set.ViewMode, Enum.TryParse<ProjectStatusFilter>(e.Value?.ToString(), out var filter) ? filter : ProjectStatusFilter.All);
+
+    private Task ReloadAsync() => _set?.LoadAsync(CancellationToken.None) ?? Task.CompletedTask;
+
+    private Task SelectProblemsAsync() => _list?.SelectProblemsAsync() ?? Task.CompletedTask;
+
+    private async Task RemoveSelectedAsync()
+    {
+        var ids = Workspace.Selection.Where(e => e.ProjectItem is not null).Select(e => e.ProjectItem!.ItemId).ToList();
+        if (ids.Count == 0)
+        {
+            return;
+        }
+
+        try
+        {
+            await Store.RemoveItemsAsync(ProjectId, ids, CancellationToken.None);
+            Ui.Notify(ids.Count == 1 ? "1 Datei aus dem Projekt entfernt (die Datei bleibt erhalten)." : $"{ids.Count} Dateien aus dem Projekt entfernt (die Dateien bleiben erhalten).", NotificationLevel.Success);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            Logger.LogWarning(ex, "Removing items from project {ProjectId} failed", ProjectId);
+            await Ui.ShowErrorAsync("Aus Projekt entfernen", "Die Einträge konnten nicht entfernt werden: " + ex.Message);
+        }
+    }
+
+    private void ShowInExplorer()
+    {
+        if (Workspace.Selection.FirstOrDefault(e => e.Location is not null)?.Location is { } location)
+        {
+            Nav.NavigateTo(ExplorerUrls.For(ProjectViewLogic.FolderLocation(location)));
+        }
+    }
+
+    private async Task ExportCsvAsync()
+    {
+        if (_exporting)
+        {
+            return;
+        }
+
+        _exporting = true;
+        try
+        {
+            var buffer = new MemoryStream();
+            await Store.ExportCsvAsync(ProjectId, buffer, CancellationToken.None);
+            buffer.Position = 0;
+            _module ??= await JS.InvokeAsync<IJSObjectReference>("import", "./Components/Projects/ProjectPage.razor.js");
+            using var reference = new DotNetStreamReference(buffer);
+            await _module.InvokeVoidAsync("downloadFile", ProjectCsv.FileName(_set?.Title), reference);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            Logger.LogWarning(ex, "CSV export of project {ProjectId} failed", ProjectId);
+            await Ui.ShowErrorAsync("CSV exportieren", "Der Export ist fehlgeschlagen: " + ex.Message);
+        }
+        finally
+        {
+            _exporting = false;
+        }
+    }
+
+    private async Task DisposeSetAsync()
+    {
+        if (_set is { } set)
+        {
+            set.Changed -= OnSetChanged;
+            _set = null;
+            await set.DisposeAsync();
+        }
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        _disposed = true;
+        await DisposeSetAsync();
+        if (_module is not null)
+        {
+            try
+            {
+                await _module.DisposeAsync();
+            }
+            catch (Exception ex) when (ex is JSDisconnectedException or JSException or InvalidOperationException)
+            {
+                // circuit gone
+            }
+        }
+    }
 }

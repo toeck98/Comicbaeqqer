@@ -1,0 +1,19 @@
+.cb-project-header {
+    margin-bottom: 4px;
+}
+
+.cb-project-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 6px;
+}
+
+.cb-project-bar select {
+    margin-left: 4px;
+}
+
+.cb-muted {
+    opacity: 0.7;
+}
