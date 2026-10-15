@@ -53,7 +53,7 @@ Zuständigkeiten, Verträge und Regeln: `docs/IMPLEMENTATION-PLAN.md`.
 | P16 | Complicated-Parser, Dispatcher (core-filename-parser Teil 2) | fertig (7ce2a63). FN-07/12/13 wie Spezifikation nachgebildet (Optionen eingefroren), SplitWords No-op |
 | P17 | TemplateEngine, Renamer, Umbenennen-Vorschau (core-templates-renamer) | fertig (0c88706). Extra-Vektoren 10,11,34,35,74,76 mit korrigierten Erwartungen; ComicVineSource nutzt ComicVineIdParser noch nicht; CblTransformer/CblReadingListParser offen |
 | P18 | 7-Zip: Aufruf, Formaterkennung, Auflistung, Lesen (core-archives Teil 2) | fertig (eff49e1). Nur Lesen; -p nur bei Lesebefehlen; WriteChanges für 7z/tar und ArchiveConverter offen (nächstes Paket) |
-| P19 | 7-Zip: CB7 schreiben, CBR→CBZ/CB7 konvertieren, Entpack-Cache (core-archives Teil 3) | offen |
+| P19 | 7-Zip: CB7 schreiben, CBR→CBZ/CB7 konvertieren, Entpack-Cache (core-archives Teil 3) | fertig (f1e13c0) – 7z/TAR-Schreiben über SevenZipRewriter, ArchiveConverter (CBZ/CB7); RAR bleibt schreibgeschützt |
 | R3 | Review M3 | offen |
 
 ## M4 – Projekte und Massenbearbeitung
@@ -61,8 +61,8 @@ Zuständigkeiten, Verträge und Regeln: `docs/IMPLEMENTATION-PLAN.md`.
 | Paket | Inhalt | Status |
 |---|---|---|
 | P20 | Metadaten-Index, Indexierungsdienst (tagging-data Teil 1) | fertig (dcc6c02). ProjectStore, ReadingListMatcher, VolumeAssignmentStore folgen in Teil 2 |
-| P21 | Projekte, Volume-Zuordnungen (tagging-data Teil 2) | offen |
-| P22 | BulkEditEvaluator (bulk-edit Teil 1) | offen |
+| P21 | Projekte, Volume-Zuordnungen (tagging-data Teil 2) | fertig (278667a) – CSV mit ";" und BOM; ReadingListMatcher bleibt Stub (P30) |
+| P22 | BulkEditEvaluator (bulk-edit Teil 1) | fertig (75e65f8) – offen: BulkEditService, UndoJournal, PresetStore, Display (Teil 2) |
 | P23 | BulkEditService, Rückgängig-Journal, Vorlagen (bulk-edit Teil 2) | offen |
 | P24 | Web: Projekte-Bereich, Projektseite, ProjectFileSet | offen |
 | P25 | Web: Massenbearbeitungs-Editor und Vorschau | offen |
@@ -73,8 +73,8 @@ Zuständigkeiten, Verträge und Regeln: `docs/IMPLEMENTATION-PLAN.md`.
 | Paket | Inhalt | Status |
 |---|---|---|
 | P26 | Batch-Operationen (Umbenennen, Konvertieren, Tags löschen/kopieren, Dateiname parsen) | offen |
-| P27 | Quick-Tag, CBL-Transformation, GTIN | offen |
-| P28 | Web: Seitenliste, Mitwirkende, Jobs, Protokoll | offen |
+| P27 | Quick-Tag, CBL-Transformation, GTIN | fertig (545f480) – Bulk-Fetch ohne Treffer wird nicht in Bad-Id-Cache geschrieben; HttpClient-Timeout 30 s begrenzt |
+| P28 | Web: Seitenliste, Mitwirkende, Jobs, Protokoll | fertig (93c7db8) – offen: IWorkspaceActions.UndoJobAsync weiter Stub; ein einmaliger, nicht reproduzierbarer Testfehler |
 | P29 | Web: Einstellungsseite (alle Tabs), Vorlagen-Hilfe, Export-Dialog | offen |
 | P30 | CBL-Import (Leselisten-Parser, Matcher, Dialog) | offen |
 | R5 | Gesamt-Review, Gesamt-Test im Browser | offen |
@@ -117,3 +117,5 @@ Die Paketzahl ist eine Schätzung und wird nach dem Pilot (P1) angepasst.
 **Stand 15.10.2026 (Nach P15):** P1–P15 fertig und gemerged, 2464 Tests (3 Läufe stabil), 0 Warnungen. Ab hier laufen für diese Sitzung 5 Pakete parallel (Autopilot, Runden aus docs/plans/07 für M6 sind mit eingeplant).
 
 **Stand 15.10.2026 (Nach R2/P16/P17/P18/P20):** Welle R2, P16, P17, P18, P20 gemerged, 3242 Tests (3240 erfolgreich, 2 übersprungen laut Lauf), 3 Läufe stabil, Build ohne Warnungen.
+
+**Stand 15.10.2026 (Nach P19/P21/P22/P27/P28):** Welle P19, P21, P22, P27, P28 gemerged, 3693 Tests (3691 erfolgreich, 2 übersprungen), 3 Läufe stabil, Build ohne Warnungen.
