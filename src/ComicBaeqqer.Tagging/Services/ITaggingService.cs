@@ -118,16 +118,4 @@ public sealed partial class TaggingService : ITaggingService
 
     /// <summary>File access policy (write checks).</summary>
     public IFileAccessPolicy Policy { get; }
-
-    /// <inheritdoc />
-    public Task<OnlineMergeResult> FetchAndMergeAsync(GenericMetadata current, OnlineMatchRef match, TaggingContext context, ApplyMatchOptions options, CancellationToken cancellationToken) =>
-        throw new NotImplementedException("tagging-services: see docs/spec/09-gui-dialogs.md §1 (finish_query), docs/spec/06-identification.md §5.1, SRC-02");
-
-    /// <inheritdoc />
-    public Task<AutoTagFileResult> ApplyMatchAsync(string path, OnlineMatchRef match, TaggingContext context, ApplyMatchOptions options, CancellationToken cancellationToken) =>
-        throw new NotImplementedException("tagging-services: see docs/spec/09-gui-dialogs.md §9 (save_match), #815, GD-29, CLI-8");
-
-    /// <inheritdoc />
-    public Task<AutoTagFileResult> AutoTagFileAsync(string path, TaggingContext context, AutoTagOptions options, IProgress<AutoTagFileProgress>? progress, CancellationToken cancellationToken) =>
-        throw new NotImplementedException("tagging-services: see docs/spec/09-gui-dialogs.md §7, docs/spec/06-identification.md §4, docs/spec/07-renamer-cbl-cli-settings.md §6.9");
 }

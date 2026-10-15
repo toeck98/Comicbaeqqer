@@ -1,3 +1,6 @@
+using System.Globalization;
+using System.Reflection;
+using ComicBaeqqer.Core.Cbl;
 using ComicBaeqqer.Core.Metadata;
 using ComicBaeqqer.Core.Text;
 using ComicBaeqqer.Online.Sources;
@@ -48,7 +51,67 @@ public sealed class MetadataPreparer : IMetadataPreparer
     /// <summary>Clock.</summary>
     public TimeProvider TimeProvider { get; }
 
+    /// <summary>Tool version written into the notes stamp (default: assembly informational version without build metadata).</summary>
+    public string Version { get; init; } = DefaultVersion();
+
     /// <inheritdoc />
-    public GenericMetadata Prepare(GenericMetadata local, GenericMetadata online, AppSettings settings, ApplyMatchOptions options) =>
-        throw new NotImplementedException("tagging-services: see docs/spec/06-identification.md §5.1, KI-REQ-01, SRC-18, C-1, T32");
+    public GenericMetadata Prepare(GenericMetadata local, GenericMetadata online, AppSettings settings, ApplyMatchOptions options)
+    {
+        ArgumentNullException.ThrowIfNull(local);
+        ArgumentNullException.ThrowIfNull(online);
+        ArgumentNullException.ThrowIfNull(settings);
+        ArgumentNullException.ThrowIfNull(options);
+        var merge = settings.MetadataOptions;
+
+        // 1. Prepare the online data on a copy: CBL transform exactly once (C-1), HTML -> text on the SOURCE description only (T32).
+        var source = online.Clone();
+        if (merge.ApplyTransformOnImport)
+        {
+            source = CblTransformer.Apply(source, merge.ToCblOptions());
+        }
+
+        var description = HtmlDescriptionCleaner.Cleanup(source.Description, merge.RemoveHtmlTables);
+        source.Description = string.IsNullOrEmpty(description) ? null : description;
+        if (!settings.Sources.ComicVine.WriteIssueCount && string.Equals(source.DataOrigin?.Id, "comicvine", StringComparison.Ordinal))
+        {
+            source.IssueCount = null; // SRC-21: Count only from the source when explicitly enabled
+        }
+
+        // 2. "Clear existing" applies only to this online step (#845); the caller's local metadata is never touched.
+        var clear = options.ClearExisting ?? settings.AutoTag.ClearTags;
+        var final = clear ? new GenericMetadata() : local.Clone();
+        final.Overlay(source, merge.MetadataMerge, merge.MetadataMergeLists);
+
+        // 3. Auto imprint, then the notes stamp (merged issue id / origin, as in md.py).
+        if (options.AutoImprint ?? settings.AutoTag.AutoImprint)
+        {
+            final.FixPublisher(Publishers);
+        }
+
+        var issueId = string.IsNullOrEmpty(final.IssueId) ? "" : $" [Issue ID {final.IssueId}]";
+        var origin = final.DataOrigin is null ? "" : $" using info from {final.DataOrigin.Name}";
+        var now = TimeProvider.GetLocalNow().ToString("yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture);
+        var stamp = $"Tagged with ComicBaeqqer {Version}{origin} on {now}.{issueId}";
+        final.Notes = TextUtil.CombineNotes(final.Notes, stamp, NotesMarker);
+
+        // 4. Explicit user edits always win (KI-REQ-01).
+        if (options.UserEdits is { IsEmpty: false } edits)
+        {
+            final = MetadataMerger.ApplyPatch(final, edits);
+        }
+
+        return final;
+    }
+
+    private static string DefaultVersion()
+    {
+        var info = typeof(MetadataPreparer).Assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion;
+        if (string.IsNullOrEmpty(info))
+        {
+            return "1.0.0";
+        }
+
+        var plus = info.IndexOf('+', StringComparison.Ordinal);
+        return plus > 0 ? info[..plus] : info;
+    }
 }
