@@ -119,3 +119,5 @@ Die Paketzahl ist eine Schätzung und wird nach dem Pilot (P1) angepasst.
 **Stand 15.10.2026 (Nach R2/P16/P17/P18/P20):** Welle R2, P16, P17, P18, P20 gemerged, 3242 Tests (3240 erfolgreich, 2 übersprungen laut Lauf), 3 Läufe stabil, Build ohne Warnungen.
 
 **Stand 15.10.2026 (Nach P19/P21/P22/P27/P28):** Welle P19, P21, P22, P27, P28 gemerged, 3693 Tests (3691 erfolgreich, 2 übersprungen), 3 Läufe stabil, Build ohne Warnungen.
+
+**Stand 15.10.2026 (Pause auf Wunsch, nach Runde 2 des 5er-Autopiloten):** gemerged sind P1–P22, P27, P28, R1, R2 (3693 Tests, 0 Warnungen, 2 Läufe grün). Runde 3 (R3, P23, P24, P26, P29) wurde mitten in der Arbeit angehalten; der Zwischenstand liegt in den Branches `partial/R3`, `partial/P23`, `partial/P24`, `partial/P26`, `partial/P29` (P29 evtl. rot). Der Autopilot macht dort weiter, wo die Branches stehen (Skript `comicbaeqqer-autopilot.js`, Start mit `args.from = 2`). Danach folgen P25, P30, R4, R5 und M6 (E1–E14, R6). Hinweis: Das Limit-/Pausen-Verhalten des Autopiloten: ein Merge-Agent pro Runde, danach Fortschrittseintrag.
