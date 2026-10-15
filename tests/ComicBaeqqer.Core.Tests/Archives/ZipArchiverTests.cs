@@ -93,6 +93,65 @@ public sealed class ZipArchiverTests
         Assert.Contains("CRC", ex.Message);
     }
 
+    /// <summary>Forward-only stream: makes System.IO.Compression write data descriptors (flag bit 3, zero sizes in the local header).</summary>
+    private sealed class ForwardOnlyStream(Stream inner) : Stream
+    {
+        public override bool CanRead => false;
+
+        public override bool CanSeek => false;
+
+        public override bool CanWrite => true;
+
+        public override long Length => throw new NotSupportedException();
+
+        public override long Position { get => inner.Position; set => throw new NotSupportedException(); }
+
+        public override void Flush() => inner.Flush();
+
+        public override int Read(byte[] buffer, int offset, int count) => throw new NotSupportedException();
+
+        public override long Seek(long offset, SeekOrigin origin) => throw new NotSupportedException();
+
+        public override void SetLength(long value) => throw new NotSupportedException();
+
+        public override void Write(byte[] buffer, int offset, int count) => inner.Write(buffer, offset, count);
+    }
+
+    [Fact]
+    public void RewriteOfAStreamedZipWithDataDescriptorsKeepsAllPagesReadable_Review()
+    {
+        using var t = new TempDir();
+        var path = t.P("streamed.cbz");
+        var pages = Enumerable.Range(0, 5).ToDictionary(i => $"{i:00}.jpg", i => Enumerable.Range(0, 20000 + i).Select(x => (byte)((x * 31 + i) % 251)).ToArray());
+        using (var file = File.Create(path))
+        using (var zip = new ZipArchive(new ForwardOnlyStream(file), ZipArchiveMode.Create))
+        {
+            foreach (var (name, data) in pages)
+            {
+                using var s = zip.CreateEntry(name, CompressionLevel.Optimal).Open();
+                s.Write(data);
+            }
+        }
+
+        Assert.True(ZipFixtures.Directory(path).Entries.All(e => (e.Flags & 0x0008) != 0), "fixture must use data descriptors");
+        using (var archiver = new ZipArchiver(path))
+        {
+            var changes = new ArchiveChangeSet();
+            changes.Entries["ComicInfo.xml"] = Xml("<ComicInfo/>");
+            archiver.WriteChanges(changes);
+        }
+
+        using var bcl = ZipFile.OpenRead(path);
+        Assert.Equal(6, bcl.Entries.Count);
+        foreach (var (name, data) in pages)
+        {
+            using var s = bcl.GetEntry(name)!.Open();
+            using var ms = new MemoryStream();
+            s.CopyTo(ms);
+            Assert.Equal(data, ms.ToArray());
+        }
+    }
+
     [Fact]
     public void WriteAddsEntryAndKeepsEveryOtherEntryByteIdentical()
     {
