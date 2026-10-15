@@ -1,0 +1,14 @@
+
+7-Zip (z) 24.08 (x64) : Copyright (c) 1999-2024 Igor Pavlov : 2024-08-11
+ 64-bit locale=C.UTF-8 Threads:8 OPEN_MAX:1048576
+
+Formats:
+ 0 C...F..........c.a.m+.. w...0  7z       7z            7 z BC AF ' 1C
+ 0  ...F..................  Rar      rar r00       R a r ! 1A 07 00
+ 0  ...F..................  Rar5     rar r00       R a r ! 1A 07 01 00
+ 0  ......................  Tar      tar ova       offset=257 u s t a r
+ 0  ......................  Zip      zip z01 zipx  P K 03 04  ||  P K 05 06  ||  P K 07 08 P K 03 04
+
+Codecs:
+ 0  ED         0 Copy
+

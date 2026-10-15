@@ -1,0 +1,28 @@
+
+7-Zip 26.04 (x64) : Copyright (c) 1999-2026 Igor Pavlov : 2026-10-05
+
+Scanning the drive for archives:
+1 file, 162 bytes (1 KiB)
+
+Listing archive: enc.7z
+
+--
+Path = enc.7z
+Type = 7z
+Physical Size = 162
+Headers Size = 146
+Method = LZMA2:12 7zAES
+Solid = -
+Blocks = 1
+
+----------
+Path = ComicInfo.xml
+Size = 12
+Packed Size = 16
+Modified = 2026-10-15 21:02:13.9094967
+Attributes = A
+CRC = 5D88856E
+Encrypted = +
+Method = LZMA2:12 7zAES:19
+Block = 0
+

@@ -1,0 +1,16 @@
+
+7-Zip (a) 23.01 (x64) : Copyright (c) 1999-2023 Igor Pavlov : 2023-06-20
+
+Libs:
+ 0 : 23.01 : C:\Tools\7za.dll
+
+Formats:
+ 0 C...F..........c.a.m+.. w...0  7z       7z            7 z BC AF ' 1C
+ 0  ......................  Cab      cab           M S C F 00 00 00 00
+ 0  ....M.................  Cpio     cpio          0 7 0 7 0  ||  C7 q  ||  q C7
+ 0  ......................  Tar      tar           offset=257 u s t a r
+ 0  ......................  Zip      zip jar xpi   P K 03 04  ||  P K 05 06
+
+Codecs:
+ 0  ED         0 Copy
+

@@ -749,7 +749,7 @@ public sealed class ComicArchive : IComicArchive
                 }
             }
 
-            if (Archiver is ZipArchiver zip && zip.HasEncryptedEntries)
+            if (Archiver is ZipArchiver { HasEncryptedEntries: true } or SevenZip.SevenZipArchiver { IsEncrypted: true })
             {
                 const string encrypted = "password protected archive";
                 return new ArchiveCapabilities(false, false, false, canRename, encrypted, encrypted);

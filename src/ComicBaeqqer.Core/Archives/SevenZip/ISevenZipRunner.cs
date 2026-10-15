@@ -24,7 +24,24 @@ public enum SevenZipVariant
 /// <param name="Variant">Detected variant.</param>
 /// <param name="Message">English status/error message (not configured, not found, failed to start ...).</param>
 /// <param name="CheckedUtc">Time of the check.</param>
-public sealed record SevenZipStatus(bool Available, string Path, string? Version, SevenZipVariant Variant, string? Message, DateTimeOffset CheckedUtc);
+public sealed record SevenZipStatus(bool Available, string Path, string? Version, SevenZipVariant Variant, string? Message, DateTimeOffset CheckedUtc)
+{
+    /// <summary>
+    /// Names of the archive formats this 7-Zip build can open (from <c>7z i</c>, lower case: "7z", "zip", "tar", "rar", "rar5" ...);
+    /// empty when unavailable. A 7zr.exe lists only 7z, a 7z.exe/7zz also RAR (plan 01 "Welche 7-Zip-Variante?").
+    /// </summary>
+    public IReadOnlySet<string> Formats { get; init; } = new HashSet<string>();
+
+    /// <summary>True if this 7-Zip build is available and can read the given container format.</summary>
+    public bool Supports(ArchiveFormat format) => Available && format switch
+    {
+        ArchiveFormat.SevenZip => Formats.Contains("7z"),
+        ArchiveFormat.Zip => Formats.Contains("zip"),
+        ArchiveFormat.Tar => Formats.Contains("tar"),
+        ArchiveFormat.Rar => Formats.Contains("rar") || Formats.Contains("rar5"),
+        _ => false,
+    };
+}
 
 /// <summary>Error kinds mapped from 7-Zip exit codes and stderr (plan 01 "Exit-Codes").</summary>
 public enum SevenZipErrorKind
@@ -117,48 +134,4 @@ public interface ISevenZipRunner
 
     /// <summary>Runs arbitrary 7-Zip arguments (add/delete on temp copies; the default switches are appended automatically).</summary>
     Task<SevenZipResult> RunAsync(IReadOnlyList<string> arguments, string? workingDirectory, string archivePathForMessages, CancellationToken cancellationToken);
-}
-
-/// <summary>Default <see cref="ISevenZipRunner"/> (module core-archives).</summary>
-public sealed class SevenZipRunner : ISevenZipRunner
-{
-    private readonly ILogger<SevenZipRunner> _logger;
-
-    /// <summary>Creates the runner (no process is started in the constructor).</summary>
-    public SevenZipRunner(IOptions<SevenZipOptions> options, ILogger<SevenZipRunner> logger)
-    {
-        ArgumentNullException.ThrowIfNull(options);
-        Options = options.Value;
-        _logger = logger;
-        Status = new SevenZipStatus(false, Options.Path, null, SevenZipVariant.None, "Not checked yet", DateTimeOffset.MinValue);
-    }
-
-    /// <summary>Options.</summary>
-    public SevenZipOptions Options { get; }
-
-    /// <inheritdoc />
-    public SevenZipStatus Status { get; private set; }
-
-    /// <inheritdoc />
-    public Task<SevenZipStatus> CheckAsync(CancellationToken cancellationToken)
-    {
-        _logger.LogDebug("Checking 7-Zip at {Path}", Options.Path);
-        throw new NotImplementedException("core-archives: see docs/plans/01-7zip-integration.md (Konfiguration, Entscheidungen 2)");
-    }
-
-    /// <inheritdoc />
-    public Task<SevenZipListing> ListAsync(string archivePath, CancellationToken cancellationToken) =>
-        throw new NotImplementedException("core-archives: see docs/plans/01-7zip-integration.md (Befehle: l -slt)");
-
-    /// <inheritdoc />
-    public Task<byte[]> ReadEntryAsync(string archivePath, string entryName, long maxBytes, CancellationToken cancellationToken) =>
-        throw new NotImplementedException("core-archives: see docs/plans/01-7zip-integration.md (Befehle: e -so)");
-
-    /// <inheritdoc />
-    public Task ExtractAllAsync(string archivePath, string targetDirectory, CancellationToken cancellationToken) =>
-        throw new NotImplementedException("core-archives: see docs/plans/01-7zip-integration.md (Entpack-Cache, Sicherheit)");
-
-    /// <inheritdoc />
-    public Task<SevenZipResult> RunAsync(IReadOnlyList<string> arguments, string? workingDirectory, string archivePathForMessages, CancellationToken cancellationToken) =>
-        throw new NotImplementedException("core-archives: see docs/plans/01-7zip-integration.md (ISevenZipRunner)");
 }

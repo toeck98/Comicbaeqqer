@@ -1,0 +1,64 @@
+
+7-Zip [64] 16.02 : Copyright (c) 1999-2016 Igor Pavlov : 2016-05-21
+p7zip Version 16.02 (locale=de_DE.UTF-8,Utf16=on,HugeFiles=on,64 bits,4 CPUs Intel(R) Core(TM),ASM,AES-NI)
+
+Scanning the drive for archives:
+1 file, 2048 bytes (2 KiB)
+
+Listing archive: /home/tim/Old Comic.cbr
+
+--
+Path = /home/tim/Old Comic.cbr
+Type = Rar
+Physical Size = 2048
+Solid = +
+Blocks = 3
+Multivolume = -
+Volumes = 1
+
+----------
+Path = Old Comic/01.jpg
+Folder = -
+Size = 100
+Packed Size = 90
+Modified = 2012-05-06 07:08:09
+Created =
+Accessed =
+Attributes = A -rw-r--r--
+Encrypted = -
+Solid = -
+Commented = -
+Split Before = -
+Split After = -
+CRC = 11223344
+Host OS = Unix
+Method = m3
+Version = 29
+
+Path = Old Comic/ComicInfo.xml
+Folder = -
+Size = 300
+Packed Size = 120
+Modified = 2012-05-06 07:08:10
+Created =
+Accessed =
+Attributes = A -rw-r--r--
+Encrypted = -
+Solid = +
+Commented = -
+Split Before = -
+Split After = -
+CRC = 55667788
+Host OS = Unix
+Method = m3
+Version = 29
+
+Path = Old Comic
+Folder = +
+Size = 0
+Packed Size = 0
+Modified = 2012-05-06 07:08:08
+Attributes = D drwxr-xr-x
+Encrypted = -
+Solid = -
+
