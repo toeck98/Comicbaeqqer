@@ -17,6 +17,14 @@ registriert, nur das Verhalten ist ausgelassen (`throw new NotImplementedExcepti
 Solution baut mit 0 Warnungen, alle Smoke-Tests laufen, die Web-App startet und rendert `/`, `/explorer`, `/settings`,
 `/jobs` und `/log` (Test `HostStartupTests`).
 
+> **Geändertes Vorgehen (15.10.2026):** Zwei Läufe mit 13 parallelen Agenten in Worktrees sind am Sitzungslimit
+> gescheitert, ohne einen Commit zu erzeugen (je ~3 Mio. Tokens in wenigen Minuten, vor allem durch das Einlesen der
+> Doku). Die Modulaufteilung unten bleibt als **Zuständigkeitskarte** gültig, umgesetzt wird aber in **kleinen
+> Arbeitspaketen nacheinander direkt auf `main`** (ein Agent zur Zeit, Commit nach jedem Paket). Maßgeblich sind
+> `docs/PROGRESS.md` (Paketliste, Status) und der Abschnitt „Arbeitsweise“ dort. Die Worktree-/Branch-Regeln in §3
+> (Punkte zu Branches/Merge und der Abschnitt „Arbeitsablauf mit Worktrees“) gelten nur, wenn ausdrücklich zwei Pakete
+> aus verschiedenen Bereichen parallel laufen.
+
 ---
 
 ## 1. Modulübersicht

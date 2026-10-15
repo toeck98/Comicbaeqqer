@@ -1,0 +1,79 @@
+# Fortschritt
+
+Stand: 15.10.2026. Grundgerüst, Specs, Pläne 01–06 und Umbenennung sind fertig (85 Smoke-Tests grün).
+Die Umsetzung erfolgt in **kleinen Paketen nacheinander direkt auf `main`**.
+
+## Arbeitsweise
+
+1. Ein Agent zur Zeit, kein Worktree. Jedes Paket endet mit grünem Build (0 Warnungen), grünen Tests und einem Commit
+   `[Pn] ...` (Zeile `Co-Authored-By` laut Sitzungsvorgabe). Danach Status hier aktualisieren.
+2. Kontext knapp halten: nur die im Paket genannten Dateien und Spec-Zeilenbereiche lesen, die Python-Referenz nur bei
+   Unklarheiten. Builds leise (`-v q`), Tests gefiltert, Rückmeldung 3–5 Sätze.
+3. Einfache Pakete mit Sonnet (mittlerer Aufwand), knifflige (Dateinamen-Parser, Bild-Hash, Erkennung) und Reviews mit Opus.
+4. Review je Meilenstein, nicht je Paket.
+5. Nach dem Pilot (P1) Tokenverbrauch messen und danach über zwei parallele Pakete (verschiedene Bereiche, je Worktree) entscheiden.
+6. Bei Limit-Abbruch: einfach beim ersten offenen Paket weitermachen.
+
+Zuständigkeiten, Verträge und Regeln: `docs/IMPLEMENTATION-PLAN.md`.
+
+## M1 – Explorer, CBZ öffnen, bearbeiten, speichern
+
+| Paket | Inhalt | Status |
+|---|---|---|
+| P1 | IssueString, strenge Zahlen, Unicode-Basis, natürliche Sortierung (core-metadata Teil 1) | offen |
+| P2 | Metadatenmodell: Kopie, Overlay, Mitwirkende, Seiten, Merge-Reihenfolge (core-metadata Teil 2) | offen |
+| P3 | ComicInfo.xml lesen/schreiben + XSD-Prüfung (core-comicinfo) | offen |
+| P4 | Pfad-Freigaben, Pfadsperren, atomare Dateioperationen (core-filesystem) | offen |
+| P5 | ZIP- und Ordner-Archive, ComicArchive ohne 7-Zip (core-archives Teil 1) | offen |
+| P6 | TaggingService Lesen/Speichern, Einstellungen speichern (tagging-services Teil 1) | offen |
+| P7 | Web: Layout, Freigaben-Baum, Explorer-Liste (web-explorer-editor Teil 1) | offen |
+| P8 | Web: Metadaten-Editor (eine Datei), Cover-Ansicht, Speichern (web-explorer-editor Teil 2) | offen |
+| R1 | Review M1 + Test im Browser mit Beispiel-CBZ | offen |
+
+## M2 – Online
+
+| Paket | Inhalt | Status |
+|---|---|---|
+| P9 | Comic Vine Quelle (online-comicvine Teil 1) | offen |
+| P10 | Cache, Rate-Limiter, Bild-Cache (online-comicvine Teil 2) | offen |
+| P11 | Bild-Hash, Cover-Bewertung (tagging-identify Teil 1) | offen |
+| P12 | IssueIdentifier inkl. Volume-Pfad (tagging-identify Teil 2) | offen |
+| P13 | Auto-Tag-Dienst, MetadataPreparer (tagging-services Teil 2) | offen |
+| P14 | Web: Online-Suche, Auto-Tag-Dialoge (web-dialogs-projects Teil 1) | offen |
+| R2 | Review M2 | offen |
+
+## M3 – Umbenennen und 7-Zip
+
+| Paket | Inhalt | Status |
+|---|---|---|
+| P15 | Dateinamen-Lexer + Original-Parser (core-filename-parser Teil 1) | offen |
+| P16 | Complicated-Parser, Dispatcher (core-filename-parser Teil 2) | offen |
+| P17 | TemplateEngine, Renamer, Umbenennen-Vorschau (core-templates-renamer) | offen |
+| P18 | 7-Zip: Aufruf, Formaterkennung, Auflistung, Lesen (core-archives Teil 2) | offen |
+| P19 | 7-Zip: CB7 schreiben, CBR→CBZ/CB7 konvertieren, Entpack-Cache (core-archives Teil 3) | offen |
+| R3 | Review M3 | offen |
+
+## M4 – Projekte und Massenbearbeitung
+
+| Paket | Inhalt | Status |
+|---|---|---|
+| P20 | Metadaten-Index, Indexierungsdienst (tagging-data Teil 1) | offen |
+| P21 | Projekte, Volume-Zuordnungen (tagging-data Teil 2) | offen |
+| P22 | BulkEditEvaluator (bulk-edit Teil 1) | offen |
+| P23 | BulkEditService, Rückgängig-Journal, Vorlagen (bulk-edit Teil 2) | offen |
+| P24 | Web: Projekte-Bereich, Projektseite, ProjectFileSet | offen |
+| P25 | Web: Massenbearbeitungs-Editor und Vorschau | offen |
+| R4 | Review M4 | offen |
+
+## M5 – Rest
+
+| Paket | Inhalt | Status |
+|---|---|---|
+| P26 | Batch-Operationen (Umbenennen, Konvertieren, Tags löschen/kopieren, Dateiname parsen) | offen |
+| P27 | Quick-Tag, CBL-Transformation, GTIN | offen |
+| P28 | Web: Seitenliste, Mitwirkende, Jobs, Protokoll | offen |
+| P29 | Web: Einstellungsseite (alle Tabs), Vorlagen-Hilfe, Export-Dialog | offen |
+| P30 | CBL-Import (Leselisten-Parser, Matcher, Dialog) | offen |
+| R5 | Gesamt-Review, Gesamt-Test im Browser | offen |
+
+Die Paketzahl ist eine Schätzung und wird nach dem Pilot (P1) angepasst.
