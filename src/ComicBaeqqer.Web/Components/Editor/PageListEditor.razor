@@ -1,5 +1,406 @@
 @* Seitenliste (module web-explorer-editor). Spec: docs/spec/08-gui-main-window.md §5 (PageListEditor), §6 (page browser).
    Thumbnails via IImageUrlBuilder.PageUrl, page type per selection (applied to all selected pages, GM-33), bookmark, double page,
-   reordering only where the write formats support it, scanner page detection by archive index (GM-35, emits modified GM-36), blur setting. *@
+   reordering only where the write formats support it (pages.image_index), scanner page detection by archive index (GM-35, emits
+   modified GM-36), blur setting (persisted at once, GM-42). Hotkeys (Alt+letter) are active only while the list has the focus (GM-30).
+   The logic lives in PageListModel / PageListLogic; every change becomes a new metadata copy pushed to IWorkspace.UpdateEditedMetadata. *@
+@using ComicBaeqqer.Core.Archives
+@using ComicBaeqqer.Core.Metadata
+@implements IDisposable
+@inject IWorkspace Workspace
+@inject IImageUrlBuilder Urls
+@inject ComicBaeqqer.Tagging.Settings.ISettingsStore Settings
+@inject IUiDialogService Ui
+@inject IServiceProvider Services
+@inject ILogger<PageListEditor> Logger
 
-<MudText Class="cb-placeholder">Platzhalter: Seitenliste – wird im Modul web-explorer-editor implementiert.</MudText>
+<div class="cb-pages" data-testid="page-list-editor">
+    @if (_model.Rows.Count == 0)
+    {
+        <MudText Class="cb-placeholder pa-2" data-testid="pages-empty">Keine Seiteninformationen vorhanden.</MudText>
+    }
+    else
+    {
+        <div class="cb-pages-left">
+            <div class="cb-pages-list" tabindex="0" role="listbox" aria-multiselectable="true" aria-label="Seiten" data-testid="page-list"
+                 @onkeydown="OnKeyDownAsync">
+                @for (var i = 0; i < _model.Rows.Count; i++)
+                {
+                    var row = i;
+                    var page = _model.Rows[i];
+                    <div class="cb-page-row @(IsSelected(row) ? "selected" : "") @(row == _model.Current ? "current" : "")" role="option" aria-selected="@(IsSelected(row) ? "true" : "false")"
+                         data-testid="@("page-row-" + row)" draggable="@(CanReorder ? "true" : "false")"
+                         @onclick="e => OnRowClick(row, e)" @ondragstart="() => _dragRow = row" @ondragover:preventDefault="CanReorder"
+                         @ondragover="() => { }" @ondrop="() => OnDropAsync(row)">
+                        @if (Location is { } loc)
+                        {
+                            <img class="cb-page-thumb" src="@Urls.PageUrl(loc, page.ArchiveIndex, 80)" alt="" loading="lazy" draggable="false" onerror="this.style.visibility='hidden'" />
+                        }
+                        <span class="cb-page-text" data-testid="@("page-text-" + row)">@PageListLogic.EntryText(page)</span>
+                    </div>
+                }
+            </div>
+            <div class="cb-pages-buttons">
+                <MudIconButton Icon="@Icons.Material.Filled.KeyboardArrowUp" Size="Size.Small" title="Nach oben" aria-label="Nach oben" Disabled="@(!CanReorder || _model.SelectedRows.Count == 0)"
+                               OnClick="() => MoveAsync(-1)" data-testid="page-up" />
+                <MudIconButton Icon="@Icons.Material.Filled.KeyboardArrowDown" Size="Size.Small" title="Nach unten" aria-label="Nach unten" Disabled="@(!CanReorder || _model.SelectedRows.Count == 0)"
+                               OnClick="() => MoveAsync(1)" data-testid="page-down" />
+            </div>
+        </div>
+        <div class="cb-pages-right">
+            <div class="cb-pages-form">
+                <label>
+                    Seitentyp:
+                    <select class="cb-select" value="@CurrentTypeValue" @onchange="OnTypeChangedAsync" disabled="@(!TypeEnabled)" title="@TypeTip" data-testid="page-type">
+                        @foreach (var option in PageListLogic.TypeOptions)
+                        {
+                            <option value="@option.Value" selected="@(option.Value == CurrentTypeValue)">@option.Label</option>
+                        }
+                    </select>
+                </label>
+                <label title="@DoubleTip">
+                    <input type="checkbox" checked="@(_model.DoubleState == DoublePageState.All)" indeterminate="@(_model.DoubleState == DoublePageState.Mixed)" aria-checked="@(_model.DoubleState == DoublePageState.Mixed ? "mixed" : null)"
+                           disabled="@(!DoubleEnabled)" @onchange="OnDoubleChangedAsync" data-testid="page-double" />
+                    Doppelseite
+                    @if (_model.DoubleState == DoublePageState.Mixed)
+                    {
+                        <span class="cb-hint" data-testid="page-double-mixed">(gemischt)</span>
+                    }
+                </label>
+                <label title="@BookmarkTip">
+                    Lesezeichen:
+                    <input type="text" class="cb-input" value="@(_model.CurrentPage?.Bookmark ?? "")" disabled="@(!BookmarkEnabled)" @onchange="OnBookmarkChangedAsync" data-testid="page-bookmark" />
+                </label>
+                <div class="d-flex flex-wrap" style="gap: 4px">
+                    <MudButton Variant="Variant.Outlined" Size="Size.Small" Disabled="@(!TypeEnabled || Workspace.IsBusy)" OnClick="IdentifyScannerAsync" data-testid="page-identify-scanner">Scanner-Seite erkennen</MudButton>
+                    <MudButton Variant="Variant.Outlined" Size="Size.Small" Disabled="@(!DoubleEnabled || _identifying || Workspace.IsBusy)" OnClick="IdentifyDoublePagesAsync" data-testid="page-identify-double">Doppelseiten erkennen</MudButton>
+                </div>
+                @if (_identifying)
+                {
+                    <MudProgressLinear Indeterminate="true" data-testid="page-identify-busy" />
+                }
+                <label>
+                    <input type="checkbox" checked="@Blur" @onchange="OnBlurChangedAsync" data-testid="page-blur" />
+                    Bild unscharf (keine Spoiler)
+                </label>
+                @if (!CanReorder)
+                {
+                    <MudText Typo="Typo.caption" Class="cb-hint" data-testid="page-no-reorder">Die gewählten Schreibformate speichern keine Seitenreihenfolge.</MudText>
+                }
+            </div>
+            @if (Location is { } location && _model.CurrentPage is { } current)
+            {
+                <div class="cb-pages-preview">
+                    <img src="@Urls.PageUrl(location, current.ArchiveIndex, 900)" alt="@("Seite " + (current.ArchiveIndex + 1))" class="cb-page-preview @(Blur ? "blur" : "")" @attributes="ErrorAttributes"
+                         data-testid="page-preview" @ondblclick="() => _zoom = true" title="Doppelklick zum Vergrößern" />
+                </div>
+                <MudOverlay Visible="_zoom" DarkBackground="true" OnClick="() => _zoom = false" ZIndex="2000" data-testid="page-zoom">
+                    @if (_zoom)
+                    {
+                        <img src="@Urls.PageUrl(location, current.ArchiveIndex)" alt="" style="max-width: 95vw; max-height: 95vh; @(Blur ? "filter: blur(24px)" : "")" @attributes="ErrorAttributes" />
+                    }
+                </MudOverlay>
+            }
+        </div>
+    }
+</div>
+
+@code {
+    // an unreadable page shows a marker, never the previous image (GM-28)
+    private const string OnImageError = "this.onerror=null;this.dataset.failed='1';this.src=\"data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='200' height='280'><rect width='100%25' height='100%25' fill='%23ddd'/><text x='100' y='140' font-family='sans-serif' font-size='16' text-anchor='middle' fill='%23666'>Seite nicht lesbar</text></svg>\"";
+
+    private static readonly Dictionary<string, object> ErrorAttributes = new() { ["onerror"] = OnImageError };
+
+    private readonly PageListModel _model = new();
+    private readonly CancellationTokenSource _cts = new();
+    private int _dragRow = -1;
+    private bool _zoom;
+    private bool _identifying;
+    private bool _disposed;
+    private bool _blur;
+
+    /// <summary>Raised after every change of the page list (the form is dirty).</summary>
+    [Parameter]
+    public EventCallback OnModified { get; set; }
+
+    /// <summary>Raised with the new archive index of the first front cover when it changed (spec 08 §5.3 emit_front_cover_change).</summary>
+    [Parameter]
+    public EventCallback<int> OnFirstFrontCoverChanged { get; set; }
+
+    private FileLocation? Location => Workspace.Current?.Location;
+
+    private bool IsSelected(int row) => _model.SelectedRows.Contains(row);
+
+    private bool Enabled(MetadataField field) => Workspace.EnabledFields.Contains(field);
+
+    private bool TypeEnabled => Enabled(MetadataField.PageType) && !Workspace.IsBusy;
+
+    private bool DoubleEnabled => Enabled(MetadataField.PageDoublePage) && !Workspace.IsBusy;
+
+    private bool BookmarkEnabled => Enabled(MetadataField.PageBookmark) && !Workspace.IsBusy;
+
+    // list drag & drop and the up/down buttons only where the write formats store the order (spec 08 §5.1)
+    private bool CanReorder => Enabled(MetadataField.PageImageIndex) && !Workspace.IsBusy;
+
+    private string? TypeTip => Enabled(MetadataField.PageType) ? null : EditorSession.UnsupportedTip;
+
+    private string? DoubleTip => Enabled(MetadataField.PageDoublePage) ? null : EditorSession.UnsupportedTip;
+
+    private string? BookmarkTip => Enabled(MetadataField.PageBookmark) ? null : EditorSession.UnsupportedTip;
+
+    private string CurrentTypeValue => PageListLogic.ComboValue(_model.CurrentPage?.Type);
+
+    private bool Blur => _blur;
+
+    protected override void OnInitialized()
+    {
+        _blur = SafeBlur();
+        Workspace.Changed += OnWorkspaceChanged;
+        SyncFromWorkspace();
+    }
+
+    private bool SafeBlur()
+    {
+        try
+        {
+            return Settings.Current.General.Blur;
+        }
+        catch (Exception ex) when (ex is NullReferenceException or InvalidOperationException)
+        {
+            return false;
+        }
+    }
+
+    private void SyncFromWorkspace()
+    {
+        var pages = Workspace.EditedMetadata?.Pages ?? [];
+        if (!_model.SameAs(pages) || (pages.Count == 0 && _model.Rows.Count != 0))
+        {
+            _model.Load(pages);
+            _lastFirstFront = _model.FirstFrontCover;
+        }
+    }
+
+    private void OnWorkspaceChanged() => _ = InvokeAsync(() =>
+    {
+        if (_disposed)
+        {
+            return;
+        }
+
+        try
+        {
+            SyncFromWorkspace();
+            StateHasChanged();
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Page list refresh failed");
+        }
+    });
+
+    private void OnRowClick(int row, MouseEventArgs e) => _model.Select(row, e.CtrlKey || e.MetaKey, e.ShiftKey);
+
+    private async Task OnKeyDownAsync(KeyboardEventArgs e)
+    {
+        if (e.AltKey && !e.CtrlKey && PageListLogic.TypeForHotkey(e.Key) is { } type)
+        {
+            if (TypeEnabled && _model.Rows.Count > 0)
+            {
+                await ApplyTypeAsync(type);
+            }
+
+            return;
+        }
+
+        switch (e.Key)
+        {
+            case "ArrowUp" when e.AltKey:
+                if (CanReorder)
+                {
+                    await MoveAsync(-1);
+                }
+
+                break;
+            case "ArrowDown" when e.AltKey:
+                if (CanReorder)
+                {
+                    await MoveAsync(1);
+                }
+
+                break;
+            case "ArrowUp":
+                _model.MoveCursor(-1, e.ShiftKey);
+                break;
+            case "ArrowDown":
+                _model.MoveCursor(1, e.ShiftKey);
+                break;
+            case "a" or "A" when e.CtrlKey:
+                _model.SelectAll();
+                break;
+        }
+    }
+
+    private async Task OnTypeChangedAsync(ChangeEventArgs e) => await ApplyTypeAsync(e.Value?.ToString() ?? "");
+
+    private async Task ApplyTypeAsync(string type)
+    {
+        if (_model.Rows.Count == 0)
+        {
+            return;
+        }
+
+        // applied to every selected page, regardless of the current page's type (GM-33)
+        if (_model.SetTypeOfSelection(type))
+        {
+            await CommitAsync();
+        }
+    }
+
+    private async Task OnDoubleChangedAsync(ChangeEventArgs e)
+    {
+        var value = e.Value is true || string.Equals(e.Value?.ToString(), "true", StringComparison.OrdinalIgnoreCase);
+        if (_model.SetDoublePageOfSelection(value))
+        {
+            await CommitAsync();
+        }
+    }
+
+    private async Task OnBookmarkChangedAsync(ChangeEventArgs e)
+    {
+        if (_model.SetBookmarkOfCurrent(e.Value?.ToString()))
+        {
+            await CommitAsync();
+        }
+    }
+
+    private async Task MoveAsync(int movement)
+    {
+        if (_model.MoveSelection(movement) is { } move && move.Pairs.Any(p => p.New != p.Old))
+        {
+            await CommitAsync();
+        }
+    }
+
+    private async Task OnDropAsync(int row)
+    {
+        var from = _dragRow;
+        _dragRow = -1;
+        if (CanReorder && _model.MoveRow(from, row))
+        {
+            await CommitAsync();
+        }
+    }
+
+    private async Task IdentifyScannerAsync()
+    {
+        // found by archive index, not by list row (GM-35); the form becomes dirty (GM-36)
+        if (_model.IdentifyScannerPage() is null)
+        {
+            Ui.Notify("Keine Scanner-Seite erkannt.", NotificationLevel.Info);
+            return;
+        }
+
+        await CommitAsync();
+    }
+
+    private async Task IdentifyDoublePagesAsync()
+    {
+        var edited = Workspace.EditedMetadata;
+        var path = Workspace.Current?.FullPath;
+        var factory = Services.GetService(typeof(IComicArchiveFactory)) as IComicArchiveFactory;
+        if (edited is null || string.IsNullOrEmpty(path) || factory is null)
+        {
+            return;
+        }
+
+        _identifying = true;
+        try
+        {
+            var snapshot = edited.Clone();
+            snapshot.Pages = _model.ToPageList();
+            var token = _cts.Token;
+            var measured = await Task.Run(async () =>
+            {
+                using var archive = factory.Open(path);
+                return await archive.ApplyArchiveInfoAsync(snapshot, new ArchiveInfoOptions { CalculatePageSizes = true, DetectDoublePages = true }, token).ConfigureAwait(false);
+            }, token);
+
+            var byIndex = measured.Pages.GroupBy(p => p.ArchiveIndex).ToDictionary(g => g.Key, g => g.Last());
+            var changed = false;
+            foreach (var page in _model.Rows)
+            {
+                if (!byIndex.TryGetValue(page.ArchiveIndex, out var source))
+                {
+                    continue;
+                }
+
+                changed |= page.DoublePage != source.DoublePage || page.Width != source.Width || page.Height != source.Height || page.ByteSize != source.ByteSize;
+                page.DoublePage = source.DoublePage;
+                page.Width = source.Width;
+                page.Height = source.Height;
+                page.ByteSize = source.ByteSize;
+            }
+
+            if (changed)
+            {
+                await CommitAsync();
+            }
+        }
+        catch (OperationCanceledException)
+        {
+            // component disposed
+        }
+        catch (Exception ex)
+        {
+            Logger.LogWarning(ex, "Identifying double pages failed");
+            Ui.Notify("Doppelseiten konnten nicht erkannt werden: " + ex.Message, NotificationLevel.Error);
+        }
+        finally
+        {
+            _identifying = false;
+            if (!_disposed)
+            {
+                StateHasChanged();
+            }
+        }
+    }
+
+    private async Task OnBlurChangedAsync(ChangeEventArgs e)
+    {
+        _blur = e.Value is true || string.Equals(e.Value?.ToString(), "true", StringComparison.OrdinalIgnoreCase);
+        var value = _blur;
+        await UiStatePersistence.SaveAsync(Settings, s => s.General.Blur = value, Logger);
+    }
+
+    // builds a new metadata copy (never mutates the workspace's instance) and raises the change events
+    private async Task CommitAsync()
+    {
+        var edited = Workspace.EditedMetadata;
+        if (edited is null)
+        {
+            return;
+        }
+
+        var before = _lastFirstFront ?? PageListLogic.FirstFrontCover(PageListLogic.DisplayOrder(edited.Pages));
+        var md = edited.Clone();
+        md.Pages = _model.ToPageList();
+        Workspace.UpdateEditedMetadata(md);
+        await OnModified.InvokeAsync();
+        var first = _model.FirstFrontCover;
+        _lastFirstFront = first;
+        if (first != before)
+        {
+            await OnFirstFrontCoverChanged.InvokeAsync(first);
+        }
+    }
+
+    private int? _lastFirstFront;
+
+    public void Dispose()
+    {
+        _disposed = true;
+        Workspace.Changed -= OnWorkspaceChanged;
+        _cts.Cancel();
+        _cts.Dispose();
+    }
+}
