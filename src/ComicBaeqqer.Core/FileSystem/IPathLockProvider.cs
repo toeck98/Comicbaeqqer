@@ -18,19 +18,3 @@ public interface IPathLockProvider
     /// <summary>True if the lock of the path is currently held (diagnostics / UI hints only).</summary>
     bool IsLocked(string fullPath);
 }
-
-/// <summary>Default <see cref="IPathLockProvider"/> (module core-filesystem).</summary>
-public sealed class PathLockProvider : IPathLockProvider
-{
-    /// <inheritdoc />
-    public ValueTask<IAsyncDisposable> AcquireAsync(string fullPath, CancellationToken cancellationToken) =>
-        throw new NotImplementedException("core-filesystem: see docs/spec/03-archives.md §7.2, KI-REQ-12");
-
-    /// <inheritdoc />
-    public ValueTask<IAsyncDisposable?> TryAcquireAsync(string fullPath, TimeSpan timeout, CancellationToken cancellationToken) =>
-        throw new NotImplementedException("core-filesystem: see docs/spec/03-archives.md §7.2, KI-REQ-12");
-
-    /// <inheritdoc />
-    public bool IsLocked(string fullPath) =>
-        throw new NotImplementedException("core-filesystem: see KI-REQ-12");
-}

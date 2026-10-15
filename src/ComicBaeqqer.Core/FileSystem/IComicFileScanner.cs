@@ -32,20 +32,3 @@ public interface IComicFileScanner
     /// <summary>Scans the given paths. Cancellation stops promptly.</summary>
     IAsyncEnumerable<ScanItem> ScanAsync(IEnumerable<string> paths, ScanOptions options, CancellationToken cancellationToken);
 }
-
-/// <summary>Default <see cref="IComicFileScanner"/> (module core-filesystem).</summary>
-public sealed class ComicFileScanner : IComicFileScanner
-{
-    /// <summary>Creates the scanner.</summary>
-    public ComicFileScanner(IFileAccessPolicy policy)
-    {
-        Policy = policy;
-    }
-
-    /// <summary>The policy used for every check.</summary>
-    public IFileAccessPolicy Policy { get; }
-
-    /// <inheritdoc />
-    public IAsyncEnumerable<ScanItem> ScanAsync(IEnumerable<string> paths, ScanOptions options, CancellationToken cancellationToken) =>
-        throw new NotImplementedException("core-filesystem: see docs/spec/02-utils-issuestring-publishers.md §1.13, docs/spec/08-gui-main-window.md §3.2");
-}
