@@ -38,28 +38,3 @@ public interface IVolumeAssignmentStore
     /// <summary>Stores/overwrites an assignment (empty list = delete).</summary>
     Task SetAsync(VolumeAssignmentScope scope, string scopeKey, IReadOnlyList<ComicVineId> volumeIds, CancellationToken cancellationToken);
 }
-
-/// <summary>Default <see cref="IVolumeAssignmentStore"/> (module tagging-data).</summary>
-public sealed class VolumeAssignmentStore(IAppDatabase database, TimeProvider timeProvider) : IVolumeAssignmentStore
-{
-    /// <summary>Migrations of component "volume-assignments" (v1 = <see cref="AppDatabaseSchema.VolumeAssignments"/>; append later versions here).</summary>
-    public static readonly IReadOnlyList<SchemaMigration> Migrations = AppDatabaseSchema.VolumeAssignments;
-
-    /// <summary>Database.</summary>
-    public IAppDatabase Database { get; } = database;
-
-    /// <summary>Clock.</summary>
-    public TimeProvider TimeProvider { get; } = timeProvider;
-
-    /// <inheritdoc />
-    public Task<VolumeAssignment?> GetAsync(VolumeAssignmentScope scope, string scopeKey, CancellationToken cancellationToken) =>
-        throw new NotImplementedException("tagging-data: see docs/plans/05-autotag-volume-id.md (Gemerkte Zuordnungen)");
-
-    /// <inheritdoc />
-    public Task<IReadOnlyList<VolumeAssignment>> GetManyAsync(VolumeAssignmentScope scope, IReadOnlyCollection<string> scopeKeys, CancellationToken cancellationToken) =>
-        throw new NotImplementedException("tagging-data: see docs/plans/05-autotag-volume-id.md (In Projekten mit mehreren Serien)");
-
-    /// <inheritdoc />
-    public Task SetAsync(VolumeAssignmentScope scope, string scopeKey, IReadOnlyList<ComicVineId> volumeIds, CancellationToken cancellationToken) =>
-        throw new NotImplementedException("tagging-data: see docs/plans/05-autotag-volume-id.md (Gemerkte Zuordnungen)");
-}
