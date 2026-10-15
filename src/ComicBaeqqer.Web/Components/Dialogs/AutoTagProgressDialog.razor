@@ -120,8 +120,29 @@
     private string DisplayName(string path) =>
         Policy.ToLocation(path) is { } location ? location.RelativePath : System.IO.Path.GetFileName(path);
 
-    private static string LogText(JobSnapshot job) =>
-        string.Join("\n", job.Log.Count > LogLinesShown ? job.Log.Skip(job.Log.Count - LogLinesShown) : job.Log);
+    private IReadOnlyList<string>? _namedPaths;
+    private Dictionary<string, string> _names = new(StringComparer.Ordinal);
+
+    /// <summary>Log text; absolute server paths in the lines of the batch are replaced by the name inside the allowed root.</summary>
+    private string LogText(JobSnapshot job)
+    {
+        if (!ReferenceEquals(_namedPaths, job.Paths))
+        {
+            _namedPaths = job.Paths;
+            _names = new Dictionary<string, string>(StringComparer.Ordinal);
+            foreach (var path in job.Paths)
+            {
+                _names[path] = DisplayName(path);
+            }
+        }
+
+        var lines = job.Log.Count > LogLinesShown ? job.Log.Skip(job.Log.Count - LogLinesShown) : job.Log;
+        return string.Join('\n', lines.Select(line =>
+        {
+            var at = line.LastIndexOf(": ", StringComparison.Ordinal);
+            return at >= 0 && _names.TryGetValue(line[(at + 2)..], out var name) ? line[..(at + 2)] + name : line;
+        }));
+    }
 
     private void CancelJob() => Jobs.Cancel(JobId);
 

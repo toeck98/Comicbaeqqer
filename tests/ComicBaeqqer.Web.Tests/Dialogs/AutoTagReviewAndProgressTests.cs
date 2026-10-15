@@ -195,7 +195,8 @@ public sealed class AutoTagProgressDialogTests : DialogTestBase
         Done = done,
         Total = total,
         CurrentPath = "/srv/comics/X-Men/a.cbz",
-        Log = ["Auto-Tagging 2 of 3: a.cbz"],
+        Paths = ["/srv/comics/X-Men/a.cbz"],
+        Log = ["Auto-Tagging 2 of 3: /srv/comics/X-Men/a.cbz"],
     };
 
     private async Task<IDialogReference> Open(JobSnapshot? initial)
@@ -218,7 +219,7 @@ public sealed class AutoTagProgressDialogTests : DialogTestBase
         Assert.Equal("Auto-Tag 2 / 3", El("progress-count").TextContent);
         Assert.Equal("X-Men/a.cbz", El("progress-file").TextContent);
         Assert.DoesNotContain("/srv/comics", Provider.Markup);
-        Assert.Contains("Auto-Tagging 2 of 3: a.cbz", El("progress-log").TextContent);
+        Assert.Contains("Auto-Tagging 2 of 3: X-Men/a.cbz", El("progress-log").TextContent);
         Assert.Contains("Comic Vine", Provider.Markup); // attribution
     }
 
