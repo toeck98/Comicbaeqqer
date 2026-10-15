@@ -19,14 +19,14 @@
             }
         </datalist>
         <MudTextField T="string" Label="Rolle" @bind-Value="_role" Immediate="true" Variant="Variant.Outlined" Margin="Margin.Dense" Required="true"
-                      UserAttributes="@(new Dictionary<string, object> { ["list"] = "cb-credit-roles" })"
-                      HelperText="@RoleHint" data-testid="credit-role" />
+                      UserAttributes="@(new Dictionary<string, object> { ["list"] = "cb-credit-roles", ["data-testid"] = "credit-role" })"
+                      HelperText="@RoleHint" />
         <MudTextField T="string" Label="Name" @bind-Value="_person" Immediate="true" Variant="Variant.Outlined" Margin="Margin.Dense" Required="true" Class="mt-2"
                       Error="@(_touched && string.IsNullOrWhiteSpace(_person))" ErrorText="Ein Name ist erforderlich." data-testid="credit-person" />
         <div title="@(LanguageSupported ? null : EditorSession.UnsupportedTip)">
             <MudTextField T="string" Label="Sprache" @bind-Value="_language" Immediate="true" Variant="Variant.Outlined" Margin="Margin.Dense" Class="mt-2"
-                          Disabled="@(!LanguageSupported)" UserAttributes="@(new Dictionary<string, object> { ["list"] = "cb-credit-languages" })"
-                          HelperText="Sprachname oder -code" data-testid="credit-language" />
+                          Disabled="@(!LanguageSupported)" UserAttributes="@(new Dictionary<string, object> { ["list"] = "cb-credit-languages", ["data-testid"] = "credit-language" })"
+                          HelperText="Sprachname oder -code" />
         </div>
         <div title="@(PrimarySupported ? null : EditorSession.UnsupportedTip)">
             <MudCheckBox T="bool" @bind-Value="_primary" Label="Hauptverantwortlich" Disabled="@(!PrimarySupported)" data-testid="credit-primary" />

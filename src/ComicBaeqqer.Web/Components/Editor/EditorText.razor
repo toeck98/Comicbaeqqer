@@ -4,9 +4,9 @@
 <FieldBox Session="Session" Field="Field" Xs="Xs" Sm="Sm">
     <MudTextField T="string" Label="@Label" Value="@Value" ValueChanged="OnValueChanged" Immediate="true"
                   Disabled="@Session.Disabled(Field)" Error="@Session.HasError(Field)" ErrorText="@Session.ErrorText(Field)"
-                  HelperText="@(Session.HasError(Field) ? null : (Hint ?? Session.WarningText(Field)))"
+                  HelperText="@(Session.HasError(Field) ? null : (Session.WarningText(Field) ?? Hint))"
                   Variant="Variant.Outlined" Margin="Margin.Dense" Lines="@Lines" Sizing="@(Lines > 1 ? InputSizing.Auto : InputSizing.Fixed)" MaxLines="@(Lines > 1 ? 20 : 1)"
-                  Style="@Style" UserAttributes="@Attributes" data-testid="@("field-" + Field)" />
+                  Style="@Style" UserAttributes="@Attributes" />
 </FieldBox>
 
 @code {
@@ -54,7 +54,9 @@
     [Parameter]
     public string? Style { get; set; }
 
-    private Dictionary<string, object>? Attributes => DataList is null ? null : new() { ["list"] = DataList };
+    private Dictionary<string, object> Attributes => DataList is null
+        ? new() { ["data-testid"] = "field-" + Field }
+        : new() { ["list"] = DataList, ["data-testid"] = "field-" + Field };
 
     private Task OnValueChanged(string value) => ValueChanged.InvokeAsync(value);
 }
