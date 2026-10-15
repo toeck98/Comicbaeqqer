@@ -45,11 +45,26 @@ tauschen, Konvertieren) zusätzlich die betroffenen Bilder bzw. das Original im 
 * Papierkorb-Inhalte (entfernte Bilder, Original vor Konvertierung) lassen sich ebenfalls
   zurückholen, solange sie nicht abgelaufen sind.
 
-**Speicherung und Grenzen:** Tabelle `change_log` (und `change_log_fields`) in `comicbaeqqer.db`,
-größere Blobs (ComicInfo-Originale, Bilder) als Dateien unter `<DataDirectory>/history/`. Einstellbar:
-Aufbewahrungsdauer (Standard 90 Tage), maximale Gesamtgröße (Standard 5 GB, älteste zuerst löschen),
-Papierkorb getrennt (Standard 30 Tage). Aufräumen läuft im `MaintenanceService`. Ein Eintrag wird
-**vor** dem Schreiben angelegt (bei Fehler als „nicht ausgeführt“ markiert).
+**Speicherung und Begrenzung nach Speicherplatz:** Tabelle `change_log` (und `change_log_fields`) in
+`comicbaeqqer.db`, größere Blobs (ComicInfo-Originale, Bilder, Dateien im Papierkorb) als Dateien unter
+`<DataDirectory>/history/`. Die Begrenzung erfolgt **nach Speicherplatz, nicht nach Zeit**:
+* **Frei einstellbar in der Software** (Einstellungen → Untermenü **„Speicher & Verlauf“**): maximale
+  Größe des Änderungsprotokolls (Standard 5 GB) und maximale Größe des Papierkorbs (Standard 10 GB).
+  Änderungen gelten sofort; wird das Limit verkleinert, werden die ältesten Einträge beim nächsten
+  Aufräumen entfernt (mit Rückfrage, wie viel gelöscht würde).
+* **Anzeige des Verbrauchs** im selben Untermenü, aber auch als kleine Anzeige in der Fußzeile:
+  Balken „3,2 von 5 GB belegt“ je für Protokoll und Papierkorb, Anzahl Einträge, ältester Eintrag,
+  Aufschlüsselung nach Aktion (Tags, Bilder, Originale vor Konvertierung). Ergänzend zeigt die
+  Übersicht den Verbrauch der anderen Zwischenspeicher (Vorschaubilder, Entpack-Cache, Online-Cache,
+  Index-Datenbank), jeweils mit Schaltfläche „Leeren“. Hinweis bei 90 % („Älteste Einträge werden bald
+  gelöscht“).
+* **Verhalten bei vollem Speicher:** Die **ältesten Einträge werden zuerst gelöscht** (Papierkorb
+  und Protokoll getrennt), nie der Eintrag, der gerade geschrieben wird. Passt ein einzelner Job allein
+  nicht in das Limit, wird vorher gewarnt („Dieser Job braucht ca. X GB, das Limit ist Y GB“) und der
+  Benutzer entscheidet: Limit erhöhen, ohne Papierkorb für Bilder fortfahren oder abbrechen.
+* Optional (Schalter, Standard aus): zusätzlich Einträge löschen, die älter als N Tage sind.
+* Aufräumen läuft im `MaintenanceService` und nach jedem größeren Job. Ein Eintrag wird **vor** dem
+  Schreiben angelegt (bei Fehler als „nicht ausgeführt“ markiert).
 
 ---
 
@@ -95,8 +110,8 @@ Tags. Erweiterung der Archiv-Schnittstelle über `contract-changes`.
   Sprache fehlt. Jede Prüfung ist einzeln ein-/ausschaltbar; eigene Prüfungen entstehen über die
   Filter aus 7.5.
 * **Darstellung:** Kacheln mit Zahl und Balken (Anteil am Bestand); Klick auf eine Kachel öffnet die
-  betroffenen Dateien in der Liste. Zeitverlauf (wie viele Probleme gab es letzte Woche) ist ein
-  spätere Idee und noch nicht Teil des Pakets.
+  betroffenen Dateien in der Liste. Ein Zeitverlauf (wie viele Probleme gab es letzte Woche) ist eine
+  spätere Idee und nicht Teil des Pakets.
 * **Aktionen:** „Problemdateien als Projekt anlegen“, danach Auto-Tag/Massenbearbeitung wie gewohnt.
 * **Technik:** Reine Abfragen auf dem Metadaten-Index; Prüfungen als Filterbausteine von 7.5
   umgesetzt, deshalb wird 7.5 zuerst gebaut. Die Indizierung läuft im Hintergrund weiter; das
@@ -242,6 +257,47 @@ gedrosselt (Parallelität einstellbar) und nur auf ausdrücklichen Start oder na
 
 ---
 
+## 7.11 Dubletten-Finder
+
+**Frage:** Welche Hefte habe ich doppelt, und welche Fassung soll bleiben?
+
+**Erkennungsstufen** (einzeln ein-/ausschaltbar, Bereich: Ordner, Projekt, Auswahl oder alle Freigaben):
+1. **Identische Dateien:** gleicher Dateihash (byte-gleich).
+2. **Gleicher Inhalt in anderem Behälter:** alle Seiten haben gleiche Hashes in gleicher Reihenfolge
+   (z. B. CBR und CBZ desselben Scans, andere Kompression oder andere Dateinamen).
+3. **Gleiches Heft:** gleiche Comic-Vine-ID oder gleiche Kombination aus Serie, Nummer und Jahr
+   (Normalisierung wie beim Lücken-Report), auch bei unterschiedlichen Scans.
+4. **Gleiches Cover:** Cover-Hash-Abstand unter einer einstellbaren Schwelle (findet Dubletten ohne
+   brauchbare Tags). Diese Stufe ist langsamer und wird nur auf Wunsch ausgeführt.
+Treffer werden zu **Gruppen** zusammengefasst, mit Angabe der Stufe und einer Sicherheit.
+
+**Anzeige:** Seite „Dubletten“ mit der Gruppenliste; jede Gruppe zeigt die Dateien **nebeneinander**:
+Cover, Pfad (Freigabe/Ordner), Format, Dateigröße, Seitenzahl, Auflösung der Seiten, Qualität der
+Tags (Vollständigkeit in Prozent, Comic-Vine-ID vorhanden), Änderungsdatum, Schreibschutz. Verschiedene
+Werte sind hervorgehoben. Ein Klick öffnet die Datei im Editor, ein weiterer den Cover-Vergleich (7.8).
+
+**Empfehlung:** Je Gruppe wird eine Datei als „Behalten“ vorgeschlagen (mehr Seiten, höhere Auflösung,
+vollständigere Tags, beschreibbares Format wie CBZ, größerer Umfang), mit einer kurzen Begründung.
+Die Gewichtung der Kriterien ist einstellbar. Der Benutzer entscheidet immer selbst.
+
+**Aktionen je Gruppe oder für eine Auswahl von Gruppen:**
+* **Behalten und andere entfernen:** Die übrigen Dateien werden **nicht endgültig gelöscht, sondern in den
+  Papierkorb verschoben** (7.1; zählt gegen sein Speicherlimit und lässt sich wiederherstellen).
+  Immer mit Bestätigung und Liste, was passiert; nur in beschreibbaren Freigaben.
+* **Tags übernehmen:** vor dem Entfernen fehlende Werte der entfernten Dateien in die behaltene
+  Datei übernehmen (Vorschau, feldweise wählbar).
+* **Kein Duplikat:** Die Gruppe (genauer: das Dateipaar) wird als „bewusst verschieden“ gespeichert und
+  nicht mehr angezeigt (Varianten, Neuauflagen). Die Liste lässt sich verwalten.
+* **Als Projekt anlegen** für spätere Bearbeitung; **Liste exportieren** als CSV.
+* Alle Aktionen laufen als Job mit Ergebnis je Datei und stehen im Änderungsprotokoll.
+
+**Technik:** `IDuplicateFinder` (Tagging) auf `IMetadataIndex`, `IPageFingerprintStore` (Fingerabdrücke
+aus 7.10, deshalb nach E5) und `ImageHasher`; Gruppierung über Hash-Buckets bzw. einen BK-Baum für den
+Hamming-Abstand, damit auch große Bestände schnell bleiben; Tabelle `duplicate_ignores`. Die Suche
+läuft als abbrechbarer Hintergrundjob mit Fortschritt und stellt Ergebnisse schrittweise dar.
+
+---
+
 ## Reihenfolge, Pakete und Abhängigkeiten
 
 | Paket | Inhalt | benötigt |
@@ -258,15 +314,20 @@ gedrosselt (Parallelität einstellbar) und nur auf ausdrücklichen Start oder na
 | E10 | Umbenennen beim Taggen (7.6) | E1 |
 | E11 | Tastatur-Schnellbearbeitung (7.7) | R5 |
 | E12 | Cover-Vergleich nebeneinander (7.8) | R5 |
+| E13 | Dubletten-Finder (7.11) | E1, E5, E12 |
+| E14 | Einstellungen „Speicher & Verlauf“ mit Verbrauchsanzeige und Fußzeilen-Anzeige (7.1) | E1 |
 | R6 | Review M6 inkl. Browsertest | alle |
 
-Wellen (je zwei Pakete parallel): E1+E7, E2+E3, E4+E5, E6+E8, E9+E10, E11+E12, R6.
+Wellen (je zwei Pakete parallel): E1+E7, E2+E3, E4+E5, E6+E8, E9+E10, E11+E12, E13+E14, R6.
 
 ## Annahmen, die du jederzeit ändern kannst
 
 1. Blacklist-Treffer werden **standardmäßig automatisch entfernt**, aber nur mit den genannten
    Sicherungen und mit Wiederherstellung aus dem Papierkorb.
-2. Aufbewahrung: Änderungsprotokoll 90 Tage / 5 GB, Papierkorb 30 Tage.
+2. Änderungsprotokoll und Papierkorb werden **nach Speicherplatz** begrenzt (Standard 5 GB und 10 GB,
+   in der Software einstellbar, mit Verbrauchsanzeige). Die zeitliche Begrenzung ist nur ein optionaler
+   Zusatzschalter (Standard aus).
 3. Mindestseitenzahl nach dem Entfernen von Bildern: 3.
 4. Die Tastaturkürzel sind in Version 1 fest.
-5. Der Dubletten-Finder (Vorschlag 1) ist nicht Teil dieses Plans.
+5. Der Dubletten-Finder ist enthalten (7.11). Entfernte Dubletten gehen immer in den Papierkorb,
+   nie direkt in die endgültige Löschung.
