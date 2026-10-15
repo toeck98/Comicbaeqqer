@@ -122,7 +122,7 @@ public sealed class UnicodeTextTests
         {
             var field = e.GetProperty("role_field").GetString()!;
             var roles = field.Split(',').Select(r => r.Trim()).Where(r => r.Length > 0).Select(UnicodeText.PyTitle).ToList();
-            var expected = e.GetProperty("expected_roles_port").EnumerateArray().Select(x => x.GetString()).ToList();
+            var expected = e.GetProperty("expected_roles_port").EnumerateArray().Select(x => x.GetString()!).ToList();
             Assert.Equal(expected, roles);
             n++;
         }
