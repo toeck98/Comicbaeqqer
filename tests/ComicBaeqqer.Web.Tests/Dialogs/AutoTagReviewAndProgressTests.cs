@@ -85,7 +85,7 @@ public sealed class AutoTagReviewDialogTests : DialogTestBase
     [Fact]
     public async Task ExceptionsDuringWritingAreShownNotThrown()
     {
-        Tagging.ApplyMatchAsync(default!, default!, default!, default!, default).ReturnsForAnyArgs(_ => Task.FromException<AutoTagFileResult>(new IOException("locked")));
+        Tagging.ApplyMatchAsync(default!, default!, default!, default!, Ct).ReturnsForAnyArgs(_ => Task.FromException<AutoTagFileResult>(new IOException("locked")));
         var task = Open(Item("/x/a.cbz", Candidate("1", "1", 2001)));
 
         El("review-accept").Click();

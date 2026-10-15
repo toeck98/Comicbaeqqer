@@ -24,14 +24,9 @@ public abstract class DialogTestBase : BunitContext
         JSInterop.Mode = JSRuntimeMode.Loose;
         Services.AddMudServices();
         Services.AddLogging();
-        Source.Id.Returns("comicvine");
-        Source.AttributionHtml.Returns("Daten von <a href=\"https://comicvine.gamespot.com\">Comic Vine</a>");
-        Registry.Find("comicvine").Returns(Source);
-        Registry.All.Returns([Source]);
         SettingsStore.Current.Returns(Settings);
-        Services.AddSingleton(Registry);
+        ConfigureOnline();
         Services.AddSingleton(SettingsStore);
-        Services.AddSingleton(Launcher);
         Services.AddSingleton(Ui);
         Services.AddSingleton(Identifier);
         Services.AddSingleton(ArchiveFactory);
@@ -47,6 +42,17 @@ public abstract class DialogTestBase : BunitContext
     }
 
     protected IRenderedComponent<MudDialogProvider> Provider { get; }
+
+    /// <summary>Registers the metadata source registry and the dialog launcher; end-to-end tests replace both with real ones.</summary>
+    protected virtual void ConfigureOnline()
+    {
+        Source.Id.Returns("comicvine");
+        Source.AttributionHtml.Returns("Daten von <a href=\"https://comicvine.gamespot.com\">Comic Vine</a>");
+        Registry.Find("comicvine").Returns(Source);
+        Registry.All.Returns([Source]);
+        Services.AddSingleton(Registry);
+        Services.AddSingleton(Launcher);
+    }
 
     protected IMetadataSource Source { get; } = Substitute.For<IMetadataSource>();
 

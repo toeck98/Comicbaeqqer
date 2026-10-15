@@ -56,7 +56,7 @@ public sealed class SeriesSearchDialogTests : DialogTestBase
 
         WaitFor("empty-hint");
         Assert.True(El("search-button").HasAttribute("disabled"));
-        await Source.DidNotReceiveWithAnyArgs().SearchSeriesAsync(default!, default, default!, default);
+        await Source.DidNotReceiveWithAnyArgs().SearchSeriesAsync(default!, default, default!, Ct);
 
         El("search-input").Input("Batman");
         Assert.False(El("search-button").HasAttribute("disabled"));
@@ -224,7 +224,7 @@ public sealed class SeriesSearchDialogTests : DialogTestBase
         El("volume-apply").Click();
 
         Assert.Equal(new OnlineSearchResult("comicvine", "4605", null, ""), await task);
-        await Source.DidNotReceiveWithAnyArgs().SearchSeriesAsync(default!, default, default!, default);
+        await Source.DidNotReceiveWithAnyArgs().SearchSeriesAsync(default!, default, default!, Ct);
     }
 
     [Fact]
@@ -431,7 +431,7 @@ public sealed class SeriesSearchDialogTests : DialogTestBase
 
         El("btn-identify").Click();
 
-        await Identifier.DidNotReceiveWithAnyArgs().IdentifyAsync(default!, default!, default!, default!, default, default, default);
+        await Identifier.DidNotReceiveWithAnyArgs().IdentifyAsync(default!, default!, default!, default!, default, default, Ct);
         await Ui.Received().ShowMessageAsync(Arg.Any<string>(), Arg.Is<string>(m => m.Contains("Heftnummer")), Arg.Any<MudBlazor.Severity>());
         El("btn-cancel").Click();
         Assert.Null(await task);

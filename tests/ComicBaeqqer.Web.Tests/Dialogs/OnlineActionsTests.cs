@@ -124,7 +124,7 @@ public sealed class OnlineActionsTests
 
         await _actions.SearchOnlineAsync(false);
 
-        await _tagging.DidNotReceiveWithAnyArgs().FetchAndMergeAsync(default!, default!, default!, default!, default);
+        await _tagging.DidNotReceiveWithAnyArgs().FetchAndMergeAsync(default!, default!, default!, default!, Ct);
         _workspace.DidNotReceiveWithAnyArgs().UpdateEditedMetadata(default!);
     }
 
@@ -147,7 +147,7 @@ public sealed class OnlineActionsTests
     {
         Select(File("a.cbz"));
         _dialogs.ShowOnlineSearchAsync(Arg.Any<OnlineSearchRequest>()).Returns(Task.FromResult<OnlineSearchResult?>(new OnlineSearchResult("comicvine", "9", "i5", "5")));
-        _tagging.FetchAndMergeAsync(default!, default!, default!, default!, default).ReturnsForAnyArgs(_ => Task.FromException<OnlineMergeResult>(new InvalidOperationException("kaputt")));
+        _tagging.FetchAndMergeAsync(default!, default!, default!, default!, Ct).ReturnsForAnyArgs(_ => Task.FromException<OnlineMergeResult>(new InvalidOperationException("kaputt")));
 
         await _actions.SearchOnlineAsync(false);
 
@@ -315,8 +315,8 @@ public sealed class OnlineActionsTests
         Select(File("a.cbz"));
         FileSetIs(FileSetKind.Folder, new FileLocation("Comics", "X-Men"));
         _dialogs.ShowAutoTagStartAsync(Arg.Any<AutoTagStartRequest>()).Returns(Task.FromResult<AutoTagStartResult?>(new AutoTagStartResult(Fixed("4605"), true)));
-        _settings.SaveAsync(default!, default).ReturnsForAnyArgs(_ => Task.FromException<SettingsValidationResult>(new IOException("ro")));
-        _store.SetAsync(default, default!, default!, default).ReturnsForAnyArgs(_ => Task.FromException(new NotImplementedException()));
+        _settings.SaveAsync(default!, Ct).ReturnsForAnyArgs(_ => Task.FromException<SettingsValidationResult>(new IOException("ro")));
+        _store.SetAsync(default, default!, default!, Ct).ReturnsForAnyArgs(_ => Task.FromException(new NotImplementedException()));
         _actions.FollowJobOverride = _ => Task.FromResult<JobSnapshot?>(null);
 
         await _actions.AutoTagAsync();
