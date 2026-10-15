@@ -11,6 +11,9 @@ public sealed class ComicArchive : IComicArchive
     /// <summary>Maximum size of a metadata entry (ComicInfo.xml) in bytes (zip-bomb protection, §7.5).</summary>
     public const int MaxTagBytes = 16 * 1024 * 1024;
 
+    /// <summary>Marks a <see cref="ArchiveDetectionResult.ReadOnlyReason"/> that carries the reason an archiver could not be created.</summary>
+    internal const string OpenFailurePrefix = "cannot open ";
+
     private readonly SemaphoreSlim _gate = new(1, 1);
     private readonly Lock _cacheLock = new();
     private readonly Dictionary<string, ArchiveInfo> _infoCache = [];
@@ -685,10 +688,10 @@ public sealed class ComicArchive : IComicArchive
             foreach (var name in indices.Keys)
             {
                 cancellationToken.ThrowIfCancellationRequested();
-                Stream? stream = null;
                 try
                 {
-                    stream = Archiver.OpenEntry(name);
+                    // ReadEntry verifies the CRC, so a damaged page is reported as unreadable (B-20).
+                    using var stream = new MemoryStream(Archiver.ReadEntry(name, cancellationToken), writable: false);
                     Measure(name, stream);
                 }
                 catch (ComicBaeqqerException ex)
@@ -697,10 +700,6 @@ public sealed class ComicArchive : IComicArchive
                     {
                         results[index] ??= new PageImageInfo(index, name, null, null, null, ex.Message);
                     }
-                }
-                finally
-                {
-                    stream?.Dispose();
                 }
             }
         }
@@ -726,7 +725,9 @@ public sealed class ComicArchive : IComicArchive
         {
             var reason = Detection.Error ?? (Detection.Format == ArchiveFormat.Unknown
                 ? "unknown or unsupported archive format"
-                : $"{Detection.Format} archives cannot be opened (7-Zip is not available)");
+                : Detection.ReadOnlyReason is { } failure && failure.StartsWith(OpenFailurePrefix, StringComparison.Ordinal)
+                    ? failure
+                    : $"{Detection.Format} archives cannot be opened (7-Zip is not available)");
             _readFailure = Detection.Error;
             return new ArchiveCapabilities(false, false, false, canRename, reason, reason);
         }
@@ -919,7 +920,7 @@ public sealed class ComicArchiveFactory : IComicArchiveFactory
                 catch (Exception ex) when (ex is not OperationCanceledException)
                 {
                     // A broken or not yet available archiver (e.g. 7-Zip) must not make Open throw: the capabilities say why.
-                    detection = detection with { Error = $"cannot open {detection.Format} archive: {ex.Message}" };
+                    detection = detection with { ReadOnlyReason = $"{ComicArchive.OpenFailurePrefix}{detection.Format} archive: {ex.Message}" };
                 }
             }
         }
