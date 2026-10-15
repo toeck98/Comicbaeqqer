@@ -8,12 +8,10 @@ namespace ComicBaeqqer.Core.FilenameParsing;
 public static class OriginalFilenameParser
 {
     /// <summary>Parses a file name (basename incl. extension). Only series, issue, issue_count, volume, year, remainder are set.</summary>
-    public static FilenameInfo Parse(string fileName) =>
-        throw new NotImplementedException("core-filename-parser: see docs/spec/04-filename-parser.md §2, FN-03, FN-04, FN-18");
+    public static FilenameInfo Parse(string fileName) => OriginalParserImpl.Parse(fileName);
 
     /// <summary>Length preserving cleanup: '_' (and '-' when <paramref name="removeDashes"/>) -> ' ' (spec 04 §2.3). Used by the UI info box.</summary>
-    public static string FixSpaces(string text, bool removeDashes = true) =>
-        throw new NotImplementedException("core-filename-parser: see docs/spec/04-filename-parser.md §2.3");
+    public static string FixSpaces(string text, bool removeDashes = true) => OriginalParserImpl.FixSpaces(text, removeDashes);
 }
 
 /// <summary>
