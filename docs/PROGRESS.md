@@ -31,13 +31,13 @@ Zuständigkeiten, Verträge und Regeln: `docs/IMPLEMENTATION-PLAN.md`.
 | P6 | TaggingService Lesen/Speichern, Einstellungen speichern (tagging-services Teil 1) | fertig (667c669) |
 | P7 | Web: Layout, Freigaben-Baum, Explorer-Liste (web-explorer-editor Teil 1) | fertig (1cca438); Kacheln ohne Cover, Thumbnail-/Seiten-Endpunkte und UiDialogService noch offen (P8) |
 | P8 | Web: Metadaten-Editor (eine Datei), Cover-Ansicht, Speichern (web-explorer-editor Teil 2) | fertig (bd36bf1); offen: Lese-/Schreibformat wird nicht gespeichert (GM-42), GTIN-Hervorhebung wartet auf GtinValidator, Dateiname-parsen wartet auf P15 |
-| R1 | Review M1 + Test im Browser mit Beispiel-CBZ | offen |
+| R1 | Review M1 + Test im Browser mit Beispiel-CBZ | fertig (45f6469): Datenverlust SRC-14 beim Speichern über defekte ComicInfo.xml behoben (Rückfrage), Serverpfade aus Fehlermeldungen entfernt, COM/LPT-Varianten gesperrt. Offen: /api/images/remote wartet auf P10, Bild-Endpunkte liefern bei defektem Archiv 404 statt Platzhalter, Speichern-Knopf in Nur-Lesen-Freigaben nicht deaktiviert |
 
 ## M2 – Online
 
 | Paket | Inhalt | Status |
 |---|---|---|
-| P9 | Comic Vine Quelle (online-comicvine Teil 1) | offen |
+| P9 | Comic Vine Quelle (online-comicvine Teil 1) | fertig (204d438); ParseUrl/FindIssueId nutzen eigenes Regex bis ComicVineIdParser (P17) steht |
 | P10 | Cache, Rate-Limiter, Bild-Cache (online-comicvine Teil 2) | offen |
 | P11 | Bild-Hash, Cover-Bewertung (tagging-identify Teil 1) | offen |
 | P12 | IssueIdentifier inkl. Volume-Pfad (tagging-identify Teil 2) | offen |
@@ -81,6 +81,8 @@ Zuständigkeiten, Verträge und Regeln: `docs/IMPLEMENTATION-PLAN.md`.
 
 **Messwert:** P1 + P4 parallel = 345k Subagent-Tokens in 9 Minuten. Zwei parallele Pakete pro Runde funktionieren.
 **Ablauf seit P4:** Agenten committen im eigenen Worktree und melden den Commit; der Merge nach `main` erfolgt durch den Lead (die Sandbox blockiert `git -C <main> merge` aus Worktrees).
+
+**Stand 15.10.2026 (Nach R1/P9):** M1 abgenommen (Review + Browsertest). 1499 Tests (5 übersprungen), 5 Läufe stabil. Nächster Schritt: P10 (SQLite-Cache, Rate-Limiter, Bild-Cache) und P11 (Bild-Hash). Verbrauch Runde 6: 480k.
 
 **Stand 15.10.2026 (Nach P8):** P8 und P5c sind gemerged. Ein im Test aufgefallener echter Fehler wurde behoben: ein geöffnetes ZIP-Archiv las nach einem fremden Schreibvorgang mit veraltetem Inhaltsverzeichnis (CRC-Fehler, „file not found“ im Ersetzungsfenster); Lösung: Verzeichnis nur für die gelesene Dateiversion gültig; kurze Wiederholungsversuche an allen Stellen, die eine Datei im Ersetzungsfenster von File.Replace als „fehlt“ melden würden (Format-Erkennung, Öffnen, Capabilities, Schreibschutz-Prüfung). Stabilitätstest: 50 Volllast-Läufe ohne Fehler (vorher ~35 % Fehlerrate). Nächster Schritt: R1 (Review M1 + Browsertest).
 
