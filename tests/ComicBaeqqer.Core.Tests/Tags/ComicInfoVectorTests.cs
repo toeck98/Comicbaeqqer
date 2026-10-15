@@ -298,14 +298,12 @@ public sealed class ComicInfoVectorTests
             {
                 var md = result.Metadata.Clone();
                 md.ApplyDefaultPageList([.. list.EnumerateArray().Select(x => x.GetString()!)]);
-                // Vector 3 ("FrontCover Story"): GenericMetadata.ApplyDefaultPageList/GetCoverPageIndexList (core-metadata, P2)
-                // do not recognise a space separated multi-type value yet; only the raw read (above) is checked for it.
-                if (index != 3 && expected.TryGetProperty("pages_after_apply_default_page_list", out var after))
+                if (expected.TryGetProperty("pages_after_apply_default_page_list", out var after))
                 {
                     AssertPages(after, md.Pages, $"vector {index} after page list");
                 }
 
-                if (index != 3 && expected.TryGetProperty("cover_page_index_list", out var covers))
+                if (expected.TryGetProperty("cover_page_index_list", out var covers))
                 {
                     Assert.Equal(covers.EnumerateArray().Select(x => x.GetInt32()), md.GetCoverPageIndexList());
                 }

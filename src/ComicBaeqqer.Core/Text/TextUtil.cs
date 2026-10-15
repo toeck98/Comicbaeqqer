@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Text;
+using System.Text.RegularExpressions;
 using ComicBaeqqer.Core.Metadata;
 
 namespace ComicBaeqqer.Core.Text;
@@ -9,7 +10,7 @@ namespace ComicBaeqqer.Core.Text;
 /// functions reproduce the ORIGINAL lenient behaviour (needed for compatibility vectors only); new code parses numbers with
 /// <see cref="StrictNumbers"/> (SRC-16, B-18, B-19). Module core-metadata.
 /// </summary>
-public static class TextUtil
+public static partial class TextUtil
 {
     /// <summary>null or whitespace-only -> null, else trimmed text (spec 02 §1.17).</summary>
     public static string? Xlate(string? data) => string.IsNullOrWhiteSpace(data) ? null : data.Trim();
@@ -53,22 +54,92 @@ public static class TextUtil
     }
 
     /// <summary>Python <c>split(s, sep)</c>: trim, split on the literal separator, trim items, drop empty items (spec 02 §1.18; vectors utils-split.json).</summary>
-    public static List<string> Split(string? text, string separator) =>
-        throw new NotImplementedException("core-metadata: see docs/spec/02-utils-issuestring-publishers.md §1.18");
+    public static List<string> Split(string? text, string separator)
+    {
+        var t = Xlate(text);
+        if (t is null)
+        {
+            return [];
+        }
+
+        if (string.IsNullOrEmpty(separator))
+        {
+            // Python raises ValueError for an empty separator; the port returns the trimmed text as the only item.
+            return [t];
+        }
+
+        return [.. t.Split(separator, StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries)];
+    }
 
     /// <summary>
     /// Splits a ComicInfo <c>Web</c> value into links on any whitespace run followed by http(s):// (fixes U-04); never
     /// throws; unparsable pieces are kept as raw <see cref="WebLink"/> (U-03). Spec 02 §1.19; vectors utils-split-urls.json.
     /// </summary>
-    public static List<WebLink> SplitUrls(string? text) =>
-        throw new NotImplementedException("core-metadata: see docs/spec/02-utils-issuestring-publishers.md §1.19");
+    public static List<WebLink> SplitUrls(string? text)
+    {
+        var result = new List<WebLink>();
+        if (string.IsNullOrWhiteSpace(text))
+        {
+            return result;
+        }
+
+        // Separator: whitespace (and commas) directly before the next http(s):// - never inside a URL (U-04).
+        foreach (var piece in UrlSeparator().Split(text))
+        {
+            var link = WebLink.TryParse(piece.Trim().Trim(','));
+            if (link is not null)
+            {
+                result.Add(link);
+            }
+        }
+
+        return result;
+    }
+
+    [GeneratedRegex(@"[\s,]+(?=https?://)", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
+    private static partial Regex UrlSeparator();
+
+    [GeneratedRegex(@"^\s*(\d{1,4})(?:-(\d{1,2})(?:-(\d{1,2}))?)?(?=$|[^\d-])", RegexOptions.CultureInvariant)]
+    private static partial Regex DatePattern();
 
     /// <summary>
     /// Parses "YYYY[-MM[-DD]]" (regex first, U-05 fix: a time component does not corrupt the day); 0 day/month -> null (T23).
     /// Returns (Day, Month, Year). Spec 02 §1.9; vectors utils-parse-date-str.json.
     /// </summary>
-    public static (int? Day, int? Month, int? Year) ParseDateStr(string? date) =>
-        throw new NotImplementedException("core-metadata: see docs/spec/02-utils-issuestring-publishers.md §1.9, U-05");
+    public static (int? Day, int? Month, int? Year) ParseDateStr(string? date)
+    {
+        if (string.IsNullOrEmpty(date))
+        {
+            return (null, null, null);
+        }
+
+        int? year, month = null, day = null;
+        var m = DatePattern().Match(date);
+        if (m.Success)
+        {
+            year = int.Parse(m.Groups[1].Value, CultureInfo.InvariantCulture);
+            month = m.Groups[2].Success ? int.Parse(m.Groups[2].Value, CultureInfo.InvariantCulture) : null;
+            day = m.Groups[3].Success ? int.Parse(m.Groups[3].Value, CultureInfo.InvariantCulture) : null;
+        }
+        else
+        {
+            // Original behaviour (lenient xlate_int per part) for unusual input such as "2020--15" or "July 2020".
+            var parts = date.Split('-');
+            year = XlateInt(parts[0]);
+            if (parts.Length > 1)
+            {
+                month = XlateInt(parts[1]);
+            }
+
+            if (parts.Length > 2)
+            {
+                day = XlateInt(parts[2]);
+            }
+        }
+
+        // T23: a 00 day/month ("2007-10-00") is "unknown", not 0.
+        return (day is 0 ? null : day, month is 0 ? null : month, year);
+    }
 
     /// <summary>
     /// FIXED <c>combine_notes</c> (SRC-18, spec 06 §5.1 "Fixed combine_notes algorithm"): replaces only the line starting at
@@ -76,12 +147,36 @@ public static class TextUtil
     /// user text; marker not found -> append on a new line; result trimmed; empty marker = not found.
     /// Vectors: identify-combine-notes.json (<c>expectedFixed</c>), utils-combine-notes.json, metadata-combine-notes.json.
     /// </summary>
-    public static string CombineNotes(string? existingNotes, string? newNotes, string marker) =>
-        throw new NotImplementedException("core-metadata: see docs/spec/06-identification.md §5.1, SRC-18");
+    public static string CombineNotes(string? existingNotes, string? newNotes, string marker)
+    {
+        var existing = existingNotes ?? "";
+        var add = newNotes ?? "";
+        var idx = string.IsNullOrEmpty(marker) ? -1 : existing.LastIndexOf(marker, StringComparison.Ordinal);
+        if (idx < 0)
+        {
+            return (existing + "\n" + add).Trim();
+        }
+
+        // Replace only the marker line (up to the next '\n'); user text before and after stays (SRC-18).
+        var lineEnd = existing.IndexOf('\n', idx);
+        var after = lineEnd < 0 ? "" : existing[lineEnd..];
+        return (existing[..idx] + add + after).Trim();
+    }
 
     /// <summary>Python <c>parse_version</c> ("1.3.2a5" -> (1,3,0)); spec 02 §1.24, vectors utils-parse-version.json.</summary>
-    public static (int Major, int Minor, int Patch) ParseVersion(string? version) =>
-        throw new NotImplementedException("core-metadata: see docs/spec/02-utils-issuestring-publishers.md §1.24");
+    public static (int Major, int Minor, int Patch) ParseVersion(string? version)
+    {
+        var parts = (version ?? "").Split('.');
+        var n = new int[3];
+        for (var i = 0; i < 3 && i < parts.Length; i++)
+        {
+            // Only ASCII digits count (Python isdigit() also accepts superscripts and then crashes in int()); overflow -> 0.
+            var p = parts[i];
+            n[i] = p.Length > 0 && p.All(c => c is >= '0' and <= '9') && int.TryParse(p, NumberStyles.None, CultureInfo.InvariantCulture, out var v) ? v : 0;
+        }
+
+        return (n[0], n[1], n[2]);
+    }
 }
 
 /// <summary>

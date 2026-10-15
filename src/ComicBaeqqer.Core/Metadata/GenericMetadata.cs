@@ -320,7 +320,7 @@ public sealed class GenericMetadata
 
         Pages = result;
         PageCount = result.Count;
-        if (result.Count > 0 && !result.Any(p => p.Type == PageType.FrontCover))
+        if (result.Count > 0 && !result.Any(IsFrontCover))
         {
             var first = GetArchivePageIndex(0);
             result[first >= 0 && first < result.Count ? first : 0].Type = PageType.FrontCover;
@@ -328,6 +328,11 @@ public sealed class GenericMetadata
 
         return warnings;
     }
+
+    /// <summary>True if the page type contains FrontCover, also as one token of a space separated multi-value ("FrontCover Story").</summary>
+    private static bool IsFrontCover(PageInfo page) =>
+        page.Type.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries)
+            .Any(t => string.Equals(t, PageType.FrontCover, StringComparison.Ordinal));
 
     /// <summary>Archive index of the page at reading position <paramref name="displayIndex"/>; 0 if out of range or negative (spec 01 §3.7).</summary>
     public int GetArchivePageIndex(int displayIndex)
@@ -348,7 +353,7 @@ public sealed class GenericMetadata
             return [0];
         }
 
-        var list = Pages.Where(p => p.Type == PageType.FrontCover).Select(p => p.ArchiveIndex).ToList();
+        var list = Pages.Where(IsFrontCover).Select(p => p.ArchiveIndex).ToList();
         if (list.Count == 0)
         {
             list.Add(GetArchivePageIndex(0));
