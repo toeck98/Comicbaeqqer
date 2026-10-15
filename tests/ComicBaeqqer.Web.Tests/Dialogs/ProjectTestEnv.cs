@@ -62,12 +62,12 @@ internal sealed class ProjectTestEnv : IDisposable
         LastMessage = message,
     };
 
-    public Project Project(string name = "X-Men Crossover", int count = 0) => new() { Id = ProjectId, Name = name, ItemCount = count };
+    public Project Project(string name = "X-Men Crossover", int count = 0, string? description = null) => new() { Id = ProjectId, Name = name, ItemCount = count, Description = description };
 
     /// <summary>Configures the store substitute to return this project and these items.</summary>
-    public void Setup(IReadOnlyList<ProjectItem> items, string name = "X-Men Crossover")
+    public void Setup(IReadOnlyList<ProjectItem> items, string name = "X-Men Crossover", string? description = null)
     {
-        Store.GetProjectAsync(ProjectId, Arg.Any<CancellationToken>()).Returns(Project(name, items.Count));
+        Store.GetProjectAsync(ProjectId, Arg.Any<CancellationToken>()).Returns(Project(name, items.Count, description));
         Store.GetItemsAsync(ProjectId, Arg.Any<CancellationToken>()).Returns(items);
         Index.GetAsync(Arg.Any<IReadOnlyCollection<(FileLocation, FileVersion)>>(), Arg.Any<CancellationToken>())
             .Returns(new Dictionary<FileLocation, IndexEntry>(FileLocation.Comparer));
