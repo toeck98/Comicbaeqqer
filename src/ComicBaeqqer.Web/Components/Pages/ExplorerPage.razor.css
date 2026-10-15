@@ -1,0 +1,50 @@
+.cb-explorer-bar {
+    display: flex;
+    align-items: center;
+    gap: 2px;
+    flex-wrap: wrap;
+}
+
+.cb-breadcrumb {
+    flex: 1;
+    min-width: 120px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    padding: 0 8px;
+}
+
+    .cb-breadcrumb a {
+        color: var(--mud-palette-primary);
+        text-decoration: none;
+    }
+
+.cb-crumb.current {
+    font-weight: 600;
+}
+
+.cb-filter {
+    max-width: 260px;
+}
+
+.cb-explorer-options {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+}
+
+.cb-roots-overview {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+}
+
+.cb-root-card {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    border: 1px solid var(--mud-palette-lines-default);
+    border-radius: 4px;
+    padding: 12px 16px;
+}

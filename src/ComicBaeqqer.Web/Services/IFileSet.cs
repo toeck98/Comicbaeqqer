@@ -1,3 +1,7 @@
+using System.Collections.Concurrent;
+using System.Runtime.CompilerServices;
+using ComicBaeqqer.Tagging.Settings;
+using ComicBaeqqer.Web.Components.Shell;
 using ComicBaeqqer.Core.Archives;
 using ComicBaeqqer.Core.FileSystem;
 using ComicBaeqqer.Core.Results;
@@ -144,11 +148,43 @@ public interface IFileSetFactory
     IFileSet CreateProjectSet(Guid projectId);
 }
 
-/// <summary>Explorer folder file set (module web-explorer-editor).</summary>
+/// <summary>
+/// Explorer folder file set (module web-explorer-editor). Streams the base list (name/size/date) fast, then fills index data
+/// progressively (cached rows first, the rest through IIndexingQueue; visible rows get priority). The list is re-read on every
+/// <see cref="LoadAsync"/> (also when a folder is opened: network drives), by a debounced FileSystemWatcher and on IFileEventBus
+/// events below the folder. Vanished files simply disappear from the list on the next load (#187, #19); no stub of the index,
+/// indexing queue or listing ever escapes (NotImplementedException is swallowed, columns stay empty).
+/// </summary>
 public sealed class FolderFileSet : IFileSet
 {
+    private readonly Lock _gate = new();
+    private readonly CancellationTokenSource _disposed = new();
+    private readonly ConcurrentQueue<IndexEntry> _indexed = new();
+    private readonly ISettingsStore? _settings;
+    private readonly ILogger? _logger;
+    private readonly IDisposable _eventSubscription;
+    private FileEntry[] _entries = [];
+    private Dictionary<FileLocation, int> _positions = new(FileLocation.Comparer);
+    private CancellationTokenSource? _loadScope;
+    private int _loadVersion;
+    private bool _indexUnavailable;
+    private bool _isDisposed;
+    private string? _folderFullPath;
+    private FileSystemWatcher? _watcher;
+    private Timer? _refreshTimer;
+    private Timer? _flushTimer;
+
     /// <summary>Creates the set (no I/O until <see cref="LoadAsync"/>).</summary>
-    public FolderFileSet(FileLocation folder, bool recursive, bool includeAllFiles, IFileBrowserService browser, IMetadataIndex index, IIndexingQueue indexing, IFileEventBus events)
+    public FolderFileSet(
+        FileLocation folder,
+        bool recursive,
+        bool includeAllFiles,
+        IFileBrowserService browser,
+        IMetadataIndex index,
+        IIndexingQueue indexing,
+        IFileEventBus events,
+        ISettingsStore? settings = null,
+        ILogger<FolderFileSet>? logger = null)
     {
         Folder = folder;
         Recursive = recursive;
@@ -157,6 +193,10 @@ public sealed class FolderFileSet : IFileSet
         Index = index;
         Indexing = indexing;
         Events = events;
+        _settings = settings;
+        _logger = logger;
+        Indexing.Indexed += OnIndexed;
+        _eventSubscription = events.Subscribe(OnFileEvent);
     }
 
     /// <summary>Browser service.</summary>
@@ -171,11 +211,20 @@ public sealed class FolderFileSet : IFileSet
     /// <summary>File events.</summary>
     public IFileEventBus Events { get; }
 
+    /// <summary>Quiet period after file system / bus events before the list is re-read (default 500 ms).</summary>
+    public TimeSpan Debounce { get; set; } = TimeSpan.FromMilliseconds(500);
+
+    /// <summary>Use a FileSystemWatcher (default true; set before the first load).</summary>
+    public bool WatchFileSystem { get; set; } = true;
+
+    /// <summary>Listing error of the last load (access denied, folder vanished, share unavailable), null when fine.</summary>
+    public string? Error { get; private set; }
+
     /// <inheritdoc />
     public FileSetKind Kind => FileSetKind.Folder;
 
     /// <inheritdoc />
-    public string Title => Folder?.ToString() ?? "";
+    public string Title => Folder is null ? "" : string.Join(" › ", ExplorerUrlsSegments(Folder));
 
     /// <inheritdoc />
     public FileLocation? Folder { get; }
@@ -193,7 +242,7 @@ public sealed class FolderFileSet : IFileSet
     public IReadOnlyList<BrowserEntry> Subfolders { get; private set; } = [];
 
     /// <inheritdoc />
-    public IReadOnlyList<FileEntry> Entries { get; private set; } = [];
+    public IReadOnlyList<FileEntry> Entries => Volatile.Read(ref _entries);
 
     /// <inheritdoc />
     public bool IsLoading { get; private set; }
@@ -201,21 +250,480 @@ public sealed class FolderFileSet : IFileSet
     /// <inheritdoc />
     public bool IsTruncated { get; private set; }
 
-#pragma warning disable CS0067 // stub: raised once implemented (web-explorer-editor)
     /// <inheritdoc />
     public event Action? Changed;
-#pragma warning restore CS0067
 
     /// <inheritdoc />
-    public Task LoadAsync(CancellationToken cancellationToken) =>
-        throw new NotImplementedException("web-explorer-editor: see docs/plans/02-dateiexplorer.md (Bedienung: Mitte; Dateisystem-Zugriff; Metadaten-Index)");
+    public async Task LoadAsync(CancellationToken cancellationToken)
+    {
+        if (_isDisposed || Folder is null)
+        {
+            return;
+        }
+
+        var scope = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, _disposed.Token);
+        var previous = Interlocked.Exchange(ref _loadScope, scope);
+        CancelQuietly(previous);
+        var version = Interlocked.Increment(ref _loadVersion);
+        var token = scope.Token;
+        _folderFullPath ??= ResolveFullPath(Folder);
+        IsLoading = true;
+        RaiseChanged();
+
+        try
+        {
+            await LoadListAsync(version, token).ConfigureAwait(false);
+            if (version != Volatile.Read(ref _loadVersion) || token.IsCancellationRequested)
+            {
+                return;
+            }
+
+            StartWatcher();
+            await ApplyIndexAsync(token).ConfigureAwait(false);
+        }
+        catch (OperationCanceledException)
+        {
+            // superseded by a newer load or the folder was left: nothing to do
+        }
+        catch (Exception ex)
+        {
+            // never let a failing listing crash the circuit: show the problem instead
+            _logger?.LogWarning(ex, "Loading folder {Folder} failed", Folder);
+            if (version == Volatile.Read(ref _loadVersion))
+            {
+                Error = "Folder could not be read: " + ex.Message;
+                Publish([], []);
+            }
+        }
+        finally
+        {
+            if (version == Volatile.Read(ref _loadVersion))
+            {
+                IsLoading = false;
+                RaiseChanged();
+            }
+        }
+    }
 
     /// <inheritdoc />
-    public void RequestVisible(IReadOnlyList<FileEntry> visibleEntries) =>
-        throw new NotImplementedException("web-explorer-editor: see docs/plans/02-dateiexplorer.md (Metadaten-Index: sichtbarer Bereich hat Vorrang)");
+    public void RequestVisible(IReadOnlyList<FileEntry> visibleEntries)
+    {
+        ArgumentNullException.ThrowIfNull(visibleEntries);
+        if (_indexUnavailable || _isDisposed)
+        {
+            return;
+        }
+
+        var paths = visibleEntries
+            .Where(e => e.Index is null && e.FullPath is not null && IsIndexable(e))
+            .Select(e => e.FullPath!)
+            .ToList();
+        if (paths.Count == 0)
+        {
+            return;
+        }
+
+        try
+        {
+            Indexing.Request(paths, IndexPriority.Visible, ScopeToken());
+        }
+        catch (NotImplementedException)
+        {
+            _indexUnavailable = true;
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            _logger?.LogDebug(ex, "Index request for visible rows failed");
+        }
+    }
 
     /// <inheritdoc />
-    public ValueTask DisposeAsync() => ValueTask.CompletedTask;
+    public async ValueTask DisposeAsync()
+    {
+        if (_isDisposed)
+        {
+            return;
+        }
+
+        _isDisposed = true;
+        Indexing.Indexed -= OnIndexed;
+        _eventSubscription.Dispose();
+        CancelQuietly(_disposed);
+        CancelQuietly(Interlocked.Exchange(ref _loadScope, null));
+        _watcher?.Dispose();
+        _watcher = null;
+        _refreshTimer?.Dispose();
+        _flushTimer?.Dispose();
+        _disposed.Dispose();
+        await Task.CompletedTask.ConfigureAwait(false);
+    }
+
+    private static IEnumerable<string> ExplorerUrlsSegments(FileLocation folder) =>
+        ExplorerUrls.Breadcrumb(folder).Select(s => s.Text);
+
+    private static bool IsIndexable(FileEntry entry) =>
+        entry.IsFolderComic || (entry.Location is not null && FileBrowserService.ComicExtensions.Contains(Path.GetExtension(entry.Name)));
+
+    private async Task LoadListAsync(int version, CancellationToken token)
+    {
+        var folder = Folder!;
+        var folders = new List<BrowserEntry>();
+        var files = new List<FileEntry>();
+        string? error = null;
+        var truncated = false;
+
+        if (Recursive)
+        {
+            var explorer = _settings?.Current.Explorer ?? new ExplorerSettings();
+            var flag = new StrongBox<bool>();
+            var probe = await Browser.ListAsync(folder, false, token).ConfigureAwait(false);
+            error = probe.Error;
+            if (error is null)
+            {
+                await foreach (var entry in Browser.EnumerateComicsRecursiveAsync(folder, explorer.RecursiveMaxDepth, explorer.RecursiveMaxResults, flag, token).ConfigureAwait(false))
+                {
+                    files.Add(ToFileEntry(entry));
+                    if (files.Count % 500 == 0 && version == Volatile.Read(ref _loadVersion))
+                    {
+                        Publish([], SortRecursive(files)); // progressive: show the first results while scanning
+                    }
+                }
+
+                truncated = flag.Value;
+            }
+        }
+        else
+        {
+            var listing = await Browser.ListAsync(folder, IncludeAllFiles, token).ConfigureAwait(false);
+            error = listing.Error;
+            folders.AddRange(listing.Directories);
+            files.AddRange(listing.Files.Select(ToFileEntry));
+            files.AddRange(listing.Directories.Where(d => d.IsComicCandidate && !d.AccessDenied).Select(ToFileEntry));
+        }
+
+        if (version != Volatile.Read(ref _loadVersion) || token.IsCancellationRequested)
+        {
+            return;
+        }
+
+        Error = error;
+        IsTruncated = truncated;
+        Publish(folders, Recursive ? SortRecursive(files) : [.. files.OrderBy(f => f.Name, NaturalComparer.Instance)]);
+    }
+
+    private static FileEntry[] SortRecursive(List<FileEntry> files) =>
+        [.. files.OrderBy(f => f.Location!.RelativePath, NaturalComparer.Instance)];
+
+    private static FileEntry ToFileEntry(BrowserEntry entry) => new()
+    {
+        Name = entry.Name,
+        Location = entry.Location,
+        FullPath = entry.FullPath,
+        IsFolderComic = entry.IsDirectory,
+        State = FileEntryState.Listed,
+        Version = entry.LastWriteUtc is { } written ? new FileVersion(entry.Size ?? 0, written.UtcDateTime) : null,
+    };
+
+    private void Publish(IReadOnlyList<BrowserEntry> folders, FileEntry[] entries)
+    {
+        lock (_gate)
+        {
+            // keep index data of rows that are unchanged (same size + mtime) so a reload does not blank the columns
+            var old = _entries;
+            if (old.Length > 0)
+            {
+                var byLocation = new Dictionary<FileLocation, FileEntry>(FileLocation.Comparer);
+                foreach (var e in old)
+                {
+                    if (e.Location is not null)
+                    {
+                        byLocation[e.Location] = e;
+                    }
+                }
+
+                for (var i = 0; i < entries.Length; i++)
+                {
+                    if (entries[i].Location is { } loc && byLocation.TryGetValue(loc, out var prev) && prev.Index is not null && prev.Version == entries[i].Version)
+                    {
+                        entries[i] = entries[i] with { Index = prev.Index, Capabilities = prev.Capabilities, State = prev.State, Error = prev.Error };
+                    }
+                }
+            }
+
+            Subfolders = folders;
+            _entries = entries;
+            RebuildPositions();
+        }
+
+        RaiseChanged();
+    }
+
+    private void RebuildPositions()
+    {
+        var map = new Dictionary<FileLocation, int>(FileLocation.Comparer);
+        for (var i = 0; i < _entries.Length; i++)
+        {
+            if (_entries[i].Location is { } loc)
+            {
+                map[loc] = i;
+            }
+        }
+
+        _positions = map;
+    }
+
+    private async Task ApplyIndexAsync(CancellationToken token)
+    {
+        if (_indexUnavailable)
+        {
+            return;
+        }
+
+        var indexable = Entries.Where(e => IsIndexable(e) && e.Index is null && e.Version is not null).ToList();
+        if (indexable.Count == 0)
+        {
+            return;
+        }
+
+        IReadOnlyDictionary<FileLocation, IndexEntry> cached;
+        try
+        {
+            cached = await Index.GetAsync([.. indexable.Select(e => (e.Location!, e.Version!))], token).ConfigureAwait(false);
+        }
+        catch (NotImplementedException)
+        {
+            _indexUnavailable = true;
+            return;
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            _logger?.LogWarning(ex, "Reading cached index rows failed");
+            cached = new Dictionary<FileLocation, IndexEntry>();
+        }
+
+        foreach (var entry in cached.Values)
+        {
+            _indexed.Enqueue(entry);
+        }
+
+        FlushIndexed();
+        var missing = indexable.Where(e => !cached.ContainsKey(e.Location!) && e.FullPath is not null).Select(e => e.FullPath!).ToList();
+        if (missing.Count == 0 || token.IsCancellationRequested)
+        {
+            return;
+        }
+
+        try
+        {
+            Indexing.Request(missing, IndexPriority.Normal, token);
+        }
+        catch (NotImplementedException)
+        {
+            _indexUnavailable = true;
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            _logger?.LogDebug(ex, "Index request failed");
+        }
+    }
+
+    private void OnIndexed(IndexEntry entry)
+    {
+        if (_isDisposed || !_positions.ContainsKey(entry.Location))
+        {
+            return;
+        }
+
+        _indexed.Enqueue(entry);
+        lock (_gate)
+        {
+            _flushTimer ??= new Timer(_ => FlushIndexed(), null, Timeout.Infinite, Timeout.Infinite);
+            _flushTimer.Change(100, Timeout.Infinite); // coalesce bursts into one update
+        }
+    }
+
+    private void FlushIndexed()
+    {
+        var changed = false;
+        lock (_gate)
+        {
+            var copy = (FileEntry[])_entries.Clone();
+            while (_indexed.TryDequeue(out var ie))
+            {
+                if (!_positions.TryGetValue(ie.Location, out var pos) || pos >= copy.Length)
+                {
+                    continue;
+                }
+
+                var current = copy[pos];
+                if (current.Version is { } v && !SameVersion(v, ie.Version))
+                {
+                    continue; // stale index row (file changed meanwhile)
+                }
+
+                copy[pos] = current with
+                {
+                    Index = ie,
+                    Capabilities = ie.Capabilities,
+                    State = ie.ReadError is null ? FileEntryState.Indexed : FileEntryState.Error,
+                    Error = ie.ReadError,
+                };
+                changed = true;
+            }
+
+            if (changed)
+            {
+                _entries = copy;
+            }
+        }
+
+        if (changed)
+        {
+            RaiseChanged();
+        }
+    }
+
+    private static bool SameVersion(FileVersion a, FileVersion b) =>
+        a.Length == b.Length && Math.Abs((a.LastWriteUtc - b.LastWriteUtc).TotalSeconds) < 2;
+
+    private void OnFileEvent(FileEvent e)
+    {
+        if (_folderFullPath is null)
+        {
+            return;
+        }
+
+        if (IsBelow(e.Path) || (e.NewPath is not null && IsBelow(e.NewPath)))
+        {
+            ScheduleRefresh();
+        }
+    }
+
+    private bool IsBelow(string path)
+    {
+        char[] seps = [Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar];
+        var parent = _folderFullPath!.TrimEnd(seps);
+        var child = path.TrimEnd(seps);
+        var cmp = OperatingSystem.IsWindows() ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal;
+        if (string.Equals(child, parent, cmp))
+        {
+            return true;
+        }
+
+        if (!child.StartsWith(parent + Path.DirectorySeparatorChar, cmp))
+        {
+            return false;
+        }
+
+        return Recursive || string.Equals(Path.GetDirectoryName(child)?.TrimEnd(seps), parent, cmp);
+    }
+
+    private string? ResolveFullPath(FileLocation folder)
+    {
+        var root = Browser.GetRoots().FirstOrDefault(r => string.Equals(r.Name, folder.RootName, StringComparison.OrdinalIgnoreCase));
+        if (root is null)
+        {
+            return null;
+        }
+
+        return folder.RelativePath.Length == 0
+            ? root.FullPath
+            : Path.Combine(root.FullPath, folder.RelativePath.Replace('/', Path.DirectorySeparatorChar));
+    }
+
+    private void StartWatcher()
+    {
+        if (_watcher is not null || !WatchFileSystem || _folderFullPath is null || Error is not null || _isDisposed)
+        {
+            return;
+        }
+
+        try
+        {
+            var watcher = new FileSystemWatcher(_folderFullPath)
+            {
+                IncludeSubdirectories = Recursive,
+                NotifyFilter = NotifyFilters.FileName | NotifyFilters.DirectoryName | NotifyFilters.LastWrite | NotifyFilters.Size,
+            };
+            watcher.Created += (_, _) => ScheduleRefresh();
+            watcher.Deleted += (_, _) => ScheduleRefresh();
+            watcher.Renamed += (_, _) => ScheduleRefresh();
+            watcher.Changed += (_, _) => ScheduleRefresh();
+            watcher.Error += (_, _) => ScheduleRefresh();
+            watcher.EnableRaisingEvents = true;
+            _watcher = watcher;
+        }
+        catch (Exception ex) when (ex is ArgumentException or IOException or UnauthorizedAccessException or PlatformNotSupportedException)
+        {
+            // unreliable on network drives / missing rights: the list is still re-read on open and via "Aktualisieren"
+            _logger?.LogDebug(ex, "FileSystemWatcher for {Folder} not available", Folder);
+        }
+    }
+
+    private void ScheduleRefresh()
+    {
+        if (_isDisposed)
+        {
+            return;
+        }
+
+        lock (_gate)
+        {
+            _refreshTimer ??= new Timer(_ => _ = RefreshQuietlyAsync(), null, Timeout.Infinite, Timeout.Infinite);
+            _refreshTimer.Change(Debounce, Timeout.InfiniteTimeSpan);
+        }
+    }
+
+    private async Task RefreshQuietlyAsync()
+    {
+        try
+        {
+            if (!_isDisposed)
+            {
+                await LoadAsync(CancellationToken.None).ConfigureAwait(false);
+            }
+        }
+        catch (Exception ex)
+        {
+            _logger?.LogDebug(ex, "Background refresh failed");
+        }
+    }
+
+    private CancellationToken ScopeToken()
+    {
+        try
+        {
+            return _loadScope?.Token ?? _disposed.Token;
+        }
+        catch (ObjectDisposedException)
+        {
+            return new CancellationToken(true);
+        }
+    }
+
+    private static void CancelQuietly(CancellationTokenSource? source)
+    {
+        try
+        {
+            source?.Cancel();
+        }
+        catch (ObjectDisposedException)
+        {
+            // already disposed
+        }
+    }
+
+    private void RaiseChanged()
+    {
+        try
+        {
+            Changed?.Invoke();
+        }
+        catch (Exception ex)
+        {
+            _logger?.LogWarning(ex, "A Changed handler of the file set failed");
+        }
+    }
 }
 
 /// <summary>Default <see cref="IFileSetFactory"/> (complete; scoped).</summary>

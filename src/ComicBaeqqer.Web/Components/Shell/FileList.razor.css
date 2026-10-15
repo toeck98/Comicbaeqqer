@@ -1,0 +1,119 @@
+.cb-filelist {
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+    min-height: 0;
+    outline: none;
+}
+
+.cb-list-header {
+    display: grid;
+    align-items: center;
+    border-bottom: 1px solid var(--mud-palette-lines-default);
+    font-weight: 600;
+    position: relative;
+}
+
+.cb-list-body {
+    flex: 1;
+    min-height: 0;
+    overflow: auto;
+}
+
+.cb-row {
+    display: grid;
+    align-items: center;
+    cursor: pointer;
+    border-bottom: 1px solid var(--mud-palette-lines-default);
+    user-select: none;
+}
+
+    .cb-row:hover {
+        background: var(--mud-palette-action-default-hover);
+    }
+
+    .cb-row.selected {
+        background: var(--mud-palette-primary-hover);
+    }
+
+    .cb-row.focus {
+        outline: 1px dotted var(--mud-palette-primary);
+        outline-offset: -1px;
+    }
+
+::deep .cb-cell {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    padding: 0 4px;
+    display: flex;
+    align-items: center;
+    gap: 4px;
+}
+
+::deep .cb-header {
+    background: none;
+    border: 0;
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+    color: inherit;
+}
+
+::deep .cb-name.locked {
+    color: var(--mud-palette-text-disabled);
+}
+
+.cb-colmenu {
+    position: absolute;
+    right: 0;
+    top: 0;
+    z-index: 2;
+}
+
+    .cb-colmenu summary {
+        cursor: pointer;
+        padding: 0 6px;
+        list-style: none;
+    }
+
+.cb-colmenu-body {
+    display: flex;
+    flex-direction: column;
+    background: var(--mud-palette-surface);
+    border: 1px solid var(--mud-palette-lines-default);
+    padding: 4px 8px;
+    box-shadow: var(--mud-elevation-4);
+}
+
+.cb-tiles {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
+    gap: 8px;
+    overflow: auto;
+    padding: 4px;
+}
+
+.cb-tile {
+    border: 1px solid var(--mud-palette-lines-default);
+    border-radius: 4px;
+    padding: 8px;
+    text-align: center;
+    cursor: pointer;
+    min-height: 110px;
+}
+
+    .cb-tile.selected {
+        background: var(--mud-palette-primary-hover);
+    }
+
+.cb-tile-name {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.cb-tile-meta {
+    font-size: 0.75rem;
+    color: var(--mud-palette-text-secondary);
+}

@@ -1,5 +1,202 @@
 @* Freigaben (Ordnerbaum) (module web-explorer-editor). Spec: docs/plans/02-dateiexplorer.md (Linke Spalte, Baum).
-   Lazy MudTreeView over IFileBrowserService.GetRoots/ListFoldersAsync; roots labelled by NAME, lock icon for read-only roots,
-   locked icon for inaccessible folders; navigates to /explorer/{root}/{path}; drag target for projects is ProjectsPanel. *@
+   Lazy tree over IFileBrowserService.GetRoots/ListAsync; roots labelled by NAME (never the server path), lock icon for read-only
+   roots, locked icon for inaccessible folders (the tree never aborts); navigates to /explorer/{root}/{path}; opens the path of the
+   active folder. Drag target for projects is ProjectsPanel. *@
+@implements IDisposable
+@inject IFileBrowserService Browser
+@inject IWorkspace Workspace
+@inject ILogger<RootsTree> Logger
 
-<MudText Class="cb-placeholder">Platzhalter: Freigaben (Ordnerbaum) – wird im Modul web-explorer-editor implementiert.</MudText>
+<MudText Typo="Typo.subtitle2" Class="mb-1">Freigaben</MudText>
+@if (_roots.Count == 0)
+{
+    <MudText Typo="Typo.caption" Class="cb-placeholder">Keine Freigaben konfiguriert.</MudText>
+}
+else
+{
+    <div class="cb-tree" role="tree">
+        @foreach (var root in _roots)
+        {
+            @NodeView(root, 0)
+        }
+    </div>
+}
+
+@code {
+    private sealed class Node(FileLocation location, string name)
+    {
+        public FileLocation Location { get; } = location;
+        public string Name { get; } = name;
+        public bool ReadOnly { get; init; }
+        public bool Unavailable { get; init; }
+        public bool Locked { get; set; }
+        public bool Expanded { get; set; }
+        public bool Loaded { get; set; }
+        public bool Loading { get; set; }
+        public List<Node> Children { get; } = [];
+    }
+
+    private readonly List<Node> _roots = [];
+    private FileLocation? _revealed;
+    private bool _disposed;
+
+    protected override void OnInitialized()
+    {
+        foreach (var root in Browser.GetRoots())
+        {
+            _roots.Add(new Node(new FileLocation(root.Name, ""), root.Name) { ReadOnly = root.ReadOnly, Unavailable = !root.Available });
+        }
+
+        Workspace.Changed += OnWorkspaceChanged;
+    }
+
+    protected override async Task OnParametersSetAsync() => await RevealCurrentAsync();
+
+    private RenderFragment NodeView(Node node, int depth) => @<div role="treeitem" aria-expanded="@(node.Expanded ? "true" : "false")">
+        <div class="cb-tree-row @(IsCurrent(node) ? "current" : "")" style="padding-left:@(depth * 16)px">
+            @if (node.Unavailable || node.Locked)
+            {
+                <span class="cb-tree-toggle"></span>
+            }
+            else
+            {
+                <button type="button" class="cb-tree-toggle" aria-label="@(node.Expanded ? "Zuklappen" : "Aufklappen")" @onclick="() => ToggleAsync(node)">
+                    <MudIcon Icon="@(node.Loading ? Icons.Material.Filled.HourglassEmpty : node.Expanded ? Icons.Material.Filled.ExpandMore : Icons.Material.Filled.ChevronRight)" Size="Size.Small" />
+                </button>
+            }
+            @if (node.Unavailable)
+            {
+                <MudIcon Icon="@Icons.Material.Filled.LinkOff" Size="Size.Small" Title="Freigabe nicht verfügbar" />
+                <span class="cb-tree-name disabled" title="Freigabe nicht verfügbar">@node.Name</span>
+            }
+            else if (node.Locked)
+            {
+                <MudIcon Icon="@Icons.Material.Filled.Lock" Size="Size.Small" Title="Zugriff verweigert" />
+                <span class="cb-tree-name disabled" title="Zugriff verweigert">@node.Name</span>
+            }
+            else
+            {
+                <MudIcon Icon="@(node.Location.RelativePath.Length == 0 && node.ReadOnly ? Icons.Material.Filled.Lock : Icons.Material.Filled.Folder)" Size="Size.Small"
+                         Title="@(node.ReadOnly && node.Location.RelativePath.Length == 0 ? "Schreibgeschützte Freigabe" : null)" />
+                <a class="cb-tree-name" href="@ExplorerUrls.For(node.Location)">@node.Name</a>
+            }
+        </div>
+        @if (node.Expanded)
+        {
+            @foreach (var child in node.Children)
+            {
+                @NodeView(child, depth + 1)
+            }
+        }
+    </div>;
+
+    private bool IsCurrent(Node node) =>
+        Workspace.FileSet?.Folder is { } folder && FileLocation.Comparer.Equals(folder, node.Location);
+
+    private async Task ToggleAsync(Node node)
+    {
+        if (node.Expanded)
+        {
+            node.Expanded = false;
+            return;
+        }
+
+        await LoadChildrenAsync(node);
+        node.Expanded = true;
+    }
+
+    private async Task LoadChildrenAsync(Node node)
+    {
+        if (node.Loaded || node.Loading)
+        {
+            return;
+        }
+
+        node.Loading = true;
+        try
+        {
+            var listing = await Browser.ListAsync(node.Location, false, CancellationToken.None);
+            if (listing.Error is not null)
+            {
+                node.Locked = true;
+            }
+            else
+            {
+                node.Children.Clear();
+                node.Children.AddRange(listing.Directories.Select(d => new Node(d.Location, d.Name) { Locked = d.AccessDenied }));
+            }
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            // a stub or an unexpected failure must never crash the tree: the folder is shown locked
+            Logger.LogDebug(ex, "Tree: listing {Folder} failed", node.Location);
+            node.Locked = true;
+        }
+        finally
+        {
+            node.Loading = false;
+            node.Loaded = true;
+        }
+    }
+
+    private async Task RevealCurrentAsync()
+    {
+        var folder = Workspace.FileSet?.Folder;
+        if (folder is null || (_revealed is not null && FileLocation.Comparer.Equals(_revealed, folder)))
+        {
+            return;
+        }
+
+        _revealed = folder;
+        var node = _roots.FirstOrDefault(r => string.Equals(r.Name, folder.RootName, StringComparison.OrdinalIgnoreCase));
+        if (node is null || node.Unavailable)
+        {
+            return;
+        }
+
+        var current = node.Location;
+        if (folder.RelativePath.Length > 0)
+        {
+            foreach (var segment in folder.RelativePath.Split('/'))
+            {
+                await LoadChildrenAsync(node);
+                node.Expanded = true;
+                current = current.Combine(segment);
+                var next = node.Children.FirstOrDefault(c => FileLocation.Comparer.Equals(c.Location, current));
+                if (next is null)
+                {
+                    return;
+                }
+
+                node = next;
+            }
+        }
+    }
+
+    private void OnWorkspaceChanged()
+    {
+        if (_disposed)
+        {
+            return;
+        }
+
+        _ = InvokeAsync(async () =>
+        {
+            try
+            {
+                await RevealCurrentAsync();
+                StateHasChanged();
+            }
+            catch (ObjectDisposedException)
+            {
+                // circuit gone
+            }
+        });
+    }
+
+    public void Dispose()
+    {
+        _disposed = true;
+        Workspace.Changed -= OnWorkspaceChanged;
+    }
+}

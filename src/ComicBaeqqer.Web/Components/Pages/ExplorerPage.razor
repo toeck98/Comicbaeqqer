@@ -3,16 +3,94 @@
 @page "/explorer/{Root}"
 @page "/explorer/{Root}/{*Path}"
 @* Explorer start page (module web-explorer-editor; docs/plans/02-dateiexplorer.md): address in the URL relative to the root NAME
-   (/explorer/Comics/Marvel/X-Men), never the server path. Creates a FolderFileSet via IFileSetFactory for the route,
-   sets it on IWorkspace (dirty check first), breadcrumb, back/forward, refresh, filter, "Unterordner einbeziehen",
-   list/tiles toggle. "/" shows the roots overview or redirects to the first root. *@
+   (/explorer/Comics/Marvel/X-Men), never the server path. Creates a FolderFileSet via IFileSetFactory for the route and sets it on
+   IWorkspace; breadcrumb, back/forward/up, refresh, filter, "Unterordner einbeziehen", "andere Dateien", list/tiles toggle.
+   "/" and "/explorer" show the roots overview ("Freigaben"). Opening a folder always re-reads it (network drives). *@
+@implements IAsyncDisposable
+@inject IFileSetFactory Factory
+@inject IWorkspace Workspace
+@inject IFileBrowserService Browser
+@inject NavigationManager Nav
+@inject ILogger<ExplorerPage> Logger
 
-<PageTitle>Explorer – ComicBäqqer</PageTitle>
+<PageTitle>@(_location is null ? "Explorer" : _location.Name) – ComicBäqqer</PageTitle>
 
 <WorkspaceFrame>
     <CenterContent>
-        <MudText Typo="Typo.subtitle1">@(string.IsNullOrEmpty(Root) ? "Freigaben" : $"{Root} › {Path}")</MudText>
-        <FileList />
+        @if (_location is null)
+        {
+            <MudText Typo="Typo.subtitle1" Class="mb-2">Freigaben</MudText>
+            @if (Browser.GetRoots().Count == 0)
+            {
+                <MudAlert Severity="Severity.Info" Dense="true" data-testid="noroots">Es sind keine Freigaben konfiguriert (Einstellung FileAccess:Roots).</MudAlert>
+            }
+            else
+            {
+                <div class="cb-roots-overview">
+                    @foreach (var root in Browser.GetRoots())
+                    {
+                        <div class="cb-root-card">
+                            @if (root.Available)
+                            {
+                                <MudIcon Icon="@(root.ReadOnly ? Icons.Material.Filled.Lock : Icons.Material.Filled.Folder)" />
+                                <a href="@ExplorerUrls.For(new FileLocation(root.Name, ""))">@root.Name</a>
+                                @if (root.ReadOnly)
+                                {
+                                    <MudText Typo="Typo.caption">schreibgeschützt</MudText>
+                                }
+                            }
+                            else
+                            {
+                                <MudIcon Icon="@Icons.Material.Filled.LinkOff" />
+                                <span title="Freigabe nicht verfügbar">@root.Name</span>
+                                <MudText Typo="Typo.caption">nicht verfügbar</MudText>
+                            }
+                        </div>
+                    }
+                </div>
+            }
+        }
+        else
+        {
+            <div class="cb-explorer-bar">
+                <MudIconButton Icon="@Icons.Material.Filled.ArrowBack" Size="Size.Small" title="Zurück" aria-label="Zurück" Disabled="@(_historyPos <= 0)" OnClick="BackAsync" />
+                <MudIconButton Icon="@Icons.Material.Filled.ArrowForward" Size="Size.Small" title="Vor" aria-label="Vor" Disabled="@(_historyPos >= _history.Count - 1)" OnClick="ForwardAsync" />
+                <MudIconButton Icon="@Icons.Material.Filled.ArrowUpward" Size="Size.Small" title="Übergeordneter Ordner" aria-label="Übergeordneter Ordner" Disabled="@(_location.Parent is null)" OnClick="UpAsync" />
+                <MudIconButton Icon="@Icons.Material.Filled.Refresh" Size="Size.Small" title="Aktualisieren" aria-label="Aktualisieren" OnClick="RefreshAsync" />
+                <nav class="cb-breadcrumb" aria-label="Pfad" data-testid="breadcrumb">
+                    @foreach (var (crumb, index) in ExplorerUrls.Breadcrumb(_location).Select((c, i) => (c, i)))
+                    {
+                        @if (index > 0)
+                        {
+                            <span class="cb-crumb-sep"> › </span>
+                        }
+
+                        @if (FileLocation.Comparer.Equals(crumb.Location, _location))
+                        {
+                            <span class="cb-crumb current" aria-current="page">@crumb.Text</span>
+                        }
+                        else
+                        {
+                            <a class="cb-crumb" href="@ExplorerUrls.For(crumb.Location)">@crumb.Text</a>
+                        }
+                    }
+                    @if (_rootReadOnly)
+                    {
+                        <MudIcon Icon="@Icons.Material.Filled.Lock" Size="Size.Small" Title="Schreibgeschützte Freigabe" Class="ml-1" />
+                    }
+                </nav>
+                <MudTextField T="string" @bind-Value="_filter" Immediate="true" DebounceInterval="200" Placeholder="Filter (Name, Serie) …" Variant="Variant.Outlined" Margin="Margin.Dense"
+                              Clearable="true" Class="cb-filter" aria-label="Filter" />
+            </div>
+            <div class="cb-explorer-options">
+                <MudSwitch T="bool" Value="_recursive" ValueChanged="SetRecursiveAsync" Label="Unterordner einbeziehen" Color="Color.Primary" Size="Size.Small" />
+                <MudSwitch T="bool" Value="_includeAll" ValueChanged="SetIncludeAllAsync" Label="Andere Dateien einblenden" Color="Color.Primary" Size="Size.Small" />
+                <MudSpacer />
+                <MudIconButton Icon="@Icons.Material.Filled.ViewList" Size="Size.Small" title="Liste" aria-label="Liste" Color="@(_view == FileListView.List ? Color.Primary : Color.Default)" OnClick="() => _view = FileListView.List" />
+                <MudIconButton Icon="@Icons.Material.Filled.GridView" Size="Size.Small" title="Kacheln" aria-label="Kacheln" Color="@(_view == FileListView.Tiles ? Color.Primary : Color.Default)" OnClick="() => _view = FileListView.Tiles" />
+            </div>
+            <FileList Filter="@_filter" View="_view" />
+        }
     </CenterContent>
 </WorkspaceFrame>
 
@@ -24,4 +102,166 @@
     /// <summary>Relative folder path from the route ("/" separated).</summary>
     [Parameter]
     public string? Path { get; set; }
+
+    private readonly List<string> _history = [];
+    private int _historyPos = -1;
+    private bool _navigatingHistory;
+    private FileLocation? _location;
+    private bool _rootReadOnly;
+    private bool _recursive;
+    private bool _includeAll;
+    private string? _filter;
+    private FileListView _view = FileListView.List;
+    private CancellationTokenSource? _cts;
+    private bool _disposed;
+
+    protected override async Task OnParametersSetAsync()
+    {
+        var next = ExplorerUrls.Parse(Root, Path);
+        if (next is null)
+        {
+            _location = null;
+            return;
+        }
+
+        if (_location is not null && FileLocation.Comparer.Equals(_location, next))
+        {
+            return;
+        }
+
+        _location = next;
+        _filter = null;
+        _rootReadOnly = Browser.GetRoots().FirstOrDefault(r => string.Equals(r.Name, next.RootName, StringComparison.OrdinalIgnoreCase))?.ReadOnly ?? false;
+        TrackHistory(ExplorerUrls.For(next));
+        await OpenAsync();
+    }
+
+    private void TrackHistory(string url)
+    {
+        if (_navigatingHistory)
+        {
+            _navigatingHistory = false;
+            return;
+        }
+
+        if (_historyPos >= 0 && string.Equals(_history[_historyPos], url, StringComparison.Ordinal))
+        {
+            return;
+        }
+
+        if (_historyPos < _history.Count - 1)
+        {
+            _history.RemoveRange(_historyPos + 1, _history.Count - _historyPos - 1);
+        }
+
+        _history.Add(url);
+        _historyPos = _history.Count - 1;
+    }
+
+    // (Re)creates the file set for the current route/options. The previous one is disposed by the workspace (watchers, pending indexing).
+    private async Task OpenAsync()
+    {
+        if (_location is null)
+        {
+            return;
+        }
+
+        var previous = _cts;
+        _cts = new CancellationTokenSource();
+        try
+        {
+            previous?.Cancel();
+        }
+        catch (ObjectDisposedException)
+        {
+            // already disposed
+        }
+
+        var token = _cts.Token;
+        try
+        {
+            var set = Factory.CreateFolderSet(_location, _recursive, _includeAll);
+            await Workspace.SetFileSetAsync(set, token);
+            await set.LoadAsync(token);
+        }
+        catch (OperationCanceledException)
+        {
+            // another folder was opened meanwhile
+        }
+        catch (Exception ex)
+        {
+            // a failing backend must not take the page down: the list shows what is available
+            Logger.LogWarning(ex, "Opening {Folder} failed", _location);
+        }
+    }
+
+    private Task BackAsync() => GoAsync(_historyPos - 1);
+
+    private Task ForwardAsync() => GoAsync(_historyPos + 1);
+
+    private Task GoAsync(int position)
+    {
+        if (position < 0 || position >= _history.Count)
+        {
+            return Task.CompletedTask;
+        }
+
+        _historyPos = position;
+        _navigatingHistory = true;
+        Nav.NavigateTo(_history[position]);
+        return Task.CompletedTask;
+    }
+
+    private Task UpAsync()
+    {
+        if (_location?.Parent is { } parent)
+        {
+            Nav.NavigateTo(ExplorerUrls.For(parent));
+        }
+
+        return Task.CompletedTask;
+    }
+
+    private async Task RefreshAsync()
+    {
+        if (Workspace.FileSet is { } set && !_disposed)
+        {
+            try
+            {
+                await set.LoadAsync(_cts?.Token ?? CancellationToken.None);
+            }
+            catch (OperationCanceledException)
+            {
+                // superseded
+            }
+        }
+    }
+
+    private async Task SetRecursiveAsync(bool value)
+    {
+        _recursive = value;
+        await OpenAsync();
+    }
+
+    private async Task SetIncludeAllAsync(bool value)
+    {
+        _includeAll = value;
+        await OpenAsync();
+    }
+
+    public ValueTask DisposeAsync()
+    {
+        _disposed = true;
+        try
+        {
+            _cts?.Cancel();
+        }
+        catch (ObjectDisposedException)
+        {
+            // already disposed
+        }
+
+        _cts?.Dispose();
+        return ValueTask.CompletedTask;
+    }
 }

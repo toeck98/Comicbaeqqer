@@ -1,36 +1,70 @@
 @* Actions on the selection (module web-explorer-editor; docs/plans/02-dateiexplorer.md "Aktionen", docs/ARCHITECTURE.md "Toolbar /
-   context menu"). German labels. Every handler goes through RunAsync so a failing action never kills the circuit. Write
-   actions are disabled when the selection's capabilities forbid them (read-only roots show a hint). Read/write format
-   selection lives in FormatSelector. Keyboard: Entf = Tags löschen (after confirmation), Strg+P = zum aktiven Projekt. *@
+   context menu"). German labels. Every handler goes through RunAsync so a failing action never kills the circuit. Actions whose
+   backend is still a stub are shown DISABLED with the tooltip "Noch nicht implementiert" (explorer part); write actions are
+   additionally disabled when the selection's capabilities forbid them (read-only roots show a hint). Read/write format
+   selection lives in FormatSelector. *@
+@implements IDisposable
+@inject IWorkspace Workspace
 @inject IWorkspaceActions Actions
 @inject IUiDialogService Ui
 @inject ILogger<SelectionToolbar> Logger
 
-<MudToolBar Dense="true" WrapContent="true" Class="pa-0">
-    <MudButton Variant="Variant.Text" StartIcon="@Icons.Material.Filled.Save" OnClick="@(() => RunAsync(Actions.SaveAsync))">Speichern</MudButton>
-    <MudButton Variant="Variant.Text" StartIcon="@Icons.Material.Filled.Search" OnClick="@(() => RunAsync(() => Actions.SearchOnlineAsync(false)))">Online suchen</MudButton>
-    <MudButton Variant="Variant.Text" StartIcon="@Icons.Material.Filled.AutoFixHigh" OnClick="@(() => RunAsync(Actions.AutoTagAsync))">Auto-Tag</MudButton>
-    <MudButton Variant="Variant.Text" StartIcon="@Icons.Material.Filled.DriveFileRenameOutline" OnClick="@(() => RunAsync(Actions.RenameAsync))">Umbenennen</MudButton>
-    <MudButton Variant="Variant.Text" StartIcon="@Icons.Material.Filled.Archive" OnClick="@(() => RunAsync(Actions.ConvertAsync))">Als CBZ exportieren/konvertieren</MudButton>
-    <MudButton Variant="Variant.Text" StartIcon="@Icons.Material.Filled.DeleteSweep" OnClick="@(() => RunAsync(Actions.RemoveTagsAsync))">Tags löschen</MudButton>
-    <MudButton Variant="Variant.Text" StartIcon="@Icons.Material.Filled.ContentCopy" OnClick="@(() => RunAsync(Actions.CopyTagsAsync))">Tags kopieren</MudButton>
-    <MudButton Variant="Variant.Text" StartIcon="@Icons.Material.Filled.TextFields" OnClick="@(() => RunAsync(() => Actions.ParseFilenameAsync(false)))">Dateiname parsen</MudButton>
-    <MudButton Variant="Variant.Text" StartIcon="@Icons.Material.Filled.Transform" OnClick="@(() => RunAsync(Actions.ApplyCblTransformAsync))">CBL-Transformation</MudButton>
-    <MudButton Variant="Variant.Text" StartIcon="@Icons.Material.Filled.PlaylistAdd" OnClick="@(() => RunAsync(() => Actions.AddToProjectAsync(false)))">Zu Projekt hinzufügen</MudButton>
-    <MudButton Variant="Variant.Text" StartIcon="@Icons.Material.Filled.Link" OnClick="@(() => RunAsync(Actions.CopyPathAsync))">Pfad kopieren</MudButton>
-    <FormatSelector />
-</MudToolBar>
+<div class="cb-selection-toolbar">
+    <MudText Typo="Typo.caption" Class="mr-2" data-testid="selection-count">@SelectionText</MudText>
+    <MudToolBar Dense="true" WrapContent="true" Class="pa-0">
+        @Button("Speichern", Icons.Material.Filled.Save, Actions.SaveAsync, implemented: false)
+        @Button("Online suchen", Icons.Material.Filled.Search, () => Actions.SearchOnlineAsync(false), implemented: false)
+        @Button("Auto-Tag", Icons.Material.Filled.AutoFixHigh, Actions.AutoTagAsync, implemented: false)
+        @Button("Umbenennen", Icons.Material.Filled.DriveFileRenameOutline, Actions.RenameAsync, implemented: false)
+        @Button("Als CBZ exportieren/konvertieren", Icons.Material.Filled.Archive, Actions.ConvertAsync, implemented: false)
+        @Button("Tags löschen", Icons.Material.Filled.DeleteSweep, Actions.RemoveTagsAsync, implemented: false)
+        @Button("Tags kopieren", Icons.Material.Filled.ContentCopy, Actions.CopyTagsAsync, implemented: false)
+        @Button("Dateiname parsen", Icons.Material.Filled.TextFields, () => Actions.ParseFilenameAsync(false), implemented: false)
+        @Button("CBL-Transformation", Icons.Material.Filled.Transform, Actions.ApplyCblTransformAsync, implemented: false)
+        @Button("Zu Projekt hinzufügen", Icons.Material.Filled.PlaylistAdd, () => Actions.AddToProjectAsync(false), implemented: false)
+        @Button("Pfad kopieren", Icons.Material.Filled.Link, Actions.CopyPathAsync, implemented: false)
+        <FormatSelector />
+    </MudToolBar>
+</div>
 
 @code {
+    private const string NotImplementedText = "Noch nicht implementiert";
+
+    private string SelectionText => Workspace.Selection.Count switch
+    {
+        0 => "Keine Auswahl",
+        1 => "Auswahl: 1 Datei",
+        var n => $"Auswahl: {n} Dateien",
+    };
+
+    private RenderFragment Button(string label, string icon, Func<Task> action, bool implemented) =>
+        @<span title="@(implemented ? null : NotImplementedText)" class="cb-toolbtn">
+            <MudButton Variant="Variant.Text" StartIcon="@icon" Disabled="@(!implemented || Workspace.Selection.Count == 0)" OnClick="@(() => RunAsync(action))">@label</MudButton>
+        </span>;
+
+    protected override void OnInitialized() => Workspace.Changed += OnChanged;
+
+    private void OnChanged() => _ = InvokeAsync(() =>
+    {
+        try
+        {
+            StateHasChanged();
+        }
+        catch (ObjectDisposedException)
+        {
+            // circuit gone
+        }
+    });
+
     private async Task RunAsync(Func<Task> action)
     {
         try
         {
             await action();
         }
-        catch (NotImplementedException ex)
+        catch (NotImplementedException)
         {
-            Ui.Notify("Noch nicht implementiert: " + ex.Message, NotificationLevel.Warning);
+            Ui.Notify(NotImplementedText, NotificationLevel.Warning);
         }
         catch (Exception ex)
         {
@@ -38,4 +72,6 @@
             Ui.Notify("Fehler: " + ex.Message, NotificationLevel.Error);
         }
     }
+
+    public void Dispose() => Workspace.Changed -= OnChanged;
 }

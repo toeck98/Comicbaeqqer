@@ -1,0 +1,42 @@
+// Keyboard support of the file list (module web-explorer-editor): arrows, Home/End, Page up/down, Space, Ctrl+A, Esc.
+// Only these keys are intercepted (Tab and typing keep working); inputs inside the list keep their native behaviour.
+const handled = new Set(["ArrowDown", "ArrowUp", "PageDown", "PageUp", "Home", "End", " ", "Escape"]);
+
+export function attach(element, dotNetRef) {
+    const listener = (e) => {
+        const tag = e.target && e.target.tagName;
+        if (tag === "INPUT" || tag === "SELECT" || tag === "TEXTAREA" || tag === "SUMMARY") {
+            return;
+        }
+
+        const isSelectAll = (e.ctrlKey || e.metaKey) && (e.key === "a" || e.key === "A");
+        if (!handled.has(e.key) && !isSelectAll) {
+            return;
+        }
+
+        e.preventDefault();
+        dotNetRef.invokeMethodAsync("OnKeyAsync", e.key, e.ctrlKey || e.metaKey, e.shiftKey);
+    };
+
+    element.addEventListener("keydown", listener);
+    return {
+        dispose() {
+            element.removeEventListener("keydown", listener);
+        },
+    };
+}
+
+// Scrolls the virtualised body so that the row at `index` is visible (rows are rendered on demand, so no element lookup).
+export function ensureVisible(body, index, rowHeight) {
+    if (!body) {
+        return;
+    }
+
+    const top = index * rowHeight;
+    const bottom = top + rowHeight;
+    if (top < body.scrollTop) {
+        body.scrollTop = top;
+    } else if (bottom > body.scrollTop + body.clientHeight) {
+        body.scrollTop = bottom - body.clientHeight;
+    }
+}

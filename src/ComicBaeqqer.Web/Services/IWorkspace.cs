@@ -109,8 +109,10 @@ public interface IWorkspace
 }
 
 /// <summary>Default <see cref="IWorkspace"/> (module web-explorer-editor). Constructor must not throw (pages render before any use).</summary>
-public sealed class WorkspaceState : IWorkspace
+public sealed class WorkspaceState : IWorkspace, IAsyncDisposable
 {
+    private readonly Lock _gate = new();
+
     /// <summary>Creates the workspace.</summary>
     public WorkspaceState(ITaggingService tagging, IMetadataFormatRegistry formats, ISettingsStore settings)
     {
@@ -172,22 +174,85 @@ public sealed class WorkspaceState : IWorkspace
     /// <inheritdoc />
     public Guid? TargetProjectId { get; private set; }
 
-#pragma warning disable CS0067 // stub: raised once implemented (web-explorer-editor)
     /// <inheritdoc />
     public event Action? Changed;
-#pragma warning restore CS0067
 
     /// <inheritdoc />
-    public void SetTargetProject(Guid? projectId) =>
-        throw new NotImplementedException("web-explorer-editor: see docs/plans/03-projektansicht.md (Dateien hinzufügen: aktives Projekt als Ziel)");
+    public void SetTargetProject(Guid? projectId)
+    {
+        if (TargetProjectId == projectId)
+        {
+            return;
+        }
+
+        TargetProjectId = projectId;
+        RaiseChanged();
+    }
 
     /// <inheritdoc />
-    public Task SetFileSetAsync(IFileSet fileSet, CancellationToken cancellationToken) =>
-        throw new NotImplementedException("web-explorer-editor: see docs/plans/02-dateiexplorer.md (Auswirkungen: IFileSet, IWorkspace)");
+    public async Task SetFileSetAsync(IFileSet fileSet, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(fileSet);
+        IFileSet? previous;
+        lock (_gate)
+        {
+            previous = FileSet;
+            FileSet = fileSet;
+            Selection = [];
+            Current = null;
+        }
+
+        if (previous is not null && !ReferenceEquals(previous, fileSet))
+        {
+            // "Die Arbeit bricht ab, wenn der Ordner verlassen wird": stops watchers and pending indexing
+            await previous.DisposeAsync().ConfigureAwait(false);
+        }
+
+        RaiseChanged();
+    }
 
     /// <inheritdoc />
-    public Task SetSelectionAsync(IReadOnlyList<FileEntry> selection, CancellationToken cancellationToken) =>
-        throw new NotImplementedException("web-explorer-editor: see docs/plans/02-dateiexplorer.md (Rechts, Editor und Cover), docs/spec/08-gui-main-window.md §1.8");
+    public Task SetSelectionAsync(IReadOnlyList<FileEntry> selection, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(selection);
+        lock (_gate)
+        {
+            Selection = [.. selection];
+            Current = Selection.Count == 1 ? Selection[0] : null;
+        }
+
+        // metadata loading / dirty tracking of the single selected file follows with the editor part (P8)
+        RaiseChanged();
+        return Task.CompletedTask;
+    }
+
+    /// <summary>Disposes the active file set (end of the circuit).</summary>
+    public async ValueTask DisposeAsync()
+    {
+        IFileSet? set;
+        lock (_gate)
+        {
+            set = FileSet;
+            FileSet = null;
+        }
+
+        if (set is not null)
+        {
+            await set.DisposeAsync().ConfigureAwait(false);
+        }
+    }
+
+    private void RaiseChanged()
+    {
+        try
+        {
+            Changed?.Invoke();
+        }
+        catch (Exception)
+        {
+            // a failing subscriber must not break the workspace
+        }
+    }
 
     /// <inheritdoc />
     public Task ReloadCurrentAsync(CancellationToken cancellationToken) =>

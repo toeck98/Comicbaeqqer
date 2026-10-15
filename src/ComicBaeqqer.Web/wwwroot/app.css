@@ -33,3 +33,9 @@ h1:focus {
     .blazor-error-boundary::after {
         content: "Ein Fehler ist aufgetreten.";
     }
+
+.cb-panel-center {
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+}
