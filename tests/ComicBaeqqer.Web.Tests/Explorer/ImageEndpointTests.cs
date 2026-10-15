@@ -496,18 +496,6 @@ public sealed class EditorEndToEndTests : HostTestBase
         await using var factory = CreateFactory();
         await using var scope = factory.Services.CreateAsyncScope();
         var ws = Workspace(scope);
-        var parser = scope.ServiceProvider.GetRequiredService<ComicBaeqqer.Core.FilenameParsing.IFilenameParser>();
-        var stubbed = false;
-        try
-        {
-            parser.ExtractMetadata("Batman 007 (2019).cbz", new ComicBaeqqer.Core.FilenameParsing.FilenameParserOptions());
-        }
-        catch (NotImplementedException)
-        {
-            stubbed = true;
-        }
-
-        Assert.SkipWhen(stubbed, "wartet auf core-filename-parser");
         await ws.SetSelectionAsync([Entry(path)], Ct);
 
         Assert.Equal("Batman", ws.LoadedMetadata!.Series);

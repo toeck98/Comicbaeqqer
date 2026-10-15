@@ -22,8 +22,12 @@ public static class OriginalFilenameParser
 public static class ComplicatedFilenameParser
 {
     /// <summary>Runs the parser over lexer tokens (the list is mutated like in Python).</summary>
-    public static FilenameParseResult Parse(IList<LexItem> tokens, FilenameParserOptions options, bool firstIsAlt = false) =>
-        throw new NotImplementedException("core-filename-parser: see docs/spec/04-filename-parser.md §3, FN-02..FN-14");
+    public static FilenameParseResult Parse(IList<LexItem> tokens, FilenameParserOptions options, bool firstIsAlt = false)
+    {
+        ArgumentNullException.ThrowIfNull(tokens);
+        ArgumentNullException.ThrowIfNull(options);
+        return ComplicatedParserImpl.Run(tokens, options, firstIsAlt);
+    }
 }
 
 /// <summary>Thrown internally when the parser exceeds its step budget (FN-05); the public entry converts it into an empty result + error.</summary>
