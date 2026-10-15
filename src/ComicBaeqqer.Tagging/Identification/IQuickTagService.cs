@@ -67,35 +67,3 @@ public interface IQuickTagService
     /// <param name="cancellationToken">Cancellation.</param>
     Task<QuickTagOutcome> IdentifyAsync(IComicArchive archive, GenericMetadata searchTerms, QuickTagSettings settings, string sourceId, bool allowSelection, CancellationToken cancellationToken);
 }
-
-/// <summary>Default <see cref="IQuickTagService"/> (module tagging-identify).</summary>
-public sealed class QuickTagService : IQuickTagService
-{
-    /// <summary>HttpClient name.</summary>
-    public const string HttpClientName = "quicktag";
-
-    /// <summary>Creates the service.</summary>
-    public QuickTagService(IHttpClientFactory httpClientFactory, IMetadataSourceRegistry sources, IImageHasher hasher, IAppPaths paths)
-    {
-        HttpClientFactory = httpClientFactory;
-        Sources = sources;
-        Hasher = hasher;
-        Paths = paths;
-    }
-
-    /// <summary>HTTP client factory.</summary>
-    public IHttpClientFactory HttpClientFactory { get; }
-
-    /// <summary>Metadata sources.</summary>
-    public IMetadataSourceRegistry Sources { get; }
-
-    /// <summary>Hasher.</summary>
-    public IImageHasher Hasher { get; }
-
-    /// <summary>Paths (bad-id table lives in the cache DB).</summary>
-    public IAppPaths Paths { get; }
-
-    /// <inheritdoc />
-    public Task<QuickTagOutcome> IdentifyAsync(IComicArchive archive, GenericMetadata searchTerms, QuickTagSettings settings, string sourceId, bool allowSelection, CancellationToken cancellationToken) =>
-        throw new NotImplementedException("tagging-identify: see docs/spec/06-identification.md §6, QT-1..QT-14");
-}
