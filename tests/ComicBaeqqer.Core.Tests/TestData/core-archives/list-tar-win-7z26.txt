@@ -1,0 +1,112 @@
+
+7-Zip 26.04 (x64) : Copyright (c) 1999-2026 Igor Pavlov : 2026-10-05
+
+Scanning the drive for archives:
+1 file, 5120 bytes (5 KiB)
+
+Listing archive: sample.tar
+
+--
+Path = sample.tar
+Type = tar
+Physical Size = 5120
+Headers Size = 3584
+Code Page = UTF-8
+Characteristics = GNU UTF8 MaxUnicode=252
+
+----------
+Path = 001 Cover (Äpfel).jpg
+Folder = -
+Size = 11
+Packed Size = 512
+Modified = 2026-10-15 21:02:13
+Created = 
+Accessed = 
+Mode = -rwxrwxrwx
+User = 
+Group = 
+User ID = 0
+Group ID = 0
+Symbolic Link = 
+Hard Link = 
+Characteristics = 0 GNU UTF8 MaxUnicode=196
+Comment = 
+Device Major = 
+Device Minor = 
+
+Path = ComicInfo.xml
+Folder = -
+Size = 12
+Packed Size = 512
+Modified = 2026-10-15 21:02:13
+Created = 
+Accessed = 
+Mode = -rwxrwxrwx
+User = 
+Group = 
+User ID = 0
+Group ID = 0
+Symbolic Link = 
+Hard Link = 
+Characteristics = 0 GNU ASCII
+Comment = 
+Device Major = 
+Device Minor = 
+
+Path = leer.txt
+Folder = -
+Size = 0
+Packed Size = 0
+Modified = 2026-10-15 21:02:13
+Created = 
+Accessed = 
+Mode = -rwxrwxrwx
+User = 
+Group = 
+User ID = 0
+Group ID = 0
+Symbolic Link = 
+Hard Link = 
+Characteristics = 0 GNU ASCII
+Comment = 
+Device Major = 
+Device Minor = 
+
+Path = Ünder Ordner
+Folder = +
+Size = 0
+Packed Size = 0
+Modified = 2026-10-15 21:02:13
+Created = 
+Accessed = 
+Mode = drwxrwxrwx
+User = 
+Group = 
+User ID = 0
+Group ID = 0
+Symbolic Link = 
+Hard Link = 
+Characteristics = 5 GNU UTF8 MaxUnicode=220
+Comment = 
+Device Major = 
+Device Minor = 
+
+Path = Ünder Ordner\02 Seite [x] ü.png
+Folder = -
+Size = 8
+Packed Size = 512
+Modified = 2026-10-15 21:02:13
+Created = 
+Accessed = 
+Mode = -rwxrwxrwx
+User = 
+Group = 
+User ID = 0
+Group ID = 0
+Symbolic Link = 
+Hard Link = 
+Characteristics = 0 GNU UTF8 MaxUnicode=252
+Comment = 
+Device Major = 
+Device Minor = 
+

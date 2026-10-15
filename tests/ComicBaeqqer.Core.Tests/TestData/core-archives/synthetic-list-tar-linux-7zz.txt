@@ -1,0 +1,54 @@
+
+7-Zip (z) 23.01 (x64) : Copyright (c) 1999-2023 Igor Pavlov : 2023-06-20
+ 64-bit locale=en_US.UTF-8 Threads:8 OPEN_MAX:1024
+
+Scanning the drive for archives:
+1 file, 10240 bytes (10 KiB)
+
+Listing archive: /srv/comics/Batman (2016) #12.cbt
+
+--
+Path = /srv/comics/Batman (2016) #12.cbt
+Type = tar
+Physical Size = 10240
+Headers Size = 2048
+Code Page = UTF-8
+Characteristics = GNU ASCII
+
+----------
+Path = pages
+Folder = +
+Size = 0
+Packed Size = 0
+Modified = 2024-03-02 10:11:12
+Mode = drwxr-xr-x
+User = tim
+Group = tim
+
+Path = pages/page 001 (Cover).jpg
+Folder = -
+Size = 4711
+Packed Size = 5120
+Modified = 2024-03-02 10:11:13
+Mode = -rw-r--r--
+User = tim
+Group = tim
+
+Path = pages/Seite 2 - Größe.png
+Folder = -
+Size = 815
+Packed Size = 1024
+Modified = 2024-03-02 10:11:14
+Mode = -rw-r--r--
+User = tim
+Group = tim
+
+Path = ComicInfo.xml
+Folder = -
+Size = 0
+Packed Size = 0
+Modified = 2024-03-02 10:11:15
+Mode = -rw-r--r--
+User = tim
+Group = tim
+

@@ -1,0 +1,68 @@
+
+7-Zip 26.04 (x64) : Copyright (c) 1999-2026 Igor Pavlov : 2026-10-05
+
+Scanning the drive for archives:
+1 file, 299 bytes (1 KiB)
+
+Listing archive: sample.7z
+
+--
+Path = sample.7z
+Type = 7z
+Physical Size = 299
+Headers Size = 264
+Method = LZMA2:12
+Solid = +
+Blocks = 1
+
+----------
+Path = Ünder Ordner
+Size = 0
+Packed Size = 0
+Modified = 2026-10-15 21:02:13.9074958
+Attributes = D
+CRC = 
+Encrypted = -
+Method = 
+Block = 
+
+Path = leer.txt
+Size = 0
+Packed Size = 0
+Modified = 2026-10-15 21:02:13.9094967
+Attributes = A
+CRC = 
+Encrypted = -
+Method = 
+Block = 
+
+Path = 001 Cover (Äpfel).jpg
+Size = 11
+Packed Size = 35
+Modified = 2026-10-15 21:02:13.9089967
+Attributes = A
+CRC = 2E916991
+Encrypted = -
+Method = LZMA2:12
+Block = 0
+
+Path = ComicInfo.xml
+Size = 12
+Packed Size = 
+Modified = 2026-10-15 21:02:13.9094967
+Attributes = A
+CRC = 5D88856E
+Encrypted = -
+Method = LZMA2:12
+Block = 0
+
+Path = Ünder Ordner\02 Seite [x] ü.png
+Size = 8
+Packed Size = 
+Modified = 2026-10-15 21:02:13.9089967
+Attributes = A
+CRC = 1C43EAE0
+Encrypted = -
+Method = LZMA2:12
+Block = 0
+

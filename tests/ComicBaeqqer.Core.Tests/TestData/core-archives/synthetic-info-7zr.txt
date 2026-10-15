@@ -1,0 +1,14 @@
+
+7-Zip (r) 23.01 (x64) : Copyright (c) 1999-2023 Igor Pavlov : 2023-06-20
+
+Formats:
+ 0 C...F..........c.a.m+.. w...0  7z       7z            7 z BC AF ' 1C
+
+Codecs:
+ 0  ED         0 Copy
+ 0  ED        21 LZMA2
+ 0  ED     30101 LZMA
+
+Hashers:
+ 0    4        1 CRC32
+

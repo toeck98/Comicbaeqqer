@@ -1,0 +1,13 @@
+
+7-Zip [64] 16.02 : Copyright (c) 1999-2016 Igor Pavlov : 2016-05-21
+p7zip Version 16.02 (locale=en_US.UTF-8,Utf16=on,HugeFiles=on,64 bits,8 CPUs Intel(R) Core(TM) i7,ASM,AES-NI)
+
+Formats:
+  7z       7z       7 z BC AF ' 1C
+  Rar      rar r00  R a r ! 1A 07 00
+  Tar      tar      offset=257 u s t a r
+  Zip      zip      P K 03 04
+
+Codecs:
+ 0  ED         0 Copy
+
