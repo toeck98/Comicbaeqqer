@@ -1,0 +1,226 @@
+using System.Reflection;
+
+namespace ComicBaeqqer.Tagging.Settings;
+
+/// <summary>
+/// Pure rules of the settings model (spec 07 §7.5/§7.6, KI-REQ-13): value ranges, normalisation (publisher filter,
+/// protofolius, only_move, list clean-up) and property-path access used to reset invalid values to their defaults.
+/// Internal helper of <see cref="JsonSettingsStore"/> (module tagging-services).
+/// </summary>
+internal static class SettingsRules
+{
+    /// <summary>Allowed ranges (inclusive) per property path.</summary>
+    public static readonly IReadOnlyDictionary<string, (long Min, long Max)> Ranges = new Dictionary<string, (long, long)>(StringComparer.Ordinal)
+    {
+        ["IssueIdentifier.SeriesMatchIdentifyThreshold"] = (0, 100),
+        ["IssueIdentifier.SeriesMatchSearchThreshold"] = (0, 100),
+        ["IssueIdentifier.BorderCropPercent"] = (0, 100),
+        ["IssueIdentifier.YearTolerance"] = (0, 100),
+        ["FileRename.IssueNumberPadding"] = (0, 10),
+        ["QuickTag.Max"] = (0, 64),
+        ["QuickTag.TimeoutSeconds"] = (1, 3600),
+        ["Explorer.RecursiveMaxDepth"] = (1, 100),
+        ["Explorer.RecursiveMaxResults"] = (1, 10_000_000),
+        ["Explorer.IndexParallelism"] = (1, 64),
+        ["Explorer.ThumbnailCacheMaxMb"] = (0, 1_000_000),
+        ["BulkEdit.UndoRetentionDays"] = (0, 36_500),
+        ["BulkEdit.UndoMaxSizeMb"] = (0, 1_000_000),
+        ["Sources.ComicVine.MaxRateLimitWaitSeconds"] = (0, 86_400),
+        ["Sources.Cache.SearchResultsTtlHours"] = (0, 1_000_000),
+        ["Sources.Cache.SeriesTtlHours"] = (0, 1_000_000),
+        ["Sources.Cache.IssueListTtlHours"] = (0, 1_000_000),
+        ["Sources.Cache.RecentIssueTtlDays"] = (0, 36_500),
+        ["Sources.Cache.IssueTtlDays"] = (0, 36_500),
+        ["Sources.Cache.NegativeTtlHours"] = (0, 1_000_000),
+        ["Sources.Images.MaxSizeMb"] = (0, 1_000_000),
+        ["Sources.Images.MaxAgeDays"] = (0, 36_500),
+        ["Sources.Images.MaxImageSizeMb"] = (1, 10_000),
+        ["Sources.Images.TimeoutSeconds"] = (1, 3600),
+    };
+
+    /// <summary>
+    /// Publisher filter normalisation (spec 07 §7.5.3 parse_filter, CLI-22, vector gui-dialogs-publisher-filter.json): entries are
+    /// trimmed, empty ones dropped, entries ending in "-" are removal markers (only the ONE trailing dash is removed, so "-X-" removes "-X"),
+    /// other entries are added once (case-sensitive, order kept); removals are applied last.
+    /// </summary>
+    public static List<string> ParseFilter(IEnumerable<string?> entries)
+    {
+        var result = new List<string>();
+        var removals = new List<string>();
+        foreach (var raw in entries)
+        {
+            var entry = raw?.Trim();
+            if (string.IsNullOrEmpty(entry))
+            {
+                continue;
+            }
+
+            if (entry.EndsWith('-'))
+            {
+                removals.Add(entry[..^1].Trim());
+            }
+            else if (!result.Contains(entry, StringComparer.Ordinal))
+            {
+                result.Add(entry);
+            }
+        }
+
+        result.RemoveAll(e => removals.Contains(e, StringComparer.Ordinal));
+        return result;
+    }
+
+    /// <summary>Normalises a settings object in place (idempotent). Out-of-range numbers are clamped; <paramref name="warn"/> receives a message per change that matters.</summary>
+    public static void Normalize(AppSettings settings, Action<string>? warn = null)
+    {
+        foreach (var (path, (min, max)) in Ranges)
+        {
+            if (!TryResolve(settings, path, out var owner, out var property) || property.GetValue(owner) is not { } boxed)
+            {
+                continue;
+            }
+
+            var value = Convert.ToInt64(boxed, System.Globalization.CultureInfo.InvariantCulture);
+            var clamped = Math.Clamp(value, min, max);
+            if (clamped != value)
+            {
+                warn?.Invoke($"Setting '{path}' = {value} is out of range {min}..{max}; using {clamped}.");
+                property.SetValue(owner, Convert.ChangeType(clamped, property.PropertyType, System.Globalization.CultureInfo.InvariantCulture));
+            }
+        }
+
+        var filename = settings.FilenameParsing;
+        if (filename.ProtofoliusIssueNumberScheme)
+        {
+            filename.AllowIssueStartWithLetter = true; // GD-41
+        }
+
+        var rename = settings.FileRename;
+        if (rename.OnlyMove)
+        {
+            rename.Move = true; // GD-41
+        }
+
+        rename.Template ??= "";
+        rename.Dir = (rename.Dir ?? "").Trim();
+        rename.Culture ??= "";
+        rename.NamedTemplates = [.. rename.NamedTemplates.Where(t => t is not null)];
+        foreach (var named in rename.NamedTemplates)
+        {
+            named.Name = (named.Name ?? "").Trim();
+            named.Template ??= "";
+        }
+
+        var autoTag = settings.AutoTag;
+        autoTag.PublisherFilter = ParseFilter(autoTag.PublisherFilter ?? []);
+
+        var archives = settings.Archives;
+        archives.ImageExtensions = NormalizeExtensions(archives.ImageExtensions);
+        archives.ComicExtensions = NormalizeExtensions(archives.ComicExtensions);
+        if (archives.ImageExtensions.Count == 0)
+        {
+            archives.ImageExtensions = [.. new ArchiveSettings().ImageExtensions]; // an empty list would make every archive page-less
+        }
+
+        if (archives.ComicExtensions.Count == 0)
+        {
+            archives.ComicExtensions = [.. new ArchiveSettings().ComicExtensions];
+        }
+
+        archives.PreferredHash = (archives.PreferredHash ?? "").Trim().ToLowerInvariant();
+
+        settings.Ui.ReadTags = CleanIds(settings.Ui.ReadTags);
+        settings.Ui.WriteTags = CleanIds(settings.Ui.WriteTags);
+        settings.Ui.LastOpenedFolder ??= "";
+        settings.Ui.DontNotifyAboutThisVersion ??= "";
+
+        settings.Sources.Source = (settings.Sources.Source ?? "").Trim();
+        var key = settings.Sources.ComicVine.ApiKey?.Trim();
+        settings.Sources.ComicVine.ApiKey = string.IsNullOrEmpty(key) ? null : key;
+        settings.QuickTag.Url = (settings.QuickTag.Url ?? "").Trim();
+        settings.QuickTag.Hash = [.. (settings.QuickTag.Hash ?? []).Distinct()];
+        settings.Sources.Images.AllowedHosts = CleanIds(settings.Sources.Images.AllowedHosts);
+    }
+
+    /// <summary>Resolves a property path ("Group.Sub.Property") to its owner object and property.</summary>
+    public static bool TryResolve(object root, string path, out object owner, out PropertyInfo property)
+    {
+        owner = root;
+        property = null!;
+        var parts = path.Split('.');
+        for (var i = 0; i < parts.Length; i++)
+        {
+            var found = owner.GetType().GetProperty(parts[i], BindingFlags.Public | BindingFlags.Instance);
+            if (found is null || !found.CanRead)
+            {
+                return false;
+            }
+
+            if (i == parts.Length - 1)
+            {
+                property = found;
+                return found.CanWrite;
+            }
+
+            if (found.GetValue(owner) is not { } next)
+            {
+                return false;
+            }
+
+            owner = next;
+        }
+
+        return false;
+    }
+
+    /// <summary>Copies the default value of <paramref name="path"/> from a fresh <see cref="AppSettings"/> into <paramref name="settings"/>.</summary>
+    public static bool ResetToDefault(AppSettings settings, string path)
+    {
+        if (!TryResolve(settings, path, out var owner, out var property) || !TryResolve(new AppSettings(), path, out var defaultOwner, out var defaultProperty))
+        {
+            return false;
+        }
+
+        property.SetValue(owner, defaultProperty.GetValue(defaultOwner));
+        return true;
+    }
+
+    private static List<string> NormalizeExtensions(IEnumerable<string>? values)
+    {
+        var result = new List<string>();
+        foreach (var raw in values ?? [])
+        {
+            var value = raw?.Trim().ToLowerInvariant();
+            if (string.IsNullOrEmpty(value) || value == ".")
+            {
+                continue;
+            }
+
+            if (!value.StartsWith('.'))
+            {
+                value = "." + value;
+            }
+
+            if (!result.Contains(value, StringComparer.Ordinal))
+            {
+                result.Add(value);
+            }
+        }
+
+        return result;
+    }
+
+    private static List<string> CleanIds(IEnumerable<string>? values)
+    {
+        var result = new List<string>();
+        foreach (var raw in values ?? [])
+        {
+            var value = raw?.Trim();
+            if (!string.IsNullOrEmpty(value) && !result.Contains(value, StringComparer.Ordinal))
+            {
+                result.Add(value);
+            }
+        }
+
+        return result;
+    }
+}

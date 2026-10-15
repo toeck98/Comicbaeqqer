@@ -63,7 +63,7 @@ public interface ITaggingService
 }
 
 /// <summary>Default <see cref="ITaggingService"/> (module tagging-services).</summary>
-public sealed class TaggingService : ITaggingService
+public sealed partial class TaggingService : ITaggingService
 {
     private readonly ILogger<TaggingService> _logger;
 
@@ -77,8 +77,10 @@ public sealed class TaggingService : ITaggingService
         IMetadataPreparer preparer,
         IArchiveConverter converter,
         IFileEventBus events,
+        IFileAccessPolicy policy,
         ILogger<TaggingService> logger)
     {
+        Policy = policy;
         Converter = converter;
         Events = events;
         Archives = archives;
@@ -114,16 +116,8 @@ public sealed class TaggingService : ITaggingService
     /// <summary>File events (Moved after conversion).</summary>
     public IFileEventBus Events { get; }
 
-    /// <inheritdoc />
-    public Task<LocalMetadataResult> ReadLocalMetadataAsync(string path, TaggingContext context, ReadMetadataOptions options, CancellationToken cancellationToken)
-    {
-        _logger.LogTrace("Read local metadata {Path}", path);
-        throw new NotImplementedException("tagging-services: see docs/spec/07-renamer-cbl-cli-settings.md §6.5, docs/spec/06-identification.md §5.2, KI-REQ-01");
-    }
-
-    /// <inheritdoc />
-    public Task<FileResult> SaveMetadataAsync(string path, GenericMetadata metadata, TaggingContext context, CancellationToken cancellationToken, FileVersion? expectedVersion = null) =>
-        throw new NotImplementedException("tagging-services: see docs/spec/08-gui-main-window.md §1.14, docs/plans/01-7zip-integration.md (Schreiben in CBR), docs/plans/02-dateiexplorer.md (Gleichzeitiges Arbeiten), KI-REQ-02, CLI-11");
+    /// <summary>File access policy (write checks).</summary>
+    public IFileAccessPolicy Policy { get; }
 
     /// <inheritdoc />
     public Task<OnlineMergeResult> FetchAndMergeAsync(GenericMetadata current, OnlineMatchRef match, TaggingContext context, ApplyMatchOptions options, CancellationToken cancellationToken) =>
@@ -136,12 +130,4 @@ public sealed class TaggingService : ITaggingService
     /// <inheritdoc />
     public Task<AutoTagFileResult> AutoTagFileAsync(string path, TaggingContext context, AutoTagOptions options, IProgress<AutoTagFileProgress>? progress, CancellationToken cancellationToken) =>
         throw new NotImplementedException("tagging-services: see docs/spec/09-gui-dialogs.md §7, docs/spec/06-identification.md §4, docs/spec/07-renamer-cbl-cli-settings.md §6.9");
-
-    /// <inheritdoc />
-    public Task<FileResult> RemoveTagsAsync(string path, IReadOnlyList<string> formatIds, TaggingContext context, CancellationToken cancellationToken) =>
-        throw new NotImplementedException("tagging-services: see docs/spec/07-renamer-cbl-cli-settings.md §6.7, docs/spec/08-gui-main-window.md §1.15, GM-17");
-
-    /// <inheritdoc />
-    public Task<FileResult> CopyTagsAsync(string path, CopyTagsOptions options, TaggingContext context, CancellationToken cancellationToken) =>
-        throw new NotImplementedException("tagging-services: see docs/spec/07-renamer-cbl-cli-settings.md §6.8, CLI-10, GM-06");
 }
