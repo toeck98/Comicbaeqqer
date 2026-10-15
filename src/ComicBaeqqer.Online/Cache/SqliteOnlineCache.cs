@@ -302,7 +302,8 @@ public sealed class SqliteOnlineCache : IOnlineCache
                 n += Execute(connection, tx, "DELETE FROM Issues WHERE timestamp<$c;", ("$c", issueCut));
                 n += Execute(connection, tx, "DELETE FROM NegativeLookups WHERE timestamp<$c;", ("$c", negativeCut));
                 n += Execute(connection, tx,
-                    "DELETE FROM SeriesSearchCache WHERE id<>'' AND NOT EXISTS (SELECT 1 FROM Series s WHERE s.id=SeriesSearchCache.id AND s.source=SeriesSearchCache.source);");
+                    "DELETE FROM SeriesSearchCache WHERE EXISTS (SELECT 1 FROM SeriesSearchCache o WHERE o.source=SeriesSearchCache.source AND o.search_term=SeriesSearchCache.search_term AND o.id<>'' " +
+                    "AND NOT EXISTS (SELECT 1 FROM Series s WHERE s.id=o.id AND s.source=o.source));"); // whole result sets with a missing series row (T7)
                 tx.Commit();
                 return n;
             },
