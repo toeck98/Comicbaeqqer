@@ -1,6 +1,4 @@
-using ComicBaeqqer.Core.Configuration;
 using ComicBaeqqer.Online.Settings;
-using Microsoft.Extensions.Logging;
 
 namespace ComicBaeqqer.Tagging.Settings;
 
@@ -62,52 +60,6 @@ public sealed class PlainTextSecretProtector : ISecretProtector
 
     /// <inheritdoc />
     public string? Unprotect(string? protectedText) => protectedText;
-}
-
-/// <summary>Default JSON file <see cref="ISettingsStore"/> (module tagging-services).</summary>
-public sealed class JsonSettingsStore : ISettingsStore
-{
-    private readonly ILogger<JsonSettingsStore> _logger;
-
-    /// <summary>Creates the store; <see cref="Current"/> = defaults until <see cref="LoadAsync"/> ran. Must not throw.</summary>
-    public JsonSettingsStore(IAppPaths paths, ISecretProtector secrets, ILogger<JsonSettingsStore> logger)
-    {
-        Paths = paths;
-        Secrets = secrets;
-        _logger = logger;
-    }
-
-    /// <summary>Paths (settings file).</summary>
-    public IAppPaths Paths { get; }
-
-    /// <summary>Secret protector.</summary>
-    public ISecretProtector Secrets { get; }
-
-    /// <inheritdoc />
-    public AppSettings Current { get; private set; } = new();
-
-    /// <inheritdoc />
-    public IReadOnlyList<string> LoadWarnings { get; private set; } = [];
-
-#pragma warning disable CS0067 // stub: raised once SaveAsync/LoadAsync are implemented (tagging-services)
-    /// <inheritdoc />
-    public event EventHandler<AppSettings>? Changed;
-#pragma warning restore CS0067
-
-    /// <inheritdoc />
-    public Task LoadAsync(CancellationToken cancellationToken)
-    {
-        _logger.LogDebug("Loading settings from {File}", Paths.SettingsFile);
-        throw new NotImplementedException("tagging-services: see docs/spec/07-renamer-cbl-cli-settings.md §7.5, §7.6, KI-REQ-13, CLI-20");
-    }
-
-    /// <inheritdoc />
-    public SettingsValidationResult Validate(AppSettings settings) =>
-        throw new NotImplementedException("tagging-services: see docs/spec/07-renamer-cbl-cli-settings.md §7.6, docs/spec/09-gui-dialogs.md §11.10");
-
-    /// <inheritdoc />
-    public Task<SettingsValidationResult> SaveAsync(AppSettings settings, CancellationToken cancellationToken) =>
-        throw new NotImplementedException("tagging-services: see docs/spec/09-gui-dialogs.md §11.10, CLI-15, CLI-16");
 }
 
 /// <summary>Adapter exposing the online parts of <see cref="AppSettings"/> to ComicBaeqqer.Online (complete).</summary>
