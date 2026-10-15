@@ -41,20 +41,6 @@ public interface IApplyMatchesOperation : IBatchOperation<ApplyMatchesBatchOptio
 {
 }
 
-/// <summary>Default <see cref="IAutoTagOperation"/> (module tagging-services).</summary>
-public sealed class AutoTagOperation(ITaggingService tagging) : IAutoTagOperation
-{
-    /// <summary>Tagging service.</summary>
-    public ITaggingService Tagging { get; } = tagging;
-
-    /// <inheritdoc />
-    public BatchKind Kind => BatchKind.AutoTag;
-
-    /// <inheritdoc />
-    public Task<BatchResult> RunAsync(IReadOnlyList<string> paths, AutoTagBatchOptions options, IProgress<BatchProgress>? progress, CancellationToken cancellationToken) =>
-        throw new NotImplementedException("tagging-services: see docs/spec/09-gui-dialogs.md §5, §7, GD-13..GD-27, KI-REQ-03");
-}
-
 /// <summary>
 /// Default <see cref="IRenameOperation"/> (module tagging-services). Holds the path lock of each source, moves with
 /// ISafeFileOperations (conflicts -> " (n)", case-only renames, SRC-07) and publishes <see cref="FileEventKind.Moved"/> after every
@@ -163,18 +149,4 @@ public sealed class ApplyCblOperation(ITaggingService tagging) : IApplyCblOperat
     /// <inheritdoc />
     public Task<BatchResult> RunAsync(IReadOnlyList<string> paths, ApplyCblBatchOptions options, IProgress<BatchProgress>? progress, CancellationToken cancellationToken) =>
         throw new NotImplementedException("tagging-services: see docs/spec/07-renamer-cbl-cli-settings.md §2.4");
-}
-
-/// <summary>Default <see cref="IApplyMatchesOperation"/> (module tagging-services).</summary>
-public sealed class ApplyMatchesOperation(ITaggingService tagging) : IApplyMatchesOperation
-{
-    /// <summary>Tagging service.</summary>
-    public ITaggingService Tagging { get; } = tagging;
-
-    /// <inheritdoc />
-    public BatchKind Kind => BatchKind.ApplyMatches;
-
-    /// <inheritdoc />
-    public Task<BatchResult> RunAsync(IReadOnlyList<string> paths, ApplyMatchesBatchOptions options, IProgress<BatchProgress>? progress, CancellationToken cancellationToken) =>
-        throw new NotImplementedException("tagging-services: see docs/spec/09-gui-dialogs.md §9, #815, GD-29");
 }
