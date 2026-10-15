@@ -480,7 +480,7 @@ public sealed class SelectionToolbarComponentTests : ExplorerComponentTestBase
         Assert.All(buttons, b => Assert.True(b.HasAttribute("disabled")));
         // Speichern and Tags löschen are implemented (editor part), online search and auto-tag are implemented by web-dialogs-projects, all others are still stubs
         var stubs = cut.FindAll(".cb-toolbtn").Where(s => s.GetAttribute("title") is not null).ToList();
-        Assert.Equal(7, stubs.Count);
+        Assert.Equal(6, stubs.Count); // "Zu Projekt hinzufügen" is implemented by web-dialogs-projects (P24)
         Assert.All(stubs, s => Assert.Equal("Noch nicht implementiert", s.GetAttribute("title")));
         Assert.Contains("Keine Auswahl", cut.Markup);
     }

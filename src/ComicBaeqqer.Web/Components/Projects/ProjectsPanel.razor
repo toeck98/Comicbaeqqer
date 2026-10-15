@@ -77,7 +77,9 @@
     private enum FormMode { New, Edit, Duplicate }
 
     // Resolved lazily and optionally: a host without the project store (tests of other modules) simply shows no panel.
-    private IProjectStore? Store => Services.GetService<IProjectStore>();
+    private IProjectStore? _store;
+
+    private IProjectStore? Store => _store;
 
     private IUiDialogService Ui => Services.GetRequiredService<IUiDialogService>();
 
@@ -101,6 +103,8 @@
     private string FormNameLabel => _form == FormMode.Duplicate ? "Name der Kopie" : "Name";
 
     private string FormOkText => _form switch { FormMode.New => "Anlegen", FormMode.Duplicate => "Duplizieren", _ => "Speichern" };
+
+    protected override void OnInitialized() => _store = Services.GetService<IProjectStore>();
 
     protected override async Task OnInitializedAsync()
     {
