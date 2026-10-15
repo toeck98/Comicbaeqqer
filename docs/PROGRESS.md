@@ -43,16 +43,16 @@ Zuständigkeiten, Verträge und Regeln: `docs/IMPLEMENTATION-PLAN.md`.
 | P12 | IssueIdentifier inkl. Volume-Pfad (tagging-identify Teil 2) | fertig (6fe0160) – Detail-Feld in IdentificationResult ergänzt; QuickTag (QT-1..14) offen |
 | P13 | Auto-Tag-Dienst, MetadataPreparer (tagging-services Teil 2) | fertig (da658ca) – CBL-Transform-Test übersprungen (CblTransformer noch Stub); MapIdentification intern gemappt |
 | P14 | Web: Online-Suche, Auto-Tag-Dialoge (web-dialogs-projects Teil 1) | fertig (3ff4f6d); nutzt vorläufig eigenen ID-Parser (VolumeInput) bis ComicVineIdParser (P17) steht, „Archive nach Erfolg aus Liste entfernen“ fehlt mangels Vertragsfeld, kein visueller Browsertest (R2) |
-| R2 | Review M2 | offen |
+| R2 | Review M2 | fertig (5cff375). Flaky RateLimiter-Test behoben; offen: Tab Metadatenquellen, Dateinamen-Parser-Stub, „Für diesen Ordner merken“, QuickTag |
 
 ## M3 – Umbenennen und 7-Zip
 
 | Paket | Inhalt | Status |
 |---|---|---|
 | P15 | Dateinamen-Lexer + Original-Parser (core-filename-parser Teil 1) | fertig (7c96f0b) |
-| P16 | Complicated-Parser, Dispatcher (core-filename-parser Teil 2) | offen |
-| P17 | TemplateEngine, Renamer, Umbenennen-Vorschau (core-templates-renamer) | offen |
-| P18 | 7-Zip: Aufruf, Formaterkennung, Auflistung, Lesen (core-archives Teil 2) | offen |
+| P16 | Complicated-Parser, Dispatcher (core-filename-parser Teil 2) | fertig (7ce2a63). FN-07/12/13 wie Spezifikation nachgebildet (Optionen eingefroren), SplitWords No-op |
+| P17 | TemplateEngine, Renamer, Umbenennen-Vorschau (core-templates-renamer) | fertig (0c88706). Extra-Vektoren 10,11,34,35,74,76 mit korrigierten Erwartungen; ComicVineSource nutzt ComicVineIdParser noch nicht; CblTransformer/CblReadingListParser offen |
+| P18 | 7-Zip: Aufruf, Formaterkennung, Auflistung, Lesen (core-archives Teil 2) | fertig (eff49e1). Nur Lesen; -p nur bei Lesebefehlen; WriteChanges für 7z/tar und ArchiveConverter offen (nächstes Paket) |
 | P19 | 7-Zip: CB7 schreiben, CBR→CBZ/CB7 konvertieren, Entpack-Cache (core-archives Teil 3) | offen |
 | R3 | Review M3 | offen |
 
@@ -60,7 +60,7 @@ Zuständigkeiten, Verträge und Regeln: `docs/IMPLEMENTATION-PLAN.md`.
 
 | Paket | Inhalt | Status |
 |---|---|---|
-| P20 | Metadaten-Index, Indexierungsdienst (tagging-data Teil 1) | offen |
+| P20 | Metadaten-Index, Indexierungsdienst (tagging-data Teil 1) | fertig (dcc6c02). ProjectStore, ReadingListMatcher, VolumeAssignmentStore folgen in Teil 2 |
 | P21 | Projekte, Volume-Zuordnungen (tagging-data Teil 2) | offen |
 | P22 | BulkEditEvaluator (bulk-edit Teil 1) | offen |
 | P23 | BulkEditService, Rückgängig-Journal, Vorlagen (bulk-edit Teil 2) | offen |
@@ -115,3 +115,5 @@ Die Paketzahl ist eine Schätzung und wird nach dem Pilot (P1) angepasst.
 **Stand 15.10.2026 (Nach P12/P13):** P12 und P13 sind gemerged, 1975 Tests (6 übersprungen), 3 Läufe (1 sporadischer Fehler im Zeitfenster-Test RateLimiterTests.ManyConcurrentCallers), Build ohne Warnungen. Nächster Schritt: QuickTag.
 
 **Stand 15.10.2026 (Nach P15):** P1–P15 fertig und gemerged, 2464 Tests (3 Läufe stabil), 0 Warnungen. Ab hier laufen für diese Sitzung 5 Pakete parallel (Autopilot, Runden aus docs/plans/07 für M6 sind mit eingeplant).
+
+**Stand 15.10.2026 (Nach R2/P16/P17/P18/P20):** Welle R2, P16, P17, P18, P20 gemerged, 3242 Tests (3240 erfolgreich, 2 übersprungen laut Lauf), 3 Läufe stabil, Build ohne Warnungen.
