@@ -61,20 +61,42 @@ public static class FileNameSanitizer
             return name;
         }
 
-        var upper = name.ToUpperInvariant();
-        var dot = upper.IndexOf('.');
-        var baseName = dot < 0 ? upper : upper[..dot];
-        if (ReservedNames.Contains(baseName))
-        {
-            name += "_";
-        }
-
         if (name.EndsWith(' ') || name.EndsWith('.'))
         {
             name = name.TrimStart(' ').TrimEnd(' ', '.');
         }
 
+        // R3: checked AFTER the trailing-character strip and ignoring spaces before the dot ("NUL ", "CON .txt" are device names on Windows).
+        var upper = name.ToUpperInvariant();
+        var dot = upper.IndexOf('.');
+        var baseName = (dot < 0 ? upper : upper[..dot]).TrimEnd(' ');
+        if (ReservedNames.Contains(baseName))
+        {
+            name += "_"; // spec 07 §1.9 (pathvalidate); EnsureNotDeviceName handles the dotted case for the final file name
+        }
+
         return name;
+    }
+
+    /// <summary>
+    /// R3: Windows treats everything before the first dot as the device name, so "NUL.txt_" and "NUL.5.cbz" stay device names.
+    /// Inserts "_" before the first dot in that case (strict platforms only).
+    /// </summary>
+    internal static string EnsureNotDeviceName(string name, RenamePlatform platform)
+    {
+        if (!IsStrict(platform) || name.Length == 0)
+        {
+            return name;
+        }
+
+        var dot = name.IndexOf('.');
+        var baseName = (dot < 0 ? name : name[..dot]).TrimEnd(' ');
+        if (!ReservedNames.Contains(baseName.ToUpperInvariant()))
+        {
+            return name;
+        }
+
+        return dot < 0 ? name + "_" : name[..dot].TrimEnd(' ') + "_" + name[dot..];
     }
 
     /// <summary>Number of text elements helper used by the renamer: removes trailing space/period (strict platforms only).</summary>

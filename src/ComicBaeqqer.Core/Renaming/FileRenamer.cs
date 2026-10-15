@@ -56,6 +56,11 @@ public sealed class FileRenamer : IFileRenamer
             }
         }
 
+        if (FileNameSanitizer.IsStrict(options.Platform))
+        {
+            relative = string.Join('/', relative.Split('/').Select(p => FileNameSanitizer.EnsureNotDeviceName(p, options.Platform)));
+        }
+
         return new RenameNameResult(relative, rendered.Warnings);
     }
 
