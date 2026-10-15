@@ -53,7 +53,6 @@ public static class TemplateHelpContent
         new("locations", "Liste von Text"),
         new("credits", "Liste von Einträgen {role, person, primary, language}"),
         new("tags", "Liste von Text"),
-        new("pages", "Liste von Einträgen {Image, Type, Bookmark, DoublePage}"),
         new("price", "Dezimalzahl", "nur CoMet"),
         new("is_version_of", "Text", "nur CoMet"),
         new("rights", "Text", "nur CoMet"),
