@@ -305,33 +305,17 @@ public sealed class EditFormModelTests
     [InlineData("", false)]
     public void InvalidGtinIsFlaggedButNeverBlocks(string gtin, bool invalid)
     {
-        // never blocks, whatever the validator module state is
+        // never blocks
         Assert.DoesNotContain(MetadataValidator.Validate(new GenericMetadata { Gtin = gtin }), i => i.IsError);
-        Assert.SkipWhen(GtinValidatorIsStubbed(), "wartet auf core-templates-renamer: GtinValidator");
         Assert.Equal(invalid, MetadataValidator.IsGtinInvalid(gtin));
     }
 
     [Fact]
-    public void GtinCheckDegradesGracefullyWhileTheValidatorIsAStub()
+    public void GtinCheckNeverThrowsAndIgnoresEmptyInput()
     {
-        // must never throw (NotImplementedException of the stub is swallowed -> no colouring)
-
         Assert.Null(Record.Exception(() => MetadataValidator.IsGtinInvalid("12345")));
         Assert.False(MetadataValidator.IsGtinInvalid(null));
         Assert.False(MetadataValidator.IsGtinInvalid("  "));
-    }
-
-    private static bool GtinValidatorIsStubbed()
-    {
-        try
-        {
-            ComicBaeqqer.Core.Gtin.GtinValidator.IsValid("0");
-            return false;
-        }
-        catch (NotImplementedException)
-        {
-            return true;
-        }
     }
 
     [Fact]
