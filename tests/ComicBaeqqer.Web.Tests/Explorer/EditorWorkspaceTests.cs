@@ -310,6 +310,32 @@ public sealed class EditorWorkspaceTests : EditorWorkspaceTestBase
     }
 
     [Fact]
+    public async Task SaveOverUnreadableExistingTagsNeedsConfirmationSrc14()
+    {
+        var id = new ComicInfoFormat().Id;
+        Workspace.SetWriteFormats([id]);
+        Tagging.ReadLocalMetadataAsync(Arg.Any<string>(), Arg.Any<TaggingContext>(), Arg.Any<ReadMetadataOptions>(), Arg.Any<CancellationToken>())
+            .Returns(call => Task.FromResult(new LocalMetadataResult
+            {
+                Path = call.ArgAt<string>(0),
+                Metadata = new GenericMetadata(),
+                FormatErrors = new Dictionary<string, string> { [id] = "not well-formed" },
+            }));
+        var entry = await SelectAsync();
+        Edit(m => m.Series = "Superman");
+        SaveReturns(FileResult.Ok(entry.FullPath!));
+
+        var blocked = await Workspace.SaveCurrentAsync(false, null, Ct);
+
+        Assert.Equal("unreadable-tags", blocked.Detail);
+        Assert.NotEqual(OperationStatus.Success, blocked.Status);
+        await Tagging.DidNotReceive().SaveMetadataAsync(Arg.Any<string>(), Arg.Any<GenericMetadata>(), Arg.Any<TaggingContext>(), Arg.Any<CancellationToken>(), Arg.Any<FileVersion?>());
+
+        var confirmed = await Workspace.SaveCurrentAsync(true, null, Ct);
+        Assert.Equal(OperationStatus.Success, confirmed.Status);
+    }
+
+    [Fact]
     public async Task SaveWithoutAFileOrWriteFormatsIsNeverASilentNoOp()
     {
         var none = await Workspace.SaveCurrentAsync(false, null, Ct);

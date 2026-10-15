@@ -62,12 +62,12 @@
             }
             @if (Workspace.CurrentReadResult is { } read && read.Status.IsFailure())
             {
-                <MudAlert Severity="Severity.Error" Dense="true" Class="mb-1" data-testid="editor-read-error">@read.Message</MudAlert>
+                <MudAlert Severity="Severity.Error" Dense="true" Class="mb-1" data-testid="editor-read-error">@MessageText.HidePath(read.Message, read.Path)</MudAlert>
             }
             else if (Workspace.CurrentReadResult is { FormatErrors.Count: > 0 } partial)
             {
                 <MudAlert Severity="Severity.Warning" Dense="true" Class="mb-1" data-testid="editor-read-warning">
-                    Nicht alle Tag-Formate konnten gelesen werden: @string.Join("; ", partial.FormatErrors.Select(e => e.Key + ": " + e.Value))
+                    Nicht alle Tag-Formate konnten gelesen werden: @MessageText.HidePath(string.Join("; ", partial.FormatErrors.Select(e => e.Key + ": " + e.Value)), partial.Path)
                 </MudAlert>
             }
             @if (Workspace.WriteFormats.Count == 0)

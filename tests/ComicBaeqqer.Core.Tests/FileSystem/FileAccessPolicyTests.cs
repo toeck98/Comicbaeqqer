@@ -137,6 +137,9 @@ public sealed class FileAccessPolicyTests
     [InlineData("COM1")]
     [InlineData("lpt9.txt")]
     [InlineData("aux.cbz")]
+    [InlineData("COM¹.cbz")]
+    [InlineData("LPT²")]
+    [InlineData("con .cbz")]
     public void WindowsDeviceNamesAreDenied(string name)
     {
         if (!OperatingSystem.IsWindows())

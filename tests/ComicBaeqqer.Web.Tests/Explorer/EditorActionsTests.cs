@@ -181,6 +181,40 @@ public sealed class EditorActionsTests : EditorWorkspaceTestBase
     }
 
     [Fact]
+    public async Task ReadOnlyFailureDoesNotShowTheServerPathInTheHeadline()
+    {
+        var entry = await DirtyFileAsync();
+        SaveReturns(FileResult.Fail(entry.FullPath!, OperationStatus.Skipped, $"Cannot write tags to '{entry.FullPath}': root is read-only") with { Detail = "read-only" });
+
+        await _actions.SaveAsync();
+
+        await _ui.Received(1).ShowErrorAsync("Speichern fehlgeschlagen", Arg.Is<string>(m => m.Contains("a.cbz") && !m.Contains(entry.FullPath!) && m.Contains("schreibgeschützt")), Arg.Any<string?>());
+        Assert.True(Workspace.IsDirty);
+    }
+
+    [Fact]
+    public async Task UnreadableExistingTagsAskBeforeTheyAreReplacedSrc14()
+    {
+        var id = Workspace.WriteFormats[0];
+        Tagging.ReadLocalMetadataAsync(Arg.Any<string>(), Arg.Any<TaggingContext>(), Arg.Any<ReadMetadataOptions>(), Arg.Any<CancellationToken>())
+            .Returns(c => Task.FromResult(new LocalMetadataResult { Path = c.ArgAt<string>(0), Metadata = new GenericMetadata(), FormatErrors = new Dictionary<string, string> { [id] = "bad xml" } }));
+        var entry = await DirtyFileAsync();
+        _ui.ConfirmAsync(default!, default!).ReturnsForAnyArgs(Task.FromResult(false));
+
+        var declined = await _actions.SaveCoreAsync(false);
+
+        Assert.False(declined);
+        await Tagging.DidNotReceiveWithAnyArgs().SaveMetadataAsync(default!, default!, default!, Ct, default);
+
+        _ui.ConfirmAsync(default!, default!).ReturnsForAnyArgs(Task.FromResult(true));
+        SaveReturns(FileResult.Ok(entry.FullPath!));
+        var accepted = await _actions.SaveCoreAsync(false);
+
+        Assert.True(accepted);
+        await Tagging.ReceivedWithAnyArgs(1).SaveMetadataAsync(default!, default!, default!, Ct, default);
+    }
+
+    [Fact]
     public async Task NeedsConversionAsksAndRetriesWithTheConfirmedConversion()
     {
         var entry = await DirtyFileAsync("old.cbr");

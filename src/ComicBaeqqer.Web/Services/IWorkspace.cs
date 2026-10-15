@@ -310,11 +310,13 @@ public sealed class WorkspaceState : IWorkspace, IAsyncDisposable
         FileEntry? entry;
         GenericMetadata? edited;
         FileVersion? expected;
+        IReadOnlyDictionary<string, string>? unreadable;
         lock (_gate)
         {
             entry = Current;
             edited = EditedMetadata?.Clone();
             expected = force ? null : LoadedVersion;
+            unreadable = CurrentReadResult?.FormatErrors;
         }
 
         var path = entry is null ? null : PathOf(entry);
@@ -332,6 +334,13 @@ public sealed class WorkspaceState : IWorkspace, IAsyncDisposable
         if (errors.Count > 0)
         {
             return FileResult.Fail(path, OperationStatus.Skipped, "Invalid values: " + string.Join("; ", errors.Select(e => e.Message))) with { Detail = "invalid" };
+        }
+
+        // SRC-14: an existing tag block that could not be parsed would be replaced by the form content (data loss) -> confirm first.
+        if (!force && unreadable is { Count: > 0 } && WriteFormats.Where(unreadable.ContainsKey).ToList() is { Count: > 0 } damaged)
+        {
+            return FileResult.Fail(path, OperationStatus.Skipped,
+                $"The existing {string.Join(", ", damaged)} tags of '{path}' could not be read; saving would replace them") with { Detail = "unreadable-tags" };
         }
 
         if (!await _saveGate.WaitAsync(0, cancellationToken).ConfigureAwait(false))

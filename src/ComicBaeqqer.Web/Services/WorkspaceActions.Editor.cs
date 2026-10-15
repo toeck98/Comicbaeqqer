@@ -210,6 +210,20 @@ public sealed partial class WorkspaceActions
                             return false;
                     }
 
+                case "unreadable-tags":
+                    if (!await Ui.ConfirmAsync(
+                            "Vorhandene Tags nicht lesbar",
+                            $"Die vorhandenen Tags in '{entry.Name}' sind beschädigt und konnten nicht gelesen werden. Beim Speichern werden sie durch den Inhalt des Formulars ersetzt. Trotzdem speichern?",
+                            "Trotzdem speichern",
+                            "Abbrechen",
+                            destructive: true).ConfigureAwait(false))
+                    {
+                        return false;
+                    }
+
+                    force = true;
+                    continue;
+
                 case "needs-conversion" when conversion is null:
                     var app = settings?.Current.Archives;
                     conversion = await Dialogs.ShowConversionConfirmAsync(new ConversionConfirmRequest(
@@ -225,8 +239,14 @@ public sealed partial class WorkspaceActions
                     await Ui.ShowMessageAsync("Speichern nicht möglich", Describe(result), Severity.Warning).ConfigureAwait(false);
                     return false;
 
+                case "read-only":
+                    // never show the absolute server path in the headline; the technical message stays in the details
+                    await Ui.ShowErrorAsync("Speichern fehlgeschlagen",
+                        $"'{entry.Name}' ist schreibgeschützt (Freigabe, Datei oder Ordner erlauben keine Änderungen).", result.Message).ConfigureAwait(false);
+                    return false;
+
                 default:
-                    await Ui.ShowErrorAsync("Speichern fehlgeschlagen", result.Message ?? $"'{entry.Name}': {result.Status}", result.Message).ConfigureAwait(false);
+                    await Ui.ShowErrorAsync("Speichern fehlgeschlagen", $"'{entry.Name}' konnte nicht gespeichert werden ({result.Status}).", result.Message ?? $"'{entry.Name}': {result.Status}").ConfigureAwait(false);
                     return false;
             }
         }
