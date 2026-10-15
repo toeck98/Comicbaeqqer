@@ -36,26 +36,33 @@ public sealed class ComicInfoFormat : IMetadataFormat
     public string EntryName => FileName;
 
     /// <inheritdoc />
-    public IReadOnlySet<MetadataField> SupportedFields =>
-        throw new NotImplementedException("core-comicinfo: see docs/spec/01-metadata-and-tags.md §6.2, §6.9");
+    public IReadOnlySet<MetadataField> SupportedFields { get; } = new HashSet<MetadataField>
+    {
+        MetadataField.OriginalHash, MetadataField.Series, MetadataField.Issue, MetadataField.IssueCount, MetadataField.Title,
+        MetadataField.Volume, MetadataField.Genres, MetadataField.Description, MetadataField.Notes, MetadataField.AlternateSeries,
+        MetadataField.AlternateNumber, MetadataField.AlternateCount, MetadataField.StoryArcs, MetadataField.StoryArcNumbers,
+        MetadataField.SeriesGroups, MetadataField.Gtin, MetadataField.Publisher, MetadataField.Imprint, MetadataField.Day,
+        MetadataField.Month, MetadataField.Year, MetadataField.Language, MetadataField.WebLinks, MetadataField.Format,
+        MetadataField.Manga, MetadataField.BlackAndWhite, MetadataField.MaturityRating, MetadataField.CriticalRating,
+        MetadataField.Review, MetadataField.MainCharacterOrTeam, MetadataField.ScanInfo, MetadataField.Tags, MetadataField.Pages,
+        MetadataField.PageType, MetadataField.PageBookmark, MetadataField.PageDoublePage, MetadataField.PageImageIndex,
+        MetadataField.PageSize, MetadataField.PageHeight, MetadataField.PageWidth, MetadataField.PageKey, MetadataField.PageCount,
+        MetadataField.Characters, MetadataField.Teams, MetadataField.Locations, MetadataField.Credits, MetadataField.CreditPerson,
+        MetadataField.CreditRole,
+    };
 
     /// <inheritdoc />
-    public bool SupportsCreditRole(string role) =>
-        throw new NotImplementedException("core-comicinfo: see docs/spec/01-metadata-and-tags.md §6.1, B-25");
+    public bool SupportsCreditRole(string role) => role is not null && ComicInfoWriter.ElementsForRole(role).Any();
 
     /// <inheritdoc />
-    public bool IsValid(ReadOnlySpan<byte> data) =>
-        throw new NotImplementedException("core-comicinfo: see docs/spec/01-metadata-and-tags.md §6.1");
+    public bool IsValid(ReadOnlySpan<byte> data) => ComicInfoDocument.TryLoad(data, out _) is not null;
 
     /// <inheritdoc />
-    public TagReadResult Read(ReadOnlySpan<byte> data) =>
-        throw new NotImplementedException("core-comicinfo: see docs/spec/01-metadata-and-tags.md §6.3-§6.5, §6.10");
+    public TagReadResult Read(ReadOnlySpan<byte> data) => ComicInfoReader.Read(data);
 
     /// <inheritdoc />
-    public TagWriteResult Write(GenericMetadata metadata, ReadOnlySpan<byte> existing) =>
-        throw new NotImplementedException("core-comicinfo: see docs/spec/01-metadata-and-tags.md §6.6, §6.7, §6.10");
+    public TagWriteResult Write(GenericMetadata metadata, ReadOnlySpan<byte> existing) => ComicInfoWriter.Write(metadata, existing);
 
     /// <inheritdoc />
-    public string ReadRaw(ReadOnlySpan<byte> data) =>
-        throw new NotImplementedException("core-comicinfo: see docs/spec/01-metadata-and-tags.md §6.8");
+    public string ReadRaw(ReadOnlySpan<byte> data) => data.IsEmpty ? "" : ComicInfoDocument.DecodeText(data.ToArray());
 }
