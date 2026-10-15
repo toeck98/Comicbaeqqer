@@ -209,7 +209,7 @@ public sealed class SqliteOnlineCacheTests : IDisposable
         await cache.AddSearchResultsAsync("cv", "x", [Rec("1", "{\"n\":1}"), Rec("1", "{\"n\":2}"), Rec("2")], Ct);
         var result = await cache.GetSearchResultsAsync("cv", "x", Day, Ct);
         Assert.Equal(["1", "2"], result!.Select(r => r.Id));
-        Assert.Equal("{\"n\":1}", result[0].Json);
+        Assert.Equal("{\"n\":1}", result![0].Json);
     }
 
     [Fact]

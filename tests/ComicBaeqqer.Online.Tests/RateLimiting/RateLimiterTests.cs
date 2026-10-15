@@ -16,7 +16,7 @@ public sealed class RateLimiterTests
     private static RateLimitRule[] Rules(params (int Limit, double Seconds)[] r) => [.. r.Select(x => new RateLimitRule(x.Limit, TimeSpan.FromSeconds(x.Seconds)))];
 
     /// <summary>Starts an acquire that must wait and returns once it is sleeping.</summary>
-    private static async Task<(Task Task, List<RateLimitWait> Waits)> StartWaitingAsync(SlidingWindowRateLimiter limiter, string key, RateLimitAcquireOptions? options = null, CancellationToken ct = default)
+    private static async Task<(Task Task, List<RateLimitWait> Waits)> StartWaitingAsync(SlidingWindowRateLimiter limiter, string key, RateLimitAcquireOptions? options = null, CancellationToken ct = default) // ct default: callers pass TestContext token
     {
         var waits = new List<RateLimitWait>();
         var reported = new TaskCompletionSource();
@@ -48,7 +48,7 @@ public sealed class RateLimiterTests
         var time = NewTime();
         var limiter = new SlidingWindowRateLimiter(Rules((1, 10), (100, 3600)), time);
         await Immediate(limiter.AcquireAsync("cv", new RateLimitAcquireOptions(), Ct));
-        var (task, waits) = await StartWaitingAsync(limiter, "cv");
+        var (task, waits) = await StartWaitingAsync(limiter, "cv", null, TestContext.Current.CancellationToken);
         time.Advance(TimeSpan.FromSeconds(9.9));
         await Task.Delay(30, Ct);
         Assert.False(task.IsCompleted);
@@ -72,7 +72,7 @@ public sealed class RateLimiterTests
         }
 
         Assert.Equal(TimeSpan.FromSeconds(9), limiter.GetCurrentWait("issues/"));
-        var (task, _) = await StartWaitingAsync(limiter, "issues/");
+        var (task, _) = await StartWaitingAsync(limiter, "issues/", null, TestContext.Current.CancellationToken);
         time.Advance(TimeSpan.FromSeconds(9));
         await Immediate(task);
     }
@@ -178,7 +178,7 @@ public sealed class RateLimiterTests
         var time = NewTime();
         var limiter = new SlidingWindowRateLimiter(Rules((1, 10)), time);
         await limiter.AcquireAsync("k", new RateLimitAcquireOptions(), Ct);
-        var (task, _) = await StartWaitingAsync(limiter, "k", new RateLimitAcquireOptions { MaxWait = TimeSpan.FromSeconds(10) });
+        var (task, _) = await StartWaitingAsync(limiter, "k", new RateLimitAcquireOptions { MaxWait = TimeSpan.FromSeconds(10) }, TestContext.Current.CancellationToken);
         time.Advance(TimeSpan.FromSeconds(10));
         await Immediate(task);
     }
@@ -189,7 +189,7 @@ public sealed class RateLimiterTests
         var time = NewTime();
         var limiter = new SlidingWindowRateLimiter(Rules((1, 25)), time);
         await limiter.AcquireAsync("k", new RateLimitAcquireOptions(), Ct);
-        var (task, waits) = await StartWaitingAsync(limiter, "k", new RateLimitAcquireOptions { ReportInterval = TimeSpan.FromSeconds(10) });
+        var (task, waits) = await StartWaitingAsync(limiter, "k", new RateLimitAcquireOptions { ReportInterval = TimeSpan.FromSeconds(10) }, TestContext.Current.CancellationToken);
         for (var i = 0; i < 3 && !task.IsCompleted; i++)
         {
             time.Advance(TimeSpan.FromSeconds(i == 2 ? 5 : 10));

@@ -183,7 +183,7 @@ public sealed class ComicVineEndToEndTests : IDisposable
             source.FetchSeriesAsync("23437", new MetadataRequestOptions { RefreshCache = true, MaxRateLimitWait = TimeSpan.FromSeconds(5) }, Ct));
         Assert.Equal(MetadataSourceErrorKind.RateLimit, ex.Kind);
         Assert.Equal(OperationStatus.RateLimited, ex.Status);
-        Assert.Equal(1, _requests.Count);
+        Assert.Single(_requests);
     }
 
     [Fact]

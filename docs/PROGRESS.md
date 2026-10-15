@@ -38,8 +38,8 @@ Zuständigkeiten, Verträge und Regeln: `docs/IMPLEMENTATION-PLAN.md`.
 | Paket | Inhalt | Status |
 |---|---|---|
 | P9 | Comic Vine Quelle (online-comicvine Teil 1) | fertig (204d438); ParseUrl/FindIssueId nutzen eigenes Regex bis ComicVineIdParser (P17) steht |
-| P10 | Cache, Rate-Limiter, Bild-Cache (online-comicvine Teil 2) | offen |
-| P11 | Bild-Hash, Cover-Bewertung (tagging-identify Teil 1) | offen |
+| P10 | Cache, Rate-Limiter, Bild-Cache (online-comicvine Teil 2) | fertig (7de9f76): SQLite-Cache mit WAL und selbstheilendem Schema, Rate-Limiter, Bild-Cache, Wartungsdienst. Abweichung: Schema-Version in Tabelle StoreMeta statt PRAGMA user_version (cache.db wird mit dem Bildindex geteilt); Konstruktoren mit optionalen Parametern |
+| P11 | Bild-Hash, Cover-Bewertung (tagging-identify Teil 1) | fertig (215b0a6): Pillow-kompatibles Lanczos, aHash/dHash/pHash, CoverCropping, CoverMatchScorer; Hashes stimmen mit Pillow überein. Offen: IssueIdentifier/QuickTag (Teil 2) |
 | P12 | IssueIdentifier inkl. Volume-Pfad (tagging-identify Teil 2) | offen |
 | P13 | Auto-Tag-Dienst, MetadataPreparer (tagging-services Teil 2) | offen |
 | P14 | Web: Online-Suche, Auto-Tag-Dialoge (web-dialogs-projects Teil 1) | offen |
@@ -89,3 +89,5 @@ Zuständigkeiten, Verträge und Regeln: `docs/IMPLEMENTATION-PLAN.md`.
 **Älterer Stand (Pause auf Wunsch):** P1–P7, P2b, P5b fertig und auf `main`, 1035 Tests grün, 0 Warnungen. Nächster Schritt: P8 (Metadaten-Editor, Cover, Speichern, UiDialogService, Thumbnail-/Seiten-Endpunkte), dann R1. Verbrauch bisher je Runde mit zwei Paketen: 345k-500k Subagent-Tokens.
 
 Die Paketzahl ist eine Schätzung und wird nach dem Pilot (P1) angepasst.
+
+**Stand 15.10.2026 (Nach P10/P11):** P10 und P11 sind gemerged, 1723 Tests (5 übersprungen), 3 Läufe stabil, Build ohne Warnungen. Nächster Schritt: Teil 2 von tagging-identify (IssueIdentifier/QuickTag).
