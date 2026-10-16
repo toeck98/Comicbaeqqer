@@ -23,7 +23,7 @@
         @Button("Tags kopieren", Icons.Material.Filled.ContentCopy, Actions.CopyTagsAsync, implemented: false)
         @Button("Dateiname parsen", Icons.Material.Filled.TextFields, () => Actions.ParseFilenameAsync(false), implemented: false)
         @Button("CBL-Transformation", Icons.Material.Filled.Transform, Actions.ApplyCblTransformAsync, implemented: false)
-        @Button("Zu Projekt hinzufügen", Icons.Material.Filled.PlaylistAdd, () => Actions.AddToProjectAsync(false), implemented: false)
+        @Button("Zu Projekt hinzufügen", Icons.Material.Filled.PlaylistAdd, () => Actions.AddToProjectAsync(false), implemented: true)
         @Button("Pfad kopieren", Icons.Material.Filled.Link, Actions.CopyPathAsync, implemented: false)
         <FormatSelector />
     </MudToolBar>

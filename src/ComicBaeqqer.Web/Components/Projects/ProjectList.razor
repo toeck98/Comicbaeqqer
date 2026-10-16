@@ -1,0 +1,418 @@
+@* Project file list (module web-dialogs-projects; docs/plans/03-projektansicht.md "Projektansicht"). Same selection contract as the
+   explorer list (IWorkspace.SetSelectionAsync, the dragged selection is the payload for the ProjectsPanel), plus: column "Ordner",
+   grouping by folder (collapsible), flat by series/number, custom order by drag and drop, column "Projektstatus" (last action),
+   missing files ("fehlt": Erneut suchen / Entfernen) and unavailable shares. Items of the file set come in display order. *@
+@implements IDisposable
+@inject IWorkspace Workspace
+@inject IWorkspaceActions Actions
+@inject IUiDialogService Ui
+@inject ILogger<ProjectList> Logger
+
+<div class="cb-projectlist" data-testid="projectlist">
+    @if (Set.MissingCount > 0)
+    {
+        <MudAlert Severity="Severity.Warning" Dense="true" Class="mb-1" data-testid="missing-bar">
+            @MissingText
+            <span class="cb-missing-actions">
+                <MudCheckBox T="bool" @bind-Value="_recursive" Label="auch in Unterordnern suchen" Dense="true" data-testid="missing-recursive" />
+                <MudButton Size="Size.Small" OnClick="RelocateAllAsync" data-testid="missing-relocate-all">Alle erneut suchen</MudButton>
+                <MudButton Size="Size.Small" OnClick="RemoveAllMissingAsync" data-testid="missing-remove-all">Alle entfernen</MudButton>
+            </span>
+        </MudAlert>
+    }
+
+    @if (Set.IsLoading && Set.AllEntries.Count == 0)
+    {
+        <MudProgressLinear Indeterminate="true" Class="mb-1" />
+    }
+
+    @if (!Set.IsLoading && Set.AllEntries.Count == 0)
+    {
+        <MudText Typo="Typo.body2" Class="cb-placeholder" data-testid="project-empty">Das Projekt ist leer. Dateien im Explorer auswählen und „Zu Projekt hinzufügen“ wählen oder auf das Projekt ziehen.</MudText>
+    }
+    else
+    {
+        <div class="cb-plist-header" role="row">
+            <span><input type="checkbox" aria-label="Alle auswählen" data-testid="pselectall" checked="@AllSelected" @onclick="ToggleAllAsync" /></span>
+            <span>Name</span><span>Ordner</span><span>Serie</span><span>Nr.</span><span>Projektstatus</span><span></span>
+        </div>
+        <div class="cb-plist-body" data-testid="plist-body">
+            @if (_rows.Count > VirtualizeThreshold)
+            {
+                <Virtualize Items="_rows" Context="row" ItemSize="32" OverscanCount="10">
+                    @RenderRow(row)
+                </Virtualize>
+            }
+            else
+            {
+                @foreach (var row in _rows)
+                {
+                    @RenderRow(row)
+                }
+            }
+
+            @if (CanReorder && _rows.Count > 0)
+            {
+                <div class="cb-plist-end" data-testid="plist-end" @ondragover:preventDefault @ondragover="() => { }" @ondrop="() => DropAsync(null)" @ondrop:preventDefault>
+                    Hierher ziehen: ans Ende
+                </div>
+            }
+        </div>
+    }
+</div>
+
+@code {
+    private const int VirtualizeThreshold = 400;
+
+    private sealed record Row(string? Group, int GroupCount, FileEntry? Entry);
+
+    private readonly SelectionModel _selection = new();
+    private readonly HashSet<string> _collapsed = new(StringComparer.Ordinal);
+    private List<Row> _rows = [];
+    private IFileSet? _attached;
+    private string[] _dragKeys = [];
+    private string? _dropKey;
+    private bool _recursive;
+    private bool _disposed;
+
+    /// <summary>The project file set (display order and filter are set on the set itself).</summary>
+    [Parameter, EditorRequired]
+    public ProjectFileSet Set { get; set; } = default!;
+
+    private bool CanReorder => Set.ViewMode == ProjectViewMode.CustomOrder && Set.StatusFilter == ProjectStatusFilter.All;
+
+    private bool AllSelected => SelectableCount > 0 && _selection.Count == SelectableCount;
+
+    private int SelectableCount => Set.Entries.Count(IsSelectable);
+
+    private string MissingText => Set.MissingCount == 1 ? "1 Datei fehlt oder ist nicht erreichbar." : $"{Set.MissingCount} Dateien fehlen oder sind nicht erreichbar.";
+
+    private static bool IsSelectable(FileEntry entry) => entry.State != FileEntryState.Placeholder && entry.Location is not null;
+
+    protected override void OnParametersSet()
+    {
+        if (!ReferenceEquals(_attached, Set))
+        {
+            if (_attached is not null)
+            {
+                _attached.Changed -= OnSetChanged;
+            }
+
+            _attached = Set;
+            Set.Changed += OnSetChanged;
+        }
+
+        Rebuild();
+    }
+
+    private void OnSetChanged() => _ = InvokeAsync(async () =>
+    {
+        if (_disposed)
+        {
+            return;
+        }
+
+        try
+        {
+            Rebuild();
+            StateHasChanged();
+            await SyncWorkspaceSelectionAsync();
+        }
+        catch (ObjectDisposedException)
+        {
+            // circuit gone
+        }
+    });
+
+    private void Rebuild()
+    {
+        var entries = Set.Entries;
+        _selection.SetOrder([.. entries.Where(IsSelectable).Select(e => e.Key)]);
+        var rows = new List<Row>(entries.Count + 8);
+        if (Set.ViewMode == ProjectViewMode.ByFolder)
+        {
+            foreach (var group in entries.GroupBy(e => ProjectViewLogic.FolderText(e.Location)))
+            {
+                var count = group.Count();
+                rows.Add(new Row(group.Key, count, null));
+                if (!_collapsed.Contains(group.Key))
+                {
+                    rows.AddRange(group.Select(e => new Row(null, 0, e)));
+                }
+            }
+        }
+        else
+        {
+            rows.AddRange(entries.Select(e => new Row(null, 0, e)));
+        }
+
+        _rows = rows;
+        Set.RequestVisible([.. entries.Take(200)]);
+    }
+
+    // Workspace selection follows the file set when rows vanished (removed, filtered out)
+    private async Task SyncWorkspaceSelectionAsync()
+    {
+        var keys = new HashSet<string>(_selection.SelectedKeys, StringComparer.Ordinal);
+        var current = Workspace.Selection;
+        if (current.Count == 0 || current.All(e => keys.Contains(e.Key)))
+        {
+            return;
+        }
+
+        await PushSelectionAsync();
+    }
+
+    private async Task PushSelectionAsync()
+    {
+        var keys = new HashSet<string>(_selection.SelectedKeys, StringComparer.Ordinal);
+        var selected = Set.Entries.Where(e => keys.Contains(e.Key)).ToList();
+        await Workspace.SetSelectionAsync(selected, CancellationToken.None);
+    }
+
+    private async Task ApplySelectionAsync(Func<bool> mutate)
+    {
+        var snapshot = _selection.Save();
+        if (!mutate())
+        {
+            return;
+        }
+
+        if (Workspace.IsDirty && !await Actions.ConfirmLeaveCurrentAsync())
+        {
+            _selection.Restore(snapshot);
+            return;
+        }
+
+        try
+        {
+            await PushSelectionAsync();
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            Logger.LogWarning(ex, "Applying the project selection failed");
+        }
+    }
+
+    private Task OnRowClickAsync(FileEntry entry, MouseEventArgs e) =>
+        IsSelectable(entry) ? ApplySelectionAsync(() => _selection.Click(entry.Key, e.CtrlKey || e.MetaKey, e.ShiftKey)) : Task.CompletedTask;
+
+    private Task ToggleRowAsync(FileEntry entry) => ApplySelectionAsync(() => _selection.Click(entry.Key, ctrl: true, shift: false));
+
+    private Task ToggleAllAsync() => ApplySelectionAsync(() => AllSelected ? _selection.Clear() : _selection.SelectAll());
+
+    /// <summary>Selects all entries of the current (filtered) view, e.g. "Probleme auswählen" after filtering.</summary>
+    public Task SelectAllAsync() => ApplySelectionAsync(_selection.SelectAll);
+
+    /// <summary>Selects all entries with a problem (failed/skipped last action, missing) for a targeted re-run.</summary>
+    public Task SelectProblemsAsync() =>
+        ApplySelectionAsync(() => _selection.Replace(Set.Entries.Where(e => IsSelectable(e) && ProjectViewLogic.IsProblem(e)).Select(e => e.Key)));
+
+    private void ToggleGroup(string group)
+    {
+        if (!_collapsed.Remove(group))
+        {
+            _collapsed.Add(group);
+        }
+
+        Rebuild();
+    }
+
+    private async Task OnDragStartAsync(FileEntry entry)
+    {
+        if (!IsSelectable(entry))
+        {
+            return;
+        }
+
+        if (!_selection.IsSelected(entry.Key))
+        {
+            await ApplySelectionAsync(() => _selection.Click(entry.Key, false, false));
+        }
+
+        _dragKeys = [.. _selection.SelectedKeys];
+    }
+
+    private void OnDragEnter(FileEntry entry)
+    {
+        if (CanReorder)
+        {
+            _dropKey = entry.Key;
+        }
+    }
+
+    private async Task DropAsync(FileEntry? before)
+    {
+        _dropKey = null;
+        if (!CanReorder || _dragKeys.Length == 0 || Set.ProjectId is not { } projectId)
+        {
+            return;
+        }
+
+        var keys = new HashSet<string>(_dragKeys, StringComparer.Ordinal);
+        _dragKeys = [];
+        var all = Set.AllEntries;
+        var current = all.Where(e => e.ProjectItem is not null).Select(e => e.ProjectItem!.ItemId).ToList();
+        var moved = all.Where(e => keys.Contains(e.Key) && e.ProjectItem is not null).Select(e => e.ProjectItem!.ItemId).ToList();
+        var order = ProjectViewLogic.Reorder(current, moved, before?.ProjectItem?.ItemId);
+        if (order.SequenceEqual(current))
+        {
+            return;
+        }
+
+        try
+        {
+            await Set.Projects.ReorderAsync(projectId, order, CancellationToken.None);
+            await Set.LoadAsync(CancellationToken.None);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            Logger.LogWarning(ex, "Reordering project {ProjectId} failed", projectId);
+            await Ui.ShowErrorAsync("Reihenfolge ändern", "Die Reihenfolge konnte nicht gespeichert werden: " + ex.Message);
+        }
+    }
+
+    private async Task RelocateAsync(FileEntry entry)
+    {
+        if (entry.ProjectItem is not { } item)
+        {
+            return;
+        }
+
+        try
+        {
+            var found = await Set.Projects.RelocateAsync(item.ItemId, _recursive, CancellationToken.None);
+            Ui.Notify(found is null ? $"„{entry.Name}“ wurde nicht gefunden." : $"„{entry.Name}“ wurde gefunden: {ProjectViewLogic.FolderText(found)}",
+                found is null ? NotificationLevel.Warning : NotificationLevel.Success);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            Logger.LogWarning(ex, "Relocating {Name} failed", entry.Name);
+            await Ui.ShowErrorAsync("Erneut suchen", "Die Suche ist fehlgeschlagen: " + ex.Message);
+        }
+    }
+
+    private async Task RelocateAllAsync()
+    {
+        var missing = Set.AllEntries.Where(e => e.State == FileEntryState.Missing && e.ProjectItem is not null).ToList();
+        var found = 0;
+        try
+        {
+            foreach (var entry in missing)
+            {
+                if (await Set.Projects.RelocateAsync(entry.ProjectItem!.ItemId, _recursive, CancellationToken.None) is not null)
+                {
+                    found++;
+                }
+            }
+
+            Ui.Notify($"{found} von {missing.Count} fehlenden Dateien gefunden.", found == missing.Count ? NotificationLevel.Success : NotificationLevel.Warning);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            Logger.LogWarning(ex, "Relocating missing files failed");
+            await Ui.ShowErrorAsync("Erneut suchen", "Die Suche ist fehlgeschlagen: " + ex.Message);
+        }
+    }
+
+    private Task RemoveAsync(FileEntry entry) => RemoveItemsAsync([entry]);
+
+    private async Task RemoveAllMissingAsync()
+    {
+        var missing = Set.AllEntries.Where(ProjectViewLogic.IsUnavailable).ToList();
+        if (missing.Count == 0)
+        {
+            return;
+        }
+
+        if (!await Ui.ConfirmAsync("Fehlende Dateien entfernen", $"{missing.Count} fehlende Einträge aus dem Projekt entfernen? Es werden keine Dateien gelöscht.", "Entfernen", "Abbrechen", destructive: true))
+        {
+            return;
+        }
+
+        await RemoveItemsAsync(missing);
+    }
+
+    private async Task RemoveItemsAsync(IReadOnlyList<FileEntry> entries)
+    {
+        if (Set.ProjectId is not { } projectId)
+        {
+            return;
+        }
+
+        try
+        {
+            await Set.Projects.RemoveItemsAsync(projectId, [.. entries.Where(e => e.ProjectItem is not null).Select(e => e.ProjectItem!.ItemId)], CancellationToken.None);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            Logger.LogWarning(ex, "Removing items from project {ProjectId} failed", projectId);
+            await Ui.ShowErrorAsync("Aus Projekt entfernen", "Die Einträge konnten nicht entfernt werden: " + ex.Message);
+        }
+    }
+
+    private RenderFragment RenderRow(Row row) => row.Entry is null ? RenderGroup(row) : RenderEntry(row.Entry);
+
+    private RenderFragment RenderGroup(Row row) =>
+        @<div class="cb-plist-group" role="row" data-testid="pgroup" data-group="@row.Group" @onclick="() => ToggleGroup(row.Group!)">
+            <MudIcon Icon="@(_collapsed.Contains(row.Group!) ? Icons.Material.Filled.ChevronRight : Icons.Material.Filled.ExpandMore)" Size="Size.Small" />
+            <span>@row.Group</span> <span class="cb-muted">(@row.GroupCount)</span>
+        </div>;
+
+    private RenderFragment RenderEntry(FileEntry entry) =>
+        @<div class="cb-plist-row @(IsSelectable(entry) && _selection.IsSelected(entry.Key) ? "selected" : "") @(entry.State is FileEntryState.Missing or FileEntryState.RootUnavailable ? "missing" : "") @(_dropKey == entry.Key ? "drop" : "")"
+              role="row" data-testid="prow" data-key="@entry.Key" data-state="@entry.State"
+              draggable="@(IsSelectable(entry) ? "true" : "false")"
+              @onclick="e => OnRowClickAsync(entry, e)" @ondragstart="() => OnDragStartAsync(entry)"
+              @ondragover:preventDefault="@CanReorder" @ondragover="() => { }" @ondragenter="() => OnDragEnter(entry)"
+              @ondrop="() => DropAsync(entry)" @ondrop:preventDefault="@CanReorder">
+            <span><input type="checkbox" aria-label="@("Auswählen: " + entry.Name)" data-testid="prow-check" disabled="@(!IsSelectable(entry))"
+                         checked="@(_selection.IsSelected(entry.Key))" @onclick:stopPropagation="true" @onclick="() => ToggleRowAsync(entry)" /></span>
+            <span class="cb-plist-name" title="@entry.Name">@entry.Name</span>
+            <span class="cb-plist-folder" data-testid="prow-folder" title="@ProjectViewLogic.FolderText(entry.Location)">@ProjectViewLogic.FolderText(entry.Location)</span>
+            <span>@entry.Index?.Series</span>
+            <span>@entry.Index?.Issue</span>
+            <span data-testid="prow-status" title="@(entry.LastMessage ?? entry.Error)">
+                @if (ProjectViewLogic.IsUnavailable(entry))
+                {
+                    <MudChip T="string" Size="Size.Small" Color="Color.Warning">@ProjectViewLogic.StatusText(entry)</MudChip>
+                }
+                else if (entry.LastStatus is { } status)
+                {
+                    <MudChip T="string" Size="Size.Small" Color="@ChipColor(status)">@ProjectViewLogic.StatusText(entry)</MudChip>
+                }
+                else
+                {
+                    @ProjectViewLogic.StatusText(entry)
+                }
+            </span>
+            <span class="cb-plist-actions">
+                @if (entry.State == FileEntryState.Missing)
+                {
+                    <MudButton Size="Size.Small" OnClick="() => RelocateAsync(entry)" data-testid="prow-relocate">Erneut suchen</MudButton>
+                }
+
+                @if (ProjectViewLogic.IsUnavailable(entry))
+                {
+                    <MudButton Size="Size.Small" OnClick="() => RemoveAsync(entry)" data-testid="prow-remove">Entfernen</MudButton>
+                }
+            </span>
+        </div>;
+
+    private static Color ChipColor(OperationStatus status) => JobsText.StatusColor(status) switch
+    {
+        "success" => Color.Success,
+        "error" => Color.Error,
+        "warning" => Color.Warning,
+        _ => Color.Default,
+    };
+
+    public void Dispose()
+    {
+        _disposed = true;
+        if (_attached is not null)
+        {
+            _attached.Changed -= OnSetChanged;
+        }
+    }
+}

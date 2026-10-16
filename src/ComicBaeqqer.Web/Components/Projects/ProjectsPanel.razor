@@ -1,8 +1,325 @@
 @* Projekte (module web-dialogs-projects). Spec: docs/plans/03-projektansicht.md (Bedienung, Dateien hinzufügen).
-   Project list (IProjectStore.GetProjectsAsync(IUserContext.GetProjectOwnerAsync())) with file counts, refreshed on IProjectStore.Changed; Neu, Umbenennen, Beschreibung, Duplizieren,
-   Löschen (confirmation, never files), active target project (Ctrl+P), drop target for files from the explorer list (DROP CONTRACT: the payload is IWorkspace.Selection – FileList selects the dragged
-   row first if it is not selected; on drop add the selection's locations with IProjectStore.AddFilesAsync and toast the
-   ProjectAddResult, e.g. "3 Dateien waren bereits im Projekt"),
-   'Leseliste importieren …' (IDialogLauncher.ShowImportReadingListAsync, last feature). *@
+   Project list (IProjectStore.GetProjectsAsync(IUserContext.GetProjectOwnerAsync())) with file counts, refreshed on IProjectStore.Changed;
+   Neu, Umbenennen, Beschreibung, Duplizieren, Löschen (confirmation, never files), active target project (Ctrl+P), drop target for
+   files from the explorer list (DROP CONTRACT: the payload is IWorkspace.Selection – FileList selects the dragged row first if it is
+   not selected; on drop add the selection's locations with IProjectStore.AddFilesAsync and toast the ProjectAddResult, e.g.
+   "3 Dateien waren bereits im Projekt"), 'Leseliste importieren …' (IDialogLauncher.ShowImportReadingListAsync, last feature). *@
+@implements IDisposable
+@inject IServiceProvider Services
+@inject IWorkspace Workspace
+@inject NavigationManager Nav
+@inject ILogger<ProjectsPanel> Logger
 
-<MudText Class="cb-placeholder">Platzhalter: Projekte – wird im Modul web-dialogs-projects implementiert.</MudText>
+@if (Store is not null)
+{
+<div class="cb-projects" data-testid="projects-panel">
+    <div class="cb-projects-head">
+        <MudText Typo="Typo.subtitle2">Projekte</MudText>
+        <span>
+            <MudIconButton Icon="@Icons.Material.Filled.Add" Size="Size.Small" title="Neues Projekt" aria-label="Neues Projekt" OnClick="StartNew" data-testid="project-new" />
+            <MudIconButton Icon="@Icons.Material.Filled.UploadFile" Size="Size.Small" title="Leseliste importieren …" aria-label="Leseliste importieren" OnClick="ImportAsync" data-testid="project-import" />
+        </span>
+    </div>
+
+    @if (_form is not null)
+    {
+        <div class="cb-project-form" data-testid="project-form">
+            <MudTextField T="string" Label="@FormNameLabel" @bind-Value="_formName" Immediate="true" Margin="Margin.Dense" Variant="Variant.Outlined" data-testid="project-form-name" />
+            @if (_form != FormMode.Duplicate)
+            {
+                <MudTextField T="string" Label="Beschreibung" @bind-Value="_formDescription" Immediate="true" Margin="Margin.Dense" Variant="Variant.Outlined" Lines="2" data-testid="project-form-description" />
+            }
+
+            <div class="cb-project-form-buttons">
+                <MudButton Size="Size.Small" OnClick="CancelForm" data-testid="project-form-cancel">Abbrechen</MudButton>
+                <MudButton Size="Size.Small" Color="Color.Primary" Variant="Variant.Filled" Disabled="@string.IsNullOrWhiteSpace(_formName)" OnClick="SubmitFormAsync" data-testid="project-form-ok">@FormOkText</MudButton>
+            </div>
+        </div>
+    }
+
+    @if (_error is not null)
+    {
+        <MudAlert Severity="Severity.Error" Dense="true" Class="my-1" data-testid="projects-error">@_error</MudAlert>
+    }
+
+    @if (_loaded && _projects.Count == 0)
+    {
+        <MudText Typo="Typo.caption" Class="cb-muted" data-testid="projects-empty">Noch keine Projekte.</MudText>
+    }
+
+    <ul class="cb-project-list">
+        @foreach (var project in _projects)
+        {
+            var p = project;
+            <li class="cb-project @(_dropTarget == p.Id ? "cb-drop" : "") @(Workspace.TargetProjectId == p.Id ? "cb-target" : "")"
+                data-testid="project-row" data-project-id="@p.Id"
+                @ondragover:preventDefault @ondragover="() => { }"
+                @ondragenter="() => _dropTarget = p.Id" @ondragleave="() => LeaveDrop(p.Id)"
+                @ondrop="() => DropAsync(p)" @ondrop:preventDefault>
+                <a href="@("/projekt/" + p.Id)" class="cb-project-name" title="@p.Description" data-testid="project-link">@p.Name</a>
+                <span class="cb-project-count" data-testid="project-count">@p.ItemCount</span>
+                <span class="cb-project-actions">
+                    <MudIconButton Icon="@(Workspace.TargetProjectId == p.Id ? Icons.Material.Filled.Star : Icons.Material.Outlined.StarBorder)" Size="Size.Small"
+                                   title="@(Workspace.TargetProjectId == p.Id ? "Aktives Ziel (Strg+P) – klicken zum Abwählen" : "Als aktives Ziel verwenden (Strg+P)")"
+                                   aria-label="Aktives Ziel" aria-pressed="@(Workspace.TargetProjectId == p.Id ? "true" : "false")"
+                                   OnClick="() => ToggleTarget(p)" data-testid="project-target" />
+                    <MudIconButton Icon="@Icons.Material.Filled.Edit" Size="Size.Small" title="Umbenennen / Beschreibung" aria-label="Umbenennen" OnClick="() => StartEdit(p)" data-testid="project-rename" />
+                    <MudIconButton Icon="@Icons.Material.Filled.ContentCopy" Size="Size.Small" title="Duplizieren" aria-label="Duplizieren" OnClick="() => StartDuplicate(p)" data-testid="project-duplicate" />
+                    <MudIconButton Icon="@Icons.Material.Filled.Delete" Size="Size.Small" title="Löschen" aria-label="Löschen" OnClick="() => DeleteAsync(p)" data-testid="project-delete" />
+                </span>
+            </li>
+        }
+    </ul>
+</div>
+}
+
+@code {
+    private enum FormMode { New, Edit, Duplicate }
+
+    // Resolved lazily and optionally: a host without the project store (tests of other modules) simply shows no panel.
+    private IProjectStore? _store;
+
+    private IProjectStore? Store => _store;
+
+    private IUiDialogService Ui => Services.GetRequiredService<IUiDialogService>();
+
+    private IDialogLauncher Dialogs => Services.GetRequiredService<IDialogLauncher>();
+
+    private IFileAccessPolicy? Policy => Services.GetService<IFileAccessPolicy>();
+
+    private async Task<string?> OwnerAsync() => Services.GetService<IUserContext>() is { } user ? await user.GetProjectOwnerAsync() : null;
+
+    private IReadOnlyList<Project> _projects = [];
+    private FormMode? _form;
+    private Project? _formProject;
+    private string _formName = "";
+    private string _formDescription = "";
+    private string? _error;
+    private Guid? _dropTarget;
+    private bool _loaded;
+    private bool _disposed;
+    private int _refreshVersion;
+
+    private string FormNameLabel => _form == FormMode.Duplicate ? "Name der Kopie" : "Name";
+
+    private string FormOkText => _form switch { FormMode.New => "Anlegen", FormMode.Duplicate => "Duplizieren", _ => "Speichern" };
+
+    protected override void OnInitialized() => _store = Services.GetService<IProjectStore>();
+
+    protected override async Task OnInitializedAsync()
+    {
+        if (Store is null)
+        {
+            return;
+        }
+
+        Store.Changed += OnStoreChanged;
+        Workspace.Changed += OnWorkspaceChanged;
+        await RefreshAsync();
+    }
+
+    private void OnStoreChanged(Guid projectId) => _ = InvokeSafeAsync(RefreshAsync);
+
+    private void OnWorkspaceChanged() => _ = InvokeSafeAsync(() =>
+    {
+        StateHasChanged();
+        return Task.CompletedTask;
+    });
+
+    private async Task InvokeSafeAsync(Func<Task> work)
+    {
+        if (_disposed)
+        {
+            return;
+        }
+
+        try
+        {
+            await InvokeAsync(work);
+        }
+        catch (ObjectDisposedException)
+        {
+            // circuit gone
+        }
+    }
+
+    private async Task RefreshAsync()
+    {
+        var version = Interlocked.Increment(ref _refreshVersion);
+        try
+        {
+            var projects = await Store!.GetProjectsAsync(await OwnerAsync(), CancellationToken.None);
+            if (version != Volatile.Read(ref _refreshVersion) || _disposed)
+            {
+                return;
+            }
+
+            _projects = [.. projects.OrderBy(p => p.Name, NaturalComparer.Instance)];
+            _error = null;
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            Logger.LogWarning(ex, "Project list could not be loaded");
+            _error = "Die Projekte konnten nicht geladen werden: " + ex.Message;
+        }
+
+        _loaded = true;
+        StateHasChanged();
+    }
+
+    private void StartNew()
+    {
+        _form = FormMode.New;
+        _formProject = null;
+        _formName = "";
+        _formDescription = "";
+    }
+
+    private void StartEdit(Project project)
+    {
+        _form = FormMode.Edit;
+        _formProject = project;
+        _formName = project.Name;
+        _formDescription = project.Description ?? "";
+    }
+
+    private void StartDuplicate(Project project)
+    {
+        _form = FormMode.Duplicate;
+        _formProject = project;
+        _formName = project.Name + " (Kopie)";
+        _formDescription = "";
+    }
+
+    private void CancelForm() => _form = null;
+
+    private async Task SubmitFormAsync()
+    {
+        var name = _formName.Trim();
+        if (name.Length == 0 || _form is null)
+        {
+            return;
+        }
+
+        var mode = _form.Value;
+        var project = _formProject;
+        var description = string.IsNullOrWhiteSpace(_formDescription) ? null : _formDescription.Trim();
+        try
+        {
+            switch (mode)
+            {
+                case FormMode.New:
+                    await Store!.CreateAsync(name, description, await OwnerAsync(), false, CancellationToken.None);
+                    break;
+                case FormMode.Edit when project is not null:
+                    await Store!.UpdateAsync(project.Id, name, description, project.Shared, CancellationToken.None);
+                    break;
+                case FormMode.Duplicate when project is not null:
+                    await Store!.DuplicateAsync(project.Id, name, await OwnerAsync(), CancellationToken.None);
+                    break;
+            }
+
+            _form = null;
+            await RefreshAsync();
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            Logger.LogWarning(ex, "Project action {Mode} failed", mode);
+            await Ui.ShowErrorAsync("Projekt", "Die Aktion ist fehlgeschlagen: " + ex.Message);
+        }
+    }
+
+    private async Task DeleteAsync(Project project)
+    {
+        var yes = await Ui.ConfirmAsync(
+            "Projekt löschen",
+            $"Das Projekt „{project.Name}“ mit {project.ItemCount} Einträgen wird gelöscht. Die Dateien selbst bleiben unverändert.",
+            "Löschen",
+            "Abbrechen",
+            destructive: true);
+        if (!yes)
+        {
+            return;
+        }
+
+        try
+        {
+            await Store!.DeleteAsync(project.Id, CancellationToken.None);
+            if (Workspace.TargetProjectId == project.Id)
+            {
+                Workspace.SetTargetProject(null);
+            }
+
+            await RefreshAsync();
+            if (Nav.Uri.Contains("/projekt/" + project.Id, StringComparison.OrdinalIgnoreCase))
+            {
+                Nav.NavigateTo("/");
+            }
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            Logger.LogWarning(ex, "Deleting project {ProjectId} failed", project.Id);
+            await Ui.ShowErrorAsync("Projekt löschen", "Das Projekt konnte nicht gelöscht werden: " + ex.Message);
+        }
+    }
+
+    private void ToggleTarget(Project project) =>
+        Workspace.SetTargetProject(Workspace.TargetProjectId == project.Id ? null : project.Id);
+
+    private async Task ImportAsync()
+    {
+        try
+        {
+            var roots = Policy?.Roots.Where(r => r.Available).Select(r => r.Name).ToList() ?? [];
+            var result = await Dialogs.ShowImportReadingListAsync(new ImportReadingListRequest(roots));
+            if (result is not null)
+            {
+                Nav.NavigateTo("/projekt/" + result.ProjectId);
+            }
+        }
+        catch (NotImplementedException)
+        {
+            Ui.Notify("Noch nicht implementiert", NotificationLevel.Info);
+        }
+    }
+
+    private void LeaveDrop(Guid id)
+    {
+        if (_dropTarget == id)
+        {
+            _dropTarget = null;
+        }
+    }
+
+    // DROP CONTRACT: the dragged payload is IWorkspace.Selection (the list selects the dragged row first).
+    private async Task DropAsync(Project project)
+    {
+        _dropTarget = null;
+        try
+        {
+            var result = await ProjectAddLogic.AddAsync(Store!, project.Id, Workspace.Selection, CancellationToken.None);
+            if (result is null)
+            {
+                Ui.Notify("Keine Dateien ausgewählt.", NotificationLevel.Warning);
+                return;
+            }
+
+            Ui.Notify(ProjectAddLogic.ResultText(result, project.Name), ProjectAddLogic.AddedAnything(result) ? NotificationLevel.Success : NotificationLevel.Info);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            Logger.LogWarning(ex, "Dropping files on project {ProjectId} failed", project.Id);
+            await Ui.ShowErrorAsync("Zu Projekt hinzufügen", "Die Dateien konnten nicht hinzugefügt werden: " + ex.Message);
+        }
+    }
+
+    public void Dispose()
+    {
+        _disposed = true;
+        if (Store is { } store)
+        {
+            store.Changed -= OnStoreChanged;
+            Workspace.Changed -= OnWorkspaceChanged;
+        }
+    }
+}
