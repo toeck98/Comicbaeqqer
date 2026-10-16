@@ -339,6 +339,12 @@ public sealed class AutoTagSettings
 
     /// <summary>Volume search without issue number: compare all covers of the volume (default false, plan 05).</summary>
     public bool CompareAllCoversWhenNoNumber { get; set; }
+
+    /// <summary>After a successful auto-tag, replace the cover with the cover of the matched online issue (plan 07 7.9; default false).</summary>
+    public bool SetCoverOnline { get; set; }
+
+    /// <summary>What happens to the old cover when <see cref="SetCoverOnline"/> is on: "" = removed (trash), "InnerCover" or "Story" = kept with that page type.</summary>
+    public string CoverKeepOldAs { get; set; } = "";
 }
 
 /// <summary>Group "Quick Tag".</summary>
@@ -386,6 +392,15 @@ public sealed class ArchiveSettings
 
     /// <summary>Delete the original after a verified conversion ("Original nach erfolgreicher Konvertierung löschen", default off).</summary>
     public bool DeleteOriginalAfterConversion { get; set; }
+
+    /// <summary>Largest edge in pixels a new cover is scaled down to (plan 07 7.9); 0 = keep the original bytes (default).</summary>
+    public int CoverMaxEdge { get; set; }
+
+    /// <summary>JPEG/WebP quality used when a new cover is re-encoded (1..100, default 90).</summary>
+    public int CoverQuality { get; set; } = 90;
+
+    /// <summary>Largest accepted uploaded or downloaded cover image in MB (default 20).</summary>
+    public int CoverMaxImageMb { get; set; } = 20;
 }
 
 /// <summary>Explorer settings (plan 02).</summary>

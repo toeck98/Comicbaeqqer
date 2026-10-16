@@ -41,6 +41,9 @@ public enum BatchKind
 
     /// <summary>Apply chosen matches from the review queue (spec 09 §9).</summary>
     ApplyMatches,
+
+    /// <summary>Replace or add the cover of several files (plan 07 7.9).</summary>
+    ReplaceCovers,
 }
 
 /// <summary>Overall outcome of a batch (spec 07 §6.2 "Port").</summary>

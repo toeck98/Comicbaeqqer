@@ -50,6 +50,7 @@ public static class JobsText
         BatchKind.Undo => "Rückgängig",
         BatchKind.ParseFilenames => "Dateinamen auswerten",
         BatchKind.ApplyCbl => "CBL anwenden",
+        BatchKind.ReplaceCovers => "Cover einsetzen",
         BatchKind.ApplyMatches => "Treffer anwenden",
         _ => kind.ToString(),
     };
