@@ -515,6 +515,16 @@ public static class BulkEditEvaluator
 
     // ------------------------------------------------------------------ display
 
+    /// <summary>
+    /// Display text of a bulk-editable field exactly as shown in the preview "alt -> neu" (lists joined by ", ", credits by "; ",
+    /// tri-state Ja/Nein); null when the field is empty.
+    /// </summary>
+    public static string? DisplayText(GenericMetadata metadata, MetadataField field)
+    {
+        ArgumentNullException.ThrowIfNull(metadata);
+        return Display(metadata, field);
+    }
+
     private static string? Display(GenericMetadata md, MetadataField field)
     {
         var kind = MetadataFieldInfo.Get(field).Kind;
