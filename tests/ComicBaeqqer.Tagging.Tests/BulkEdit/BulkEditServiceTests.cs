@@ -253,19 +253,20 @@ public sealed class BulkEditServiceTests
         var job = Guid.NewGuid();
         var journalExistedAtWrite = false;
         var binMatchedAtWrite = false;
-        var tagging = Substitute.For<ITaggingService>();
-        tagging.ReadLocalMetadataAsync(Arg.Any<string>(), Arg.Any<TaggingContext>(), Arg.Any<ReadMetadataOptions>(), Arg.Any<CancellationToken>())
-            .Returns(ci => new LocalMetadataResult { Path = ci.Arg<string>(), Metadata = new GenericMetadata { Series = "S" } });
-        tagging.SaveMetadataAsync(path, Arg.Any<GenericMetadata>(), Arg.Any<TaggingContext>(), Arg.Any<CancellationToken>(), Arg.Any<FileVersion?>())
-            .Returns(_ =>
+        // The journal is a view on the change log: the entry (pending, byte-exact original) exists while the write runs.
+        using (f.ChangeLog.BeginScope(new History.ChangeLogScope { JobId = job, ActionOverride = History.ChangeAction.BulkEdit }))
+        {
+            await History.ChangeLogRecording.RecordTagWriteAsync(f.ChangeLog, f.Factory, path, History.ChangeAction.SaveTags, [f.FormatId], async () =>
             {
                 journalExistedAtWrite = f.Journal.CanUndo(job);
-                var bin = Directory.GetFiles(Path.Combine(f.Paths.UndoDirectory, job.ToString("D")), "*.bin");
-                binMatchedAtWrite = bin.Length == 1 && File.ReadAllBytes(bin[0]).AsSpan().SequenceEqual(original);
+                var entry = (await f.ChangeLog.QueryAsync(new History.ChangeLogQuery { JobId = job }, CancellationToken.None)).Single();
+                var blob = (await f.ChangeLog.GetBlobsAsync(entry.Id, CancellationToken.None)).Single();
+                var bytes = await f.ChangeLog.ReadBlobAsync(blob.Id, CancellationToken.None);
+                binMatchedAtWrite = entry.State == History.ChangeState.Pending && bytes!.AsSpan().SequenceEqual(original);
                 return FileResult.Ok(path);
-            });
-        var service = new BulkEditService(tagging, f.Parser, f.Factory, f.Policy, f.Journal);
-        await service.ApplyAsync(job, [T(path)], BulkEditFixture.Set(MetadataField.Title, "x"), [], f.Context(), null, CancellationToken.None);
+            }, CancellationToken.None);
+        }
+
         Assert.True(journalExistedAtWrite);
         Assert.True(binMatchedAtWrite);
     }

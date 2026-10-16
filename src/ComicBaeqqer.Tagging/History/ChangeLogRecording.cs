@@ -43,6 +43,7 @@ public static class ChangeLogRecording
                 Action = action,
                 PathBefore = path,
                 FormatId = before.FormatId,
+                Formats = [.. formats.Distinct(StringComparer.Ordinal)],
                 FieldsBefore = before.Fields,
                 Blobs = before.Blobs,
             }, cancellationToken).ConfigureAwait(false);

@@ -1,6 +1,7 @@
 using ComicBaeqqer.Core.Archives;
 using ComicBaeqqer.Core.Archives.SevenZip;
 using ComicBaeqqer.Tagging.BulkEdit;
+using ComicBaeqqer.Tagging.History;
 using ComicBaeqqer.Tagging.Settings;
 
 namespace ComicBaeqqer.Web.Services.Hosting;
@@ -8,7 +9,7 @@ namespace ComicBaeqqer.Web.Services.Hosting;
 /// <summary>
 /// Periodic housekeeping of the local caches (FROZEN, complete): shortly after startup and then every 6 hours it trims the
 /// 7-Zip extract cache (plan 01 "wird beim Start aufgeräumt", LRU by <c>ExtractCacheMaxMB</c>), the thumbnail cache (plan 02,
-/// <c>AppSettings.Explorer.ThumbnailCacheMaxMb</c>) and the bulk edit undo journal (plan 04, retention/size from
+/// <c>AppSettings.Explorer.ThumbnailCacheMaxMb</c>) and the change log (plan 07 7.1, size limits and optional age limit from <c>AppSettings.History</c>; it also backs the bulk edit undo, plan 04, formerly retention/size from
 /// <c>AppSettings.BulkEdit</c>). Each step is isolated: failures (incl. not yet implemented services) are logged and never
 /// stop the host. The online cache has its own maintenance service in ComicBaeqqer.Online.
 /// </summary>
@@ -23,16 +24,18 @@ public sealed class MaintenanceService : BackgroundService
     private readonly IExtractCache _extractCache;
     private readonly IThumbnailService _thumbnails;
     private readonly IUndoJournal _undo;
+    private readonly IChangeLog _changeLog;
     private readonly ISettingsStore _settings;
     private readonly TimeProvider _timeProvider;
     private readonly ILogger<MaintenanceService> _logger;
 
     /// <summary>Creates the service.</summary>
-    public MaintenanceService(IExtractCache extractCache, IThumbnailService thumbnails, IUndoJournal undo, ISettingsStore settings, TimeProvider timeProvider, ILogger<MaintenanceService> logger)
+    public MaintenanceService(IExtractCache extractCache, IThumbnailService thumbnails, IUndoJournal undo, IChangeLog changeLog, ISettingsStore settings, TimeProvider timeProvider, ILogger<MaintenanceService> logger)
     {
         _extractCache = extractCache;
         _thumbnails = thumbnails;
         _undo = undo;
+        _changeLog = changeLog;
         _settings = settings;
         _timeProvider = timeProvider;
         _logger = logger;
@@ -45,6 +48,7 @@ public sealed class MaintenanceService : BackgroundService
         var thumbnailLimit = Math.Max(1, _settings.Current.Explorer.ThumbnailCacheMaxMb) * 1024L * 1024L;
         await RunStepAsync("thumbnail cache", ct => _thumbnails.TrimAsync(thumbnailLimit, ct), cancellationToken).ConfigureAwait(false);
         await RunStepAsync("undo journal", ct => _undo.CleanupAsync(ct), cancellationToken).ConfigureAwait(false);
+        await RunStepAsync("change log", async ct => { var r = await _changeLog.CleanupAsync(ct).ConfigureAwait(false); return r.EntriesRemoved + r.TrashEntriesEmptied; }, cancellationToken).ConfigureAwait(false);
     }
 
     /// <inheritdoc />

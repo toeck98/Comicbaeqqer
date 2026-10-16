@@ -4,6 +4,7 @@ using ComicBaeqqer.Core.Metadata;
 using ComicBaeqqer.Core.Results;
 using ComicBaeqqer.Tagging.Batch;
 using ComicBaeqqer.Tagging.BulkEdit;
+using ComicBaeqqer.Tagging.History;
 using Microsoft.Extensions.Time.Testing;
 
 namespace ComicBaeqqer.Tagging.Tests.BulkEdit;
@@ -237,7 +238,7 @@ public sealed class UndoJournalTests
         var path = f.Zip("a.cbz", "S", "1", "Orig");
         var original = f.RawTags(path);
         var job = await ApplyAsync(f, "X", path);
-        var fresh = new UndoJournal(f.Paths, f.Factory, f.Settings, f.Events, f.Time);
+        var fresh = new UndoJournal(f.ChangeLog, f.Factory);
         Assert.True(fresh.CanUndo(job));
         var result = await fresh.UndoAsync(job, Yes, null, CancellationToken.None);
         Assert.Equal(OperationStatus.Success, result.Results.Single().Status);
@@ -245,106 +246,50 @@ public sealed class UndoJournalTests
     }
 
     [Fact]
-    public async Task ATornLastJournalLineIsIgnored()
+    public async Task TheJournalIsAViewOnTheChangeLogAndTheUndoIsLoggedAsRestore()
+    {
+        using var f = new BulkEditFixture();
+        var path = f.Zip("a.cbz", "S", "1", "Orig");
+        var job = await ApplyAsync(f, "X", path);
+
+        var entries = await f.ChangeLog.QueryAsync(new ChangeLogQuery { JobId = job }, CancellationToken.None);
+        var entry = Assert.Single(entries);
+        Assert.Equal(ChangeAction.BulkEdit, entry.Action);
+        Assert.Equal(ChangeState.Done, entry.State);
+
+        await f.Journal.UndoAsync(job, Yes, null, CancellationToken.None);
+
+        var all = await f.ChangeLog.QueryAsync(new ChangeLogQuery { OldestFirst = true }, CancellationToken.None);
+        Assert.Equal([ChangeAction.BulkEdit, ChangeAction.Restore], all.Select(e => e.Action));
+        Assert.NotNull(all[0].RevertedUtc);
+        Assert.False(f.Journal.CanUndo(job));
+    }
+
+    [Fact]
+    public async Task RecordAsyncStillCreatesARestorableEntry()
     {
         using var f = new BulkEditFixture();
         var path = f.Zip("a.cbz", "S", "1", "Orig");
         var original = f.RawTags(path);
-        var job = await ApplyAsync(f, "X", path);
-        File.AppendAllText(Path.Combine(f.Paths.UndoDirectory, job.ToString("D"), "journal.jsonl"), "{\"k\":\"e\",\"id\":9,\"pa");
-        var result = await new UndoJournal(f.Paths, f.Factory, f.Settings, f.Events, f.Time).UndoAsync(job, Yes, null, CancellationToken.None);
+        var job = Guid.NewGuid();
+        await f.Journal.RecordAsync(job, new UndoEntry(path, null, f.FormatId, original), CancellationToken.None);
+        Assert.True(f.Journal.CanUndo(job));
+        var edited = await f.Tagging.SaveMetadataAsync(path, new GenericMetadata { Series = "Other", Issue = "5" }, f.Context(), CancellationToken.None);
+        Assert.Equal(OperationStatus.Success, edited.Status);
+
+        var result = await f.Journal.UndoAsync(job, Yes, null, CancellationToken.None);
+
         Assert.Equal(OperationStatus.Success, result.Results.Single().Status);
         Assert.Equal(original, f.RawTags(path));
     }
 
-    // ------------------------------------------------------------------ cleanup
-
     [Fact]
-    public async Task CleanupRemovesJournalsOlderThanTheRetention()
-    {
-        var time = new FakeTimeProvider(DateTimeOffset.UtcNow);
-        using var f = new BulkEditFixture(time);
-        f.AppSettings.BulkEdit.UndoRetentionDays = 30;
-        var oldPath = f.Zip("a.cbz", "S", "1", "A");
-        var newPath = f.Zip("b.cbz", "S", "2", "B");
-        var oldJob = await ApplyAsync(f, "X", oldPath);
-        var newJob = await ApplyAsync(f, "X", newPath);
-        File.SetLastWriteTimeUtc(Path.Combine(f.Paths.UndoDirectory, oldJob.ToString("D"), "journal.jsonl"), time.GetUtcNow().UtcDateTime.AddDays(-31));
-
-        var removed = await f.Journal.CleanupAsync(CancellationToken.None);
-
-        Assert.Equal(1, removed);
-        Assert.False(f.Journal.CanUndo(oldJob));
-        Assert.True(f.Journal.CanUndo(newJob));
-    }
-
-    [Fact]
-    public async Task CleanupKeepsEverythingWhenRetentionAndSizeAreDisabled()
+    public async Task CleanupOfTheJournalHasNothingOfItsOwnToDo()
     {
         using var f = new BulkEditFixture();
-        f.AppSettings.BulkEdit.UndoRetentionDays = 0;
-        f.AppSettings.BulkEdit.UndoMaxSizeMb = 0;
         var job = await ApplyAsync(f, "X", f.Zip("a.cbz", "S", "1", "A"));
-        File.SetLastWriteTimeUtc(Path.Combine(f.Paths.UndoDirectory, job.ToString("D"), "journal.jsonl"), DateTime.UtcNow.AddDays(-4000));
         Assert.Equal(0, await f.Journal.CleanupAsync(CancellationToken.None));
         Assert.True(f.Journal.CanUndo(job));
-    }
-
-    [Fact]
-    public async Task CleanupRemovesTheOldestJournalsAboveTheSizeLimit()
-    {
-        using var f = new BulkEditFixture();
-        f.AppSettings.BulkEdit.UndoRetentionDays = 0;
-        f.AppSettings.BulkEdit.UndoMaxSizeMb = 3;
-        var big = new byte[2 * 1024 * 1024];
-        var jobs = new List<Guid>();
-        for (var i = 0; i < 3; i++)
-        {
-            var job = Guid.NewGuid();
-            jobs.Add(job);
-            await f.Journal.RecordAsync(job, new UndoEntry(f.P($"x{i}.cbz"), null, f.FormatId, big), CancellationToken.None);
-            File.SetLastWriteTimeUtc(Path.Combine(f.Paths.UndoDirectory, job.ToString("D"), "journal.jsonl"), DateTime.UtcNow.AddHours(-10 + i));
-        }
-
-        var removed = await f.Journal.CleanupAsync(CancellationToken.None);
-
-        Assert.Equal(2, removed); // 6 MB -> 4 MB -> 2 MB (limit 3 MB), oldest first
-        Assert.False(f.Journal.CanUndo(jobs[0]));
-        Assert.False(f.Journal.CanUndo(jobs[1]));
-        Assert.True(f.Journal.CanUndo(jobs[2]));
-    }
-
-    [Fact]
-    public async Task CleanupWithoutUndoDirectoryEntriesIsANoOp()
-    {
-        using var f = new BulkEditFixture();
-        Assert.Equal(0, await f.Journal.CleanupAsync(CancellationToken.None));
-    }
-
-    [Fact]
-    public async Task CleanupDropsTheMovesLogWhenNoJournalIsLeft()
-    {
-        var time = new FakeTimeProvider(DateTimeOffset.UtcNow);
-        using var f = new BulkEditFixture(time);
-        f.AppSettings.BulkEdit.UndoRetentionDays = 1;
-        var path = f.Zip("a.cbz", "S", "1", "A");
-        var job = await ApplyAsync(f, "X", path);
-        f.Events.Publish(new FileEvent(FileEventKind.Moved, f.P("p"), f.P("q")));
-        var moves = Path.Combine(f.Paths.UndoDirectory, "moves.jsonl");
-        Assert.True(File.Exists(moves));
-        File.SetLastWriteTimeUtc(Path.Combine(f.Paths.UndoDirectory, job.ToString("D"), "journal.jsonl"), time.GetUtcNow().UtcDateTime.AddDays(-2));
-
-        await f.Journal.CleanupAsync(CancellationToken.None);
-
-        Assert.False(File.Exists(moves));
-    }
-
-    [Fact]
-    public void MovedEventsWithoutAnyJournalAreNotRecorded()
-    {
-        using var f = new BulkEditFixture();
-        f.Events.Publish(new FileEvent(FileEventKind.Moved, f.P("p"), f.P("q")));
-        Assert.False(File.Exists(Path.Combine(f.Paths.UndoDirectory, "moves.jsonl")));
     }
 
     private sealed class Progress(Action<BatchProgress> action) : IProgress<BatchProgress>

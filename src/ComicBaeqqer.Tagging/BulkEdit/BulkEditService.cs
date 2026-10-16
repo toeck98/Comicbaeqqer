@@ -9,7 +9,7 @@ using ComicBaeqqer.Tagging.Services;
 namespace ComicBaeqqer.Tagging.BulkEdit;
 
 /// <summary>Default <see cref="IBulkEditService"/> (module bulk-edit).</summary>
-public sealed class BulkEditService(ITaggingService tagging, IFilenameParser filenameParser, IComicArchiveFactory archives, IFileAccessPolicy policy, IUndoJournal undo) : IBulkEditService
+public sealed class BulkEditService(ITaggingService tagging, IFilenameParser filenameParser, IComicArchiveFactory archives, IFileAccessPolicy policy, IUndoJournal undo, History.IChangeLog? changeLog = null) : IBulkEditService
 {
     /// <summary>Tagging service.</summary>
     public ITaggingService Tagging { get; } = tagging;
@@ -23,7 +23,10 @@ public sealed class BulkEditService(ITaggingService tagging, IFilenameParser fil
     /// <summary>Policy (locations).</summary>
     public IFileAccessPolicy Policy { get; } = policy;
 
-    /// <summary>Undo journal.</summary>
+    /// <summary>Change log (every write of the job is recorded with the job id; null = not recorded).</summary>
+    public History.IChangeLog? ChangeLog { get; } = changeLog;
+
+    /// <summary>Undo journal (a view on the change log).</summary>
     public IUndoJournal Undo { get; } = undo;
 
     /// <inheritdoc />
@@ -52,6 +55,9 @@ public sealed class BulkEditService(ITaggingService tagging, IFilenameParser fil
             };
         }
 
+        // Everything written inside is recorded in the change log under this job id (the undo journal is a view on it).
+        using var logScope = ChangeLog?.BeginScope(new History.ChangeLogScope { JobId = jobId, ActionOverride = History.ChangeAction.BulkEdit })
+            ?? History.ChangeLogContext.Push(new History.ChangeLogScope { JobId = jobId, ActionOverride = History.ChangeAction.BulkEdit });
         var excluded = new HashSet<string>(excludedPaths, PathComparer);
         var results = new List<FileResult>();
         var total = files.Count;
@@ -129,17 +135,7 @@ public sealed class BulkEditService(ITaggingService tagging, IFilenameParser fil
         var path = row.Path;
         try
         {
-            // Journal first: the original entries are stored byte-exact BEFORE anything is written (KI-REQ-02).
-            if (!context.DryRun)
-            {
-                using var archive = Archives.Open(path);
-                foreach (var formatId in context.WriteFormats)
-                {
-                    var original = await archive.ReadRawTagBytesAsync(formatId, cancellationToken).ConfigureAwait(false);
-                    await Undo.RecordAsync(jobId, new UndoEntry(path, null, formatId, original), cancellationToken).ConfigureAwait(false);
-                }
-            }
-
+            // The change log entry (original tags byte-exact, created BEFORE the write, KI-REQ-02) is made by SaveMetadataAsync under the job scope.
             var saved = await Tagging.SaveMetadataAsync(path, row.Result, context, cancellationToken, version).ConfigureAwait(false);
             if (saved.Status == OperationStatus.Success && !context.DryRun)
             {

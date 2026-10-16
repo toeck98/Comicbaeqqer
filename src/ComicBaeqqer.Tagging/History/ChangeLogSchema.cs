@@ -25,6 +25,7 @@ public static class ChangeLogSchema
               state TEXT NOT NULL,
               message TEXT,
               format_id TEXT,
+              formats TEXT,
               root_before TEXT NOT NULL COLLATE NOCASE,
               path_before TEXT NOT NULL,
               key_before TEXT NOT NULL,

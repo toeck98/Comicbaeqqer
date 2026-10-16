@@ -9,6 +9,8 @@ using ComicBaeqqer.Core.Metadata;
 using ComicBaeqqer.Core.Tags;
 using ComicBaeqqer.Online.Sources;
 using ComicBaeqqer.Tagging.BulkEdit;
+using ComicBaeqqer.Tagging.Data;
+using ComicBaeqqer.Tagging.History;
 using ComicBaeqqer.Tagging.Identification;
 using ComicBaeqqer.Tagging.Services;
 using ComicBaeqqer.Tagging.Settings;
@@ -42,6 +44,14 @@ internal sealed class BulkEditFixture : IDisposable
         Factory = new ComicArchiveFactory(new ArchiveDetector(), [new ZipArchiverFactory(ops), new FolderArchiverFactory()], formats, Policy, new PathLockProvider(), ops, Events);
         Parser = Substitute.For<IFilenameParser>();
         Parser.Parse(Arg.Any<string>(), Arg.Any<FilenameParserOptions>()).Returns(ci => new FilenameParseResult(new FilenameInfo { Series = Path.GetFileNameWithoutExtension(ci.Arg<string>()), Issue = "9" }));
+        Paths = new AppPaths(Base, Base);
+        Paths.EnsureCreated();
+        Settings = Substitute.For<ISettingsStore>();
+        AppSettings = new AppSettings();
+        Settings.Current.Returns(AppSettings);
+        Time = time ?? TimeProvider.System;
+        Database = new AppDatabase(Paths, NullLogger<AppDatabase>.Instance);
+        ChangeLog = new ChangeLog(Database, Paths, Policy, Settings, Events, Time, NullLogger<ChangeLog>.Instance);
         Tagging = new TaggingService(
             Factory,
             Parser,
@@ -52,15 +62,10 @@ internal sealed class BulkEditFixture : IDisposable
             Substitute.For<IArchiveConverter>(),
             Events,
             Policy,
-            NullLogger<TaggingService>.Instance);
-        Paths = new AppPaths(Base, Base);
-        Paths.EnsureCreated();
-        Settings = Substitute.For<ISettingsStore>();
-        AppSettings = new AppSettings();
-        Settings.Current.Returns(AppSettings);
-        Time = time ?? TimeProvider.System;
-        Journal = new UndoJournal(Paths, Factory, Settings, Events, Time);
-        Service = new BulkEditService(Tagging, Parser, Factory, Policy, Journal);
+            NullLogger<TaggingService>.Instance,
+            ChangeLog);
+        Journal = new UndoJournal(ChangeLog, Factory);
+        Service = new BulkEditService(Tagging, Parser, Factory, Policy, Journal, ChangeLog);
     }
 
     public string Base { get; }
@@ -90,6 +95,10 @@ internal sealed class BulkEditFixture : IDisposable
     public TimeProvider Time { get; }
 
     public UndoJournal Journal { get; }
+
+    public AppDatabase Database { get; }
+
+    public ChangeLog ChangeLog { get; }
 
     public BulkEditService Service { get; }
 
@@ -154,6 +163,8 @@ internal sealed class BulkEditFixture : IDisposable
     {
         try
         {
+            ChangeLog.Dispose();
+            Microsoft.Data.Sqlite.SqliteConnection.ClearAllPools();
             Directory.Delete(Base, true);
         }
         catch (IOException)

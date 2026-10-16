@@ -126,7 +126,10 @@ public sealed record ChangeLogEntry
     /// <summary>Failure/skip message or null.</summary>
     public string? Message { get; init; }
 
-    /// <summary>Tag format of the entry (e.g. "cr") or null.</summary>
+    /// <summary>All tag formats the write covered (e.g. "cr"); undo restores each of them.</summary>
+    public IReadOnlyList<string> Formats { get; init; } = [];
+
+    /// <summary>Primary tag format of the entry (the one the field list refers to) or null.</summary>
     public string? FormatId { get; init; }
 
     /// <summary>Path before the change.</summary>
@@ -163,7 +166,10 @@ public sealed record ChangeLogRequest
     /// <summary>Full path of the file before the change.</summary>
     public required string PathBefore { get; init; }
 
-    /// <summary>Tag format or null.</summary>
+    /// <summary>All tag formats the write covers.</summary>
+    public IReadOnlyList<string> Formats { get; init; } = [];
+
+    /// <summary>Primary tag format (the one the field list refers to) or null.</summary>
     public string? FormatId { get; init; }
 
     /// <summary>Field values BEFORE the change (field name to display text); kept in memory and diffed at completion.</summary>
@@ -240,10 +246,13 @@ public sealed record ChangeLogQuery
     /// <summary>Only entries in these states (null = all).</summary>
     public IReadOnlyList<ChangeState>? States { get; init; }
 
+    /// <summary>null = all, false = only entries that were not reverted by an undo, true = only reverted ones.</summary>
+    public bool? Reverted { get; init; }
+
     /// <summary>Only entries with an id below this (paging, newest first).</summary>
     public long? BeforeId { get; init; }
 
-    /// <summary>Page size (default 200, max 5000).</summary>
+    /// <summary>Page size (default 200, max 100000).</summary>
     public int Limit { get; init; } = 200;
 
     /// <summary>Oldest first instead of newest first.</summary>
@@ -390,8 +399,8 @@ public interface IChangeLog
     /// <summary>The ids of jobs that have entries, newest first (for "Job zurücknehmen").</summary>
     Task<IReadOnlyList<Guid>> GetJobIdsAsync(int limit, CancellationToken cancellationToken);
 
-    /// <summary>Current full path of a file that may have been moved or renamed since (via the path history); null if no share path can be built.</summary>
-    Task<string?> ResolveCurrentPathAsync(ChangePath path, CancellationToken cancellationToken);
+    /// <summary>Current full path of a file that may have been moved or renamed since (via the path history, only moves at or after <paramref name="since"/>); null if no share path can be built.</summary>
+    Task<string?> ResolveCurrentPathAsync(ChangePath path, DateTimeOffset? since, CancellationToken cancellationToken);
 
     /// <summary>Converts a stored path back to a full path via the current shares (null if the share no longer exists).</summary>
     string? ToFullPath(ChangePath path);

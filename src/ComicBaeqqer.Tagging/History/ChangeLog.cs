@@ -141,8 +141,8 @@ public sealed class ChangeLog : IChangeLog, IDisposable
     {
         await using var insert = connection.CreateCommand();
         insert.CommandText = """
-            INSERT INTO change_log(timestamp_utc, user_name, action, job_id, state, message, format_id, root_before, path_before, key_before, row_bytes)
-            VALUES($ts, $user, $action, $job, 'Pending', $msg, $format, $root, $path, $key, $bytes);
+            INSERT INTO change_log(timestamp_utc, user_name, action, job_id, state, message, format_id, formats, root_before, path_before, key_before, row_bytes)
+            VALUES($ts, $user, $action, $job, 'Pending', $msg, $format, $formats, $root, $path, $key, $bytes);
             SELECT last_insert_rowid();
             """;
         insert.Parameters.AddWithValue("$ts", Now(_time));
@@ -151,6 +151,7 @@ public sealed class ChangeLog : IChangeLog, IDisposable
         insert.Parameters.AddWithValue("$job", Db(job?.ToString("D")));
         insert.Parameters.AddWithValue("$msg", Db(request.Message));
         insert.Parameters.AddWithValue("$format", Db(request.FormatId));
+        insert.Parameters.AddWithValue("$formats", string.Join(",", request.Formats));
         insert.Parameters.AddWithValue("$root", before.Root);
         insert.Parameters.AddWithValue("$path", before.Path);
         insert.Parameters.AddWithValue("$key", Key(before.Path));
@@ -499,6 +500,11 @@ public sealed class ChangeLog : IChangeLog, IDisposable
             command.Parameters.AddWithValue("$job", job.ToString("D"));
         }
 
+        if (query.Reverted is { } reverted)
+        {
+            where.Add(reverted ? "reverted_utc IS NOT NULL" : "reverted_utc IS NULL");
+        }
+
         if (query.BeforeId is { } beforeId)
         {
             where.Add(query.OldestFirst ? "id > $bid" : "id < $bid");
@@ -530,7 +536,7 @@ public sealed class ChangeLog : IChangeLog, IDisposable
             where.Add("(" + string.Join(" OR ", parts) + ")");
         }
 
-        var limit = Math.Clamp(query.Limit, 1, 5000);
+        var limit = Math.Clamp(query.Limit, 1, 100000);
         command.CommandText = SelectEntry + (where.Count > 0 ? " WHERE " + string.Join(" AND ", where) : "")
             + (query.OldestFirst ? " ORDER BY id ASC" : " ORDER BY id DESC") + " LIMIT " + limit.ToString(CultureInfo.InvariantCulture);
         var list = new List<ChangeLogEntry>();
@@ -545,7 +551,7 @@ public sealed class ChangeLog : IChangeLog, IDisposable
 
     private const string SelectEntry = """
         SELECT id, timestamp_utc, user_name, action, job_id, state, message, format_id, root_before, path_before, root_after, path_after,
-               version_length, version_mtime_ticks, row_bytes, reverted_utc
+               version_length, version_mtime_ticks, row_bytes, reverted_utc, formats
         FROM change_log
         """;
 
@@ -562,6 +568,7 @@ public sealed class ChangeLog : IChangeLog, IDisposable
             State = Enum.TryParse<ChangeState>(reader.GetString(5), out var state) ? state : ChangeState.NotExecuted,
             Message = reader.IsDBNull(6) ? null : reader.GetString(6),
             FormatId = reader.IsDBNull(7) ? null : reader.GetString(7),
+            Formats = reader.IsDBNull(16) || reader.GetString(16).Length == 0 ? [] : reader.GetString(16).Split(','),
             Before = new ChangePath(reader.GetString(8), reader.GetString(9)),
             After = reader.IsDBNull(10) ? null : new ChangePath(reader.GetString(10), reader.GetString(11)),
             VersionAfter = version,
@@ -706,11 +713,11 @@ public sealed class ChangeLog : IChangeLog, IDisposable
     }
 
     /// <inheritdoc />
-    public async Task<string?> ResolveCurrentPathAsync(ChangePath path, CancellationToken cancellationToken)
+    public async Task<string?> ResolveCurrentPathAsync(ChangePath path, DateTimeOffset? since, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(path);
         await using var connection = await OpenAsync(cancellationToken).ConfigureAwait(false);
-        var current = await ResolveForwardAsync(connection, path, 0, cancellationToken).ConfigureAwait(false);
+        var current = await ResolveForwardAsync(connection, path, 0, since, cancellationToken).ConfigureAwait(false);
         return ToFullPath(current);
     }
 
@@ -727,13 +734,13 @@ public sealed class ChangeLog : IChangeLog, IDisposable
         return root is null ? null : path.Path.Length == 0 ? root.FullPath : Path.Combine(root.FullPath, path.Path.Replace('/', Path.DirectorySeparatorChar));
     }
 
-    private static async Task<ChangePath> ResolveForwardAsync(SqliteConnection connection, ChangePath start, long afterId, CancellationToken cancellationToken)
+    private static async Task<ChangePath> ResolveForwardAsync(SqliteConnection connection, ChangePath start, long afterId, DateTimeOffset? since, CancellationToken cancellationToken)
     {
         var current = start;
         var last = afterId;
         for (var i = 0; i < 64; i++)
         {
-            var next = await FindMoveAsync(connection, current, last, forward: true, cancellationToken).ConfigureAwait(false);
+            var next = await FindMoveAsync(connection, current, last, forward: true, since, cancellationToken).ConfigureAwait(false);
             if (next is null)
             {
                 break;
@@ -747,7 +754,7 @@ public sealed class ChangeLog : IChangeLog, IDisposable
     }
 
     /// <summary>Finds the next (forward: id &gt; bound, oldest first) or previous (id &lt; bound, newest first) move that touches the path or one of its parent folders.</summary>
-    private static async Task<(long Id, ChangePath Path)?> FindMoveAsync(SqliteConnection connection, ChangePath path, long bound, bool forward, CancellationToken cancellationToken)
+    private static async Task<(long Id, ChangePath Path)?> FindMoveAsync(SqliteConnection connection, ChangePath path, long bound, bool forward, DateTimeOffset? since, CancellationToken cancellationToken)
     {
         var key = Key(path.Path);
         await using var command = connection.CreateCommand();
@@ -756,11 +763,12 @@ public sealed class ChangeLog : IChangeLog, IDisposable
         command.CommandText = $"""
             SELECT id, {matchKey}, {otherRoot}, {otherPath}
             FROM change_log_paths
-            WHERE id {(forward ? ">" : "<")} $bound AND {matchRoot} = $root
+            WHERE id {(forward ? ">" : "<")} $bound AND ($since IS NULL OR timestamp_utc >= $since) AND {matchRoot} = $root
               AND ({matchKey} = $key OR substr($key, 1, length({matchKey}) + 1) = {matchKey} || '/')
             ORDER BY id {(forward ? "ASC" : "DESC")} LIMIT 1
             """;
         command.Parameters.AddWithValue("$bound", bound);
+        command.Parameters.AddWithValue("$since", since is { } s ? (object)s.UtcDateTime.ToString("o", CultureInfo.InvariantCulture) : DBNull.Value);
         command.Parameters.AddWithValue("$root", path.Root);
         command.Parameters.AddWithValue("$key", key);
         await using var reader = await command.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
@@ -786,13 +794,13 @@ public sealed class ChangeLog : IChangeLog, IDisposable
 
     private static async Task<List<ChangePath>> FileNamesAsync(SqliteConnection connection, ChangePath input, CancellationToken cancellationToken)
     {
-        var current = await ResolveForwardAsync(connection, input, 0, cancellationToken).ConfigureAwait(false);
+        var current = await ResolveForwardAsync(connection, input, 0, null, cancellationToken).ConfigureAwait(false);
         var names = new List<ChangePath> { current };
         var bound = long.MaxValue;
         var walk = current;
         for (var i = 0; i < 64; i++)
         {
-            var previous = await FindMoveAsync(connection, walk, bound, forward: false, cancellationToken).ConfigureAwait(false);
+            var previous = await FindMoveAsync(connection, walk, bound, forward: false, null, cancellationToken).ConfigureAwait(false);
             if (previous is null)
             {
                 break;
