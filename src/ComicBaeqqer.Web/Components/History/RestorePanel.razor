@@ -1,0 +1,188 @@
+@* Restore preview and confirmation (plan 07 7.1): alt -> neu per file and field, conflict hint when a field changed again later, the user
+   decides per line. Whole version restores of files that changed afterwards need an explicit tick. The restore itself is a logged change. *@
+@inject IServiceProvider Services
+@inject IUiDialogService Ui
+
+<div class="cb-restore" data-testid="restore-panel">
+    @if (_loading)
+    {
+        <MudProgressLinear Indeterminate="true" data-testid="restore-loading" />
+    }
+    else if (_error is not null)
+    {
+        <MudAlert Severity="Severity.Error" Dense="true" data-testid="restore-error">@_error</MudAlert>
+    }
+    else if (_preview is not null)
+    {
+        <MudText Typo="Typo.subtitle2" data-testid="restore-title">
+            @(_preview.Whole ? "Vorschau: ganze Version wiederherstellen" : "Vorschau: ausgewählte Felder wiederherstellen")
+        </MudText>
+        @if (_preview.Files.Count == 0)
+        {
+            <MudText Class="cb-placeholder" data-testid="restore-nothing">Keine wiederherstellbaren Einträge.</MudText>
+        }
+        @foreach (var file in _preview.Files)
+        {
+            <div class="cb-restore-file" data-testid="restore-file">
+                <div class="cb-restore-name" title="@file.FullPath">@file.DisplayName</div>
+                @if (file.Problem is not null)
+                {
+                    <MudAlert Severity="Severity.Warning" Dense="true" data-testid="restore-problem">@file.Problem</MudAlert>
+                }
+                else
+                {
+                    @if (_preview.Whole && file.ChangedSince)
+                    {
+                        <MudAlert Severity="Severity.Warning" Dense="true" data-testid="restore-changed-since">Die Datei wurde nach dieser Änderung noch einmal geändert.</MudAlert>
+                    }
+                    @if (file.Lines.Count == 0)
+                    {
+                        <MudText Typo="Typo.caption" data-testid="restore-same">Der Stand stimmt bereits überein.</MudText>
+                    }
+                    else
+                    {
+                        <table class="cb-restore-table" data-testid="restore-lines">
+                            <thead><tr><th></th><th>Feld</th><th>Jetzt</th><th>Danach</th></tr></thead>
+                            <tbody>
+                            @foreach (var line in file.Lines)
+                            {
+                                var key = HistoryRestoreService.LineKey(file.FullPath, line.Field);
+                                <tr data-testid="restore-line" data-field="@line.Field" class="@(line.Unchanged ? "cb-same" : "")">
+                                    <td>
+                                        @if (!_preview.Whole)
+                                        {
+                                            <input type="checkbox" checked="@_checked.Contains(key)" disabled="@line.Unchanged" @onchange="e => Toggle(key, e)" data-testid="restore-line-check" aria-label="@line.Label wiederherstellen" />
+                                        }
+                                    </td>
+                                    <td>@line.Label</td>
+                                    <td data-testid="restore-current">@HistoryText.Short(line.Current, 80)</td>
+                                    <td data-testid="restore-then">@HistoryText.Short(line.Then, 80)@(line.Unchanged ? " (unverändert)" : "")</td>
+                                </tr>
+                                @if (line.ConflictText is { } conflict)
+                                {
+                                    <tr class="cb-conflict" data-testid="restore-conflict"><td></td><td colspan="3">@conflict</td></tr>
+                                }
+                            }
+                            </tbody>
+                        </table>
+                    }
+                }
+            </div>
+        }
+
+        @if (_preview.Whole && _preview.Files.Any(f => f.ChangedSince && f.HasWork))
+        {
+            <label class="d-block"><input type="checkbox" checked="@_force" @onchange="e => _force = e.Value is true" data-testid="restore-force" /> Trotzdem wiederherstellen, auch wenn Dateien danach geändert wurden</label>
+        }
+
+        <div class="d-flex mt-2" style="gap: 6px">
+            <MudButton Variant="Variant.Filled" Color="Color.Primary" Size="Size.Small" Disabled="@(!CanApply)" OnClick="ApplyAsync" data-testid="restore-apply">Wiederherstellen</MudButton>
+            <MudButton Variant="Variant.Text" Size="Size.Small" OnClick="() => OnCancel.InvokeAsync()" data-testid="restore-cancel">Abbrechen</MudButton>
+        </div>
+    }
+</div>
+
+@code {
+    private RestorePreview? _preview;
+    private RestoreRequest? _loaded;
+    private bool _loading;
+    private bool _applying;
+    private bool _force;
+    private string? _error;
+    private readonly HashSet<string> _checked = [];
+
+    /// <summary>What to restore.</summary>
+    [Parameter, EditorRequired]
+    public RestoreRequest? Request { get; set; }
+
+    /// <summary>Raised after the restore ran.</summary>
+    [Parameter]
+    public EventCallback<RestoreOutcome> OnApplied { get; set; }
+
+    /// <summary>Raised when the user cancels.</summary>
+    [Parameter]
+    public EventCallback OnCancel { get; set; }
+
+    private bool CanApply => !_applying && _preview is { HasWork: true } p
+        && (p.Whole || _preview.Files.Any(f => f.Lines.Any(l => !l.Unchanged && _checked.Contains(HistoryRestoreService.LineKey(f.FullPath, l.Field)))));
+
+    protected override async Task OnParametersSetAsync()
+    {
+        if (Request is null || ReferenceEquals(Request, _loaded))
+        {
+            return;
+        }
+
+        _loaded = Request;
+        _loading = true;
+        _error = null;
+        _preview = null;
+        _force = false;
+        _checked.Clear();
+        try
+        {
+            var preview = await HistoryRestoreService.Create(Services).PreviewAsync(Request, CancellationToken.None);
+            _preview = preview;
+            foreach (var file in preview.Files.Where(f => f.Problem is null))
+            {
+                foreach (var line in file.Lines.Where(l => !l.Unchanged && l.LaterChanges == 0))
+                {
+                    _checked.Add(HistoryRestoreService.LineKey(file.FullPath, line.Field));
+                }
+            }
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            _error = "Die Vorschau konnte nicht erstellt werden: " + ex.Message;
+        }
+        finally
+        {
+            _loading = false;
+        }
+    }
+
+    private void Toggle(string key, ChangeEventArgs e)
+    {
+        if (e.Value is true)
+        {
+            _checked.Add(key);
+        }
+        else
+        {
+            _checked.Remove(key);
+        }
+    }
+
+    private async Task ApplyAsync()
+    {
+        if (_preview is null || Request is null || _applying)
+        {
+            return;
+        }
+
+        _applying = true;
+        try
+        {
+            var excluded = _preview.Files
+                .SelectMany(f => f.Lines.Select(l => HistoryRestoreService.LineKey(f.FullPath, l.Field)))
+                .Where(k => !_checked.Contains(k))
+                .ToHashSet(StringComparer.Ordinal);
+            var outcome = await HistoryRestoreService.Create(Services).ApplyAsync(Request, excluded, _force, CancellationToken.None);
+            Ui.Notify(HistoryText.OutcomeText(outcome), outcome.Failed > 0 ? NotificationLevel.Warning : NotificationLevel.Success);
+            if (outcome.Failed > 0)
+            {
+                await Ui.ShowErrorAsync("Wiederherstellen teilweise fehlgeschlagen", string.Join('\n', outcome.Results.Where(r => r.Status.IsFailure()).Select(r => r.Message ?? r.Path)));
+            }
+
+            await OnApplied.InvokeAsync(outcome);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            _error = "Wiederherstellen fehlgeschlagen: " + ex.Message;
+        }
+        finally
+        {
+            _applying = false;
+        }
+    }
+}

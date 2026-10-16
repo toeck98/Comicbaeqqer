@@ -3,7 +3,7 @@
    supported by the write formats are greyed with tooltip "Von den gewählten Schreibformaten nicht unterstützt").
    One selected file: direct edit bound to IWorkspace.EditedMetadata (UpdateEditedMetadata on every change), "Speichern &
    nächste". Several files (IWorkspace.IsBulkMode): renders BulkEditor instead (docs/plans/04-massenbearbeitung.md).
-   Tabs: Details, Mitwirkende, Notizen/Sonstiges, Seiten. *@
+   Tabs: Details, Mitwirkende, Notizen/Sonstiges, Seiten, Verlauf (change log, plan 07 7.1). *@
 @implements IDisposable
 @inject IWorkspace Workspace
 @inject IWorkspaceActions Actions
@@ -107,6 +107,9 @@
                     </MudTabPanel>
                     <MudTabPanel Text="Seiten">
                         <PageListEditor />
+                    </MudTabPanel>
+                    <MudTabPanel Text="Verlauf">
+                        <ComicBaeqqer.Web.Components.History.HistoryTab />
                     </MudTabPanel>
                 </MudTabs>
             }

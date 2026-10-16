@@ -3,6 +3,7 @@ using ComicBaeqqer.Core.FileSystem;
 using ComicBaeqqer.Core.Results;
 using ComicBaeqqer.Tagging.Batch;
 using ComicBaeqqer.Tagging.BulkEdit;
+using ComicBaeqqer.Tagging.History;
 using ComicBaeqqer.Tagging.Projects;
 using Microsoft.Extensions.Hosting;
 
@@ -217,10 +218,13 @@ public sealed class JobService : BackgroundService, IJobService
         Publish(snapshot);
     }
 
+    // jobs that write tags: their change log entries (job id) can be undone as a whole
+    private static readonly HashSet<BatchKind> UndoableKinds = [BatchKind.BulkEdit, BatchKind.AutoTag, BatchKind.RemoveTags, BatchKind.CopyTags, BatchKind.ParseFilenames, BatchKind.ApplyCbl, BatchKind.ApplyMatches];
+
     private JobSnapshot Snap(Entry entry)
     {
         var snapshot = entry.Snapshot();
-        if (UndoJournal is null || entry.Request.Kind != BatchKind.BulkEdit || !entry.IsFinished)
+        if (UndoJournal is null || !UndoableKinds.Contains(entry.Request.Kind) || !entry.IsFinished)
         {
             return snapshot;
         }
@@ -255,7 +259,12 @@ public sealed class JobService : BackgroundService, IJobService
         using var link = CancellationTokenSource.CreateLinkedTokenSource(entry.Cancellation.Token, stoppingToken);
         try
         {
-            result = await Task.Run(() => entry.Request.Run(entry.Request.Paths, progress, link.Token), CancellationToken.None).ConfigureAwait(false);
+            result = await Task.Run(async () =>
+            {
+                // every write of the job lands in the change log under the job id (plan 07 7.1: group by job, undo the whole job)
+                using var logScope = ChangeLogContext.Push(new ChangeLogScope { JobId = entry.Request.Id, User = entry.Request.Owner.Length > 0 ? entry.Request.Owner : null });
+                return await entry.Request.Run(entry.Request.Paths, progress, link.Token).ConfigureAwait(false);
+            }, CancellationToken.None).ConfigureAwait(false);
         }
         catch (OperationCanceledException)
         {

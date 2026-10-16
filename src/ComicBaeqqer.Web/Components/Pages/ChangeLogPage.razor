@@ -1,0 +1,454 @@
+@page "/changelog"
+@* Global change log (plan 07 7.1, module web-explorer-editor): filter by period, user, action, share/folder, project and job; grouped by job;
+   detail with field diff; restore of whole versions or of selected fields for many files at once (preview first, conflict hints);
+   whole job undo; trash items. The restore is itself a logged change. *@
+@using ComicBaeqqer.Tagging.History
+@using ComicBaeqqer.Tagging.Projects
+@using ComicBaeqqer.Web.Components.History
+@implements IDisposable
+@inject IServiceProvider Services
+@inject IWorkspaceActions Actions
+@inject IUiDialogService Ui
+
+<PageTitle>Änderungsprotokoll – ComicBäqqer</PageTitle>
+
+<MudText Typo="Typo.h5" Class="mb-2">Änderungsprotokoll</MudText>
+
+@if (_log is null)
+{
+    <MudAlert Severity="Severity.Warning" data-testid="changelog-unavailable">Das Änderungsprotokoll ist nicht verfügbar.</MudAlert>
+    return;
+}
+
+<div class="cb-cl-filter" data-testid="changelog-filter">
+    <label>Von <input type="date" class="cb-input" @bind="_from" @bind:format="yyyy-MM-dd" data-testid="cl-from" /></label>
+    <label>Bis <input type="date" class="cb-input" @bind="_to" @bind:format="yyyy-MM-dd" data-testid="cl-to" /></label>
+    <label>Benutzer <input type="text" class="cb-input" @bind="_user" data-testid="cl-user" /></label>
+    <label>
+        Aktion
+        <select class="cb-select" @bind="_action" data-testid="cl-action">
+            <option value="">alle</option>
+            @foreach (var action in Enum.GetValues<ChangeAction>())
+            {
+                <option value="@action">@HistoryText.Action(action)</option>
+            }
+        </select>
+    </label>
+    <label>
+        Freigabe
+        <select class="cb-select" @bind="_root" data-testid="cl-root">
+            <option value="">alle</option>
+            @foreach (var root in _roots)
+            {
+                <option value="@root.Name">@root.Name</option>
+            }
+        </select>
+    </label>
+    <label>Ordner <input type="text" class="cb-input" @bind="_folder" placeholder="relativ zur Freigabe" disabled="@(_root.Length == 0)" data-testid="cl-folder" /></label>
+    <label>
+        Projekt
+        <select class="cb-select" @bind="_project" data-testid="cl-project">
+            <option value="">alle</option>
+            @foreach (var project in _projects)
+            {
+                <option value="@project.Id">@project.Name</option>
+            }
+        </select>
+    </label>
+    <label>
+        Job
+        <select class="cb-select" @bind="_job" data-testid="cl-job">
+            <option value="">alle</option>
+            @foreach (var job in _jobIds)
+            {
+                <option value="@job">@JobTitle(job)</option>
+            }
+        </select>
+    </label>
+    <label><input type="checkbox" @bind="_group" data-testid="cl-group" /> Nach Job gruppieren</label>
+    <MudButton Variant="Variant.Filled" Color="Color.Primary" Size="Size.Small" OnClick="ReloadAsync" data-testid="cl-apply">Filtern</MudButton>
+</div>
+
+@if (_error is not null)
+{
+    <MudAlert Severity="Severity.Error" Dense="true" data-testid="changelog-error">@_error</MudAlert>
+}
+
+<MudText Typo="Typo.caption" data-testid="changelog-count">@_entries.Count Einträge@(_entries.Count >= Limit ? " (Anzeige begrenzt, bitte Filter verwenden)" : "")</MudText>
+
+@if (_entries.Count == 0 && _error is null)
+{
+    <MudText Class="cb-placeholder pa-2" data-testid="changelog-empty">Keine Einträge für diesen Filter.</MudText>
+}
+
+@foreach (var group in Groups())
+{
+    <section class="cb-cl-group" data-testid="changelog-group" data-job="@(group.JobId?.ToString() ?? "")">
+        <header class="cb-cl-group-head">
+            @if (group.Entries.Any(HistoryText.CanRestoreTags))
+            {
+                <input type="checkbox" checked="@group.Entries.Where(HistoryText.CanRestoreTags).All(e => _selected.Contains(e.Id))" @onchange="e => SelectGroup(group, e)" data-testid="cl-group-select" aria-label="Alle Einträge der Gruppe auswählen" />
+            }
+            <strong data-testid="cl-group-title">@group.Title</strong>
+            <span class="cb-cl-meta">@group.Entries.Count Einträge, @HistoryText.Time(group.Entries.Min(e => e.TimestampUtc))</span>
+            @if (group.JobId is not null && group.Entries.Any(e => e.RevertedUtc is null && e.State == ChangeState.Done && e.Action != ChangeAction.Restore && HistoryText.CanRestoreTags(e)))
+            {
+                <MudButton Variant="Variant.Outlined" Size="Size.Small" OnClick="() => UndoJobAsync(group.JobId.Value)" data-testid="cl-job-undo">Job rückgängig</MudButton>
+            }
+        </header>
+        <ul class="cb-cl-list">
+            @foreach (var entry in group.Entries)
+            {
+                var fields = _fields.GetValueOrDefault(entry.Id) ?? [];
+                <li class="cb-cl-row @(entry.Id == _open ? "open" : "")" data-testid="changelog-row" data-entry="@entry.Id">
+                    <div class="cb-cl-line">
+                        @if (HistoryText.CanRestoreTags(entry))
+                        {
+                            <input type="checkbox" checked="@_selected.Contains(entry.Id)" @onchange="e => Select(entry.Id, e)" data-testid="cl-select" aria-label="Eintrag auswählen" />
+                        }
+                        else
+                        {
+                            <span class="cb-cl-nocheck"></span>
+                        }
+                        <span class="cb-cl-click" @onclick="() => ToggleAsync(entry.Id)">
+                            <span class="cb-cl-time">@HistoryText.Time(entry.TimestampUtc)</span>
+                            <span data-testid="cl-row-action">@HistoryText.Action(entry.Action)</span>
+                            <span class="cb-cl-file" title="@HistoryText.Display(entry.After ?? entry.Before)" data-testid="cl-row-file">@HistoryText.FileName(entry.After ?? entry.Before)</span>
+                            @if (entry.User.Length > 0)
+                            {
+                                <span class="cb-cl-meta">@entry.User</span>
+                            }
+                            @if (entry.State != ChangeState.Done)
+                            {
+                                <span class="cb-cl-warn">@HistoryText.State(entry.State)</span>
+                            }
+                            @if (entry.RevertedUtc is not null)
+                            {
+                                <span class="cb-cl-warn" data-testid="cl-row-reverted">zurückgenommen</span>
+                            }
+                        </span>
+                    </div>
+                    <div class="cb-cl-summary" data-testid="cl-row-summary">@HistoryText.Summary(fields)</div>
+                    @if (entry.Id == _open)
+                    {
+                        <div class="cb-cl-detail" data-testid="cl-detail">
+                            <div class="cb-cl-meta">@HistoryText.Display(entry.Before)@(entry.After is { } a && a != entry.Before ? " → " + HistoryText.Display(a) : "")</div>
+                            @if (entry.Message is { Length: > 0 } message)
+                            {
+                                <div class="cb-cl-meta">@message</div>
+                            }
+                            @if (fields.Count > 0)
+                            {
+                                <table class="cb-cl-fields" data-testid="cl-detail-fields">
+                                    <thead><tr><th>Feld</th><th>Vorher</th><th>Nachher</th></tr></thead>
+                                    <tbody>
+                                    @foreach (var f in fields)
+                                    {
+                                        <tr data-testid="cl-detail-field"><td>@HistoryRestoreService.LabelOf(f.Field)</td><td>@HistoryText.Short(f.Before, 120)</td><td>@HistoryText.Short(f.After, 120)</td></tr>
+                                    }
+                                    </tbody>
+                                </table>
+                            }
+                            @foreach (var blob in _trash.GetValueOrDefault(entry.Id) ?? [])
+                            {
+                                <div class="cb-cl-trash" data-testid="cl-trash">
+                                    <span>@(blob.Kind == ChangeBlobKind.TrashFile ? "Original vor der Änderung" : "Entferntes Bild"): @blob.Name (@(blob.SizeBytes / 1024) KB)</span>
+                                    <MudButton Variant="Variant.Text" Size="Size.Small" OnClick="() => RestoreTrashAsync(blob)" data-testid="cl-trash-restore">Aus Papierkorb zurückholen</MudButton>
+                                </div>
+                            }
+                        </div>
+                    }
+                </li>
+            }
+        </ul>
+    </section>
+}
+
+@if (_selected.Count > 0)
+{
+    <div class="cb-cl-restorebar" data-testid="cl-restorebar">
+        <MudText Typo="Typo.subtitle2" data-testid="cl-selected-count">@_selected.Count Einträge ausgewählt</MudText>
+        <div class="cb-cl-fieldpick" data-testid="cl-fieldpick">
+            @foreach (var field in SelectedFields())
+            {
+                <label><input type="checkbox" checked="@_pickedFields.Contains(field)" @onchange="e => PickField(field, e)" data-testid="cl-field-check" data-field="@field" /> @HistoryRestoreService.LabelOf(field)</label>
+            }
+        </div>
+        <div class="d-flex flex-wrap" style="gap: 6px">
+            <MudButton Variant="Variant.Outlined" Size="Size.Small" Disabled="@(_pickedFields.Count == 0)" OnClick="StartFields" data-testid="cl-restore-fields">Ausgewählte Felder wiederherstellen</MudButton>
+            <MudButton Variant="Variant.Outlined" Size="Size.Small" OnClick="StartWhole" data-testid="cl-restore-whole">Ganze Versionen zurücksetzen</MudButton>
+            <MudButton Variant="Variant.Text" Size="Size.Small" OnClick="ClearSelection" data-testid="cl-clear-selection">Auswahl aufheben</MudButton>
+        </div>
+        @if (_request is not null)
+        {
+            <RestorePanel Request="_request" OnApplied="AppliedAsync" OnCancel="CancelRestore" />
+        }
+    </div>
+}
+
+@code {
+    private const int Limit = 500;
+
+    private sealed record Group(Guid? JobId, string Title, List<ChangeLogEntry> Entries);
+
+    private sealed record ProjectOption(Guid Id, string Name);
+
+    private IChangeLog? _log;
+    private IReadOnlyList<FileRoot> _roots = [];
+    private IReadOnlyList<ProjectOption> _projects = [];
+    private IReadOnlyList<Guid> _jobIds = [];
+    private IReadOnlyList<ChangeLogEntry> _entries = [];
+    private readonly Dictionary<long, IReadOnlyList<ChangeFieldValue>> _fields = [];
+    private readonly Dictionary<long, IReadOnlyList<ChangeBlob>> _trash = [];
+    private readonly HashSet<long> _selected = [];
+    private readonly HashSet<string> _pickedFields = [];
+    private RestoreRequest? _request;
+    private long? _open;
+    private string? _error;
+    private bool _disposed;
+
+    private DateTime? _from;
+    private DateTime? _to;
+    private string _user = "";
+    private string _action = "";
+    private string _root = "";
+    private string _folder = "";
+    private string _project = "";
+    private string _job = "";
+    private bool _group = true;
+
+    protected override async Task OnInitializedAsync()
+    {
+        _log = Services.GetService(typeof(IChangeLog)) as IChangeLog;
+        if (_log is null)
+        {
+            return;
+        }
+
+        _roots = (Services.GetService(typeof(IFileBrowserService)) as IFileBrowserService)?.GetRoots() ?? [];
+        try
+        {
+            if (Services.GetService(typeof(IProjectStore)) is IProjectStore store)
+            {
+                var user = Services.GetService(typeof(IUserContext)) is IUserContext ctx ? await ctx.GetUserNameAsync() : null;
+                _projects = [.. (await store.GetProjectsAsync(user, CancellationToken.None)).Select(p => new ProjectOption(p.Id, p.Name))];
+            }
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            _projects = [];
+        }
+
+        _log.Changed += OnLogChanged;
+        await ReloadAsync();
+    }
+
+    private void OnLogChanged() => _ = InvokeAsync(async () =>
+    {
+        if (_disposed)
+        {
+            return;
+        }
+
+        await ReloadAsync();
+        StateHasChanged();
+    });
+
+    private string JobTitle(Guid id)
+    {
+        var job = (Services.GetService(typeof(IJobService)) as IJobService)?.Get(id);
+        var shortId = id.ToString("N")[..8];
+        return job is null ? "Job " + shortId : job.Title + " (" + shortId + ")";
+    }
+
+    private async Task ReloadAsync()
+    {
+        _error = null;
+        try
+        {
+            _jobIds = await _log!.GetJobIdsAsync(100, CancellationToken.None);
+            var query = new ChangeLogQuery
+            {
+                From = _from is { } from ? new DateTimeOffset(DateTime.SpecifyKind(from.Date, DateTimeKind.Local)) : null,
+                To = _to is { } to ? new DateTimeOffset(DateTime.SpecifyKind(to.Date.AddDays(1), DateTimeKind.Local)) : null,
+                User = _user.Trim().Length > 0 ? _user.Trim() : null,
+                Actions = Enum.TryParse<ChangeAction>(_action, out var action) ? [action] : null,
+                JobId = Guid.TryParse(_job, out var job) ? job : null,
+                FolderPath = _root.Length > 0 ? _log.ToFullPath(new ChangePath(_root, _folder.Trim().Trim('/').Replace('\\', '/'))) : null,
+                Limit = _project.Length > 0 ? 5000 : Limit,
+            };
+            var entries = await _log.QueryAsync(query, CancellationToken.None);
+            if (Guid.TryParse(_project, out var projectId) && Services.GetService(typeof(IProjectStore)) is IProjectStore store)
+            {
+                var items = await store.GetItemsAsync(projectId, CancellationToken.None);
+                var paths = items.Where(i => i.Location is not null)
+                    .Select(i => _log.ToFullPath(new ChangePath(i.Location!.RootName, i.Location.RelativePath)))
+                    .Where(p => p is not null)
+                    .ToHashSet(OperatingSystem.IsWindows() ? StringComparer.OrdinalIgnoreCase : StringComparer.Ordinal);
+                entries = [.. entries.Where(e => Matches(paths, e)).Take(Limit)];
+            }
+
+            _entries = entries;
+            _fields.Clear();
+            _trash.Clear();
+            foreach (var entry in entries)
+            {
+                _fields[entry.Id] = await _log.GetFieldsAsync(entry.Id, CancellationToken.None);
+            }
+
+            _selected.IntersectWith(entries.Select(e => e.Id));
+            if (_open is { } open)
+            {
+                if (entries.Any(e => e.Id == open))
+                {
+                    await LoadTrashAsync(open);
+                }
+                else
+                {
+                    _open = null;
+                }
+            }
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            _error = "Das Protokoll konnte nicht geladen werden: " + ex.Message;
+            _entries = [];
+        }
+    }
+
+    private bool Matches(HashSet<string?> paths, ChangeLogEntry entry) =>
+        (_log!.ToFullPath(entry.Before) is { } before && paths.Contains(before)) || (entry.After is { } after && _log.ToFullPath(after) is { } full && paths.Contains(full));
+
+    private List<Group> Groups()
+    {
+        if (!_group)
+        {
+            return _entries.Count == 0 ? [] : [new Group(null, "Alle Einträge", [.. _entries])];
+        }
+
+        var groups = new List<Group>();
+        foreach (var byJob in _entries.GroupBy(e => e.JobId))
+        {
+            var title = byJob.Key is { } id ? JobTitle(id) : "Ohne Job";
+            groups.Add(new Group(byJob.Key, title, [.. byJob]));
+        }
+
+        return [.. groups.OrderByDescending(g => g.Entries.Max(e => e.Id))];
+    }
+
+    private async Task LoadTrashAsync(long entryId) =>
+        _trash[entryId] = [.. (await _log!.GetBlobsAsync(entryId, CancellationToken.None)).Where(b => b.Kind != ChangeBlobKind.OriginalTags && b.Area == HistoryArea.Trash)];
+
+    private async Task ToggleAsync(long id)
+    {
+        _open = _open == id ? null : id;
+        if (_open is { } open)
+        {
+            await LoadTrashAsync(open);
+        }
+    }
+
+    private void Select(long id, ChangeEventArgs e)
+    {
+        _request = null;
+        if (e.Value is true)
+        {
+            _selected.Add(id);
+        }
+        else
+        {
+            _selected.Remove(id);
+        }
+
+        _pickedFields.IntersectWith(SelectedFields());
+    }
+
+    private void SelectGroup(Group group, ChangeEventArgs e)
+    {
+        _request = null;
+        foreach (var entry in group.Entries.Where(HistoryText.CanRestoreTags))
+        {
+            if (e.Value is true)
+            {
+                _selected.Add(entry.Id);
+            }
+            else
+            {
+                _selected.Remove(entry.Id);
+            }
+        }
+
+        _pickedFields.IntersectWith(SelectedFields());
+    }
+
+    private List<string> SelectedFields() =>
+        [.. _selected.SelectMany(id => _fields.GetValueOrDefault(id) ?? []).Select(f => f.Field).Distinct(StringComparer.Ordinal).OrderBy(HistoryRestoreService.LabelOf, StringComparer.CurrentCulture)];
+
+    private void PickField(string field, ChangeEventArgs e)
+    {
+        _request = null;
+        if (e.Value is true)
+        {
+            _pickedFields.Add(field);
+        }
+        else
+        {
+            _pickedFields.Remove(field);
+        }
+    }
+
+    private void StartFields() => _request = new RestoreRequest { EntryIds = [.. _selected], Fields = [.. _pickedFields] };
+
+    private void StartWhole() => _request = new RestoreRequest { EntryIds = [.. _selected] };
+
+    private void CancelRestore() => _request = null;
+
+    private void ClearSelection()
+    {
+        _selected.Clear();
+        _pickedFields.Clear();
+        _request = null;
+    }
+
+    private async Task AppliedAsync(RestoreOutcome outcome)
+    {
+        _request = null;
+        ClearSelection();
+        await ReloadAsync();
+    }
+
+    private async Task UndoJobAsync(Guid jobId)
+    {
+        await Actions.UndoJobAsync(jobId);
+        await ReloadAsync();
+    }
+
+    private async Task RestoreTrashAsync(ChangeBlob blob)
+    {
+        try
+        {
+            var result = await HistoryRestoreService.Create(Services).RestoreTrashAsync(blob, CancellationToken.None);
+            if (result.Status == OperationStatus.Success)
+            {
+                Ui.Notify(result.Message ?? "Wiederhergestellt.", NotificationLevel.Success);
+            }
+            else
+            {
+                await Ui.ShowErrorAsync("Wiederherstellen fehlgeschlagen", result.Message ?? "Unbekannter Fehler");
+            }
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            await Ui.ShowErrorAsync("Wiederherstellen fehlgeschlagen", ex.Message);
+        }
+    }
+
+    public void Dispose()
+    {
+        _disposed = true;
+        if (_log is not null)
+        {
+            _log.Changed -= OnLogChanged;
+        }
+    }
+}

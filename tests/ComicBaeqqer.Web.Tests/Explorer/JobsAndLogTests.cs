@@ -612,12 +612,39 @@ public sealed class JobServiceCompletionTests : IAsyncDisposable
     }
 
     [Fact]
-    public async Task OtherKindsAreNeverUndoableAndTheJournalIsNotAsked()
+    public async Task NonWritingKindsAreNeverUndoableAndTheJournalIsNotAsked()
     {
-        var job = _jobs.Enqueue(Request(BatchKind.AutoTag));
+        var job = _jobs.Enqueue(Request(BatchKind.Rename));
 
         Assert.False((await WaitFinishedAsync(job.Id)).CanUndo);
         _journal.DidNotReceive().CanUndo(Arg.Any<Guid>());
+    }
+
+    [Fact]
+    public async Task TagWritingJobsOfAnyKindCanBeUndoneThroughTheChangeLog()
+    {
+        var job = _jobs.Enqueue(Request(BatchKind.AutoTag));
+        _journal.CanUndo(job.Id).Returns(true);
+
+        Assert.True((await WaitFinishedAsync(job.Id)).CanUndo);
+    }
+
+    [Fact]
+    public async Task EveryJobRunsInAChangeLogScopeWithItsIdAndOwner()
+    {
+        ComicBaeqqer.Tagging.History.ChangeLogScope? seen = null;
+        var request = Request(BatchKind.AutoTag, (p, _, _) =>
+        {
+            seen = ComicBaeqqer.Tagging.History.ChangeLogContext.Current;
+            return Task.FromResult(Result(BatchKind.AutoTag, [.. p.Select(x => FileResult.Ok(x))]));
+        }) with { Owner = "tim" };
+
+        var job = _jobs.Enqueue(request);
+        await WaitFinishedAsync(job.Id);
+
+        Assert.Equal(request.Id, seen?.JobId);
+        Assert.Equal("tim", seen?.User);
+        Assert.Null(ComicBaeqqer.Tagging.History.ChangeLogContext.Current);
     }
 
     [Fact]

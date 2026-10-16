@@ -1,0 +1,6 @@
+.cb-restore { border: 1px solid var(--mud-palette-lines-default); border-radius: 4px; padding: 8px; margin-top: 8px; }
+.cb-restore-name { font-weight: 600; margin-top: 6px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cb-restore-table { width: 100%; border-collapse: collapse; font-size: 0.85rem; }
+.cb-restore-table th, .cb-restore-table td { text-align: left; padding: 2px 6px; vertical-align: top; word-break: break-word; }
+.cb-restore-table tr.cb-same { opacity: 0.6; }
+.cb-restore-table tr.cb-conflict td { color: var(--mud-palette-warning); font-size: 0.8rem; }

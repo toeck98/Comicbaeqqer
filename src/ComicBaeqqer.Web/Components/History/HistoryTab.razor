@@ -1,0 +1,277 @@
+@* Editor tab "Verlauf" (plan 07 7.1): changes of the selected file, newest first, each row "Feld: alt -> neu"; details with all fields,
+   tick boxes per field, restore of selected fields or of the whole version (with preview), trash items. Moved/renamed files are found
+   through the path history of the change log. *@
+@implements IDisposable
+@inject IWorkspace Workspace
+@inject IServiceProvider Services
+@inject IUiDialogService Ui
+
+<div class="cb-history" data-testid="history-tab">
+    @if (_log is null)
+    {
+        <MudText Class="cb-placeholder" data-testid="history-unavailable">Das Änderungsprotokoll ist nicht verfügbar.</MudText>
+    }
+    else if (_path is null)
+    {
+        <MudText Class="cb-placeholder" data-testid="history-nofile">Keine Datei ausgewählt.</MudText>
+    }
+    else if (_error is not null)
+    {
+        <MudAlert Severity="Severity.Error" Dense="true" data-testid="history-error">@_error</MudAlert>
+    }
+    else if (_entries.Count == 0)
+    {
+        <MudText Class="cb-placeholder" data-testid="history-empty">Für diese Datei gibt es noch keine Änderungen im Protokoll.</MudText>
+    }
+    else
+    {
+        <ul class="cb-history-list" data-testid="history-list">
+            @foreach (var entry in _entries)
+            {
+                var fields = _fields.GetValueOrDefault(entry.Id) ?? [];
+                <li class="cb-history-row @(entry.Id == _open ? "open" : "")" data-testid="history-row" data-entry="@entry.Id">
+                    <div class="cb-history-head" @onclick="() => ToggleAsync(entry.Id)">
+                        <span class="cb-history-time" data-testid="history-time">@HistoryText.Time(entry.TimestampUtc)</span>
+                        <span class="cb-history-action" data-testid="history-action">@HistoryText.Action(entry.Action)</span>
+                        @if (entry.User.Length > 0)
+                        {
+                            <span class="cb-history-user">@entry.User</span>
+                        }
+                        @if (entry.State != ChangeState.Done)
+                        {
+                            <span class="cb-history-state" data-testid="history-state">@HistoryText.State(entry.State)</span>
+                        }
+                        @if (entry.RevertedUtc is not null)
+                        {
+                            <span class="cb-history-state" data-testid="history-reverted">zurückgenommen</span>
+                        }
+                    </div>
+                    <div class="cb-history-summary" data-testid="history-summary" title="@HistoryText.Summary(fields, 50)">@HistoryText.Summary(fields)</div>
+                    @if (entry.Id == _open)
+                    {
+                        @RenderDetail(entry, fields)
+                    }
+                </li>
+            }
+        </ul>
+        @if (_request is not null)
+        {
+            <RestorePanel Request="_request" OnApplied="AppliedAsync" OnCancel="CancelRestore" />
+        }
+    }
+</div>
+
+@code {
+    private IChangeLog? _log;
+    private string? _path;
+    private string? _error;
+    private long? _open;
+    private RestoreRequest? _request;
+    private bool _disposed;
+    private IReadOnlyList<ChangeLogEntry> _entries = [];
+    private readonly Dictionary<long, IReadOnlyList<ChangeFieldValue>> _fields = [];
+    private readonly Dictionary<long, IReadOnlyList<ChangeBlob>> _trash = [];
+    private readonly HashSet<string> _picked = [];
+
+    private RenderFragment RenderDetail(ChangeLogEntry entry, IReadOnlyList<ChangeFieldValue> fields) =>
+        @<div class="cb-history-detail" data-testid="history-detail">
+            <div class="cb-history-path" data-testid="history-paths">
+                @HistoryText.Display(entry.Before)@(entry.After is { } after && after != entry.Before ? " → " + HistoryText.Display(after) : "")
+            </div>
+            @if (entry.Message is { Length: > 0 } message)
+            {
+                <div class="cb-history-message">@message</div>
+            }
+            @if (fields.Count == 0)
+            {
+                <MudText Typo="Typo.caption" data-testid="history-nofields">Keine Metadatenfelder geändert.</MudText>
+            }
+            else
+            {
+                <table class="cb-history-fields" data-testid="history-fields">
+                    <thead><tr><th></th><th>Feld</th><th>Vorher</th><th>Nachher</th></tr></thead>
+                    <tbody>
+                    @foreach (var f in fields)
+                    {
+                        <tr data-testid="history-field" data-field="@f.Field">
+                            <td>
+                                @if (HistoryText.CanRestoreTags(entry))
+                                {
+                                    <input type="checkbox" checked="@_picked.Contains(f.Field)" @onchange="e => Pick(f.Field, e)" data-testid="history-field-check" aria-label="@HistoryRestoreService.LabelOf(f.Field) wiederherstellen" />
+                                }
+                            </td>
+                            <td>@HistoryRestoreService.LabelOf(f.Field)</td>
+                            <td>@HistoryText.Short(f.Before, 120)</td>
+                            <td>@HistoryText.Short(f.After, 120)</td>
+                        </tr>
+                    }
+                    </tbody>
+                </table>
+            }
+            @if (HistoryText.CanRestoreTags(entry))
+            {
+                <div class="d-flex flex-wrap mt-1" style="gap: 6px">
+                    <MudButton Variant="Variant.Outlined" Size="Size.Small" Disabled="@(_picked.Count == 0)" OnClick="() => StartFields(entry)" data-testid="history-restore-fields">Ausgewählte Felder wiederherstellen</MudButton>
+                    <MudButton Variant="Variant.Outlined" Size="Size.Small" OnClick="() => StartWhole(entry)" data-testid="history-restore-whole">@HistoryText.WholeLabel(entry)</MudButton>
+                </div>
+            }
+            @foreach (var blob in _trash.GetValueOrDefault(entry.Id) ?? [])
+            {
+                <div class="cb-history-trash" data-testid="history-trash">
+                    <span>@(blob.Kind == ChangeBlobKind.TrashFile ? "Original vor der Änderung" : "Entferntes Bild"): @blob.Name (@(blob.SizeBytes / 1024) KB)</span>
+                    <MudButton Variant="Variant.Text" Size="Size.Small" OnClick="() => RestoreTrashAsync(blob)" data-testid="history-trash-restore">Aus Papierkorb zurückholen</MudButton>
+                </div>
+            }
+        </div>;
+
+    protected override async Task OnInitializedAsync()
+    {
+        _log = Services.GetService(typeof(IChangeLog)) as IChangeLog;
+        Workspace.Changed += OnWorkspaceChanged;
+        if (_log is not null)
+        {
+            _log.Changed += OnChanged;
+        }
+
+        await LoadAsync();
+    }
+
+    // the workspace changes on every keystroke: only a different file reloads the history
+    private void OnWorkspaceChanged()
+    {
+        if (!string.Equals(Workspace.Current?.FullPath, _path, StringComparison.Ordinal))
+        {
+            OnChanged();
+        }
+    }
+
+    private void OnChanged() => _ = InvokeAsync(async () =>
+    {
+        if (_disposed)
+        {
+            return;
+        }
+
+        await LoadAsync();
+        StateHasChanged();
+    });
+
+    private async Task LoadAsync()
+    {
+        var path = Workspace.Current?.FullPath;
+        if (!string.Equals(path, _path, StringComparison.Ordinal))
+        {
+            _open = null;
+            _request = null;
+            _picked.Clear();
+        }
+
+        _path = path;
+        _error = null;
+        if (_log is null || path is null)
+        {
+            _entries = [];
+            return;
+        }
+
+        try
+        {
+            _entries = await _log.QueryAsync(new ChangeLogQuery { FilePath = path, Limit = 100 }, CancellationToken.None);
+            _fields.Clear();
+            _trash.Clear();
+            foreach (var entry in _entries)
+            {
+                _fields[entry.Id] = await _log.GetFieldsAsync(entry.Id, CancellationToken.None);
+            }
+
+            if (_open is { } open && _entries.All(e => e.Id != open))
+            {
+                _open = null;
+            }
+
+            if (_open is { } current)
+            {
+                await LoadTrashAsync(current);
+            }
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            _error = "Der Verlauf konnte nicht geladen werden: " + ex.Message;
+            _entries = [];
+        }
+    }
+
+    private async Task LoadTrashAsync(long entryId) =>
+        _trash[entryId] = [.. (await _log!.GetBlobsAsync(entryId, CancellationToken.None)).Where(b => b.Kind != ChangeBlobKind.OriginalTags && b.Area == HistoryArea.Trash)];
+
+    private async Task ToggleAsync(long id)
+    {
+        _picked.Clear();
+        _request = null;
+        _open = _open == id ? null : id;
+        if (_open is { } open)
+        {
+            await LoadTrashAsync(open);
+        }
+    }
+
+    private void Pick(string field, ChangeEventArgs e)
+    {
+        if (e.Value is true)
+        {
+            _picked.Add(field);
+        }
+        else
+        {
+            _picked.Remove(field);
+        }
+    }
+
+    private void StartFields(ChangeLogEntry entry) => _request = new RestoreRequest { EntryIds = [entry.Id], Fields = [.. _picked] };
+
+    private void StartWhole(ChangeLogEntry entry) => _request = new RestoreRequest { EntryIds = [entry.Id] };
+
+    private void CancelRestore() => _request = null;
+
+    private async Task AppliedAsync(RestoreOutcome outcome)
+    {
+        _request = null;
+        _picked.Clear();
+        if (outcome.Succeeded > 0 && Workspace.Current is not null)
+        {
+            await Workspace.ReloadCurrentAsync(CancellationToken.None);
+        }
+
+        await LoadAsync();
+    }
+
+    private async Task RestoreTrashAsync(ChangeBlob blob)
+    {
+        try
+        {
+            var result = await HistoryRestoreService.Create(Services).RestoreTrashAsync(blob, CancellationToken.None);
+            if (result.Status == OperationStatus.Success)
+            {
+                Ui.Notify(result.Message ?? "Wiederhergestellt.", NotificationLevel.Success);
+            }
+            else
+            {
+                await Ui.ShowErrorAsync("Wiederherstellen fehlgeschlagen", result.Message ?? "Unbekannter Fehler");
+            }
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            await Ui.ShowErrorAsync("Wiederherstellen fehlgeschlagen", ex.Message);
+        }
+    }
+
+    public void Dispose()
+    {
+        _disposed = true;
+        Workspace.Changed -= OnWorkspaceChanged;
+        if (_log is not null)
+        {
+            _log.Changed -= OnChanged;
+        }
+    }
+}
