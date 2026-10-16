@@ -1,0 +1,363 @@
+@* Side by side cover comparison (module web-dialogs-projects). Plan: docs/plans/07 7.8.
+   File cover vs. online cover incl. alternates, large with zoom, per pair a match score (aHash/dHash/pHash distances as percent + traffic
+   light), overlay slider and difference view, click on an alternate cover remembers the choice (CoverChoiceMemory) and feeds
+   EffectiveScore. Keyboard: Left/Right = previous/next candidate, Enter = accept, S = skip (callbacks of the hosting dialog).
+   Images are always shown through the server proxy; hashes are computed on the server (thumbnail service + image cache). *@
+@using ComicBaeqqer.Online.Images
+@using ComicBaeqqer.Tagging.Identification
+@using ComicBaeqqer.Core.Archives
+@implements IDisposable
+@inject IImageUrlBuilder Images
+@inject IImageHasher Hasher
+@inject IImageCache ImageCache
+@inject IThumbnailService Thumbnails
+
+<div class="cb-cover-compare" data-testid="cover-compare" tabindex="0" @onkeydown="OnKeyDown" @onkeydown:preventDefault="@_preventKey" style="outline:none;">
+    <div class="d-flex align-center flex-wrap" style="gap:8px;">
+        <MudButtonGroup Size="Size.Small" Variant="Variant.Outlined">
+            <MudButton OnClick="() => _mode = CompareMode.SideBySide" Color="@(_mode == CompareMode.SideBySide ? Color.Primary : Color.Default)" data-testid="cmp-mode-side">Nebeneinander</MudButton>
+            <MudButton OnClick="() => _mode = CompareMode.Overlay" Color="@(_mode == CompareMode.Overlay ? Color.Primary : Color.Default)" data-testid="cmp-mode-overlay">Überlagerung</MudButton>
+            <MudButton OnClick="() => _mode = CompareMode.Difference" Color="@(_mode == CompareMode.Difference ? Color.Primary : Color.Default)" data-testid="cmp-mode-diff">Differenz</MudButton>
+        </MudButtonGroup>
+        <MudButton Size="Size.Small" Variant="Variant.Outlined" OnClick="CycleZoom" data-testid="cmp-zoom">Zoom @(_zoom)x</MudButton>
+        <MudText Typo="Typo.caption" data-testid="cmp-keys">Tasten: ←/→ Kandidat, Enter übernehmen, S überspringen</MudText>
+    </div>
+
+    <div style="overflow:auto;max-height:@(Height + 20)px;margin-top:8px;" data-testid="cmp-stage">
+        @if (_mode == CompareMode.SideBySide)
+        {
+            <div class="d-flex" style="gap:12px;align-items:flex-start;width:@(_zoom * 100)%;">
+                <figure style="flex:1 1 0;margin:0;text-align:center;">
+                    @OwnImage("cmp-own")
+                    <figcaption><MudText Typo="Typo.caption">Datei</MudText></figcaption>
+                </figure>
+                <figure style="flex:1 1 0;margin:0;text-align:center;">
+                    @RemoteImage("cmp-remote", "")
+                    <figcaption><MudText Typo="Typo.caption">Online@(_urls.Count > 1 ? $" ({_selected + 1}/{_urls.Count})" : "")</MudText></figcaption>
+                </figure>
+            </div>
+        }
+        else
+        {
+            <div style="position:relative;height:@(Height)px;width:@(_zoom * 100)%;" data-testid="cmp-layers">
+                @OwnImage("cmp-own", "position:absolute;inset:0;width:100%;height:100%;object-fit:contain;")
+                @RemoteImage("cmp-remote", _mode == CompareMode.Difference
+                    ? "position:absolute;inset:0;width:100%;height:100%;object-fit:contain;mix-blend-mode:difference;"
+                    : $"position:absolute;inset:0;width:100%;height:100%;object-fit:contain;clip-path:inset(0 {100 - _slider}% 0 0);")
+            </div>
+        }
+    </div>
+
+    @if (_mode == CompareMode.Overlay)
+    {
+        <div class="d-flex align-center mt-1" style="gap:8px;">
+            <MudText Typo="Typo.caption">Datei</MudText>
+            <input type="range" min="0" max="100" value="@_slider" @oninput="OnSlider" @onkeydown:stopPropagation="true" style="flex:1;" aria-label="Überlagerung" data-testid="cmp-slider" />
+            <MudText Typo="Typo.caption">Online</MudText>
+        </div>
+    }
+
+    @if (_urls.Count == 0)
+    {
+        <MudText Typo="Typo.caption" Class="mt-2" data-testid="cmp-nocover">Kein Online-Cover vorhanden.</MudText>
+    }
+    else
+    {
+        <div class="d-flex flex-wrap mt-2" style="gap:8px;" data-testid="cmp-thumbs">
+            @for (var i = 0; i < _urls.Count; i++)
+            {
+                var index = i;
+                var score = _scores.Count > index ? _scores[index] : null;
+                var isBest = index == _best;
+                <button type="button" @key="index" class="cb-cmp-thumb" @onclick="() => Choose(index)" data-testid="@("cmp-thumb-" + index)"
+                        aria-pressed="@(index == _selected ? "true" : "false")" title="@ThumbTitle(index, score)"
+                        style="border:@(index == _selected ? "3px solid var(--mud-palette-primary)" : "1px solid var(--mud-palette-lines-default)");padding:2px;background:transparent;cursor:pointer;text-align:center;">
+                    <img src="@Images.RemoteImageUrl(_urls[index])" alt="@(index == 0 ? "Hauptcover" : "Alternatives Cover " + index)" style="height:90px;display:block;" />
+                    @if (score is not null)
+                    {
+                        <span data-testid="@("cmp-score-" + index)" data-light="@score.Light" style="display:block;font-size:12px;color:@CoverCompareLogic.LightColor(score.Light);font-weight:600;">
+                            ● @score.Percent %
+                        </span>
+                    }
+                    else
+                    {
+                        <span data-testid="@("cmp-score-" + index)" data-light="@MatchLight.None" style="display:block;font-size:12px;color:@CoverCompareLogic.LightColor(MatchLight.None);">
+                            @(_busy ? "…" : "–")
+                        </span>
+                    }
+                    @if (isBest)
+                    {
+                        <span data-testid="cmp-best" style="display:block;font-size:11px;">Bester Treffer</span>
+                    }
+                </button>
+            }
+        </div>
+
+        @if (CurrentScore is { } current)
+        {
+            <MudText Typo="Typo.body2" Class="mt-2" data-testid="cmp-summary">
+                <span style="color:@CoverCompareLogic.LightColor(current.Light);">●</span>
+                Übereinstimmung @current.Percent % (@CoverCompareLogic.LightLabel(current.Light))
+                – Abstand aHash @current.AHashDistance, dHash @current.DHashDistance, pHash @current.PHashDistance
+            </MudText>
+        }
+        else if (!_busy)
+        {
+            <MudText Typo="Typo.caption" Class="mt-2" data-testid="cmp-summary">Keine Übereinstimmung berechenbar.</MudText>
+        }
+    }
+</div>
+
+@code {
+    private enum CompareMode { SideBySide, Overlay, Difference }
+
+    private IReadOnlyList<string> _urls = [];
+    private List<CoverPairScore?> _scores = [];
+    private CompareMode _mode;
+    private int _selected;
+    private int _best = -1;
+    private int _zoom = 1;
+    private int _slider = 50;
+    private bool _busy;
+    private bool _preventKey = true;
+    private string? _computedKey;
+    private CancellationTokenSource? _cts;
+    private CoverPairScore? _lastReported;
+
+    /// <summary>Archive path of the file whose cover is compared (null = no file cover).</summary>
+    [Parameter]
+    public string? FilePath { get; set; }
+
+    /// <summary>URL of the file cover as shown (thumbnail endpoint); null = placeholder.</summary>
+    [Parameter]
+    public string? OwnUrl { get; set; }
+
+    /// <summary>Identity of the online candidate (used for the remembered cover choice), e.g. the issue id.</summary>
+    [Parameter]
+    public string? CandidateKey { get; set; }
+
+    /// <summary>Online cover URLs (primary first, then alternates; empty entries are skipped).</summary>
+    [Parameter]
+    public IReadOnlyList<string?>? Urls { get; set; }
+
+    /// <summary>Image height in pixels.</summary>
+    [Parameter]
+    public int Height { get; set; } = 420;
+
+    /// <summary>Raised when the effective score (chosen cover, otherwise best) changes.</summary>
+    [Parameter]
+    public EventCallback<CoverPairScore?> OnScoreChanged { get; set; }
+
+    /// <summary>Raised when the user picks a cover (index in the cleaned URL list).</summary>
+    [Parameter]
+    public EventCallback<int> OnCoverChosen { get; set; }
+
+    /// <summary>Left arrow: previous candidate.</summary>
+    [Parameter]
+    public EventCallback OnPreviousCandidate { get; set; }
+
+    /// <summary>Right arrow: next candidate.</summary>
+    [Parameter]
+    public EventCallback OnNextCandidate { get; set; }
+
+    /// <summary>Enter: accept the candidate.</summary>
+    [Parameter]
+    public EventCallback OnAccept { get; set; }
+
+    /// <summary>S: skip.</summary>
+    [Parameter]
+    public EventCallback OnSkip { get; set; }
+
+    /// <summary>The score that counts: of the chosen cover when comparable, otherwise the best one.</summary>
+    public CoverPairScore? CurrentScore => CoverCompareLogic.EffectiveScore(_scores, _chosen);
+
+    private int? _chosen => CoverChoiceMemory.Recall(FilePath, CandidateKey);
+
+    private RenderFragment OwnImage(string testId, string? style = null) => builder =>
+    {
+        if (OwnUrl is null)
+        {
+            builder.OpenElement(0, "div");
+            builder.AddAttribute(1, "data-testid", "cmp-own-placeholder");
+            builder.AddAttribute(2, "style", $"height:{Height}px;display:flex;align-items:center;justify-content:center;border:1px dashed var(--mud-palette-lines-default);");
+            builder.AddContent(3, "Kein Cover");
+            builder.CloseElement();
+            return;
+        }
+
+        builder.OpenElement(4, "img");
+        builder.AddAttribute(5, "src", OwnUrl);
+        builder.AddAttribute(6, "alt", "Cover der Datei");
+        builder.AddAttribute(7, "data-testid", testId);
+        builder.AddAttribute(8, "style", style ?? $"width:100%;max-height:{Height}px;object-fit:contain;");
+        builder.CloseElement();
+    };
+
+    private RenderFragment RemoteImage(string testId, string? style) => builder =>
+    {
+        if (_urls.Count == 0)
+        {
+            builder.OpenElement(0, "div");
+            builder.AddAttribute(1, "data-testid", "cmp-remote-placeholder");
+            builder.AddAttribute(2, "style", $"height:{Height}px;display:flex;align-items:center;justify-content:center;border:1px dashed var(--mud-palette-lines-default);");
+            builder.AddContent(3, "Kein Cover");
+            builder.CloseElement();
+            return;
+        }
+
+        builder.OpenElement(4, "img");
+        builder.AddAttribute(5, "src", Images.RemoteImageUrl(_urls[_selected]));
+        builder.AddAttribute(6, "alt", "Online-Cover");
+        builder.AddAttribute(7, "data-testid", testId);
+        builder.AddAttribute(8, "style", string.IsNullOrEmpty(style) ? $"width:100%;max-height:{Height}px;object-fit:contain;" : style);
+        builder.CloseElement();
+    };
+
+    /// <inheritdoc />
+    protected override async Task OnParametersSetAsync()
+    {
+        var next = (Urls ?? []).Where(u => !string.IsNullOrWhiteSpace(u)).Select(u => u!).ToList();
+        var key = CoverCompareLogic.ChoiceKey(FilePath, CandidateKey) + "\n" + string.Join('\n', next);
+        if (key == _computedKey)
+        {
+            return;
+        }
+
+        _computedKey = key;
+        _urls = next;
+        _scores = [.. next.Select(_ => (CoverPairScore?)null)];
+        _best = -1;
+        _lastReported = null;
+        _selected = _chosen is { } c && c >= 0 && c < next.Count ? c : 0;
+        _cts?.Cancel();
+        _cts?.Dispose();
+        _cts = new CancellationTokenSource();
+        var token = _cts.Token;
+        if (next.Count == 0 || string.IsNullOrEmpty(FilePath))
+        {
+            _busy = false;
+            return;
+        }
+
+        _busy = true;
+        try
+        {
+            await ComputeAsync(next, token);
+        }
+        catch (OperationCanceledException)
+        {
+            // superseded by a newer parameter set or disposed
+        }
+    }
+
+    private async Task ComputeAsync(IReadOnlyList<string> urls, CancellationToken token)
+    {
+        ImageHashes? own = null;
+        try
+        {
+            var cover = await Thumbnails.GetCoverAsync(FilePath!, 400, token);
+            own = cover.Data is { Length: > 0 } ? Hasher.ComputeHashes(cover.Data) : null;
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            own = null; // no comparable file cover: scores stay empty
+        }
+
+        var scores = new List<CoverPairScore?>();
+        foreach (var url in urls)
+        {
+            token.ThrowIfCancellationRequested();
+            CoverPairScore? score = null;
+            if (own is not null)
+            {
+                try
+                {
+                    var fetched = await ImageCache.GetAsync(url, token);
+                    var hashes = fetched.Data is { Length: > 0 } ? Hasher.ComputeHashes(fetched.Data) : null;
+                    score = hashes is null ? null : CoverCompareLogic.Score(own, hashes);
+                }
+                catch (Exception ex) when (ex is not OperationCanceledException)
+                {
+                    score = null; // per-cover failure never breaks the comparison (KI-REQ-03)
+                }
+            }
+
+            scores.Add(score);
+        }
+
+        token.ThrowIfCancellationRequested();
+        _scores = scores;
+        _best = CoverCompareLogic.BestIndex(scores);
+        if (_chosen is null && _best >= 0)
+        {
+            _selected = _best;
+        }
+
+        _busy = false;
+        await ReportAsync();
+    }
+
+    private async Task ReportAsync()
+    {
+        var score = CurrentScore;
+        if (!Equals(score, _lastReported))
+        {
+            _lastReported = score;
+            await OnScoreChanged.InvokeAsync(score);
+        }
+    }
+
+    private async Task Choose(int index)
+    {
+        if (index < 0 || index >= _urls.Count)
+        {
+            return;
+        }
+
+        _selected = index;
+        CoverChoiceMemory.Remember(FilePath, CandidateKey, index);
+        await OnCoverChosen.InvokeAsync(index);
+        await ReportAsync();
+    }
+
+    private string ThumbTitle(int index, CoverPairScore? score) =>
+        (index == 0 ? "Hauptcover" : "Alternatives Cover " + index) +
+        (score is null ? "" : $" – {score.Percent} % (aHash {score.AHashDistance}, dHash {score.DHashDistance}, pHash {score.PHashDistance})");
+
+    private void CycleZoom() => _zoom = _zoom >= 3 ? 1 : _zoom + 1;
+
+    private void OnSlider(ChangeEventArgs e)
+    {
+        if (int.TryParse(Convert.ToString(e.Value, System.Globalization.CultureInfo.InvariantCulture), System.Globalization.NumberStyles.Integer, System.Globalization.CultureInfo.InvariantCulture, out var v))
+        {
+            _slider = Math.Clamp(v, 0, 100);
+        }
+    }
+
+    private async Task OnKeyDown(KeyboardEventArgs e)
+    {
+        switch (e.Key)
+        {
+            case "ArrowLeft":
+                await OnPreviousCandidate.InvokeAsync();
+                break;
+            case "ArrowRight":
+                await OnNextCandidate.InvokeAsync();
+                break;
+            case "Enter":
+                await OnAccept.InvokeAsync();
+                break;
+            case "s":
+            case "S":
+                await OnSkip.InvokeAsync();
+                break;
+        }
+    }
+
+    /// <inheritdoc />
+    public void Dispose()
+    {
+        _cts?.Cancel();
+        _cts?.Dispose();
+    }
+}

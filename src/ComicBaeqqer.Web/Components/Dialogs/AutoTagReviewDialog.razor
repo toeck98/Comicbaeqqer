@@ -68,8 +68,17 @@
                 </div>
                 <div style="flex:0 0 200px;max-width:100%;">
                     <CoverGallery Urls="CandidateCovers" Height="350" />
+                    <MudButton Size="Size.Small" Variant="Variant.Outlined" Class="mt-2" OnClick="() => _compare = !_compare" data-testid="review-compare-toggle">@(_compare ? "Vergleich ausblenden" : "Cover vergleichen")</MudButton>
                 </div>
             </div>
+            @if (_compare && SelectedCandidate is { } cmp)
+            {
+                <div class="mt-2" data-testid="review-compare">
+                    <CoverCompare FilePath="@item.Path" OwnUrl="@OwnCover" CandidateKey="@cmp.Metadata.IssueId" Urls="CandidateCovers"
+                                  OnPreviousCandidate="() => MoveSelection(-1)" OnNextCandidate="() => MoveSelection(1)"
+                                  OnAccept="() => AcceptAsync(_selected)" OnSkip="SkipAsync" />
+                </div>
+            }
         }
         else
         {
@@ -92,6 +101,7 @@
     private int _index;
     private int _selected = -1;
     private bool _busy;
+    private bool _compare;
     private bool _clear;
     private bool _imprint;
     private string? _error;
@@ -201,6 +211,28 @@
     }
 
     private void Skip() => Advance();
+
+    private Task SkipAsync()
+    {
+        if (!_busy)
+        {
+            Advance();
+        }
+
+        return Task.CompletedTask;
+    }
+
+    /// <summary>Moves the selected candidate row by <paramref name="delta"/> (Left/Right in the cover comparison), wrapping around.</summary>
+    private void MoveSelection(int delta)
+    {
+        if (_rows.Count == 0)
+        {
+            return;
+        }
+
+        var pos = Math.Max(0, _rows.FindIndex(r => r.Index == _selected));
+        _selected = _rows[(pos + delta + _rows.Count) % _rows.Count].Index;
+    }
 
     private void Advance()
     {

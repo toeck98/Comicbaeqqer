@@ -35,6 +35,9 @@ public abstract class DialogTestBase : BunitContext
         Services.AddSingleton(Tagging);
         Services.AddSingleton(Workspace);
         Services.AddSingleton(Jobs);
+        Services.AddSingleton<IImageHasher>(Hasher);
+        Services.AddSingleton(ImageCache);
+        Services.AddSingleton(Thumbnails);
         Workspace.CreateContext(Arg.Any<bool>(), Arg.Any<ConversionConfirmResult?>()).Returns(_ => TaggingContext.FromSettings(Settings));
         Services.AddSingleton<IImageUrlBuilder>(new ImageUrlBuilder());
         Provider = Render<MudDialogProvider>();
@@ -77,6 +80,12 @@ public abstract class DialogTestBase : BunitContext
     protected ITaggingService Tagging { get; } = Substitute.For<ITaggingService>();
 
     protected IWorkspace Workspace { get; } = Substitute.For<IWorkspace>();
+
+    protected FakeImageHasher Hasher { get; } = new();
+
+    protected ComicBaeqqer.Online.Images.IImageCache ImageCache { get; } = Substitute.For<ComicBaeqqer.Online.Images.IImageCache>();
+
+    protected IThumbnailService Thumbnails { get; } = Substitute.For<IThumbnailService>();
 
     protected IJobService Jobs { get; } = Substitute.For<IJobService>();
 

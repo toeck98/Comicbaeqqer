@@ -16,6 +16,8 @@
 @inject IUiDialogService Ui
 @inject IIssueIdentifier Identifier
 @inject IComicArchiveFactory Archives
+@inject IFileAccessPolicy Policy
+@inject IImageUrlBuilder Images
 @inject ILogger<SeriesSearchDialog> Logger
 
 <MudDialog>
@@ -139,6 +141,10 @@
             </div>
             <div style="flex:0 0 300px;max-width:100%;">
                 <CoverGallery Urls="_coverUrls" Alt="Cover der Serie" />
+                @if (!string.IsNullOrEmpty(Request.ArchivePath))
+                {
+                    <MudButton Size="Size.Small" Variant="Variant.Outlined" Class="mt-2" Disabled="@(_selectedId is null)" OnClick="() => _compare = !_compare" data-testid="series-compare-toggle">@(_compare ? "Vergleich ausblenden" : "Cover vergleichen")</MudButton>
+                }
                 <MudText Typo="Typo.caption" Class="mt-2">@((MarkupString)Attribution)</MudText>
                 @if (_link is not null)
                 {
@@ -146,6 +152,14 @@
                 }
             </div>
         </div>
+        @if (_compare && _selectedId is not null && !string.IsNullOrEmpty(Request.ArchivePath))
+        {
+            <div class="mt-2" data-testid="series-compare">
+                <CoverCompare FilePath="@Request.ArchivePath" OwnUrl="@OwnCoverUrl" CandidateKey="@_selectedId" Urls="_coverUrls"
+                              OnPreviousCandidate="() => MoveSeriesAsync(-1)" OnNextCandidate="() => MoveSeriesAsync(1)"
+                              OnAccept="() => OkAsync()" />
+            </div>
+        }
     </DialogContent>
     <DialogActions>
         <MudButton OnClick="CancelAll" data-testid="btn-cancel">Abbrechen</MudButton>
@@ -178,6 +192,22 @@
     private string _description = "";
     private string? _link;
     private IReadOnlyList<string?> _coverUrls = [];
+    private bool _compare;
+
+    private string? OwnCoverUrl => !string.IsNullOrEmpty(Request.ArchivePath) && Policy.ToLocation(Request.ArchivePath) is { } location ? Images.ThumbUrl(location, 400) : null;
+
+    /// <summary>Selects the neighbouring series of the result list (Left/Right in the cover comparison), wrapping around.</summary>
+    private Task MoveSeriesAsync(int delta)
+    {
+        if (_ranked.Count == 0 || _identifying)
+        {
+            return Task.CompletedTask;
+        }
+
+        var pos = _ranked.ToList().FindIndex(r => r.Series.Id == _selectedId);
+        var next = _ranked[((pos < 0 ? 0 : pos + delta) + _ranked.Count) % _ranked.Count].Series.Id;
+        return SelectAsync(next);
+    }
     private string _volumeText = "";
     private string? _volumeError;
     private bool _volumeBusy;

@@ -48,8 +48,17 @@
             </div>
             <div style="flex:0 0 200px;max-width:100%;">
                 <CoverGallery Urls="CandidateCovers" Height="350" />
+                <MudButton Size="Size.Small" Variant="Variant.Outlined" Class="mt-2" OnClick="() => _compare = !_compare" data-testid="match-compare-toggle">@(_compare ? "Vergleich ausblenden" : "Cover vergleichen")</MudButton>
             </div>
         </div>
+        @if (_compare && Current is { } cmp)
+        {
+            <div class="mt-2" data-testid="match-compare">
+                <CoverCompare FilePath="@Request.ArchivePath" OwnUrl="@_ownCover" CandidateKey="@cmp.Metadata.IssueId" Urls="CandidateCovers"
+                              OnPreviousCandidate="() => MoveSelection(-1)" OnNextCandidate="() => MoveSelection(1)"
+                              OnAccept="() => Accept(_selected)" OnSkip="SkipAsync" />
+            </div>
+        }
     </DialogContent>
     <DialogActions>
         <MudButton OnClick="Cancel" data-testid="match-cancel">Abbrechen</MudButton>
@@ -61,6 +70,7 @@
     private List<(IssueResult Candidate, int Index)> _rows = [];
     private int _selected = -1;
     private string? _ownCover;
+    private bool _compare;
 
     /// <summary>Dialog instance (cascaded by MudBlazor).</summary>
     [CascadingParameter]
@@ -103,4 +113,22 @@
     }
 
     private void Cancel() => MudDialog.Cancel();
+
+    private Task SkipAsync()
+    {
+        Cancel(); // "skip" = close without choosing
+        return Task.CompletedTask;
+    }
+
+    /// <summary>Moves the selected candidate row by <paramref name="delta"/> (Left/Right in the cover comparison), wrapping around.</summary>
+    private void MoveSelection(int delta)
+    {
+        if (_rows.Count == 0)
+        {
+            return;
+        }
+
+        var pos = Math.Max(0, _rows.FindIndex(r => r.Index == _selected));
+        _selected = _rows[(pos + delta + _rows.Count) % _rows.Count].Index;
+    }
 }
