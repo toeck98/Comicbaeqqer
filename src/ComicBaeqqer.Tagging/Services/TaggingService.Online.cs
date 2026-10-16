@@ -65,7 +65,7 @@ public sealed partial class TaggingService
                 return AutoFail(path, OperationStatus.ReadFailed, $"{string.Join(" ", local.FormatErrors.Values)} Not writing to avoid losing data; use \"clear existing tags\" to replace them.");
             }
 
-            return await ApplyCoreAsync(path, local.Metadata, match, context, options, [], cancellationToken).ConfigureAwait(false);
+            return await ApplyCoreAsync(path, local.Metadata, match, context, options, [], cancellationToken, History.ChangeAction.ApplyMatch).ConfigureAwait(false);
         }, cancellationToken).ConfigureAwait(false);
     }
 
@@ -319,7 +319,7 @@ public sealed partial class TaggingService
     /// Fetch -> prepare -> merge -> verified write for one file. A failed fetch writes nothing (SRC-02, CLI-8); the written data is
     /// never the search terms (GD-26).
     /// </summary>
-    private async Task<AutoTagFileResult> ApplyCoreAsync(string path, GenericMetadata local, OnlineMatchRef match, TaggingContext context, ApplyMatchOptions options, List<string> logLines, CancellationToken cancellationToken)
+    private async Task<AutoTagFileResult> ApplyCoreAsync(string path, GenericMetadata local, OnlineMatchRef match, TaggingContext context, ApplyMatchOptions options, List<string> logLines, CancellationToken cancellationToken, History.ChangeAction action = History.ChangeAction.AutoTag)
     {
         var fetched = await FetchOnlineAsync(match, options.RefreshCache, options.RateLimitProgress, cancellationToken).ConfigureAwait(false);
         if (fetched.Metadata is null)
@@ -342,7 +342,7 @@ public sealed partial class TaggingService
         // The archive may be written once the data is complete: no cancellation inside the verified write is reported as success
         // before it happened, and a finished write is always reported (GD-27).
         cancellationToken.ThrowIfCancellationRequested();
-        var written = await WriteCoreAsync(path, merged, context.WriteFormats, context, null, cancellationToken).ConfigureAwait(false);
+        var written = await WriteCoreAsync(path, merged, context.WriteFormats, context, null, action, cancellationToken).ConfigureAwait(false);
         var formats = written.Status == OperationStatus.Success ? (IReadOnlyList<string>)[.. context.WriteFormats.Distinct(StringComparer.Ordinal)] : [];
         if (written.Status == OperationStatus.Success)
         {

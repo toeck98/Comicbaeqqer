@@ -3,6 +3,7 @@ using ComicBaeqqer.Core.Cbl;
 using ComicBaeqqer.Core.FileSystem;
 using ComicBaeqqer.Core.Metadata;
 using ComicBaeqqer.Core.Results;
+using ComicBaeqqer.Tagging.History;
 using Microsoft.Extensions.Logging;
 
 namespace ComicBaeqqer.Tagging.Services;
@@ -123,7 +124,7 @@ public sealed partial class TaggingService
         ArgumentException.ThrowIfNullOrEmpty(path);
         ArgumentNullException.ThrowIfNull(metadata);
         ArgumentNullException.ThrowIfNull(context);
-        return await IsolatedAsync(path, "write tags to", () => WriteCoreAsync(path, metadata, context.WriteFormats, context, expectedVersion, cancellationToken), cancellationToken).ConfigureAwait(false);
+        return await IsolatedAsync(path, "write tags to", () => WriteCoreAsync(path, metadata, context.WriteFormats, context, expectedVersion, ChangeAction.SaveTags, cancellationToken), cancellationToken).ConfigureAwait(false);
     }
 
     /// <inheritdoc />
@@ -140,30 +141,37 @@ public sealed partial class TaggingService
                 return Skip(path, $"No tag formats selected for '{path}'", "no-format");
             }
 
-            using var archive = Archives.Open(path);
-            var caps = archive.GetCapabilities();
-            if (caps.CanRead && !ids.Any(archive.HasTags))
+            using (var archive = Archives.Open(path))
             {
-                return FileResult.Ok(path, $"'{path}' has none of the selected tags") with { Detail = "unchanged" };
+                var caps = archive.GetCapabilities();
+                if (caps.CanRead && !ids.Any(archive.HasTags))
+                {
+                    return FileResult.Ok(path, $"'{path}' has none of the selected tags") with { Detail = "unchanged" };
+                }
+
+                var blocked = Policy.GetWriteBlockReason(path);
+                if (blocked is not null)
+                {
+                    return Skip(path, $"Cannot remove tags from '{path}': {blocked}", "read-only"); // GM-17: reported, never silent
+                }
+
+                if (caps.NeedsConversionToWrite || (caps.CanRead && !caps.CanWriteTags))
+                {
+                    return Skip(path, $"Cannot remove tags from '{path}': {caps.ReadOnlyReason ?? "archive is read-only"}", "read-only");
+                }
+
+                if (context.DryRun)
+                {
+                    return Skip(path, $"Dry run: tags of '{path}' were not removed", "dry-run");
+                }
             }
 
-            var blocked = Policy.GetWriteBlockReason(path);
-            if (blocked is not null)
+            // The change log entry (original tags byte-exact) is created before the archive is rewritten.
+            return await ChangeLog.RecordTagWriteAsync(Archives, path, ChangeAction.RemoveTags, ids, async () =>
             {
-                return Skip(path, $"Cannot remove tags from '{path}': {blocked}", "read-only"); // GM-17: reported, never silent
-            }
-
-            if (caps.NeedsConversionToWrite || (caps.CanRead && !caps.CanWriteTags))
-            {
-                return Skip(path, $"Cannot remove tags from '{path}': {caps.ReadOnlyReason ?? "archive is read-only"}", "read-only");
-            }
-
-            if (context.DryRun)
-            {
-                return Skip(path, $"Dry run: tags of '{path}' were not removed", "dry-run");
-            }
-
-            return await archive.RemoveTagsAsync(ids, cancellationToken).ConfigureAwait(false);
+                using var target = Archives.Open(path);
+                return await target.RemoveTagsAsync(ids, cancellationToken).ConfigureAwait(false);
+            }, cancellationToken).ConfigureAwait(false);
         }, cancellationToken).ConfigureAwait(false);
     }
 
@@ -258,7 +266,7 @@ public sealed partial class TaggingService
                     continue;
                 }
 
-                var written = await WriteCoreAsync(current, data, formats, context, null, cancellationToken).ConfigureAwait(false);
+                var written = await WriteCoreAsync(current, data, formats, context, null, ChangeAction.CopyTags, cancellationToken).ConfigureAwait(false);
                 warnings.AddRange(written.Warnings);
                 last = written;
                 if (written.Status != OperationStatus.Success)
@@ -279,7 +287,7 @@ public sealed partial class TaggingService
     /// Shared write path of save and copy: format check, writability, confirmed conversion of RAR (plan 01), one verified
     /// atomic rewrite (all formats together, CLI-11/KI-REQ-02). Works on a copy of <paramref name="metadata"/>.
     /// </summary>
-    private async Task<FileResult> WriteCoreAsync(string path, GenericMetadata metadata, IReadOnlyList<string> formats, TaggingContext context, FileVersion? expectedVersion, CancellationToken cancellationToken)
+    private async Task<FileResult> WriteCoreAsync(string path, GenericMetadata metadata, IReadOnlyList<string> formats, TaggingContext context, FileVersion? expectedVersion, ChangeAction action, CancellationToken cancellationToken)
     {
         var ids = formats.Distinct(StringComparer.Ordinal).ToList();
         if (ids.Count == 0)
@@ -304,18 +312,31 @@ public sealed partial class TaggingService
             DryRun = context.DryRun,
         };
 
+        ArchiveCapabilities caps;
         using (var archive = Archives.Open(path))
         {
-            var caps = archive.GetCapabilities();
-            if (!(caps.CanRead && caps.NeedsConversionToWrite))
+            caps = archive.GetCapabilities();
+        }
+
+        if (!(caps.CanRead && caps.NeedsConversionToWrite))
+        {
+            if (context.DryRun)
             {
-                return await archive.WriteTagsAsync(copy, ids, writeOptions, cancellationToken).ConfigureAwait(false);
+                using var dry = Archives.Open(path);
+                return await dry.WriteTagsAsync(copy, ids, writeOptions, cancellationToken).ConfigureAwait(false);
             }
 
-            if (!context.AllowConversion)
+            // The change log entry (original tags byte-exact, fields before) is created before the verified rewrite.
+            return await ChangeLog.RecordTagWriteAsync(Archives, path, action, ids, async () =>
             {
-                return FileResult.Fail(path, OperationStatus.Unsupported, $"Cannot write tags to '{path}': {caps.ReadOnlyReason ?? "format is read-only"}; convert the file first") with { Detail = "needs-conversion" };
-            }
+                using var target = Archives.Open(path);
+                return await target.WriteTagsAsync(copy, ids, writeOptions, cancellationToken).ConfigureAwait(false);
+            }, cancellationToken).ConfigureAwait(false);
+        }
+
+        if (!context.AllowConversion)
+        {
+            return FileResult.Fail(path, OperationStatus.Unsupported, $"Cannot write tags to '{path}': {caps.ReadOnlyReason ?? "format is read-only"}; convert the file first") with { Detail = "needs-conversion" };
         }
 
         if (context.DryRun)
@@ -346,8 +367,11 @@ public sealed partial class TaggingService
         }
 
         var newPath = conversion.NewPath;
-        using var converted = Archives.Open(newPath);
-        var written = await converted.WriteTagsAsync(copy, ids, writeOptions with { ExpectedVersion = null }, cancellationToken).ConfigureAwait(false);
+        var written = await ChangeLog.RecordTagWriteAsync(Archives, newPath, action, ids, async () =>
+        {
+            using var converted = Archives.Open(newPath);
+            return await converted.WriteTagsAsync(copy, ids, writeOptions with { ExpectedVersion = null }, cancellationToken).ConfigureAwait(false);
+        }, cancellationToken).ConfigureAwait(false);
         return written.Status == OperationStatus.Success
             ? written with { Path = path, NewPath = newPath, Detail = "converted" }
             : written with { Path = path, NewPath = newPath, Message = $"{written.Message} ('{path}' was converted to '{newPath}' before the write failed)" };

@@ -78,8 +78,10 @@ public sealed partial class TaggingService : ITaggingService
         IArchiveConverter converter,
         IFileEventBus events,
         IFileAccessPolicy policy,
-        ILogger<TaggingService> logger)
+        ILogger<TaggingService> logger,
+        History.IChangeLog? changeLog = null)
     {
+        ChangeLog = changeLog;
         Policy = policy;
         Converter = converter;
         Events = events;
@@ -94,6 +96,9 @@ public sealed partial class TaggingService : ITaggingService
 
     /// <summary>Archive factory.</summary>
     public IComicArchiveFactory Archives { get; }
+
+    /// <summary>Change log (plan 07 7.1); null = writes are not recorded (tests, tools).</summary>
+    public History.IChangeLog? ChangeLog { get; }
 
     /// <summary>Filename parser.</summary>
     public IFilenameParser FilenameParser { get; }

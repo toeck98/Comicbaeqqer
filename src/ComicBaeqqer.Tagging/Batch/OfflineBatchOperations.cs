@@ -6,6 +6,7 @@ using ComicBaeqqer.Core.Metadata;
 using ComicBaeqqer.Core.Renaming;
 using ComicBaeqqer.Core.Results;
 using ComicBaeqqer.Core.Templates;
+using ComicBaeqqer.Tagging.History;
 using ComicBaeqqer.Tagging.Services;
 
 namespace ComicBaeqqer.Tagging.Batch;
@@ -83,7 +84,7 @@ internal static class OfflineBatchRunner
 /// ISafeFileOperations (conflicts -> " (n)", case-only renames, SRC-07) and publishes <see cref="FileEventKind.Moved"/> after every
 /// successful move so projects, the index and open views follow the file (plan 03 "Pfadänderungen").
 /// </summary>
-public sealed class RenameOperation(ITaggingService tagging, IFileRenamer renamer, IComicArchiveFactory archives, ISafeFileOperations fileOperations, IPathLockProvider locks, IFileEventBus events) : IRenameOperation
+public sealed class RenameOperation(ITaggingService tagging, IFileRenamer renamer, IComicArchiveFactory archives, ISafeFileOperations fileOperations, IPathLockProvider locks, IFileEventBus events, History.IChangeLog? changeLog = null) : IRenameOperation
 {
     private const int MaxFullPathWindows = 32_000;
     private const int MaxFullPathPosix = 4_000;
@@ -102,6 +103,9 @@ public sealed class RenameOperation(ITaggingService tagging, IFileRenamer rename
 
     /// <summary>Atomic moves.</summary>
     public ISafeFileOperations FileOperations { get; } = fileOperations;
+
+    /// <summary>Change log (null = renames are not recorded).</summary>
+    public History.IChangeLog? ChangeLog { get; } = changeLog;
 
     /// <summary>Path locks.</summary>
     public IPathLockProvider Locks { get; } = locks;
@@ -284,15 +288,18 @@ public sealed class RenameOperation(ITaggingService tagging, IFileRenamer rename
         }
 
         // The target is claimed atomically by the move; a taken name becomes " (n)" (never overwrites).
-        var moved = await FileOperations.MoveAsync(path, desired, ConflictPolicy.CreateUnique, cancellationToken).ConfigureAwait(false);
-        if (moved.Unchanged)
+        return await ChangeLog.RecordMoveAsync(path, History.ChangeAction.Rename, async () =>
         {
-            return FileResult.Ok(path, $"The name of '{path}' is already good") with { Detail = "unchanged" };
-        }
+            var moved = await FileOperations.MoveAsync(path, desired, ConflictPolicy.CreateUnique, cancellationToken).ConfigureAwait(false);
+            if (moved.Unchanged)
+            {
+                return FileResult.Ok(path, $"The name of '{path}' is already good") with { Detail = "unchanged" };
+            }
 
-        Events.Publish(new FileEvent(FileEventKind.Moved, path, moved.FinalPath));
-        var detail = moved.CaseOnly ? "case-only" : !string.Equals(moved.FinalPath, desired, StringComparison.Ordinal) ? "conflict-renamed" : null;
-        return FileResult.Ok(path, $"Renamed '{path}' to '{moved.FinalPath}'") with { NewPath = moved.FinalPath, Detail = detail };
+            Events.Publish(new FileEvent(FileEventKind.Moved, path, moved.FinalPath));
+            var detail = moved.CaseOnly ? "case-only" : !string.Equals(moved.FinalPath, desired, StringComparison.Ordinal) ? "conflict-renamed" : null;
+            return FileResult.Ok(path, $"Renamed '{path}' to '{moved.FinalPath}'") with { NewPath = moved.FinalPath, Detail = detail };
+        }, cancellationToken).ConfigureAwait(false);
     }
 }
 
@@ -406,6 +413,7 @@ public sealed class ParseFilenamesOperation(ITaggingService tagging, IFilenamePa
                 FromFilename = parsed,
                 PreferFilename = options.PreferFilename,
             });
+            using var _ = History.ChangeLogContext.Push(new History.ChangeLogScope { ActionOverride = History.ChangeAction.ParseFilename });
             var saved = await Tagging.SaveMetadataAsync(path, merged, options.Context, cancellationToken).ConfigureAwait(false);
             return saved with { Path = path };
         });
@@ -448,6 +456,7 @@ public sealed class ApplyCblOperation(ITaggingService tagging) : IApplyCblOperat
 
             // Applied exactly once (C-1) to a copy; the transform is idempotent (C-3).
             var transformed = CblTransformer.Apply(read.Metadata, cbl);
+            using var _ = History.ChangeLogContext.Push(new History.ChangeLogScope { ActionOverride = History.ChangeAction.ApplyCbl });
             var saved = await Tagging.SaveMetadataAsync(path, transformed, options.Context, cancellationToken).ConfigureAwait(false);
             return saved with { Path = path };
         });

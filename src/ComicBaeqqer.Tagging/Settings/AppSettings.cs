@@ -57,6 +57,9 @@ public sealed class AppSettings
     /// <summary>Bulk edit / undo journal (docs/plans/04-massenbearbeitung.md).</summary>
     public BulkEditSettings BulkEdit { get; set; } = new();
 
+    /// <summary>Change log and trash limits ("Speicher &amp; Verlauf", docs/plans/07-erweiterungen-m6.md 7.1).</summary>
+    public HistorySettings History { get; set; } = new();
+
     /// <summary>UI state and dialog flags (groups "internal" and "Dialog Flags", spec 07 §7.3.4/§7.3.12) – server-wide in v1.</summary>
     public UiSettings Ui { get; set; } = new();
 
@@ -406,6 +409,25 @@ public sealed class BulkEditSettings
 
     /// <summary>Undo journal size limit in MB (default 1024).</summary>
     public int UndoMaxSizeMb { get; set; } = 1024;
+}
+
+/// <summary>Change log ("Änderungsprotokoll") and trash limits (plan 07 section 7.1). Limits are by size, not by time.</summary>
+public sealed class HistorySettings
+{
+    /// <summary>Maximum size of the change log in MB (database rows + stored original tag files); default 5120 (5 GB). 0 = unlimited.</summary>
+    public int MaxLogSizeMb { get; set; } = 5120;
+
+    /// <summary>Maximum size of the trash (removed images, originals before conversion) in MB; default 10240 (10 GB). 0 = unlimited.</summary>
+    public int MaxTrashSizeMb { get; set; } = 10240;
+
+    /// <summary>If false, nothing is moved to the trash (originals are deleted as before); default true.</summary>
+    public bool KeepTrash { get; set; } = true;
+
+    /// <summary>Additionally delete entries older than <see cref="MaxAgeDays"/> (default off).</summary>
+    public bool DeleteOldEntries { get; set; }
+
+    /// <summary>Age limit in days, only used if <see cref="DeleteOldEntries"/> is on.</summary>
+    public int MaxAgeDays { get; set; } = 365;
 }
 
 /// <summary>UI state (group "internal") and dialog flags.</summary>
