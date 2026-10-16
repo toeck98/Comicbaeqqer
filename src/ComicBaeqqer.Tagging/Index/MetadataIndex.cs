@@ -424,7 +424,29 @@ public sealed class MetadataIndex : IMetadataIndex, IIndexChangeNotifier, IDispo
     private async Task StoreAsync(IndexEntry entry, CancellationToken cancellationToken)
     {
         await using var connection = await Database.OpenConnectionAsync(cancellationToken).ConfigureAwait(false);
+        await WriteRowAsync(connection, null, entry, cancellationToken).ConfigureAwait(false);
+        RaiseIndexChanged();
+    }
+
+    /// <summary>Writes many rows in one transaction (bulk import, tests with large synthetic indexes).</summary>
+    internal async Task StoreManyAsync(IReadOnlyList<IndexEntry> entries, CancellationToken cancellationToken)
+    {
+        await EnsureSchemaAsync(cancellationToken).ConfigureAwait(false);
+        await using var connection = await Database.OpenConnectionAsync(cancellationToken).ConfigureAwait(false);
+        await using var transaction = (SqliteTransaction)await connection.BeginTransactionAsync(cancellationToken).ConfigureAwait(false);
+        foreach (var entry in entries)
+        {
+            await WriteRowAsync(connection, transaction, entry, cancellationToken).ConfigureAwait(false);
+        }
+
+        await transaction.CommitAsync(cancellationToken).ConfigureAwait(false);
+        RaiseIndexChanged();
+    }
+
+    private async Task WriteRowAsync(SqliteConnection connection, SqliteTransaction? transaction, IndexEntry entry, CancellationToken cancellationToken)
+    {
         await using var command = connection.CreateCommand();
+        command.Transaction = transaction;
         command.CommandText = """
             INSERT OR REPLACE INTO metadata_index (root_name, relative_path, path_key, file_size, mtime_utc, format, extension_mismatch, has_tags,
               series, series_norm, issue, issue_norm, year, publisher, volume, title, page_count, cover_hash, source_issue_id, source_series_id,
@@ -476,7 +498,6 @@ public sealed class MetadataIndex : IMetadataIndex, IIndexChangeNotifier, IDispo
         p.AddWithValue("$issueNum", DbValue(entry.IssueNumber ?? new IssueString(entry.Issue).Num));
         p.AddWithValue("$detail", CurrentDetailLevel);
         await command.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false);
-        RaiseIndexChanged();
     }
 
     private void RaiseIndexChanged()
