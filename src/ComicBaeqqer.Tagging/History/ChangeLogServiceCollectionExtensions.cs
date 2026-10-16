@@ -23,6 +23,7 @@ public static class ChangeLogServiceCollectionExtensions
 
         services.AddSingleton<ChangeLogRegistrationMarker>();
         services.TryAddSingleton<IChangeLog, ChangeLog>();
+        services.TryAddSingleton<IPageOperationService, PageOperationService>();
         services.AddHostedService<ChangeLogActivator>();
 
         var index = services.ToList().FindLastIndex(d => d.ServiceType == typeof(IArchiveConverter) && d.ServiceKey is null);

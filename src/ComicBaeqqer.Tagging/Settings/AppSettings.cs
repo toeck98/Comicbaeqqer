@@ -428,6 +428,9 @@ public sealed class HistorySettings
 
     /// <summary>Age limit in days, only used if <see cref="DeleteOldEntries"/> is on.</summary>
     public int MaxAgeDays { get; set; } = 365;
+
+    /// <summary>Page operations (remove/add/replace/move, plan 07 7.2) are rejected if fewer pages would be left; default 3.</summary>
+    public int MinPagesAfterPageEdit { get; set; } = 3;
 }
 
 /// <summary>UI state (group "internal") and dialog flags.</summary>

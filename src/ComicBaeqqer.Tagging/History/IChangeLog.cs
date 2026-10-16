@@ -46,6 +46,15 @@ public enum ChangeAction
 
     /// <summary>Anything else.</summary>
     Other,
+
+    /// <summary>An image was added to the archive (plan 07 7.2).</summary>
+    AddImage,
+
+    /// <summary>An image of the archive was replaced; the old image goes to the trash (plan 07 7.2).</summary>
+    ReplaceImage,
+
+    /// <summary>An image was moved to another position (plan 07 7.2).</summary>
+    MoveImage,
 }
 
 /// <summary>Life cycle of an entry. An entry is created BEFORE the write (Pending).</summary>
