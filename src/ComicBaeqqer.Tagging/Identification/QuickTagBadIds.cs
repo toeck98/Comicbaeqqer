@@ -74,7 +74,7 @@ internal sealed class QuickTagBadIds
         {
             Execute(connection =>
             {
-                using var tx = connection.BeginTransaction();
+                using var tx = connection.BeginTransaction(deferred: false);
                 foreach (var id in list)
                 {
                     using var command = connection.CreateCommand();

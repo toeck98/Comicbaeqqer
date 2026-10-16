@@ -38,22 +38,36 @@ internal sealed class SqliteStore
     /// <summary>Runs <paramref name="work"/> on a fresh connection; repairs the schema/DB once on failure.</summary>
     public T Run<T>(Func<SqliteConnection, T> work, CancellationToken cancellationToken)
     {
-        for (var attempt = 0; ; attempt++)
+        // All operations on one database file are queued in-process (first come, first served). SQLite itself only polls
+        // for a busy write lock with growing sleeps, which starves a waiting writer (e.g. "clear cache") when other writers
+        // run back to back ("database is locked"). Operations are short, so serialising them costs nothing noticeable.
+        var gate = Gates.GetOrAdd(System.IO.Path.GetFullPath(_pathProvider()).ToUpperInvariant(), _ => new SemaphoreSlim(1, 1));
+        gate.Wait(cancellationToken);
+        try
         {
-            cancellationToken.ThrowIfCancellationRequested();
-            try
+            for (var attempt = 0; ; attempt++)
             {
-                EnsureReady();
-                using var connection = Open();
-                return work(connection);
-            }
-            catch (SqliteException ex) when (attempt == 0 && IsRepairable(ex, out var corrupt))
-            {
-                _logger.LogWarning(ex, "Cache database problem ({Store}); repairing and retrying once", _name);
-                Repair(corrupt);
+                cancellationToken.ThrowIfCancellationRequested();
+                try
+                {
+                    EnsureReady();
+                    using var connection = Open();
+                    return work(connection);
+                }
+                catch (SqliteException ex) when (attempt == 0 && IsRepairable(ex, out var corrupt))
+                {
+                    _logger.LogWarning(ex, "Cache database problem ({Store}); repairing and retrying once", _name);
+                    Repair(corrupt);
+                }
             }
         }
+        finally
+        {
+            gate.Release();
+        }
     }
+
+    private static readonly System.Collections.Concurrent.ConcurrentDictionary<string, SemaphoreSlim> Gates = new();
 
     /// <summary>Runs <paramref name="work"/> asynchronously on the thread pool.</summary>
     public Task<T> RunAsync<T>(Func<SqliteConnection, T> work, CancellationToken cancellationToken)
@@ -168,7 +182,7 @@ internal sealed class SqliteStore
                 current = read.ExecuteScalar() as long?;
             }
 
-            using var tx = connection.BeginTransaction();
+            using var tx = connection.BeginTransaction(deferred: false);
             if (current is not null && current != _version)
             {
                 _logger.LogInformation("Cache schema {Store} changed (v{Old} -> v{New}); recreating its tables", _name, current, _version);

@@ -79,7 +79,7 @@ public sealed class SqliteOnlineCache : IOnlineCache
         return _store.RunAsync(
             connection =>
             {
-                using var tx = connection.BeginTransaction();
+                using var tx = connection.BeginTransaction(deferred: false);
                 Execute(connection, tx, "DELETE FROM SeriesSearchCache WHERE source=$src AND search_term=$term;", ("$src", source), ("$term", term));
                 var seen = new HashSet<string>(StringComparer.Ordinal);
                 var rank = 0;
@@ -191,7 +191,7 @@ public sealed class SqliteOnlineCache : IOnlineCache
         return _store.RunAsync(
             connection =>
             {
-                using var tx = connection.BeginTransaction();
+                using var tx = connection.BeginTransaction(deferred: false);
                 foreach (var issue in issues)
                 {
                     if (string.IsNullOrEmpty(issue.Id))
@@ -296,7 +296,7 @@ public sealed class SqliteOnlineCache : IOnlineCache
         var deleted = await _store.RunAsync(
             connection =>
             {
-                using var tx = connection.BeginTransaction();
+                using var tx = connection.BeginTransaction(deferred: false);
                 var n = Execute(connection, tx, "DELETE FROM SeriesSearchCache WHERE timestamp<$c;", ("$c", searchCut));
                 n += Execute(connection, tx, "DELETE FROM Series WHERE timestamp<$c;", ("$c", seriesCut));
                 n += Execute(connection, tx, "DELETE FROM Issues WHERE timestamp<$c;", ("$c", issueCut));
@@ -322,7 +322,7 @@ public sealed class SqliteOnlineCache : IOnlineCache
         await _store.RunAsync(
             connection =>
             {
-                using var tx = connection.BeginTransaction();
+                using var tx = connection.BeginTransaction(deferred: false);
                 foreach (var table in new[] { "SeriesSearchCache", "Series", "Issues", "NegativeLookups" })
                 {
                     Execute(connection, tx, "DELETE FROM " + table + ";");

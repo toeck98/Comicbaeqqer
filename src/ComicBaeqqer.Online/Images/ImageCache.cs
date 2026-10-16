@@ -151,7 +151,7 @@ public sealed class ImageCache : IImageCache
             await _store.RunAsync(
                 connection =>
                 {
-                    using var tx = connection.BeginTransaction();
+                    using var tx = connection.BeginTransaction(deferred: false);
                     foreach (var (url, _) in remove)
                     {
                         using var cmd = connection.CreateCommand();
@@ -535,7 +535,7 @@ public sealed class ImageCache : IImageCache
         var previous = await _store.RunAsync(
             connection =>
             {
-                using var tx = connection.BeginTransaction();
+                using var tx = connection.BeginTransaction(deferred: false);
                 string? old = null;
                 using (var read = connection.CreateCommand())
                 {
