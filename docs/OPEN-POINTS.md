@@ -37,9 +37,10 @@ Die Einzelheiten je Paket stehen in `docs/PROGRESS.md`. Sortiert nach Wichtigkei
 
 ## Technik
 
-15. **Sporadischer Testfehler** `BulkEditEndToEndTests.TwoSessionsEditingTheSameArchivesNeverCorruptThem` unter Volllast
-    (ca. 1 von 5 Läufen der ganzen Solution, einzeln nie). Untersuchung läuft; Ergebnis siehe Git-Log („Fix two-session
-    archive access race“), falls abgeschlossen.
+15. **Erledigt (Commit 0c76ecb):** Der sporadische Fehler bei zwei gleichzeitigen Sitzungen war ein echter Fehler: Das
+    Änderungsprotokoll las das Archiv ohne Pfadsperre, während eine andere Sitzung es austauschte, und wandte das alte
+    Inhaltsverzeichnis auf die neue Datei an („size mismatch“). `ZipArchiver` liest das Verzeichnis jetzt bei Fehlern
+    neu ein und prüft den Dateistempel am geöffneten Handle. 30 Volllauf-Läufe und 480 belastete Läufe ohne Fehler.
 16. **Eingefrorene Dateien** (Verträge, `AppSettings`, `BatchKind` u. a.) haben mehrere Erweiterungen erzwungen, die als
     Notizen unter `docs/contract-changes/` liegen. Bei Gelegenheit in die Verträge übernehmen und die Dateien freigeben.
 17. **Startindex:** Das Autopilot-Skript liegt nur unter `~/.claude/...`; für spätere Arbeit nicht mehr nötig.
