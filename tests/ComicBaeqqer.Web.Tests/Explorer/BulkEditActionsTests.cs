@@ -1,3 +1,4 @@
+#pragma warning disable xUnit1051 // NSubstitute arg matchers use default tokens
 using ComicBaeqqer.Core.Archives;
 using ComicBaeqqer.Core.BulkEdit;
 using ComicBaeqqer.Core.Metadata;
