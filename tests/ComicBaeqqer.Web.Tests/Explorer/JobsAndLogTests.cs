@@ -478,18 +478,6 @@ public sealed class JobsPanelTests : BunitContext
         _actions.Received(1).UndoJobAsync(job.Id);
     }
 
-    [Fact]
-    public void NotImplementedActionsShowAHintInsteadOfCrashing()
-    {
-        var job = Job(JobState.Succeeded, result: Result(FileResult.Ok("a")), kind: BatchKind.BulkEdit) with { CanUndo = true };
-        _list = [job];
-        _actions.UndoJobAsync(job.Id).Returns(Task.FromException(new NotImplementedException()));
-        var cut = Render<JobsPanel>();
-
-        cut.Find("[data-testid='job-undo']").Click();
-
-        _ui.Received().Notify("Noch nicht implementiert", NotificationLevel.Warning);
-    }
 
     [Fact]
     public void RateLimitWaitAndLogAreVisible()

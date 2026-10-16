@@ -385,27 +385,13 @@
 
     private async Task<bool> ConfirmLeaveAsync()
     {
-        try
-        {
-            return await Actions.ConfirmLeaveCurrentAsync();
-        }
-        catch (NotImplementedException)
-        {
-            return true; // the dirty question comes with the editor part
-        }
+        return await Actions.ConfirmLeaveCurrentAsync();
     }
 
     private async Task PushSelectionAsync()
     {
         var selected = _selection.SelectedKeys.Select(k => _filesByKey.GetValueOrDefault(k)).OfType<FileEntry>().ToList();
-        try
-        {
-            await Workspace.SetSelectionAsync(selected, CancellationToken.None);
-        }
-        catch (NotImplementedException ex)
-        {
-            Ui.Notify("Noch nicht implementiert: " + ex.Message, NotificationLevel.Warning);
-        }
+        await Workspace.SetSelectionAsync(selected, CancellationToken.None);
     }
 
     private void SortBy(FileListColumn column)
@@ -551,14 +537,7 @@
         var visibleFiles = slice.Where(r => r.File is not null).Select(r => r.File!).ToList();
         if (visibleFiles.Count > 0 && _fileSet is not null)
         {
-            try
-            {
-                _fileSet.RequestVisible(visibleFiles); // the visible range gets index priority
-            }
-            catch (NotImplementedException)
-            {
-                // index backend not available yet: columns stay empty
-            }
+            _fileSet.RequestVisible(visibleFiles); // the visible range gets index priority
         }
 
         return ValueTask.FromResult(new ItemsProviderResult<ListRow>(slice, rows.Count));

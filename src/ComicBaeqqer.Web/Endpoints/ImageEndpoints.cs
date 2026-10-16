@@ -115,18 +115,9 @@ public static class ImageEndpoints
         var ct = context.RequestAborted;
         try
         {
-            PageImageResult result;
-            try
-            {
-                result = cover
-                    ? await thumbnails.GetCoverAsync(fullPath, width, ct).ConfigureAwait(false)
-                    : await thumbnails.GetPageAsync(fullPath, index, width, ct).ConfigureAwait(false);
-            }
-            catch (NotImplementedException)
-            {
-                // thumbnail service not available yet: degrade to the original page image
-                result = await ReadOriginalAsync(context, fullPath, index, ct).ConfigureAwait(false);
-            }
+            var result = cover
+                ? await thumbnails.GetCoverAsync(fullPath, width, ct).ConfigureAwait(false)
+                : await thumbnails.GetPageAsync(fullPath, index, width, ct).ConfigureAwait(false);
 
             if (result.NotFound)
             {

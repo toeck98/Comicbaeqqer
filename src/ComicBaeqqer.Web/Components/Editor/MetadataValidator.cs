@@ -74,14 +74,7 @@ public static class MetadataValidator
             return false;
         }
 
-        try
-        {
-            return !GtinValidator.IsValid(text.Trim());
-        }
-        catch (NotImplementedException)
-        {
-            return false; // validator module not available yet: no colouring, never a crash
-        }
+        return !GtinValidator.IsValid(text.Trim());
     }
 
     private static void Range(List<FormIssue> issues, MetadataField field, string label, int? value, int min, int max)

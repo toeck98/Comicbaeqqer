@@ -310,17 +310,6 @@ public sealed class ProjectsPanelTests : ProjectComponentTestBase
         await launcher.Received(1).ShowImportReadingListAsync(Arg.Is<ImportReadingListRequest>(r => r.DefaultRootNames.SequenceEqual(new[] { "Comics", "Archiv" })));
     }
 
-    [Fact]
-    public async Task ImportStubDoesNotCrashThePanel()
-    {
-        var launcher = Services.GetRequiredService<IDialogLauncher>();
-        launcher.ShowImportReadingListAsync(default!).ThrowsAsyncForAnyArgs(new NotImplementedException());
-        var cut = Open();
-
-        await cut.Find("[data-testid='project-import']").ClickAsync(new());
-
-        Ui.Received(1).Notify("Noch nicht implementiert", NotificationLevel.Info);
-    }
 
     private static FileEntry Entry(FileLocation location) => new() { Name = location.Name, Location = location, State = FileEntryState.Listed };
 }

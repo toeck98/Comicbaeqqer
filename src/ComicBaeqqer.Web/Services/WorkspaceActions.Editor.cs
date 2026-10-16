@@ -106,7 +106,7 @@ public sealed partial class WorkspaceActions
             var tagging = Services.GetRequiredService<ITaggingService>();
             result = await tagging.RemoveTagsAsync(path, formats, Workspace.CreateContext(), CancellationToken.None).ConfigureAwait(false);
         }
-        catch (Exception ex) when (ex is not NotImplementedException)
+        catch (Exception ex)
         {
             Log?.LogError(ex, "Removing tags of {Path} failed", path);
             await Ui.ShowErrorAsync("Tags löschen fehlgeschlagen", $"Die Tags von '{entry.Name}' konnten nicht gelöscht werden: {ex.Message}", ex.ToString()).ConfigureAwait(false);

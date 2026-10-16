@@ -277,19 +277,6 @@ public sealed class FileListComponentTests : ExplorerComponentTestBase
         Assert.Equal(["b.cbz"], Workspace.Selection.Select(e => e.Name));
     }
 
-    [Fact]
-    public void ConfirmStubDoesNotBlockSelectionChanges()
-    {
-        Set(FakeFileSet.File("a.cbz"), FakeFileSet.File("b.cbz"));
-        var cut = RenderWithProviders<FileList>();
-        cut.Find("[data-key='Test:/a.cbz']").Click();
-        MarkDirty(Workspace);
-        Actions.ConfirmLeaveCurrentAsync().Returns<Task<bool>>(_ => throw new NotImplementedException());
-
-        cut.Find("[data-key='Test:/b.cbz']").Click();
-
-        Assert.Equal(["b.cbz"], Workspace.Selection.Select(e => e.Name));
-    }
 
     [Fact]
     public async Task VanishedSelectedFileLeavesTheSelectionWithoutCrashing()
@@ -470,20 +457,6 @@ public sealed class RootsTreeComponentTests : ExplorerComponentTestBase
 
 public sealed class SelectionToolbarComponentTests : ExplorerComponentTestBase
 {
-    [Fact]
-    public void StubActionsAreDisabledWithTheNotImplementedTooltip()
-    {
-        var cut = RenderWithProviders<SelectionToolbar>();
-
-        var buttons = cut.FindAll(".cb-selection-toolbar .cb-toolbtn button.mud-button-root");
-        Assert.NotEmpty(buttons);
-        Assert.All(buttons, b => Assert.True(b.HasAttribute("disabled")));
-        // Speichern and Tags löschen are implemented (editor part), online search and auto-tag are implemented by web-dialogs-projects, all others are still stubs
-        var stubs = cut.FindAll(".cb-toolbtn").Where(s => s.GetAttribute("title") is not null).ToList();
-        Assert.Equal(6, stubs.Count); // "Zu Projekt hinzufügen" is implemented by web-dialogs-projects (P24)
-        Assert.All(stubs, s => Assert.Equal("Noch nicht implementiert", s.GetAttribute("title")));
-        Assert.Contains("Keine Auswahl", cut.Markup);
-    }
 
     [Fact]
     public async Task ShowsTheSelectionCount()

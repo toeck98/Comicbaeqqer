@@ -201,10 +201,6 @@
         {
             await action();
         }
-        catch (NotImplementedException)
-        {
-            Ui.Notify("Noch nicht implementiert", NotificationLevel.Warning);
-        }
         catch (Exception ex)
         {
             Logger.LogError(ex, "Editor action failed");

@@ -70,7 +70,7 @@ public sealed partial class WorkspaceActions
             };
             merge = await tagging.FetchAndMergeAsync(form, chosen.ToMatchRef(), Workspace.CreateContext(), options, CancellationToken.None).ConfigureAwait(false);
         }
-        catch (Exception ex) when (ex is not NotImplementedException)
+        catch (Exception ex)
         {
             Log?.LogError(ex, "Fetching the online issue for {File} failed", entry.Name);
             await Ui.ShowErrorAsync("Online-Abruf fehlgeschlagen", $"Die Daten für '{entry.Name}' konnten nicht abgerufen werden: {ex.Message}", ex.ToString()).ConfigureAwait(false);

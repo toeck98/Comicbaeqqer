@@ -153,7 +153,7 @@ public interface IFileSetFactory
 /// progressively (cached rows first, the rest through IIndexingQueue; visible rows get priority). The list is re-read on every
 /// <see cref="LoadAsync"/> (also when a folder is opened: network drives), by a debounced FileSystemWatcher and on IFileEventBus
 /// events below the folder. Vanished files simply disappear from the list on the next load (#187, #19); no stub of the index,
-/// indexing queue or listing ever escapes (NotImplementedException is swallowed, columns stay empty).
+/// indexing queue or listing ever escapes.
 /// </summary>
 public sealed class FolderFileSet : IFileSet
 {
@@ -167,7 +167,6 @@ public sealed class FolderFileSet : IFileSet
     private Dictionary<FileLocation, int> _positions = new(FileLocation.Comparer);
     private CancellationTokenSource? _loadScope;
     private int _loadVersion;
-    private bool _indexUnavailable;
     private bool _isDisposed;
     private string? _folderFullPath;
     private FileSystemWatcher? _watcher;
@@ -309,7 +308,7 @@ public sealed class FolderFileSet : IFileSet
     public void RequestVisible(IReadOnlyList<FileEntry> visibleEntries)
     {
         ArgumentNullException.ThrowIfNull(visibleEntries);
-        if (_indexUnavailable || _isDisposed)
+        if (_isDisposed)
         {
             return;
         }
@@ -326,10 +325,6 @@ public sealed class FolderFileSet : IFileSet
         try
         {
             Indexing.Request(paths, IndexPriority.Visible, ScopeToken());
-        }
-        catch (NotImplementedException)
-        {
-            _indexUnavailable = true;
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
@@ -474,11 +469,6 @@ public sealed class FolderFileSet : IFileSet
 
     private async Task ApplyIndexAsync(CancellationToken token)
     {
-        if (_indexUnavailable)
-        {
-            return;
-        }
-
         var indexable = Entries.Where(e => IsIndexable(e) && e.Index is null && e.Version is not null).ToList();
         if (indexable.Count == 0)
         {
@@ -489,11 +479,6 @@ public sealed class FolderFileSet : IFileSet
         try
         {
             cached = await Index.GetAsync([.. indexable.Select(e => (e.Location!, e.Version!))], token).ConfigureAwait(false);
-        }
-        catch (NotImplementedException)
-        {
-            _indexUnavailable = true;
-            return;
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
@@ -516,10 +501,6 @@ public sealed class FolderFileSet : IFileSet
         try
         {
             Indexing.Request(missing, IndexPriority.Normal, token);
-        }
-        catch (NotImplementedException)
-        {
-            _indexUnavailable = true;
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {

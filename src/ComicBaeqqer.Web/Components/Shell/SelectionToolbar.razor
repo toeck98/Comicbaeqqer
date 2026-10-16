@@ -17,14 +17,14 @@
         @Button("Wörtliche Suche", Icons.Material.Filled.ManageSearch, () => Actions.SearchOnlineAsync(true), implemented: true)
         @Button("Automatisch identifizieren", Icons.Material.Filled.FindInPage, Actions.AutoIdentifyAsync, implemented: true)
         @Button("Auto-Tag",Icons.Material.Filled.AutoFixHigh, Actions.AutoTagAsync, implemented: true)
-        @Button("Umbenennen", Icons.Material.Filled.DriveFileRenameOutline, Actions.RenameAsync, implemented: false)
-        @Button("Als CBZ exportieren/konvertieren", Icons.Material.Filled.Archive, Actions.ConvertAsync, implemented: false)
+        @Button("Umbenennen", Icons.Material.Filled.DriveFileRenameOutline, Actions.RenameAsync, implemented: true)
+        @Button("Als CBZ exportieren/konvertieren", Icons.Material.Filled.Archive, Actions.ConvertAsync, implemented: true)
         @Button("Tags löschen", Icons.Material.Filled.DeleteSweep, Actions.RemoveTagsAsync, implemented: true)
-        @Button("Tags kopieren", Icons.Material.Filled.ContentCopy, Actions.CopyTagsAsync, implemented: false)
-        @Button("Dateiname parsen", Icons.Material.Filled.TextFields, () => Actions.ParseFilenameAsync(false), implemented: false)
-        @Button("CBL-Transformation", Icons.Material.Filled.Transform, Actions.ApplyCblTransformAsync, implemented: false)
+        @Button("Tags kopieren", Icons.Material.Filled.ContentCopy, Actions.CopyTagsAsync, implemented: true)
+        @Button("Dateiname parsen", Icons.Material.Filled.TextFields, () => Actions.ParseFilenameAsync(false), implemented: true)
+        @Button("CBL-Transformation", Icons.Material.Filled.Transform, Actions.ApplyCblTransformAsync, implemented: true)
         @Button("Zu Projekt hinzufügen", Icons.Material.Filled.PlaylistAdd, () => Actions.AddToProjectAsync(false), implemented: true)
-        @Button("Pfad kopieren", Icons.Material.Filled.Link, Actions.CopyPathAsync, implemented: false)
+        @Button("Pfad kopieren", Icons.Material.Filled.Link, Actions.CopyPathAsync, implemented: true)
         <FormatSelector />
     </MudToolBar>
 </div>
@@ -63,10 +63,6 @@
         try
         {
             await action();
-        }
-        catch (NotImplementedException)
-        {
-            Ui.Notify(NotImplementedText, NotificationLevel.Warning);
         }
         catch (Exception ex)
         {

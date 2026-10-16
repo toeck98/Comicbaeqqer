@@ -268,18 +268,11 @@
 
     private async Task ImportAsync()
     {
-        try
+        var roots = Policy?.Roots.Where(r => r.Available).Select(r => r.Name).ToList() ?? [];
+        var result = await Dialogs.ShowImportReadingListAsync(new ImportReadingListRequest(roots));
+        if (result is not null)
         {
-            var roots = Policy?.Roots.Where(r => r.Available).Select(r => r.Name).ToList() ?? [];
-            var result = await Dialogs.ShowImportReadingListAsync(new ImportReadingListRequest(roots));
-            if (result is not null)
-            {
-                Nav.NavigateTo("/projekt/" + result.ProjectId);
-            }
-        }
-        catch (NotImplementedException)
-        {
-            Ui.Notify("Noch nicht implementiert", NotificationLevel.Info);
+            Nav.NavigateTo("/projekt/" + result.ProjectId);
         }
     }
 

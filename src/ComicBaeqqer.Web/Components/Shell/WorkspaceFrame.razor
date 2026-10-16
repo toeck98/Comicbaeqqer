@@ -52,15 +52,7 @@
             return; // same page (filter/query changes) keeps the edits
         }
 
-        bool leave;
-        try
-        {
-            leave = await Actions.ConfirmLeaveCurrentAsync();
-        }
-        catch (NotImplementedException)
-        {
-            leave = true;
-        }
+        var leave = await Actions.ConfirmLeaveCurrentAsync();
 
         if (!leave)
         {

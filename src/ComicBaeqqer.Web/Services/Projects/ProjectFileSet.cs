@@ -25,7 +25,6 @@ public sealed class ProjectFileSet : IFileSet
     private CancellationTokenSource? _loadScope;
     private Timer? _refreshTimer;
     private int _loadVersion;
-    private bool _indexUnavailable;
     private bool _isDisposed;
     private ProjectViewMode _mode = ProjectViewMode.CustomOrder;
     private ProjectStatusFilter _filter = ProjectStatusFilter.All;
@@ -204,7 +203,7 @@ public sealed class ProjectFileSet : IFileSet
     public void RequestVisible(IReadOnlyList<FileEntry> visibleEntries)
     {
         ArgumentNullException.ThrowIfNull(visibleEntries);
-        if (_indexUnavailable || _isDisposed)
+        if (_isDisposed)
         {
             return;
         }
@@ -222,10 +221,6 @@ public sealed class ProjectFileSet : IFileSet
         try
         {
             Indexing.Request(paths, IndexPriority.Visible, ScopeToken());
-        }
-        catch (NotImplementedException)
-        {
-            _indexUnavailable = true;
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
@@ -380,11 +375,6 @@ public sealed class ProjectFileSet : IFileSet
 
     private async Task ApplyIndexAsync(CancellationToken token)
     {
-        if (_indexUnavailable)
-        {
-            return;
-        }
-
         var indexable = AllEntries.Where(e => e.State == FileEntryState.Listed && e.Index is null && e.Version is not null && e.Location is not null).ToList();
         if (indexable.Count == 0)
         {
@@ -396,11 +386,6 @@ public sealed class ProjectFileSet : IFileSet
         {
             var distinct = indexable.DistinctBy(e => e.Location!, FileLocation.Comparer).Select(e => (e.Location!, e.Version!)).ToList();
             cached = await Index.GetAsync(distinct, token).ConfigureAwait(false);
-        }
-        catch (NotImplementedException)
-        {
-            _indexUnavailable = true;
-            return;
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
@@ -418,10 +403,6 @@ public sealed class ProjectFileSet : IFileSet
         try
         {
             Indexing.Request(missing, IndexPriority.Normal, token);
-        }
-        catch (NotImplementedException)
-        {
-            _indexUnavailable = true;
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {

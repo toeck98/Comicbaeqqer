@@ -76,10 +76,6 @@ public sealed class MaintenanceService : BackgroundService
                 _logger.LogInformation("Maintenance of the {Cache}: {Removed} entries removed", name, removed);
             }
         }
-        catch (NotImplementedException)
-        {
-            _logger.LogDebug("Maintenance of the {Cache} is not implemented yet", name);
-        }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
             _logger.LogError(ex, "Maintenance of the {Cache} failed", name);

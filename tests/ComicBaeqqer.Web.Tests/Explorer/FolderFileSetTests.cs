@@ -89,20 +89,6 @@ public sealed class FolderFileSetTests : IDisposable
         set.RequestVisible(set.Entries);
     }
 
-    [Fact]
-    public async Task StubbedQueueIsNotAskedAgainAfterTheFirstNotImplemented()
-    {
-        _root.Touch("a.cbz");
-        _index.OnGet = _ => new Dictionary<FileLocation, IndexEntry>();
-        var set = Create();
-        await set.LoadAsync(Ct);
-        Assert.Single(_queue.Requests); // Normal request threw NotImplemented
-
-        set.RequestVisible(set.Entries);
-        set.RequestVisible(set.Entries);
-
-        Assert.Single(_queue.Requests);
-    }
 
     [Fact]
     public async Task CachedIndexRowsFillTheColumnsAndTheRestIsRequestedWithNormalPriority()

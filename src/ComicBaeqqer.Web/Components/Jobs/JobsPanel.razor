@@ -234,10 +234,6 @@
         {
             await action();
         }
-        catch (NotImplementedException)
-        {
-            Ui.Notify("Noch nicht implementiert", NotificationLevel.Warning);
-        }
         catch (OperationCanceledException)
         {
             // dialog closed

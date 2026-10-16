@@ -180,35 +180,7 @@ public sealed class ImageEndpointTests : HostTestBase
         await _thumbs.Received(1).GetPageAsync(Arg.Any<string>(), 0, null, Arg.Any<CancellationToken>());
     }
 
-    [Fact]
-    public async Task WithoutAThumbnailServiceTheOriginalPageImageIsServed()
-    {
-        Comic();
-        await using var factory = Factory(realFallback: true);
-        using var client = factory.CreateClient();
 
-        using var page1 = await client.GetAsync(Page("a.cbz", 1), Ct);
-        using var cover = await client.GetAsync(Thumb("a.cbz"), Ct);
-
-        Assert.Equal(HttpStatusCode.OK, page1.StatusCode);
-        Assert.Equal(TestArchives.Page(1), await page1.Content.ReadAsByteArrayAsync(Ct));
-        Assert.Equal("image/png", page1.Content.Headers.ContentType!.MediaType);
-        Assert.NotNull(page1.Headers.ETag);
-        Assert.Equal(HttpStatusCode.OK, cover.StatusCode);
-        Assert.Equal(TestArchives.Page(0), await cover.Content.ReadAsByteArrayAsync(Ct));
-    }
-
-    [Fact]
-    public async Task FallbackPageBeyondTheLastIsNotFound()
-    {
-        Comic(pages: 2);
-        await using var factory = Factory(realFallback: true);
-        using var client = factory.CreateClient();
-
-        using var response = await client.GetAsync(Page("a.cbz", 2), Ct);
-
-        Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
-    }
 
     // ---- policy (KI-REQ-07) -------------------------------------------------------------------------------------------
 

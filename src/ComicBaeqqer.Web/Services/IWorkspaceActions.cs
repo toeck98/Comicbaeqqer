@@ -94,30 +94,4 @@ public sealed partial class WorkspaceActions : IWorkspaceActions
 
     /// <summary>Service provider (batch operations, bulk edit, projects, settings, tagging).</summary>
     public IServiceProvider Services { get; }
-
-    /// <inheritdoc />
-    public Task CopyTagsAsync() => throw new NotImplementedException("web-explorer-editor: see docs/spec/08-gui-main-window.md §1.15, GM-06, GM-18");
-
-    /// <inheritdoc />
-    public Task RenameAsync() => throw new NotImplementedException("web-explorer-editor: see docs/spec/09-gui-dialogs.md §10.1");
-
-    /// <inheritdoc />
-    public Task ConvertAsync() => throw new NotImplementedException("web-explorer-editor: see docs/spec/08-gui-main-window.md §1.15, docs/plans/01-7zip-integration.md");
-
-    /// <inheritdoc />
-    public Task ParseFilenameAsync(bool splitWords = false) => throw new NotImplementedException("web-explorer-editor: see docs/spec/08-gui-main-window.md §1.16");
-
-    /// <inheritdoc />
-    public Task ApplyCblTransformAsync() => throw new NotImplementedException("web-explorer-editor: see docs/spec/08-gui-main-window.md §1.16");
-
-    /// <inheritdoc />
-    public Task AutoImprintAsync() => throw new NotImplementedException("web-explorer-editor: see docs/spec/08-gui-main-window.md §1.16");
-
-    /// <inheritdoc />
-    public Task RecalculateArchiveInfoAsync() => throw new NotImplementedException("web-explorer-editor: see docs/spec/08-gui-main-window.md §1.16, GM-11");
-
-    /// <inheritdoc />
-    public Task CopyPathAsync() => throw new NotImplementedException("web-explorer-editor: see docs/plans/02-dateiexplorer.md (Aktionen: Pfad kopieren)");
-
-
 }
