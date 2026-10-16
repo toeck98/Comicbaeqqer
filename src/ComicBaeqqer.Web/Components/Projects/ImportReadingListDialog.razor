@@ -3,17 +3,140 @@
    MudDialog.Close(DialogResult.Ok<ImportReadingListResult>(...)) or MudDialog.Cancel().
    Upload (size limited) or choose a .cbl from a root, roots to search, coverage hint (IMetadataIndex.CountCoverageAsync),
    matching preview (IReadingListMatcher), ambiguous choice, placeholders, create project in list order, missing list export. *@
+@using ComicBaeqqer.Core.Cbl
+@using ComicBaeqqer.Core.FileSystem
+@using ComicBaeqqer.Tagging.Index
+@using ComicBaeqqer.Web.Services.Projects
+@using Microsoft.AspNetCore.Components.Forms
+@using Microsoft.JSInterop
+@implements IAsyncDisposable
+@inject IServiceProvider Services
+@inject IReadingListMatcher Matcher
+@inject IProjectStore Store
+@inject IUserContext User
+@inject IJSRuntime JS
+@inject ILogger<ImportReadingListDialog> Logger
 
 <MudDialog>
     <DialogContent>
-        <MudText Class="cb-placeholder">Platzhalter: Leseliste importieren – wird im Modul web-dialogs-projects implementiert.</MudText>
+        @if (_error is not null)
+        {
+            <MudAlert Severity="Severity.Error" Dense="true" Class="mb-2" data-testid="rl-error">@_error</MudAlert>
+        }
+
+        @if (_rows is null)
+        {
+            <MudText Typo="Typo.subtitle2">1. Leseliste (.cbl) wählen</MudText>
+            <div class="mb-2">
+                <InputFile OnChange="OnFileAsync" accept=".cbl,.xml" disabled="@_busy" data-testid="rl-upload" />
+                <MudButton Size="Size.Small" Variant="Variant.Outlined" Class="ml-2" Disabled="@_busy" OnClick="ToggleBrowser" data-testid="rl-pick-root">Aus Freigabe wählen …</MudButton>
+            </div>
+            @if (_showSourceBrowser)
+            {
+                <ReadingListFileBrowser Extensions="@CblExtensions" Picked="OnSourcePickedAsync" />
+            }
+
+            @if (_listName is not null)
+            {
+                <MudText Typo="Typo.body2" Class="mb-2" data-testid="rl-source">Leseliste „@_listName“ mit @(_list?.Books.Count ?? 0) Einträgen@(_warningCount > 0 ? $" ({_warningCount} Hinweise)" : "")</MudText>
+            }
+
+            <MudText Typo="Typo.subtitle2" Class="mt-2">2. Suchbereich</MudText>
+            @foreach (var root in _roots)
+            {
+                var name = root.Name;
+                <MudCheckBox T="bool" Value="@_selectedRoots.Contains(name)" ValueChanged="@(v => OnRootChecked(name, v))" Label="@name" Disabled="@_busy" Dense="true" data-testid="rl-root" />
+            }
+
+            <MudText Typo="Typo.body2" Class="mt-1" data-testid="rl-coverage">@_coverageText</MudText>
+            <MudButton Size="Size.Small" Variant="Variant.Text" Disabled="@(_busy || _selectedRoots.Count == 0)" OnClick="StartIndexingAsync" data-testid="rl-index">Indizierung jetzt anstoßen</MudButton>
+        }
+        else
+        {
+            <MudTextField T="string" Label="Projektname" @bind-Value="_projectName" Immediate="true" Disabled="@_busy" Class="mb-2" data-testid="rl-name" />
+            <MudText Typo="Typo.body2" Class="mb-2" data-testid="rl-summary">@SummaryText</MudText>
+            <div style="max-height: 420px; overflow: auto;">
+                <MudSimpleTable Dense="true" Hover="true" data-testid="rl-table">
+                    <thead>
+                        <tr><th>#</th><th>Listeneintrag</th><th>Treffer</th><th>Zuordnung</th></tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var row in _rows)
+                        {
+                            var r = row;
+                            <tr data-testid="rl-row" data-kind="@r.Match.Kind">
+                                <td>@(r.Match.Position + 1)</td>
+                                <td>@ReadingListImportRow.BookLabel(r.Match.Book)</td>
+                                <td><MudChip T="string" Size="Size.Small" Color="@KindColor(r.Match.Kind)" data-testid="rl-kind">@ReadingListImportRow.KindLabel(r.Match.Kind)</MudChip></td>
+                                <td>
+                                    <MudSelect T="string" Dense="true" Value="@ValueOf(r)" ValueChanged="@(v => OnRowChanged(r, v))" Disabled="@_busy" data-testid="rl-select">
+                                        @if (r.NeedsChoice)
+                                        {
+                                            <MudSelectItem T="string" Value="@PlaceholderKey">Bitte wählen … (sonst Platzhalter)</MudSelectItem>
+                                        }
+                                        else
+                                        {
+                                            <MudSelectItem T="string" Value="@PlaceholderKey">Platzhalter („fehlt im Bestand“)</MudSelectItem>
+                                        }
+                                        @foreach (var option in r.Options)
+                                        {
+                                            <MudSelectItem T="string" Value="@option.ToString()">@option.ToString()</MudSelectItem>
+                                        }
+                                        <MudSelectItem T="string" Value="@SkipKey">Überspringen</MudSelectItem>
+                                        <MudSelectItem T="string" Value="@BrowseKey">Datei zuordnen … (Explorer)</MudSelectItem>
+                                    </MudSelect>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </MudSimpleTable>
+            </div>
+            @if (_assignRow is not null)
+            {
+                <MudText Typo="Typo.subtitle2" Class="mt-2" data-testid="rl-assign-title">Datei zuordnen für: @ReadingListImportRow.BookLabel(_assignRow.Match.Book)</MudText>
+                <ReadingListFileBrowser Extensions="@ComicExtensions" Picked="OnAssignPicked" />
+                <MudButton Size="Size.Small" OnClick="@(() => _assignRow = null)" data-testid="rl-assign-cancel">Abbrechen</MudButton>
+            }
+        }
     </DialogContent>
     <DialogActions>
-        <MudButton OnClick="Cancel">Abbrechen</MudButton>
+        <MudButton OnClick="Cancel" Disabled="@_busy" data-testid="rl-cancel">Abbrechen</MudButton>
+        @if (_rows is null)
+        {
+            <MudButton Color="Color.Primary" Variant="Variant.Filled" OnClick="MatchAsync" Disabled="@(!CanMatch)" data-testid="rl-match">Zuordnen</MudButton>
+        }
+        else
+        {
+            <MudButton OnClick="Back" Disabled="@_busy" data-testid="rl-back">Zurück</MudButton>
+            <MudButton OnClick="ExportMissingAsync" Disabled="@(_busy || MissingCount == 0)" data-testid="rl-missing-csv">Fehlliste (CSV)</MudButton>
+            <MudButton Color="Color.Primary" Variant="Variant.Filled" OnClick="CreateAsync" Disabled="@(!CanCreate)" data-testid="rl-create">Projekt anlegen</MudButton>
+        }
     </DialogActions>
 </MudDialog>
 
 @code {
+    private const long MaxUploadBytes = 10 * 1024 * 1024;
+    private const string PlaceholderKey = "\u0001placeholder";
+    private const string SkipKey = "\u0001skip";
+    private const string BrowseKey = "\u0001browse";
+
+    private static readonly IReadOnlyList<string> CblExtensions = [".cbl", ".xml"];
+    private static readonly IReadOnlyList<string> ComicExtensions = [".cbz", ".zip", ".cbr", ".rar", ".cb7", ".7z", ".cbt", ".tar"];
+
+    private readonly HashSet<string> _selectedRoots = new(StringComparer.OrdinalIgnoreCase);
+    private IReadOnlyList<FileRoot> _roots = [];
+    private IReadOnlyList<ReadingListImportRow>? _rows;
+    private ReadingListImportRow? _assignRow;
+    private ReadingList? _list;
+    private string? _listName;
+    private string _projectName = "";
+    private string _coverageText = "";
+    private string? _error;
+    private int _warningCount;
+    private bool _busy;
+    private bool _showSourceBrowser;
+    private IJSObjectReference? _module;
+
     /// <summary>Dialog instance (cascaded by MudBlazor).</summary>
     [CascadingParameter]
     private IMudDialogInstance MudDialog { get; set; } = default!;
@@ -22,5 +145,342 @@
     [Parameter]
     public ImportReadingListRequest Request { get; set; } = default!;
 
+    private bool CanMatch => !_busy && _list is not null && _selectedRoots.Count > 0;
+
+    private bool CanCreate => !_busy && !string.IsNullOrWhiteSpace(_projectName) && _rows is { Count: > 0 } && _rows.Any(r => r.Action != ReadingListRowAction.Skip);
+
+    private int MissingCount => _rows?.Count(r => r.Action == ReadingListRowAction.Placeholder) ?? 0;
+
+    private string SummaryText
+    {
+        get
+        {
+            if (_rows is null)
+            {
+                return "";
+            }
+
+            var found = _rows.Count(r => r.Action == ReadingListRowAction.File);
+            var open = _rows.Count(r => r.NeedsChoice);
+            var text = $"{_rows.Count} Einträge: {found} zugeordnet, {MissingCount} als Platzhalter, {_rows.Count(r => r.Action == ReadingListRowAction.Skip)} übersprungen.";
+            return open > 0 ? text + $" {open} mehrdeutige Einträge warten auf Ihre Auswahl (sonst werden sie Platzhalter)." : text;
+        }
+    }
+
+    protected override async Task OnInitializedAsync()
+    {
+        var policy = Services.GetService<IFileAccessPolicy>();
+        _roots = policy?.Roots.Where(r => r.Available).ToList() ?? [];
+        var defaults = Request?.DefaultRootNames ?? [];
+        foreach (var root in _roots)
+        {
+            if (defaults.Count == 0 || defaults.Contains(root.Name, StringComparer.OrdinalIgnoreCase))
+            {
+                _selectedRoots.Add(root.Name);
+            }
+        }
+
+        await UpdateCoverageAsync();
+    }
+
+    private async Task OnFileAsync(InputFileChangeEventArgs args)
+    {
+        _error = null;
+        var file = args.File;
+        if (file.Size > MaxUploadBytes)
+        {
+            _error = "Die Datei ist zu groß (höchstens 10 MB).";
+            return;
+        }
+
+        try
+        {
+            await using var stream = file.OpenReadStream(MaxUploadBytes);
+            using var buffer = new MemoryStream();
+            await stream.CopyToAsync(buffer);
+            buffer.Position = 0;
+            SetList(CblReadingListParser.Parse(buffer), file.Name);
+        }
+        catch (FormatException ex)
+        {
+            _list = null;
+            _listName = null;
+            _error = "Das ist keine gültige Leseliste: " + ex.Message;
+        }
+        catch (Exception ex) when (ex is IOException or InvalidOperationException)
+        {
+            Logger.LogWarning(ex, "Upload of a reading list failed");
+            _list = null;
+            _listName = null;
+            _error = "Die Datei konnte nicht gelesen werden: " + ex.Message;
+        }
+    }
+
+    private void ToggleBrowser() => _showSourceBrowser = !_showSourceBrowser;
+
+    private Task OnSourcePickedAsync(FileLocation location)
+    {
+        _error = null;
+        var policy = Services.GetService<IFileAccessPolicy>();
+        try
+        {
+            var check = policy?.Resolve(location, FileAccessKind.Read);
+            if (check is null || !check.Allowed || check.FullPath is null)
+            {
+                _error = "Auf diese Datei kann nicht zugegriffen werden.";
+                return Task.CompletedTask;
+            }
+
+            var info = new FileInfo(check.FullPath);
+            if (info.Length > MaxUploadBytes)
+            {
+                _error = "Die Datei ist zu groß (höchstens 10 MB).";
+                return Task.CompletedTask;
+            }
+
+            using var stream = File.OpenRead(check.FullPath);
+            SetList(CblReadingListParser.Parse(stream), location.Name);
+            _showSourceBrowser = false;
+        }
+        catch (FormatException ex)
+        {
+            _list = null;
+            _listName = null;
+            _error = "Das ist keine gültige Leseliste: " + ex.Message;
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            Logger.LogWarning(ex, "Reading list {Location} could not be read", location);
+            _error = "Die Datei konnte nicht gelesen werden: " + ex.Message;
+        }
+
+        return Task.CompletedTask;
+    }
+
+    private void SetList(ReadingList list, string fileName)
+    {
+        _list = list;
+        _listName = string.IsNullOrWhiteSpace(list.Name) ? Path.GetFileNameWithoutExtension(fileName) : list.Name;
+        _projectName = _listName;
+        _warningCount = list.Warnings.Count;
+    }
+
+    private async Task OnRootChecked(string name, bool value)
+    {
+        if (value)
+        {
+            _selectedRoots.Add(name);
+        }
+        else
+        {
+            _selectedRoots.Remove(name);
+        }
+
+        await UpdateCoverageAsync();
+    }
+
+    private async Task UpdateCoverageAsync()
+    {
+        if (_selectedRoots.Count == 0)
+        {
+            _coverageText = "Keine Freigabe ausgewählt.";
+            return;
+        }
+
+        try
+        {
+            var index = Services.GetService<IMetadataIndex>();
+            if (index is null)
+            {
+                _coverageText = "";
+                return;
+            }
+
+            var (notIndexed, withoutTags) = await index.CountCoverageAsync([.. _selectedRoots], CancellationToken.None);
+            _coverageText = notIndexed == 0 && withoutTags == 0
+                ? "Alle Dateien der gewählten Freigaben sind indiziert und getaggt."
+                : $"Noch nicht indiziert: {notIndexed}, ohne Tags: {withoutTags}. Dateien ohne Tags werden nicht gefunden.";
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            Logger.LogWarning(ex, "Coverage could not be determined");
+            _coverageText = "Die Indexabdeckung konnte nicht ermittelt werden.";
+        }
+    }
+
+    private async Task StartIndexingAsync()
+    {
+        var policy = Services.GetService<IFileAccessPolicy>();
+        var scanner = Services.GetService<IComicFileScanner>();
+        var queue = Services.GetService<IIndexingQueue>();
+        if (policy is null || scanner is null || queue is null)
+        {
+            return;
+        }
+
+        _busy = true;
+        try
+        {
+            var paths = new List<string>();
+            var rootPaths = policy.Roots.Where(r => _selectedRoots.Contains(r.Name)).Select(r => r.FullPath).ToList();
+            await foreach (var item in scanner.ScanAsync(rootPaths, new ScanOptions(), CancellationToken.None))
+            {
+                if (item.Error is null)
+                {
+                    paths.Add(item.Path);
+                }
+            }
+
+            queue.Request(paths, IndexPriority.Background, CancellationToken.None);
+            _coverageText = $"Indizierung für {paths.Count} Dateien angestoßen. Sie läuft im Hintergrund; das Ergebnis erscheint nach Abschluss in der Abdeckung.";
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            Logger.LogWarning(ex, "Indexing could not be started");
+            _error = "Die Indizierung konnte nicht gestartet werden: " + ex.Message;
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
+
+    private async Task MatchAsync()
+    {
+        if (!CanMatch)
+        {
+            return;
+        }
+
+        _busy = true;
+        _error = null;
+        try
+        {
+            var matches = await Matcher.MatchAsync(_list!, [.. _selectedRoots], CancellationToken.None);
+            _rows = ReadingListImportRow.From(matches);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            Logger.LogWarning(ex, "Matching the reading list failed");
+            _error = "Die Zuordnung ist fehlgeschlagen: " + ex.Message;
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
+
+    private void Back()
+    {
+        _rows = null;
+        _assignRow = null;
+        _error = null;
+    }
+
+    private static string ValueOf(ReadingListImportRow row) => row.Action switch
+    {
+        ReadingListRowAction.File when row.Chosen is not null => row.Chosen.ToString(),
+        ReadingListRowAction.Skip => SkipKey,
+        _ => PlaceholderKey,
+    };
+
+    private void OnRowChanged(ReadingListImportRow row, string value)
+    {
+        if (value == PlaceholderKey)
+        {
+            row.UsePlaceholder();
+        }
+        else if (value == SkipKey)
+        {
+            row.Skip();
+        }
+        else if (value == BrowseKey)
+        {
+            _assignRow = row;
+        }
+        else if (row.Options.FirstOrDefault(o => o.ToString() == value) is { } file)
+        {
+            row.Choose(file);
+        }
+    }
+
+    private void OnAssignPicked(FileLocation file)
+    {
+        _assignRow?.Choose(file);
+        _assignRow = null;
+    }
+
+    private static Color KindColor(ReadingListMatchKind kind) => kind switch
+    {
+        ReadingListMatchKind.IssueId => Color.Success,
+        ReadingListMatchKind.SeriesNumberYear => Color.Success,
+        ReadingListMatchKind.Uncertain => Color.Warning,
+        ReadingListMatchKind.Multiple => Color.Warning,
+        _ => Color.Error,
+    };
+
+    private async Task ExportMissingAsync()
+    {
+        if (_rows is null)
+        {
+            return;
+        }
+
+        try
+        {
+            var missing = _rows.Where(r => r.Action == ReadingListRowAction.Placeholder).Select(r => r.ToEntry()!).ToList();
+            var buffer = new MemoryStream();
+            await ReadingListImporter.WriteMissingCsvAsync(missing, buffer, CancellationToken.None);
+            buffer.Position = 0;
+            _module ??= await JS.InvokeAsync<IJSObjectReference>("import", "./Components/Projects/ImportReadingListDialog.razor.js");
+            using var reference = new DotNetStreamReference(buffer);
+            await _module.InvokeVoidAsync("downloadFile", ProjectCsv.FileName((_projectName ?? "Leseliste") + " – Fehlliste"), reference);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            Logger.LogWarning(ex, "Missing list export failed");
+            _error = "Der Export ist fehlgeschlagen: " + ex.Message;
+        }
+    }
+
+    private async Task CreateAsync()
+    {
+        if (!CanCreate)
+        {
+            return;
+        }
+
+        _busy = true;
+        _error = null;
+        try
+        {
+            var entries = _rows!.Select(r => r.ToEntry()).OfType<ReadingListImportEntry>().ToList();
+            var project = await ReadingListImporter.CreateProjectAsync(Store, _projectName.Trim(), await User.GetProjectOwnerAsync(), entries, CancellationToken.None);
+            MudDialog.Close(DialogResult.Ok(new ImportReadingListResult(project.Id)));
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            Logger.LogWarning(ex, "Creating the project from the reading list failed");
+            _error = "Das Projekt konnte nicht angelegt werden: " + ex.Message;
+            _busy = false;
+        }
+    }
+
     private void Cancel() => MudDialog.Cancel();
+
+    /// <inheritdoc />
+    public async ValueTask DisposeAsync()
+    {
+        if (_module is not null)
+        {
+            try
+            {
+                await _module.DisposeAsync();
+            }
+            catch (Exception ex) when (ex is JSDisconnectedException or OperationCanceledException)
+            {
+                // circuit already gone
+            }
+        }
+    }
 }

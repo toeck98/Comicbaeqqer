@@ -1,0 +1,116 @@
+@* Small inline file browser of the reading list import (module web-dialogs-projects): shares -> folders -> files with the given
+   extensions. Every access goes through IFileAccessPolicy; absolute paths are never shown. *@
+@using ComicBaeqqer.Core.FileSystem
+@inject IFileAccessPolicy Policy
+@inject ILogger<ReadingListFileBrowser> Logger
+
+<div class="cb-rl-browser" data-testid="rl-browser">
+    <div class="cb-rl-browser-path">
+        <MudIconButton Icon="@Icons.Material.Filled.ArrowUpward" Size="Size.Small" Disabled="@(_current is null)" OnClick="Up" aria-label="Eine Ebene nach oben" data-testid="rl-browser-up" />
+        <MudText Typo="Typo.body2">@(_current is null ? "Freigaben" : _current.ToString())</MudText>
+    </div>
+    @if (_error is not null)
+    {
+        <MudAlert Severity="Severity.Warning" Dense="true" data-testid="rl-browser-error">@_error</MudAlert>
+    }
+    <div class="cb-rl-browser-list" style="max-height: 240px; overflow: auto;">
+        @foreach (var folder in _folders)
+        {
+            var target = folder;
+            <div><MudButton Size="Size.Small" Variant="Variant.Text" StartIcon="@Icons.Material.Filled.Folder" OnClick="@(() => Open(target))" data-testid="rl-browser-folder">@target.Name</MudButton></div>
+        }
+        @foreach (var file in _files)
+        {
+            var target = file;
+            <div><MudButton Size="Size.Small" Variant="Variant.Text" StartIcon="@Icons.Material.Filled.InsertDriveFile" OnClick="@(() => Pick(target))" data-testid="rl-browser-file">@target.Name</MudButton></div>
+        }
+        @if (_folders.Count == 0 && _files.Count == 0 && _error is null)
+        {
+            <MudText Typo="Typo.caption">Keine passenden Einträge.</MudText>
+        }
+    </div>
+</div>
+
+@code {
+    private FileLocation? _current;
+    private List<FileLocation> _folders = [];
+    private List<FileLocation> _files = [];
+    private string? _error;
+
+    /// <summary>Selectable extensions (with dot, case-insensitive); empty = every file.</summary>
+    [Parameter]
+    public IReadOnlyList<string> Extensions { get; set; } = [];
+
+    /// <summary>Raised with the chosen file.</summary>
+    [Parameter]
+    public EventCallback<FileLocation> Picked { get; set; }
+
+    protected override void OnInitialized() => Load();
+
+    private void Open(FileLocation folder)
+    {
+        _current = folder;
+        Load();
+    }
+
+    private void Up()
+    {
+        _current = _current is null || _current.RelativePath.Length == 0 ? null : _current.Parent;
+        Load();
+    }
+
+    private Task Pick(FileLocation file) => Picked.InvokeAsync(file);
+
+    private void Load()
+    {
+        _error = null;
+        _folders = [];
+        _files = [];
+        if (_current is null)
+        {
+            _folders = [.. Policy.Roots.Where(r => r.Available).Select(r => new FileLocation(r.Name, ""))];
+            return;
+        }
+
+        try
+        {
+            var check = Policy.Resolve(_current, FileAccessKind.Read);
+            if (!check.Allowed || check.FullPath is null)
+            {
+                _error = "Auf diesen Ordner kann nicht zugegriffen werden.";
+                return;
+            }
+
+            foreach (var path in Directory.EnumerateDirectories(check.FullPath).OrderBy(p => p, StringComparer.OrdinalIgnoreCase))
+            {
+                if (!Policy.ShowHiddenFiles && (File.GetAttributes(path) & FileAttributes.Hidden) != 0)
+                {
+                    continue;
+                }
+
+                if (Policy.ToLocation(path) is { } location && Policy.Check(path, FileAccessKind.Read).Allowed)
+                {
+                    _folders.Add(location);
+                }
+            }
+
+            foreach (var path in Directory.EnumerateFiles(check.FullPath).OrderBy(p => p, StringComparer.OrdinalIgnoreCase))
+            {
+                if (Extensions.Count > 0 && !Extensions.Contains(Path.GetExtension(path), StringComparer.OrdinalIgnoreCase))
+                {
+                    continue;
+                }
+
+                if (Policy.ToLocation(path) is { } location && Policy.Check(path, FileAccessKind.Read).Allowed)
+                {
+                    _files.Add(location);
+                }
+            }
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            Logger.LogWarning(ex, "Folder {Folder} could not be listed", _current);
+            _error = "Der Ordner konnte nicht gelesen werden.";
+        }
+    }
+}
