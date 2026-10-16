@@ -1,0 +1,760 @@
+@page "/dubletten"
+@* Duplicate finder (docs/plans/07 section 7.11): background search with progressive results, groups side by side with
+   recommendation, keep one + trash for the others, tag take-over, "kein Duplikat", project, CSV. *@
+@implements IAsyncDisposable
+@inject IDuplicateSearchService Search
+@inject IDuplicateFinder Finder
+@inject IDuplicateIgnoreStore Ignores
+@inject IProjectStore Projects
+@inject IWorkspace Workspace
+@inject IFileAccessPolicy Policy
+@inject IImageUrlBuilder Images
+@inject IUiDialogService Ui
+@inject IServiceProvider Services
+@inject IJSRuntime JS
+@inject NavigationManager Nav
+@inject ILogger<DuplicatesPage> Logger
+
+<PageTitle>Dubletten – ComicBäqqer</PageTitle>
+
+<WorkspaceFrame>
+    <CenterContent>
+        <div class="cb-dups" data-testid="dups-page">
+            <MudText Typo="Typo.h6">Dubletten-Finder</MudText>
+            <MudText Typo="Typo.caption" Class="cb-muted">Welche Hefte habe ich doppelt, und welche Fassung soll bleiben? Entfernte Dateien werden nie endgültig gelöscht, sondern in den Papierkorb verschoben (zählt gegen dessen Speicherlimit, Wiederherstellen im Änderungsprotokoll).</MudText>
+
+            <fieldset class="cb-dups-options" data-testid="dups-options" disabled="@Running">
+                <legend>Suche</legend>
+                <div class="cb-dups-row">
+                    <label>Bereich
+                        <select value="@_scope" @onchange="e => _scope = e.Value?.ToString() ?? ScopeAll" data-testid="dups-scope">
+                            <option value="@ScopeAll">Alle Freigaben</option>
+                            <option value="@ScopeFolder">Ordner</option>
+                            <option value="@ScopeProject">Projekt</option>
+                            <option value="@ScopeSelection">Auswahl im Explorer (@Workspace.Selection.Count)</option>
+                        </select>
+                    </label>
+                    @if (_scope == ScopeFolder)
+                    {
+                        <select value="@_root" @onchange="e => _root = e.Value?.ToString() ?? string.Empty" aria-label="Freigabe" data-testid="dups-root">
+                            @foreach (var root in Policy.Roots)
+                            {
+                                <option value="@root.Name">@root.Name</option>
+                            }
+                        </select>
+                        <input type="text" value="@_folder" placeholder="Ordner (leer = ganze Freigabe)" @oninput="e => _folder = e.Value?.ToString() ?? string.Empty" aria-label="Ordner" data-testid="dups-folder" />
+                    }
+                    else if (_scope == ScopeProject)
+                    {
+                        <select value="@_projectId" @onchange="e => _projectId = e.Value?.ToString() ?? string.Empty" aria-label="Projekt" data-testid="dups-project">
+                            <option value="">– Projekt wählen –</option>
+                            @foreach (var project in _projects)
+                            {
+                                <option value="@project.Id">@project.Name</option>
+                            }
+                        </select>
+                    }
+                </div>
+                <div class="cb-dups-row" data-testid="dups-levels">
+                    <label><input type="checkbox" checked="@_identical" @onchange="e => _identical = e.Value is true" data-testid="dups-level-identical" /> Identische Dateien (Hash)</label>
+                    <label><input type="checkbox" checked="@_pages" @onchange="e => _pages = e.Value is true" data-testid="dups-level-pages" /> Gleicher Inhalt in anderem Behälter (Seiten-Hashes)</label>
+                    <label><input type="checkbox" checked="@_issue" @onchange="e => _issue = e.Value is true" data-testid="dups-level-issue" /> Gleiches Heft (Comic-Vine-ID oder Serie, Nummer, Jahr)</label>
+                    <label><input type="checkbox" checked="@_cover" @onchange="e => _cover = e.Value is true" data-testid="dups-level-cover" /> Gleiches Cover (langsam)</label>
+                    @if (_cover)
+                    {
+                        <label>Schwelle <input type="number" min="0" max="16" value="@_coverDistance" @onchange="OnCoverDistance" style="width:4rem" data-testid="dups-cover-distance" /></label>
+                    }
+                </div>
+                <details class="cb-dups-weights" data-testid="dups-weights">
+                    <summary>Gewichtung der Empfehlung (0 = Kriterium ignorieren)</summary>
+                    <div class="cb-dups-row">
+                        @foreach (var (key, label) in WeightFields)
+                        {
+                            var k = key;
+                            <label>@label <input type="number" min="0" max="10" step="0.5" value="@Weight(k)" @onchange="e => SetWeight(k, e.Value?.ToString())" style="width:4.5rem" data-testid="@("dups-weight-" + k)" /></label>
+                        }
+                    </div>
+                </details>
+                <div class="cb-dups-row">
+                    <label><input type="checkbox" checked="@_includeIgnored" @onchange="e => _includeIgnored = e.Value is true" data-testid="dups-include-ignored" /> Als „kein Duplikat“ markierte Paare trotzdem anzeigen</label>
+                </div>
+            </fieldset>
+
+            <div class="cb-dups-row">
+                @if (Running)
+                {
+                    <MudButton Variant="Variant.Filled" Color="Color.Warning" OnClick="CancelSearch" data-testid="dups-cancel">Suche abbrechen</MudButton>
+                }
+                else
+                {
+                    <MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="StartSearchAsync" data-testid="dups-start">Suche starten</MudButton>
+                }
+                <MudButton Disabled="@(State is null || State.Groups.Count == 0)" OnClick="ExportCsvAsync" data-testid="dups-export-csv">CSV exportieren</MudButton>
+                <MudButton Disabled="@(State is null || State.Groups.Count == 0)" OnClick="CreateProjectAsync" data-testid="dups-create-project">Als Projekt anlegen</MudButton>
+                <MudButton OnClick="ToggleIgnoreListAsync" data-testid="dups-ignore-list-toggle">@(_showIgnores ? "Liste „Kein Duplikat“ ausblenden" : "Liste „Kein Duplikat“ verwalten")</MudButton>
+            </div>
+
+            @if (_error is not null)
+            {
+                <MudAlert Severity="Severity.Error" Dense="true" data-testid="dups-error">@_error</MudAlert>
+            }
+
+            @if (State is { } state)
+            {
+                @if (state.Running)
+                {
+                    <MudProgressLinear Value="@Percent(state)" Indeterminate="@(state.Total == 0)" />
+                    <MudText Typo="Typo.caption" data-testid="dups-progress">@DuplicateTexts.Phase(state.Phase) @(state.Total > 0 ? $"({state.Done} von {state.Total})" : "") – bisher @state.Groups.Count Gruppen</MudText>
+                }
+                else if (state.Error is not null)
+                {
+                    <MudAlert Severity="Severity.Error" Dense="true" data-testid="dups-search-error">Die Suche ist fehlgeschlagen: @state.Error</MudAlert>
+                }
+                else
+                {
+                    <MudText data-testid="dups-summary">
+                        @state.Groups.Count Gruppen in @state.FilesExamined Dateien@(state.Cancelled ? " (Suche abgebrochen, Teilergebnis)" : "").
+                        @if (state.Failures.Count > 0)
+                        {
+                            <span> @state.Failures.Count Dateien konnten nicht geprüft werden.</span>
+                        }
+                    </MudText>
+                }
+            }
+
+            @if (_showIgnores)
+            {
+                <div class="cb-dups-ignores" data-testid="dups-ignores">
+                    <h3>Als „kein Duplikat“ markierte Paare (@_ignoreList.Count)</h3>
+                    @if (_ignoreList.Count == 0)
+                    {
+                        <span class="cb-muted">Keine Einträge.</span>
+                    }
+                    else
+                    {
+                        <ul>
+                            @foreach (var ignore in _ignoreList)
+                            {
+                                var i = ignore;
+                                <li data-testid="@("dups-ignore-" + i.Id)">@DuplicateTexts.Location(i.A) ↔ @DuplicateTexts.Location(i.B)
+                                    <button type="button" class="cb-dups-btn" @onclick="() => RemoveIgnoreAsync(i)" data-testid="@("dups-ignore-remove-" + i.Id)">wieder prüfen</button></li>
+                            }
+                        </ul>
+                        <button type="button" class="cb-dups-btn" @onclick="ClearIgnoresAsync" data-testid="dups-ignore-clear">Alle Einträge entfernen</button>
+                    }
+                </div>
+            }
+
+            @if (_confirm is not null)
+            {
+                <div class="cb-dups-confirm" role="alertdialog" aria-label="Entfernen bestätigen" data-testid="dups-confirm">
+                    <h3>Dateien in den Papierkorb verschieben?</h3>
+                    @foreach (var entry in _confirm.Entries)
+                    {
+                        <div class="cb-dups-confirm-group">
+                            <div><strong>Behalten:</strong> @DuplicateTexts.Location(entry.Keep.Location)</div>
+                            @if (entry.Plan.Problem is not null)
+                            {
+                                <MudAlert Severity="Severity.Warning" Dense="true">@entry.Plan.Problem</MudAlert>
+                            }
+                            <ul>
+                                @foreach (var item in entry.Plan.Items)
+                                {
+                                    var name = entry.Group.Members.FirstOrDefault(m => m.FullPath == item.Path);
+                                    <li class="@(item.Allowed ? "" : "blocked")" data-testid="dups-confirm-item">
+                                        @(name is null ? Path.GetFileName(item.Path) : DuplicateTexts.Location(name.Location)) (@DuplicateTexts.Size(item.SizeBytes))
+                                        @if (!item.Allowed) { <span class="cb-muted"> – bleibt erhalten: @Reason(item.Reason)</span> }
+                                    </li>
+                                }
+                            </ul>
+                            @if (entry.TakeOver.Count > 0)
+                            {
+                                <div class="cb-muted">Vorher werden @entry.TakeOver.Count Tag-Felder in die behaltene Datei übernommen.</div>
+                            }
+                        </div>
+                    }
+                    <div data-testid="dups-confirm-total">Papierkorb: @DuplicateTexts.Size(_confirm.Entries.Sum(e => e.Plan.TrashBytes)) (zählt gegen das Speicherlimit des Papierkorbs).
+                        @if (_confirm.Entries.Any(e => !e.Plan.TrashFits)) { <span class="cb-dups-warn"> Das Limit des Papierkorbs würde überschritten; bitte zuerst im Änderungsprotokoll aufräumen oder das Limit erhöhen.</span> }
+                    </div>
+                    <div class="cb-dups-row">
+                        <MudButton Variant="Variant.Filled" Color="Color.Error" Disabled="@(_busy || !_confirm.Entries.Any(e => e.Plan.CanExecute))" OnClick="ExecuteRemovalAsync" data-testid="dups-confirm-yes">In den Papierkorb verschieben</MudButton>
+                        <MudButton Disabled="_busy" OnClick="CancelConfirm" data-testid="dups-confirm-no">Abbrechen</MudButton>
+                    </div>
+                </div>
+            }
+
+            @if (_result is not null)
+            {
+                <MudAlert Severity="@(_result.Files.Any(f => f.Status != OperationStatus.Success) ? Severity.Warning : Severity.Success)" Dense="true" data-testid="dups-result">
+                    @_result.Removed Dateien in den Papierkorb verschoben@(_result.Files.Count > _result.Removed ? $", {_result.Files.Count - _result.Removed} nicht verändert" : "").
+                    <a href="/changelog" data-testid="dups-result-log">Im Änderungsprotokoll ansehen</a>
+                    @foreach (var file in _result.Files.Where(f => f.Status != OperationStatus.Success))
+                    {
+                        <div class="cb-muted">@file.Message</div>
+                    }
+                </MudAlert>
+            }
+
+            @if (State is { Groups.Count: > 0 } current)
+            {
+                <div class="cb-dups-row" data-testid="dups-bulk">
+                    <label><input type="checkbox" checked="@(_selected.Count == current.Groups.Count)" @onchange="e => SelectAll(e.Value is true)" data-testid="dups-select-all" /> Alle Gruppen auswählen (@_selected.Count)</label>
+                    <MudButton Disabled="@(_busy || _selected.Count == 0)" OnClick="() => AskRemoveAsync(_selected.ToList())" data-testid="dups-remove-selected">Empfehlung behalten, andere entfernen (Auswahl)…</MudButton>
+                    <MudButton Disabled="@(_busy || _selected.Count == 0)" OnClick="() => MarkNotDuplicateAsync(_selected.ToList())" data-testid="dups-ignore-selected">Kein Duplikat (Auswahl)</MudButton>
+                </div>
+
+                @foreach (var group in current.Groups)
+                {
+                    var g = group;
+                    var keepPath = KeepOf(g);
+                    <section class="cb-dups-group" data-testid="@("dups-group-" + g.Key)">
+                        <header>
+                            <label><input type="checkbox" checked="@_selected.Contains(g.Key)" @onchange="e => ToggleSelected(g.Key, e.Value is true)" data-testid="@("dups-select-" + g.Key)" /> Gruppe</label>
+                            <span class="cb-dups-levels" data-testid="@("dups-levels-" + g.Key)">@DuplicateTexts.Levels(g.Levels)</span>
+                            <span class="cb-dups-conf" data-testid="@("dups-conf-" + g.Key)">Sicherheit @DuplicateTexts.Percent(g.Confidence)</span>
+                        </header>
+                        <div class="cb-dups-scroll">
+                            <table class="cb-dups-table">
+                                <thead>
+                                    <tr>
+                                        <th></th>
+                                        @foreach (var m in g.Members)
+                                        {
+                                            <th class="@(m.FullPath == keepPath ? "keep" : "")">
+                                                <img src="@Images.ThumbUrl(m.Location, 160)" alt="Cover von @m.Location.Name" loading="lazy" />
+                                                <label><input type="radio" name="@("keep-" + g.Key)" checked="@(m.FullPath == keepPath)" @onchange="() => _keep[g.Key] = m.FullPath" data-testid="@("dups-keep-" + g.Key + "-" + m.Location.Name)" /> behalten</label>
+                                                @if (m.Recommended)
+                                                {
+                                                    <div class="cb-dups-reco" data-testid="@("dups-reco-" + g.Key)">Empfohlen: @DuplicateTexts.Reasons(m.Reasons)</div>
+                                                }
+                                            </th>
+                                        }
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <tr class="@Diff(g, DuplicateField.Folder)"><th>Pfad</th>@foreach (var m in g.Members) { <td data-testid="@("dups-path-" + g.Key)">@DuplicateTexts.Location(m.Location)</td> }</tr>
+                                    <tr class="@Diff(g, DuplicateField.Format)"><th>Format</th>@foreach (var m in g.Members) { <td>@m.FormatName</td> }</tr>
+                                    <tr class="@Diff(g, DuplicateField.Size)"><th>Größe</th>@foreach (var m in g.Members) { <td>@DuplicateTexts.Size(m.SizeBytes)</td> }</tr>
+                                    <tr class="@Diff(g, DuplicateField.Pages)"><th>Seiten</th>@foreach (var m in g.Members) { <td>@(m.PageCount?.ToString(System.Globalization.CultureInfo.InvariantCulture) ?? "?")</td> }</tr>
+                                    <tr class="@Diff(g, DuplicateField.Resolution)"><th>Auflösung</th>@foreach (var m in g.Members) { <td>@DuplicateTexts.Resolution(m)</td> }</tr>
+                                    <tr class="@Diff(g, DuplicateField.TagQuality)"><th>Tag-Qualität</th>@foreach (var m in g.Members) { <td>@DuplicateTexts.Percent(m.TagCompleteness)@(m.HasIssueId ? ", Comic-Vine-ID" : ", keine Comic-Vine-ID")</td> }</tr>
+                                    <tr class="@Diff(g, DuplicateField.Modified)"><th>Geändert</th>@foreach (var m in g.Members) { <td>@DuplicateTexts.Date(m.ModifiedUtc)</td> }</tr>
+                                    <tr class="@Diff(g, DuplicateField.ReadOnly)"><th>Schreibschutz</th>@foreach (var m in g.Members) { <td>@(m.ReadOnly ? "ja" : "nein")@(m.CanRemove ? "" : " (nicht entfernbar)")</td> }</tr>
+                                    <tr><th></th>@foreach (var m in g.Members) { <td><a href="@ExplorerUrls.For(m.Location.Parent ?? new FileLocation(m.Location.RootName, ""))" data-testid="@("dups-open-" + g.Key)">Im Explorer öffnen</a></td> }</tr>
+                                </tbody>
+                            </table>
+                        </div>
+                        @if (_compare.Contains(g.Key))
+                        {
+                            <div class="cb-dups-compare" data-testid="@("dups-compare-" + g.Key)">
+                                @foreach (var m in g.Members)
+                                {
+                                    <figure><img src="@Images.ThumbUrl(m.Location, 480)" alt="Großes Cover von @m.Location.Name" /><figcaption>@m.Location.Name (@DuplicateTexts.Resolution(m))</figcaption></figure>
+                                }
+                            </div>
+                        }
+                        @if (_takeovers.TryGetValue(g.Key, out var takeover))
+                        {
+                            <div class="cb-dups-takeover" data-testid="@("dups-takeover-" + g.Key)">
+                                @if (takeover.Preview.Fields.Count == 0)
+                                {
+                                    <span class="cb-muted">Die anderen Dateien enthalten keine Werte, die der behaltenen Datei fehlen.</span>
+                                }
+                                else
+                                {
+                                    <strong>Fehlende Tags aus den entfernten Dateien übernehmen:</strong>
+                                    <table>
+                                        @foreach (var field in takeover.Preview.Fields)
+                                        {
+                                            var f = field;
+                                            <tr>
+                                                <td><label><input type="checkbox" checked="@takeover.Chosen.ContainsKey(f.Field)" @onchange="e => ToggleTakeOver(takeover, f, e.Value is true)" data-testid="@("dups-takeover-use-" + f.Field)" /> @f.Label</label></td>
+                                                <td>
+                                                    @if (f.Candidates.Count == 1)
+                                                    {
+                                                        <span>@f.Candidates[0].Value</span>
+                                                    }
+                                                    else
+                                                    {
+                                                        <select @onchange="e => ChooseTakeOverSource(takeover, f, e.Value?.ToString())" data-testid="@("dups-takeover-source-" + f.Field)">
+                                                            @foreach (var c in f.Candidates)
+                                                            {
+                                                                <option value="@c.SourcePath" selected="@(takeover.Chosen.TryGetValue(f.Field, out var chosen) && chosen == c.SourcePath)">@c.Value</option>
+                                                            }
+                                                        </select>
+                                                    }
+                                                </td>
+                                            </tr>
+                                        }
+                                    </table>
+                                }
+                                @foreach (var failure in takeover.Preview.Failures)
+                                {
+                                    <div class="cb-dups-warn">@failure.Message</div>
+                                }
+                            </div>
+                        }
+                        <footer class="cb-dups-row">
+                            <MudButton Disabled="@_busy" OnClick="() => AskRemoveAsync([g.Key])" data-testid="@("dups-remove-" + g.Key)">Behalten und andere in den Papierkorb…</MudButton>
+                            <MudButton Disabled="@_busy" OnClick="() => PreviewTakeOverAsync(g)" data-testid="@("dups-takeover-btn-" + g.Key)">Tags übernehmen…</MudButton>
+                            <MudButton Disabled="@_busy" OnClick="() => MarkNotDuplicateAsync([g.Key])" data-testid="@("dups-ignore-" + g.Key)">Kein Duplikat</MudButton>
+                            <MudButton OnClick="() => ToggleCompare(g.Key)" data-testid="@("dups-compare-btn-" + g.Key)">Cover vergleichen</MudButton>
+                        </footer>
+                    </section>
+                }
+            }
+        </div>
+    </CenterContent>
+</WorkspaceFrame>
+
+@code {
+    private const string ScopeAll = "all";
+    private const string ScopeFolder = "folder";
+    private const string ScopeProject = "project";
+    private const string ScopeSelection = "selection";
+
+    private static readonly (string Key, string Label)[] WeightFields =
+    [
+        ("pages", "Seitenzahl"), ("resolution", "Auflösung"), ("tags", "Tag-Qualität"), ("writable", "Beschreibbares Format"),
+        ("size", "Dateigröße"), ("issueid", "Comic-Vine-ID"), ("newer", "Neuere Datei"),
+    ];
+
+    private sealed record ConfirmEntry(DuplicateGroup Group, DuplicateMember Keep, DuplicateRemovalPlan Plan, IReadOnlyList<TagTakeOverSelection> TakeOver);
+
+    private sealed record ConfirmState(IReadOnlyList<ConfirmEntry> Entries);
+
+    private sealed class TakeOverState(TagTakeOverPreview preview)
+    {
+        public TagTakeOverPreview Preview { get; } = preview;
+
+        /// <summary>Chosen source per field (a field without entry is not taken over); defaults to the first candidate.</summary>
+        public Dictionary<MetadataField, string> Chosen { get; } = preview.Fields.ToDictionary(f => f.Field, f => f.Default.SourcePath);
+    }
+
+    private readonly Dictionary<string, string> _keep = new(StringComparer.Ordinal);
+    private readonly HashSet<string> _selected = new(StringComparer.Ordinal);
+    private readonly HashSet<string> _compare = new(StringComparer.Ordinal);
+    private readonly Dictionary<string, TakeOverState> _takeovers = new(StringComparer.Ordinal);
+    private IReadOnlyList<Project> _projects = [];
+    private IReadOnlyList<DuplicateIgnore> _ignoreList = [];
+    private string _scope = ScopeAll;
+    private string _root = string.Empty;
+    private string _folder = string.Empty;
+    private string _projectId = string.Empty;
+    private bool _identical = true;
+    private bool _pages = true;
+    private bool _issue = true;
+    private bool _cover;
+    private int _coverDistance = 4;
+    private bool _includeIgnored;
+    private bool _showIgnores;
+    private bool _busy;
+    private string? _error;
+    private ConfirmState? _confirm;
+    private DuplicateRemovalResult? _result;
+    private DuplicateWeights _weights = new();
+    private IJSObjectReference? _module;
+    private DateTime _lastRender = DateTime.MinValue;
+
+    private DuplicateSearchState? State => Search.Current;
+
+    private bool Running => State is { Running: true };
+
+    protected override async Task OnInitializedAsync()
+    {
+        _root = Policy.Roots.FirstOrDefault()?.Name ?? string.Empty;
+        Search.Changed += OnSearchChanged;
+        try
+        {
+            var owner = Services.GetService<IUserContext>() is { } user ? await user.GetProjectOwnerAsync() : null;
+            _projects = await Projects.GetProjectsAsync(owner, CancellationToken.None);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            Logger.LogWarning(ex, "Projects could not be listed for the duplicate finder");
+        }
+    }
+
+    private void OnSearchChanged()
+    {
+        if (Running && (DateTime.UtcNow - _lastRender).TotalMilliseconds < 200)
+        {
+            return;
+        }
+
+        _lastRender = DateTime.UtcNow;
+        _ = InvokeAsync(StateHasChanged);
+    }
+
+    private static string Diff(DuplicateGroup group, DuplicateField field) => group.Differences.Contains(field) ? "cb-dups-diff" : "";
+
+    private static double Percent(DuplicateSearchState state) => state.Total > 0 ? 100.0 * state.Done / state.Total : 0;
+
+    private static string Reason(string? reason) => reason switch
+    {
+        null => "nicht erlaubt",
+        _ when reason.Contains("read-only", StringComparison.OrdinalIgnoreCase) || reason.Contains("schreibgesch", StringComparison.OrdinalIgnoreCase) => "Freigabe ist schreibgeschützt",
+        "This is the file to keep." => "ist die zu behaltende Datei",
+        "The file does not exist any more." => "existiert nicht mehr",
+        _ => reason,
+    };
+
+    private string KeepOf(DuplicateGroup group) =>
+        _keep.TryGetValue(group.Key, out var path) && group.Members.Any(m => m.FullPath == path) ? path : (group.Recommended ?? group.Members[0]).FullPath;
+
+    private IEnumerable<(string Key, string Value)> WeightValues() =>
+        [("pages", Fmt(_weights.Pages)), ("resolution", Fmt(_weights.Resolution)), ("tags", Fmt(_weights.TagQuality)), ("writable", Fmt(_weights.WritableFormat)),
+         ("size", Fmt(_weights.Size)), ("issueid", Fmt(_weights.IssueId)), ("newer", Fmt(_weights.Newer))];
+
+    private static string Fmt(double value) => value.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture);
+
+    private string Weight(string key) => WeightValues().First(w => w.Key == key).Value;
+
+    private void SetWeight(string key, string? text)
+    {
+        if (!double.TryParse(text, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var value) || value < 0)
+        {
+            return;
+        }
+
+        value = Math.Min(value, 10);
+        _weights = key switch
+        {
+            "pages" => _weights with { Pages = value },
+            "resolution" => _weights with { Resolution = value },
+            "tags" => _weights with { TagQuality = value },
+            "writable" => _weights with { WritableFormat = value },
+            "size" => _weights with { Size = value },
+            "issueid" => _weights with { IssueId = value },
+            "newer" => _weights with { Newer = value },
+            _ => _weights,
+        };
+    }
+
+    private void OnCoverDistance(ChangeEventArgs e) =>
+        _coverDistance = int.TryParse(e.Value?.ToString(), System.Globalization.NumberStyles.Integer, System.Globalization.CultureInfo.InvariantCulture, out var d) ? Math.Clamp(d, 0, 16) : _coverDistance;
+
+    private DuplicateOptions BuildOptions()
+    {
+        var levels = DuplicateLevel.None;
+        levels |= _identical ? DuplicateLevel.IdenticalFile : 0;
+        levels |= _pages ? DuplicateLevel.SamePages : 0;
+        levels |= _issue ? DuplicateLevel.SameIssue : 0;
+        levels |= _cover ? DuplicateLevel.SameCover : 0;
+        return new DuplicateOptions { Levels = levels, CoverDistance = _coverDistance, Weights = _weights, IncludeIgnored = _includeIgnored, MaxParallelism = 2 };
+    }
+
+    private async Task<IReadOnlyList<string>> ResolveScopeAsync()
+    {
+        switch (_scope)
+        {
+            case ScopeFolder:
+                {
+                    var folder = Policy.Resolve(new FileLocation(_root, _folder.Trim('/', '\\')), FileAccessKind.List);
+                    return folder.Allowed && folder.FullPath is { } path ? await Task.Run(() => Finder.EnumerateFiles([path])) : [];
+                }
+
+            case ScopeProject:
+                {
+                    if (!Guid.TryParse(_projectId, out var id))
+                    {
+                        return [];
+                    }
+
+                    var items = await Projects.GetItemsAsync(id, CancellationToken.None);
+                    return [.. items.Where(i => i.Location is not null).Select(i => Policy.Resolve(i.Location!, FileAccessKind.Read)).Where(r => r.Allowed && r.FullPath is not null).Select(r => r.FullPath!)];
+                }
+
+            case ScopeSelection:
+                return [.. Workspace.Selection.Where(f => f.FullPath is not null).Select(f => f.FullPath!)];
+
+            default:
+                return await Task.Run(() => Finder.EnumerateFiles(Policy.Roots.Where(r => r.Available).Select(r => r.FullPath)));
+        }
+    }
+
+    private async Task StartSearchAsync()
+    {
+        _error = null;
+        _result = null;
+        _confirm = null;
+        var options = BuildOptions();
+        if (options.Levels == DuplicateLevel.None)
+        {
+            _error = "Bitte mindestens eine Erkennungsstufe wählen.";
+            return;
+        }
+
+        try
+        {
+            var paths = await ResolveScopeAsync();
+            if (paths.Count == 0)
+            {
+                _error = "Im gewählten Bereich wurden keine Comic-Dateien gefunden.";
+                return;
+            }
+
+            _selected.Clear();
+            _takeovers.Clear();
+            _keep.Clear();
+            Search.Start(paths, options);
+        }
+        catch (InvalidOperationException ex)
+        {
+            _error = "Es läuft bereits eine Suche. " + ex.Message;
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            Logger.LogWarning(ex, "Duplicate search could not be started");
+            _error = "Die Suche konnte nicht gestartet werden: " + ex.Message;
+        }
+    }
+
+    private void CancelSearch() => Search.Cancel();
+
+    private void ToggleSelected(string key, bool on)
+    {
+        if (on)
+        {
+            _selected.Add(key);
+        }
+        else
+        {
+            _selected.Remove(key);
+        }
+    }
+
+    private void SelectAll(bool on)
+    {
+        _selected.Clear();
+        if (on && State is { } state)
+        {
+            _selected.UnionWith(state.Groups.Select(g => g.Key));
+        }
+    }
+
+    private void ToggleCompare(string key)
+    {
+        if (!_compare.Remove(key))
+        {
+            _compare.Add(key);
+        }
+    }
+
+    // ---- removal ----
+
+    private async Task AskRemoveAsync(IReadOnlyList<string> keys)
+    {
+        if (State is null)
+        {
+            return;
+        }
+
+        await Guarded(async () =>
+        {
+            var entries = new List<ConfirmEntry>();
+            foreach (var group in State.Groups.Where(g => keys.Contains(g.Key)))
+            {
+                var keepPath = _selected.Contains(group.Key) || keys.Count == 1 ? KeepOf(group) : (group.Recommended ?? group.Members[0]).FullPath;
+                var keep = group.Members.First(m => m.FullPath == keepPath);
+                var removePaths = group.Members.Where(m => m.FullPath != keepPath).Select(m => m.FullPath).ToList();
+                var plan = await Finder.PlanRemovalAsync(keepPath, removePaths, CancellationToken.None);
+                entries.Add(new ConfirmEntry(group, keep, plan, TakeOverFor(group, keepPath)));
+            }
+
+            _confirm = entries.Count == 0 ? null : new ConfirmState(entries);
+            _result = null;
+        });
+    }
+
+    private IReadOnlyList<TagTakeOverSelection> TakeOverFor(DuplicateGroup group, string keepPath) =>
+        _takeovers.TryGetValue(group.Key, out var state) && state.Preview.KeepPath == keepPath
+            ? [.. state.Chosen.Select(c => new TagTakeOverSelection(c.Key, c.Value))]
+            : [];
+
+    private void CancelConfirm() => _confirm = null;
+
+    private async Task ExecuteRemovalAsync()
+    {
+        if (_confirm is null)
+        {
+            return;
+        }
+
+        var entries = _confirm.Entries.Where(e => e.Plan.CanExecute).ToList();
+        _busy = true;
+        try
+        {
+            var requests = entries.Select(e => new DuplicateRemovalRequest(e.Keep.FullPath, [.. e.Plan.Items.Where(i => i.Allowed).Select(i => i.Path)], e.TakeOver.Count > 0 ? e.TakeOver : null)).ToList();
+            _result = await Finder.RemoveAsync(requests, null, CancellationToken.None);
+            var done = entries.Where(e => e.Plan.Items.Where(i => i.Allowed).All(i => _result.Files.Any(f => f.Path == i.Path && f.Detail == "trashed"))).Select(e => e.Group.Key).ToList();
+            Search.RemoveGroups(done);
+            _selected.ExceptWith(done);
+            Ui.Notify($"{_result.Removed} Dateien in den Papierkorb verschoben.", _result.Files.All(f => f.Status == OperationStatus.Success) ? NotificationLevel.Success : NotificationLevel.Warning);
+            _confirm = null;
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            Logger.LogWarning(ex, "Duplicate removal failed");
+            await Ui.ShowErrorAsync("Dubletten", "Das Entfernen ist fehlgeschlagen: " + ex.Message);
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
+
+    // ---- tag take-over ----
+
+    private async Task PreviewTakeOverAsync(DuplicateGroup group)
+    {
+        await Guarded(async () =>
+        {
+            var keepPath = KeepOf(group);
+            var others = group.Members.Where(m => m.FullPath != keepPath).Select(m => m.FullPath).ToList();
+            var preview = await Finder.PreviewTagTakeOverAsync(keepPath, others, CancellationToken.None);
+            _takeovers[group.Key] = new TakeOverState(preview);
+        });
+    }
+
+    private static void ToggleTakeOver(TakeOverState state, TagTakeOverField field, bool on)
+    {
+        if (on)
+        {
+            state.Chosen[field.Field] = field.Default.SourcePath;
+        }
+        else
+        {
+            state.Chosen.Remove(field.Field);
+        }
+    }
+
+    private static void ChooseTakeOverSource(TakeOverState state, TagTakeOverField field, string? source)
+    {
+        if (source is not null && field.Candidates.Any(c => c.SourcePath == source))
+        {
+            state.Chosen[field.Field] = source;
+        }
+    }
+
+    // ---- not a duplicate, ignore list ----
+
+    private async Task MarkNotDuplicateAsync(IReadOnlyList<string> keys)
+    {
+        if (State is null)
+        {
+            return;
+        }
+
+        await Guarded(async () =>
+        {
+            var user = Services.GetService<IUserContext>() is { } context ? await context.GetUserNameAsync() : "";
+            foreach (var group in State.Groups.Where(g => keys.Contains(g.Key)).ToList())
+            {
+                await Finder.MarkNotDuplicateAsync([.. group.Members.Select(m => m.FullPath)], user, CancellationToken.None);
+            }
+
+            Search.RemoveGroups(keys);
+            _selected.ExceptWith(keys);
+            Ui.Notify("Als „kein Duplikat“ gespeichert.", NotificationLevel.Success);
+            if (_showIgnores)
+            {
+                _ignoreList = await Ignores.ListAsync(CancellationToken.None);
+            }
+        });
+    }
+
+    private async Task ToggleIgnoreListAsync()
+    {
+        _showIgnores = !_showIgnores;
+        if (_showIgnores)
+        {
+            await Guarded(async () => _ignoreList = await Ignores.ListAsync(CancellationToken.None));
+        }
+    }
+
+    private async Task RemoveIgnoreAsync(DuplicateIgnore ignore) =>
+        await Guarded(async () =>
+        {
+            await Ignores.RemoveAsync([ignore.Id], CancellationToken.None);
+            _ignoreList = await Ignores.ListAsync(CancellationToken.None);
+        });
+
+    private async Task ClearIgnoresAsync()
+    {
+        if (!await Ui.ConfirmAsync("Liste „Kein Duplikat“", "Alle Einträge entfernen? Die Paare erscheinen bei der nächsten Suche wieder als Dubletten.", "Entfernen", "Abbrechen", destructive: true))
+        {
+            return;
+        }
+
+        await Guarded(async () =>
+        {
+            await Ignores.ClearAsync(CancellationToken.None);
+            _ignoreList = [];
+        });
+    }
+
+    // ---- export ----
+
+    private async Task ExportCsvAsync()
+    {
+        if (State is not { } state)
+        {
+            return;
+        }
+
+        await Guarded(async () =>
+        {
+            using var buffer = new MemoryStream();
+            await Finder.ExportCsvAsync(state.Groups, buffer, CancellationToken.None);
+            buffer.Position = 0;
+            _module ??= await JS.InvokeAsync<IJSObjectReference>("import", "./Components/Projects/ProjectPage.razor.js");
+            using var reference = new DotNetStreamReference(buffer);
+            await _module.InvokeVoidAsync("downloadFile", "dubletten-" + DateTime.Now.ToString("yyyyMMdd", System.Globalization.CultureInfo.InvariantCulture) + ".csv", reference);
+        });
+    }
+
+    private async Task CreateProjectAsync()
+    {
+        if (State is not { } state)
+        {
+            return;
+        }
+
+        await Guarded(async () =>
+        {
+            var owner = Services.GetService<IUserContext>() is { } user ? await user.GetProjectOwnerAsync() : null;
+            var name = "Dubletten " + DateTime.Now.ToString("yyyy-MM-dd HH:mm", System.Globalization.CultureInfo.InvariantCulture);
+            var project = await Finder.CreateProjectAsync(state.Groups, name, owner, CancellationToken.None);
+            Nav.NavigateTo("/projekt/" + project.Id);
+        });
+    }
+
+    private async Task Guarded(Func<Task> action)
+    {
+        try
+        {
+            await action();
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            Logger.LogWarning(ex, "Duplicate finder action failed");
+            await Ui.ShowErrorAsync("Dubletten", "Die Aktion ist fehlgeschlagen: " + ex.Message);
+        }
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        Search.Changed -= OnSearchChanged;
+        if (_module is not null)
+        {
+            try
+            {
+                await _module.DisposeAsync();
+            }
+            catch (JSDisconnectedException)
+            {
+            }
+        }
+    }
+}
