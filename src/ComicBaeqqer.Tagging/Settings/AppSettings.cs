@@ -278,6 +278,12 @@ public sealed class FileRenameSettings
     /// <summary>Additional named templates (#576).</summary>
     public List<NamedTemplate> NamedTemplates { get; set; } = [];
 
+    /// <summary>Switch "Nach dem Speichern umbenennen" (editor save, auto-tag, bulk edit; plan 07 §7.6).</summary>
+    public bool RenameAfterTagging { get; set; }
+
+    /// <summary>Own template for "rename after tagging" ("" = the template above).</summary>
+    public string RenameAfterTaggingTemplate { get; set; } = "";
+
     /// <summary>Builds renamer options (complete).</summary>
     public FileRenamerOptions ToRenamerOptions(string? templateOverride = null) => new()
     {

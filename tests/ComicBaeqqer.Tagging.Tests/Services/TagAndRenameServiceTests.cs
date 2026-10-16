@@ -4,6 +4,7 @@ using ComicBaeqqer.Core.FileSystem;
 using ComicBaeqqer.Core.Metadata;
 using ComicBaeqqer.Core.Renaming;
 using ComicBaeqqer.Core.Results;
+using ComicBaeqqer.Tagging.Batch;
 using ComicBaeqqer.Tagging.Services;
 using ComicBaeqqer.Tagging.Settings;
 using NSubstitute;
@@ -372,6 +373,74 @@ public sealed class TagAndRenameServiceTests
         var item = preview.Items[0];
         Assert.True(item.MovesFolder);
         Assert.Equal(Path.Combine(h.Root, "Saga", "Saga #001.cbz"), item.Rename!.TargetPath);
+    }
+
+    // ---- Batch second step ----------------------------------------------------------------------------------
+
+    private static BatchResult MakeBatch(params FileResult[] files) => new()
+    {
+        Kind = BatchKind.BulkEdit,
+        Files = files,
+        Outcome = BatchOutcome.Succeeded,
+    };
+
+    [Fact]
+    public async Task BatchStep_RenamesWrittenFilesOnlyAndMergesNewPaths()
+    {
+        using var h = new TaggingHarness();
+        var a = h.BuildZip("a.cbz", 2, ("ComicInfo.xml", TaggingHarness.Xml("Saga", null, "1")));
+        var b = h.BuildZip("b.cbz", 2, ("ComicInfo.xml", TaggingHarness.Xml("Saga", null, "2")));
+        var c = h.BuildZip("c.cbz", 2, ("ComicInfo.xml", TaggingHarness.Xml("Saga", null, "3")));
+        var batch = MakeBatch(FileResult.Ok(a), FileResult.Ok(b) with { Detail = "unchanged" }, FileResult.Fail(c, OperationStatus.WriteFailed, "x"));
+        var result = await TagRenameBatch.RenameWrittenAsync(Create(h), batch, Ctx(h), On, CancellationToken.None);
+        Assert.Equal(h.P("Saga #001.cbz"), result.Result.Files[0].NewPath);
+        Assert.Null(result.Result.Files[1].NewPath);
+        Assert.Null(result.Result.Files[2].NewPath);
+        Assert.Single(result.RenameSteps);
+        Assert.True(File.Exists(b));
+        Assert.Equal(0, result.RenameProblems);
+    }
+
+    [Fact]
+    public async Task BatchStep_FailedRenameKeepsSuccessAndAddsWarning()
+    {
+        using var h = new TaggingHarness();
+        var a = h.BuildZip("a.cbz"); // no tags: verification fails
+        var result = await TagRenameBatch.RenameWrittenAsync(Create(h), MakeBatch(FileResult.Ok(a)), Ctx(h), On, CancellationToken.None);
+        var file = Assert.Single(result.Result.Files);
+        Assert.Equal(OperationStatus.Success, file.Status);
+        Assert.Contains(file.Warnings, w => w.Contains("tags were kept"));
+        Assert.Equal(1, result.RenameProblems);
+    }
+
+    [Fact]
+    public async Task BatchStep_Disabled_ReturnsInputUnchanged()
+    {
+        using var h = new TaggingHarness();
+        var a = h.BuildZip("a.cbz", 2, ("ComicInfo.xml", TaggingHarness.Xml("Saga", null, "1")));
+        var batch = MakeBatch(FileResult.Ok(a));
+        var result = await TagRenameBatch.RenameWrittenAsync(Create(h), batch, Ctx(h), new TagRenameOptions(), CancellationToken.None);
+        Assert.Same(batch, result.Result);
+        Assert.True(File.Exists(a));
+    }
+
+    [Fact]
+    public void WasWritten_AutoTagWithoutFormatsIsNot()
+    {
+        Assert.False(TagRenameBatch.WasWritten(new AutoTagFileResult("p", OperationStatus.Success)));
+        Assert.True(TagRenameBatch.WasWritten(new AutoTagFileResult("p", OperationStatus.Success) { FormatsWritten = ["cr"] }));
+    }
+
+    [Fact]
+    public void FromSettings_ReadsSwitchAndTemplate()
+    {
+        var settings = new AppSettings();
+        Assert.False(TagAndRenameService.FromSettings(settings).Enabled);
+        settings.FileRename.RenameAfterTagging = true;
+        settings.FileRename.RenameAfterTaggingTemplate = "{series}";
+        var options = TagAndRenameService.FromSettings(settings);
+        Assert.True(options.Enabled);
+        Assert.Equal("{series}", options.Template);
     }
 
     [Fact]

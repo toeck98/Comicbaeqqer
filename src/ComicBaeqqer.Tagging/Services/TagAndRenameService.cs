@@ -4,7 +4,9 @@ using ComicBaeqqer.Core.Metadata;
 using ComicBaeqqer.Core.Renaming;
 using ComicBaeqqer.Core.Results;
 using ComicBaeqqer.Core.Templates;
+using ComicBaeqqer.Tagging.Batch;
 using ComicBaeqqer.Tagging.History;
+using ComicBaeqqer.Tagging.Settings;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 
@@ -156,6 +158,18 @@ public sealed class TagAndRenameService(
             (IFileEventBus)services.GetService(typeof(IFileEventBus))!,
             (IFileAccessPolicy)services.GetService(typeof(IFileAccessPolicy))!,
             services.GetService(typeof(ILogger<TagAndRenameService>)) as ILogger<TagAndRenameService>);
+    }
+
+    /// <summary>Rename-after-tagging options from the settings (switch + optional own template).</summary>
+    public static TagRenameOptions FromSettings(AppSettings settings)
+    {
+        ArgumentNullException.ThrowIfNull(settings);
+        var file = settings.FileRename;
+        return new TagRenameOptions
+        {
+            Enabled = file.RenameAfterTagging,
+            Template = string.IsNullOrWhiteSpace(file.RenameAfterTaggingTemplate) ? null : file.RenameAfterTaggingTemplate,
+        };
     }
 
     /// <summary>Renamer options for the given settings and overrides.</summary>
@@ -534,4 +548,74 @@ public sealed class TagAndRenameService(
 
     private static FileResult Skip(string path, string message, string detail) =>
         FileResult.Fail(path, OperationStatus.Skipped, message) with { Detail = detail };
+}
+
+/// <summary>Result of <see cref="TagRenameBatch.RenameWrittenAsync"/>.</summary>
+/// <param name="Result">The batch result; renamed files carry their new path, a failed rename a warning (the tag step stays successful).</param>
+/// <param name="RenameSteps">The separate result of the rename step per renamed file (key = original path).</param>
+public sealed record TagRenameBatchResult(BatchResult Result, IReadOnlyDictionary<string, FileResult> RenameSteps)
+{
+    /// <summary>Number of files whose rename step failed or was skipped.</summary>
+    public int RenameProblems => RenameSteps.Values.Count(r => r.Status != OperationStatus.Success);
+}
+
+/// <summary>Second step of the batch flows (auto-tag, bulk edit): renames every file whose tags were written.</summary>
+public static class TagRenameBatch
+{
+    /// <summary>True if the tag step of a file result wrote tags and the file may be renamed.</summary>
+    public static bool WasWritten(FileResult file)
+    {
+        ArgumentNullException.ThrowIfNull(file);
+        if (file.Status != OperationStatus.Success || file.Detail is "unchanged" or "dry-run")
+        {
+            return false;
+        }
+
+        return file is not AutoTagFileResult auto || auto.FormatsWritten.Count > 0;
+    }
+
+    /// <summary>Renames the written files from their (verified) tags and merges the new paths into the result.</summary>
+    public static async Task<TagRenameBatchResult> RenameWrittenAsync(
+        ITagAndRenameService service,
+        BatchResult tagResult,
+        TaggingContext context,
+        TagRenameOptions options,
+        CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(service);
+        ArgumentNullException.ThrowIfNull(tagResult);
+        var steps = new Dictionary<string, FileResult>(StringComparer.Ordinal);
+        if (!options.Enabled)
+        {
+            return new TagRenameBatchResult(tagResult, steps);
+        }
+
+        var files = new List<FileResult>(tagResult.Files.Count);
+        foreach (var file in tagResult.Files)
+        {
+            if (cancellationToken.IsCancellationRequested || !WasWritten(file))
+            {
+                files.Add(file);
+                continue;
+            }
+
+            var current = file.NewPath ?? file.Path;
+            var step = await service.RenameAfterTagsAsync(current, context, options, cancellationToken).ConfigureAwait(false);
+            steps[file.Path] = step;
+            if (step.Status != OperationStatus.Success)
+            {
+                files.Add(file with { Warnings = [.. file.Warnings, $"Renaming failed (tags were kept): {step.Message}"] });
+            }
+            else if (!string.IsNullOrEmpty(step.NewPath))
+            {
+                files.Add(file with { NewPath = step.NewPath });
+            }
+            else
+            {
+                files.Add(file);
+            }
+        }
+
+        return new TagRenameBatchResult(tagResult with { Files = files }, steps);
+    }
 }
