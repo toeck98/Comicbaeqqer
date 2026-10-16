@@ -133,6 +133,29 @@ public sealed class ComicArchiveTests
     }
 
     [Fact]
+    public async Task OpenWaitsForAWriterThatIsReplacingTheFile()
+    {
+        using var h = new Harness();
+        var path = ZipFixtures.BuildPages(h.Root.P("a.cbz"), 2);
+        var parked = h.Root.P("a.parked");
+        // a writer holds the path lock while the name does not resolve (the File.Replace window, stretched well past the detector's own retry)
+        var writer = await h.Locks.AcquireAsync(Path.GetFullPath(path), CancellationToken.None);
+        File.Move(path, parked);
+        var restore = Task.Run(async () =>
+        {
+            await Task.Delay(400);
+            File.Move(parked, path);
+            await writer.DisposeAsync();
+        });
+
+        using var archive = h.Open(path);
+        await restore;
+
+        Assert.Equal(ArchiveFormat.Zip, archive.Format);
+        Assert.Equal(2, archive.PageCount);
+    }
+
+    [Fact]
     public void PathOutsideTheRootsThrowsAccessDenied()
     {
         using var h = new Harness();

@@ -171,8 +171,11 @@ public sealed class ImageCacheTests : IDisposable
 
     private sealed class HangingHandler : HttpMessageHandler
     {
+        public TaskCompletionSource Entered { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
         protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
         {
+            Entered.TrySetResult();
             await Task.Delay(Timeout.Infinite, cancellationToken);
             return new HttpResponseMessage();
         }
@@ -181,9 +184,10 @@ public sealed class ImageCacheTests : IDisposable
     [Fact]
     public async Task Stalled_Download_TimesOut_T35()
     {
-        var cache = NewCache(new ImageCacheSettings { TimeoutSeconds = 30 }, () => new HangingHandler());
+        var handler = new HangingHandler();
+        var cache = NewCache(new ImageCacheSettings { TimeoutSeconds = 30 }, () => handler);
         var task = cache.GetAsync(Url, Ct);
-        await Task.Delay(100, Ct);
+        await handler.Entered.Task.WaitAsync(TimeSpan.FromSeconds(60), Ct);
         _time.Advance(TimeSpan.FromSeconds(31));
         var result = await task.WaitAsync(TimeSpan.FromSeconds(10), Ct);
         Assert.Equal(ImageFetchFailure.Timeout, result.Failure);

@@ -115,7 +115,13 @@ public sealed class ExplorerPageTests : ExplorerComponentTestBase
     {
         var cut = Open(root, path);
 
-        await Eventually(() => Assert.Contains(expected, cut.Find("[data-testid='listerror']").TextContent));
+        // the alert lives in the FileList, which re-renders on its own after the load: look at a fresh render of it, not at the page snapshot
+        await Eventually(() =>
+        {
+            var list = cut.FindComponent<FileList>();
+            list.Render();
+            Assert.Contains(expected, list.Find("[data-testid='listerror']").TextContent);
+        });
     }
 
     [Fact]
@@ -151,10 +157,15 @@ public sealed class ExplorerPageTests : ExplorerComponentTestBase
         var cut = Open("Test");
         await Eventually(() => Assert.NotEmpty(Rows(cut)));
 
-        cut.Find("button[aria-label='Kacheln']").Click();
-        Assert.NotEmpty(cut.FindAll(".cb-tile"));
+        await cut.StableClickAsync("button[aria-label='Kacheln']");
+        await Eventually(() =>
+        {
+            var list = cut.FindComponent<FileList>();
+            list.Render();
+            Assert.NotEmpty(list.FindAll(".cb-tile"));
+        });
 
-        cut.Find("button[aria-label='Liste']").Click();
+        await cut.StableClickAsync("button[aria-label='Liste']");
         await Eventually(() => Assert.NotEmpty(Rows(cut)));
     }
 

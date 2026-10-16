@@ -11,3 +11,4 @@ TestResults/
 src/ComicBaeqqer.Web/data/
 src/ComicBaeqqer.Web/logs/
 tools/
+out/

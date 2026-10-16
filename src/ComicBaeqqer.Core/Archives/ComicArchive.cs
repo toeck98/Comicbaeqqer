@@ -928,6 +928,26 @@ public sealed class ComicArchiveFactory : IComicArchiveFactory
     {
         var full = Policy.EnsureAllowed(path, FileAccessKind.Read);
         var detection = Detector.Detect(full);
+        if (detection.Format == ArchiveFormat.Unknown && detection.Error == "file not found" && Locks.IsLocked(full))
+        {
+            // Another operation is rewriting this very file (File.Replace leaves a window in which the name does not resolve; under heavy
+            // load it can outlast the detector's short retry). Wait for its path lock (bounded: the caller may hold it itself) and look again.
+            using var wait = new CancellationTokenSource(TimeSpan.FromSeconds(10));
+            try
+            {
+                var held = Locks.TryAcquireAsync(full, TimeSpan.FromSeconds(5), wait.Token).AsTask().GetAwaiter().GetResult();
+                if (held is not null)
+                {
+                    held.DisposeAsync().AsTask().GetAwaiter().GetResult();
+                    detection = Detector.Detect(full);
+                }
+            }
+            catch (OperationCanceledException)
+            {
+                // keep the first result
+            }
+        }
+
         IArchiver? archiver = null;
         if (detection.Format != ArchiveFormat.Unknown)
         {
