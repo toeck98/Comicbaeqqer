@@ -1,3 +1,4 @@
+#pragma warning disable xUnit1051 // NSubstitute arg matchers use default tokens
 using AngleSharp.Dom;
 using Microsoft.AspNetCore.Components;
 using ComicBaeqqer.Core.FileSystem;
