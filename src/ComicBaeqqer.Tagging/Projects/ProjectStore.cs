@@ -528,6 +528,11 @@ public sealed class ProjectStore : IProjectStore, ISmartProjectService, IDisposa
                 return count;
             },
             cancellationToken).ConfigureAwait(false);
+        if (isSmart)
+        {
+            _smart?.Forget(projectId); // the hit set may depend on the statuses ("Status der letzten Aktion")
+        }
+
         if (updated > 0)
         {
             RaiseChanged(projectId);
