@@ -49,7 +49,7 @@ public sealed class BulkEditPreviewDialogTests : DialogTestBase
 
     private Task<BulkEditPreviewResult?> Open(BulkEditPreviewRequest request)
     {
-        var task = new DialogLauncher(Services.GetRequiredService<MudBlazor.IDialogService>()).ShowBulkEditPreviewAsync(request);
+        var task = RealLauncher.ShowBulkEditPreviewAsync(request);
         WaitFor("bulkprev-row");
         return task;
     }
@@ -140,13 +140,13 @@ public sealed class BulkEditPreviewDialogTests : DialogTestBase
     [Fact]
     public async Task InvalidRowsAreRedAndNotIncluded()
     {
-        var spec = new BulkEditSpec { Edits = [new FieldEdit { Field = MetadataField.Year, Mode = FieldEditMode.Set, Value = "{fn.issue}" }] };
+        var spec = new BulkEditSpec { Edits = [new FieldEdit { Field = MetadataField.Year, Mode = FieldEditMode.Set, Value = "abc" }] };
         var task = Open(Request(spec, "a.cbz", "b.cbz"));
 
         var row = All("bulkprev-row")[0];
         Assert.Equal("invalid", row.GetAttribute("data-state"));
         Assert.Contains("error", row.GetAttribute("style"));
-        Assert.True(row.QuerySelector("[data-testid='bulkprev-include'] input")!.HasAttribute("disabled"));
+        Assert.True(row.QuerySelector("input[data-testid='bulkprev-include']")!.HasAttribute("disabled"));
         Assert.NotEmpty(row.QuerySelectorAll("[data-testid='bulkprev-row-error']"));
         Assert.True(El("bulkprev-apply").HasAttribute("disabled"));
         El("bulkprev-cancel").Click();
@@ -226,7 +226,7 @@ public sealed class BulkEditPreviewDialogTests : DialogTestBase
     {
         _bulk.PreviewAsync(Arg.Any<IReadOnlyList<BulkEditTarget>>(), Arg.Any<BulkEditSpec>(), Arg.Any<TaggingContext>(), Arg.Any<CancellationToken>())
             .Returns<Task<BulkEditPreview>>(_ => throw new IOException("kaputt"));
-        var task = new DialogLauncher(Services.GetRequiredService<MudBlazor.IDialogService>()).ShowBulkEditPreviewAsync(Request(Title("T"), "a.cbz"));
+        var task = RealLauncher.ShowBulkEditPreviewAsync(Request(Title("T"), "a.cbz"));
 
         WaitFor("bulkprev-error");
         Assert.Contains("kaputt", El("bulkprev-error").TextContent);

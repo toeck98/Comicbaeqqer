@@ -10,7 +10,6 @@
 @implements IAsyncDisposable
 @inject IWorkspace Workspace
 @inject IWorkspaceActions Actions
-@inject IBulkEditService BulkService
 @inject IJSRuntime JS
 @inject IServiceProvider Services
 @inject ILogger<BulkEditor> Logger
@@ -139,7 +138,7 @@
         {
             var (targets, _) = BulkEditTargets.Build(Workspace.Selection, Services.GetService<ComicBaeqqer.Core.FileSystem.IFileAccessPolicy>());
             // An empty spec yields the current metadata of every file (BulkEditPreview.Inputs) without writing anything.
-            var preview = await BulkService.PreviewAsync(targets, new BulkEditSpec(), Workspace.CreateContext(dryRun: true), CancellationToken.None);
+            var preview = await Services.GetRequiredService<IBulkEditService>().PreviewAsync(targets, new BulkEditSpec(), Workspace.CreateContext(dryRun: true), CancellationToken.None);
             if (generation != _loadGeneration)
             {
                 return;
