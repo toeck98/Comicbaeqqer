@@ -1,3 +1,4 @@
+using System.Globalization;
 using ComicBaeqqer.Core.Cbl;
 using ComicBaeqqer.Core.FileSystem;
 using ComicBaeqqer.Core.Results;
@@ -190,6 +191,139 @@ public sealed class ReadingListMatcher(IMetadataIndex index) : IReadingListMatch
     public IMetadataIndex Index { get; } = index;
 
     /// <inheritdoc />
-    public Task<IReadOnlyList<ReadingListMatch>> MatchAsync(ReadingList list, IReadOnlyCollection<string>? rootNames, CancellationToken cancellationToken) =>
-        throw new NotImplementedException("tagging-data: see docs/plans/03-projektansicht.md (CBL-Import, Zuordnung)");
+    public async Task<IReadOnlyList<ReadingListMatch>> MatchAsync(ReadingList list, IReadOnlyCollection<string>? rootNames, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(list);
+        var roots = rootNames is null ? null : new HashSet<string>(rootNames, StringComparer.OrdinalIgnoreCase);
+        var cache = new Dictionary<string, IReadOnlyList<IndexEntry>>(StringComparer.Ordinal);
+        var result = new List<ReadingListMatch>(list.Books.Count);
+        for (var position = 0; position < list.Books.Count; position++)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            result.Add(await MatchBookAsync(list.Books[position], position, rootNames, roots, cache, cancellationToken).ConfigureAwait(false));
+        }
+
+        return result;
+    }
+
+    private async Task<ReadingListMatch> MatchBookAsync(
+        ReadingListBook book,
+        int position,
+        IReadOnlyCollection<string>? rootNames,
+        HashSet<string>? roots,
+        Dictionary<string, IReadOnlyList<IndexEntry>> cache,
+        CancellationToken cancellationToken)
+    {
+        // 1. Comic Vine issue id (unique).
+        foreach (var database in book.Databases)
+        {
+            if (!string.Equals(database.Name?.Trim(), "cv", StringComparison.OrdinalIgnoreCase) || string.IsNullOrWhiteSpace(database.IssueId))
+            {
+                continue;
+            }
+
+            var found = await CachedAsync("id|" + database.IssueId!.Trim(), async () =>
+                (await Index.FindByIssueIdAsync(database.IssueId!.Trim(), cancellationToken).ConfigureAwait(false)).ToList()).ConfigureAwait(false);
+            var candidates = Distinct(found.Where(e => InRoots(e, roots)));
+            if (candidates.Count == 1)
+            {
+                return new ReadingListMatch(book, position, ReadingListMatchKind.IssueId, candidates);
+            }
+
+            if (candidates.Count > 1)
+            {
+                return new ReadingListMatch(book, position, ReadingListMatchKind.Multiple, candidates);
+            }
+        }
+
+        if (string.IsNullOrWhiteSpace(book.Series) || string.IsNullOrWhiteSpace(book.Number))
+        {
+            return new ReadingListMatch(book, position, ReadingListMatchKind.NotFound, []);
+        }
+
+        // 2. Series + number + year/volume (+-1).
+        foreach (var year in YearCandidates(book))
+        {
+            var candidates = await SearchAsync(book.Series!, book.Number!, year).ConfigureAwait(false);
+            if (candidates.Count == 1)
+            {
+                return new ReadingListMatch(book, position, ReadingListMatchKind.SeriesNumberYear, candidates);
+            }
+
+            if (candidates.Count > 1)
+            {
+                return new ReadingListMatch(book, position, ReadingListMatchKind.Multiple, candidates);
+            }
+        }
+
+        // 3. Series + number without year: never chosen automatically when ambiguous.
+        var any = await SearchAsync(book.Series!, book.Number!, null).ConfigureAwait(false);
+        return any.Count switch
+        {
+            0 => new ReadingListMatch(book, position, ReadingListMatchKind.NotFound, []),
+            1 => new ReadingListMatch(book, position, ReadingListMatchKind.Uncertain, any),
+            _ => new ReadingListMatch(book, position, ReadingListMatchKind.Multiple, any),
+        };
+
+        async Task<IReadOnlyList<IndexEntry>> SearchAsync(string series, string number, int? year)
+        {
+            var all = new List<IndexEntry>();
+            foreach (var variant in SeriesVariants(series))
+            {
+                var key = string.Join('|', "s", variant, number, year?.ToString(CultureInfo.InvariantCulture) ?? "");
+                all.AddRange(await CachedAsync(key, async () =>
+                    (await Index.FindBySeriesAsync(variant, number, year, 1, rootNames, cancellationToken).ConfigureAwait(false)).ToList()).ConfigureAwait(false));
+            }
+
+            return Distinct(all.Where(e => InRoots(e, roots)));
+        }
+
+        async Task<IReadOnlyList<IndexEntry>> CachedAsync(string key, Func<Task<List<IndexEntry>>> load)
+        {
+            if (!cache.TryGetValue(key, out var value))
+            {
+                value = await load().ConfigureAwait(false);
+                cache[key] = value;
+            }
+
+            return value;
+        }
+    }
+
+    private static bool InRoots(IndexEntry entry, HashSet<string>? roots) => roots is null || roots.Contains(entry.Location.RootName);
+
+    private static List<IndexEntry> Distinct(IEnumerable<IndexEntry> entries)
+    {
+        var seen = new HashSet<FileLocation>(FileLocation.Comparer);
+        return entries.Where(e => seen.Add(e.Location)).OrderBy(e => e.Location.RootName, StringComparer.OrdinalIgnoreCase)
+            .ThenBy(e => e.Location.RelativePath, StringComparer.OrdinalIgnoreCase).ToList();
+    }
+
+    /// <summary>Series spellings to query: as written, and with a leading "The" toggled (the index compares the normalised full name).</summary>
+    private static IEnumerable<string> SeriesVariants(string series)
+    {
+        var trimmed = series.Trim();
+        yield return trimmed;
+        if (trimmed.StartsWith("the ", StringComparison.OrdinalIgnoreCase) && trimmed.Length > 4)
+        {
+            yield return trimmed[4..].TrimStart();
+        }
+        else
+        {
+            yield return "The " + trimmed;
+        }
+    }
+
+    /// <summary>Years to try: the Year attribute, then the Volume attribute when it looks like a year.</summary>
+    private static IEnumerable<int> YearCandidates(ReadingListBook book)
+    {
+        var seen = new HashSet<int>();
+        foreach (var text in new[] { book.Year, book.Volume })
+        {
+            if (int.TryParse(text?.Trim(), NumberStyles.None, CultureInfo.InvariantCulture, out var year) && year is >= 1800 and <= 2200 && seen.Add(year))
+            {
+                yield return year;
+            }
+        }
+    }
 }
