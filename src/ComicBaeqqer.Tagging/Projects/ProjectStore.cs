@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Text;
 using System.Text.Json;
 using ComicBaeqqer.Core.FileSystem;
+using ComicBaeqqer.Core.Filtering;
 using ComicBaeqqer.Core.Results;
 using ComicBaeqqer.Core.Text;
 using ComicBaeqqer.Tagging.Data;
@@ -16,17 +17,25 @@ namespace ComicBaeqqer.Tagging.Projects;
 /// Default <see cref="IProjectStore"/> (module tagging-data, docs/plans/03-projektansicht.md). All writes run in
 /// <c>BEGIN IMMEDIATE</c> transactions so parallel callers serialise on the database instead of failing with a busy snapshot.
 /// </summary>
-public sealed class ProjectStore : IProjectStore, IDisposable
+public sealed class ProjectStore : IProjectStore, ISmartProjectService, IDisposable
 {
     /// <summary>Migrations of component "projects" (v1 = <see cref="AppDatabaseSchema.Projects"/>; append later versions here).</summary>
-    public static readonly IReadOnlyList<SchemaMigration> Migrations = AppDatabaseSchema.Projects;
+    public static readonly IReadOnlyList<SchemaMigration> Migrations =
+    [
+        .. AppDatabaseSchema.Projects,
+        new(AppDatabaseSchema.ProjectsComponent, 2, """
+            ALTER TABLE projects ADD COLUMN kind TEXT NOT NULL DEFAULT 'manual';
+            ALTER TABLE projects ADD COLUMN filter_json TEXT;
+            """),
+    ];
 
     private const string ItemColumns = "item_id, project_id, root_name, relative_path, placeholder_json, sort_order, added_utc, last_status, last_message, last_run_utc";
 
     private const string ProjectColumns = "p.id, p.name, p.description, p.owner, p.shared, p.created_utc, p.modified_utc, " +
-        "(SELECT COUNT(*) FROM project_items i WHERE i.project_id = p.id)";
+        "(SELECT COUNT(*) FROM project_items i WHERE i.project_id = p.id), p.kind, p.filter_json";
 
     private readonly IMetadataIndex? _index;
+    private readonly ISmartProjectEvaluator? _smart;
     private readonly ILogger<ProjectStore> _logger;
     private readonly SemaphoreSlim _schemaLock = new(1, 1);
     private readonly Lock _eventLock = new();
@@ -41,7 +50,8 @@ public sealed class ProjectStore : IProjectStore, IDisposable
         IFileEventBus events,
         TimeProvider timeProvider,
         IMetadataIndex? index = null,
-        ILogger<ProjectStore>? logger = null)
+        ILogger<ProjectStore>? logger = null,
+        ISmartProjectEvaluator? smart = null)
     {
         Database = database;
         Policy = policy;
@@ -50,6 +60,11 @@ public sealed class ProjectStore : IProjectStore, IDisposable
         _index = index;
         _logger = logger ?? NullLogger<ProjectStore>.Instance;
         _subscription = events.Subscribe(OnFileEvent);
+        _smart = smart;
+        if (smart is not null)
+        {
+            smart.HitsChanged += RaiseChanged;
+        }
     }
 
     /// <summary>Database.</summary>
@@ -87,6 +102,12 @@ public sealed class ProjectStore : IProjectStore, IDisposable
             list.Add(MapProject(reader));
         }
 
+        await reader.DisposeAsync().ConfigureAwait(false);
+        for (var i = 0; i < list.Count; i++)
+        {
+            list[i] = await WithHitCountAsync(list[i], cancellationToken).ConfigureAwait(false);
+        }
+
         return list;
     }
 
@@ -94,8 +115,13 @@ public sealed class ProjectStore : IProjectStore, IDisposable
     public async Task<Project?> GetProjectAsync(Guid projectId, CancellationToken cancellationToken)
     {
         await EnsureSchemaAsync(cancellationToken).ConfigureAwait(false);
-        await using var connection = await Database.OpenConnectionAsync(cancellationToken).ConfigureAwait(false);
-        return await ReadProjectAsync(connection, projectId, cancellationToken).ConfigureAwait(false);
+        Project? project;
+        await using (var connection = await Database.OpenConnectionAsync(cancellationToken).ConfigureAwait(false))
+        {
+            project = await ReadProjectAsync(connection, projectId, cancellationToken).ConfigureAwait(false);
+        }
+
+        return project is null ? null : await WithHitCountAsync(project, cancellationToken).ConfigureAwait(false);
     }
 
     /// <inheritdoc />
@@ -165,15 +191,20 @@ public sealed class ProjectStore : IProjectStore, IDisposable
                     ?? throw new KeyNotFoundException($"Project {projectId} does not exist.");
                 await ExecAsync(
                     connection,
-                    "INSERT INTO projects(id, name, description, owner, shared, created_utc, modified_utc) VALUES($id, $name, $desc, $owner, 0, $now, $now)",
+                    "INSERT INTO projects(id, name, description, owner, shared, created_utc, modified_utc, kind, filter_json) VALUES($id, $name, $desc, $owner, 0, $now, $now, $kind, $filter)",
                     cancellationToken,
                     ("$id", id.ToString("D")),
                     ("$name", cleanName),
                     ("$desc", DbValue(source.Description)),
                     ("$owner", DbValue(NullIfBlank(owner))),
-                    ("$now", now)).ConfigureAwait(false);
+                    ("$now", now),
+                    ("$kind", source.Kind == ProjectKind.Smart ? KindSmart : KindManual),
+                    ("$filter", DbValue(source.FilterJson))).ConfigureAwait(false);
 
-                var items = await ReadItemsAsync(connection, projectId, cancellationToken).ConfigureAwait(false);
+                // The items of a smart project are only last-action statuses of files: a copy starts without them.
+                IReadOnlyList<ProjectItem> items = source.Kind == ProjectKind.Smart
+                    ? []
+                    : await ReadItemsAsync(connection, projectId, cancellationToken).ConfigureAwait(false);
                 foreach (var item in items)
                 {
                     await InsertItemAsync(connection, id, Guid.NewGuid(), item.Location, item.Placeholder, item.SortOrder, now, cancellationToken).ConfigureAwait(false);
@@ -183,7 +214,7 @@ public sealed class ProjectStore : IProjectStore, IDisposable
             },
             cancellationToken).ConfigureAwait(false);
         RaiseChanged(id);
-        return project;
+        return await WithHitCountAsync(project, cancellationToken).ConfigureAwait(false);
     }
 
     /// <inheritdoc />
@@ -197,6 +228,7 @@ public sealed class ProjectStore : IProjectStore, IDisposable
                 return await ExecAsync(connection, "DELETE FROM projects WHERE id = $id", cancellationToken, ("$id", projectId.ToString("D"))).ConfigureAwait(false);
             },
             cancellationToken).ConfigureAwait(false);
+        _smart?.Forget(projectId);
         if (deleted > 0)
         {
             RaiseChanged(projectId);
@@ -209,14 +241,22 @@ public sealed class ProjectStore : IProjectStore, IDisposable
     public async Task<IReadOnlyList<ProjectItem>> GetItemsAsync(Guid projectId, CancellationToken cancellationToken)
     {
         await EnsureSchemaAsync(cancellationToken).ConfigureAwait(false);
-        await using var connection = await Database.OpenConnectionAsync(cancellationToken).ConfigureAwait(false);
-        return await ReadItemsAsync(connection, projectId, cancellationToken).ConfigureAwait(false);
+        Project? project;
+        IReadOnlyList<ProjectItem> stored;
+        await using (var connection = await Database.OpenConnectionAsync(cancellationToken).ConfigureAwait(false))
+        {
+            project = await ReadProjectAsync(connection, projectId, cancellationToken).ConfigureAwait(false);
+            stored = await ReadItemsAsync(connection, projectId, cancellationToken).ConfigureAwait(false);
+        }
+
+        return project is { Kind: ProjectKind.Smart } ? await SmartItemsAsync(project, stored, cancellationToken).ConfigureAwait(false) : stored;
     }
 
     /// <inheritdoc />
     public async Task<ProjectAddResult> AddFilesAsync(Guid projectId, IReadOnlyList<FileLocation> files, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(files);
+        await EnsureManualAsync(projectId, cancellationToken).ConfigureAwait(false);
         var locations = new List<FileLocation>();
         var seen = new HashSet<FileLocation>(FileLocation.Comparer);
         var duplicatesInBatch = 0;
@@ -277,6 +317,8 @@ public sealed class ProjectStore : IProjectStore, IDisposable
         {
             return;
         }
+
+        await EnsureManualAsync(projectId, cancellationToken).ConfigureAwait(false);
 
         await WriteAsync(
             async connection =>
@@ -356,6 +398,8 @@ public sealed class ProjectStore : IProjectStore, IDisposable
             return;
         }
 
+        await EnsureManualAsync(projectId, cancellationToken).ConfigureAwait(false);
+
         var removed = await WriteAsync(
             async connection =>
             {
@@ -388,6 +432,7 @@ public sealed class ProjectStore : IProjectStore, IDisposable
     public async Task ReorderAsync(Guid projectId, IReadOnlyList<Guid> orderedItemIds, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(orderedItemIds);
+        await EnsureManualAsync(projectId, cancellationToken).ConfigureAwait(false);
         await WriteAsync(
             async connection =>
             {
@@ -440,6 +485,7 @@ public sealed class ProjectStore : IProjectStore, IDisposable
 
         // the job may report the location a renamed/converted file moved to: make sure the item already follows
         await WaitForPendingEventsAsync().ConfigureAwait(false);
+        var isSmart = await IsSmartAsync(projectId, cancellationToken).ConfigureAwait(false);
         var updated = await WriteAsync(
             async connection =>
             {
@@ -465,12 +511,28 @@ public sealed class ProjectStore : IProjectStore, IDisposable
                     pMessage.Value = DbValue(result.Message);
                     pRoot.Value = file.RootName;
                     pKey.Value = PathKey(NormalizeRelative(file.RelativePath));
-                    count += await update.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false);
+                    var changed = await update.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false);
+                    if (changed == 0 && isSmart)
+                    {
+                        // Smart projects have no item rows of their own: a row only remembers the status of the last action on a hit.
+                        var location = Canonicalize(file);
+                        await InsertItemAsync(connection, projectId, Guid.NewGuid(), location, null, 0, now, cancellationToken, ignoreDuplicate: true).ConfigureAwait(false);
+                        pRoot.Value = location.RootName;
+                        pKey.Value = PathKey(location.RelativePath);
+                        changed = await update.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false);
+                    }
+
+                    count += changed;
                 }
 
                 return count;
             },
             cancellationToken).ConfigureAwait(false);
+        if (isSmart)
+        {
+            _smart?.Forget(projectId); // the hit set may depend on the statuses ("Status der letzten Aktion")
+        }
+
         if (updated > 0)
         {
             RaiseChanged(projectId);
@@ -628,10 +690,290 @@ public sealed class ProjectStore : IProjectStore, IDisposable
     public void Dispose()
     {
         _subscription.Dispose();
+        if (_smart is not null)
+        {
+            _smart.HitsChanged -= RaiseChanged;
+        }
+
         _schemaLock.Dispose();
     }
 
     private const char CsvSeparator = ';';
+    private const string KindManual = "manual";
+    private const string KindSmart = "smart";
+
+    // ---- smart projects (docs/plans/07 section 7.5) ----
+
+    /// <inheritdoc />
+    public IReadOnlyList<FilterPreset> Presets => FilterPresets.All;
+
+    /// <inheritdoc />
+    public async Task<Project> CreateSmartAsync(string name, string? description, string? owner, bool shared, SmartProjectDefinition definition, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(definition);
+        ThrowIfInvalid(definition);
+        var cleanName = CleanName(name);
+        var id = Guid.NewGuid();
+        var now = Stamp();
+        var project = await WriteAsync(
+            async connection =>
+            {
+                await ExecAsync(
+                    connection,
+                    "INSERT INTO projects(id, name, description, owner, shared, created_utc, modified_utc, kind, filter_json) VALUES($id, $name, $desc, $owner, $shared, $now, $now, $kind, $filter)",
+                    cancellationToken,
+                    ("$id", id.ToString("D")),
+                    ("$name", cleanName),
+                    ("$desc", DbValue(NullIfBlank(description))),
+                    ("$owner", DbValue(NullIfBlank(owner))),
+                    ("$shared", shared ? 1 : 0),
+                    ("$now", now),
+                    ("$kind", KindSmart),
+                    ("$filter", definition.ToJson())).ConfigureAwait(false);
+                return (await ReadProjectAsync(connection, id, cancellationToken).ConfigureAwait(false))!;
+            },
+            cancellationToken).ConfigureAwait(false);
+        RaiseChanged(id);
+        return await WithHitCountAsync(project, cancellationToken).ConfigureAwait(false);
+    }
+
+    /// <inheritdoc />
+    public async Task<SmartProjectDefinition?> GetDefinitionAsync(Guid projectId, CancellationToken cancellationToken)
+    {
+        await EnsureSchemaAsync(cancellationToken).ConfigureAwait(false);
+        await using var connection = await Database.OpenConnectionAsync(cancellationToken).ConfigureAwait(false);
+        var project = await ReadProjectAsync(connection, projectId, cancellationToken).ConfigureAwait(false);
+        return project is null ? null : DefinitionOf(project);
+    }
+
+    /// <inheritdoc />
+    public async Task<Project> UpdateDefinitionAsync(Guid projectId, SmartProjectDefinition definition, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(definition);
+        ThrowIfInvalid(definition);
+        var project = await WriteAsync(
+            async connection =>
+            {
+                var current = await ReadProjectAsync(connection, projectId, cancellationToken).ConfigureAwait(false)
+                    ?? throw new KeyNotFoundException($"Project {projectId} does not exist.");
+                if (current.Kind != ProjectKind.Smart)
+                {
+                    throw new InvalidOperationException("Only a smart project has a filter definition.");
+                }
+
+                await ExecAsync(
+                    connection,
+                    "UPDATE projects SET filter_json = $filter, modified_utc = $now WHERE id = $id",
+                    cancellationToken,
+                    ("$filter", definition.ToJson()),
+                    ("$now", Stamp()),
+                    ("$id", projectId.ToString("D"))).ConfigureAwait(false);
+                return (await ReadProjectAsync(connection, projectId, cancellationToken).ConfigureAwait(false))!;
+            },
+            cancellationToken).ConfigureAwait(false);
+        _smart?.Forget(projectId);
+        RaiseChanged(projectId);
+        return await WithHitCountAsync(project, cancellationToken).ConfigureAwait(false);
+    }
+
+    /// <inheritdoc />
+    public async Task<Project> ConvertToManualAsync(Guid projectId, CancellationToken cancellationToken)
+    {
+        await EnsureSchemaAsync(cancellationToken).ConfigureAwait(false);
+        Project? current;
+        IReadOnlyList<ProjectItem> stored;
+        await using (var connection = await Database.OpenConnectionAsync(cancellationToken).ConfigureAwait(false))
+        {
+            current = await ReadProjectAsync(connection, projectId, cancellationToken).ConfigureAwait(false);
+            stored = await ReadItemsAsync(connection, projectId, cancellationToken).ConfigureAwait(false);
+        }
+
+        if (current is null)
+        {
+            throw new KeyNotFoundException($"Project {projectId} does not exist.");
+        }
+
+        if (current.Kind != ProjectKind.Smart)
+        {
+            throw new InvalidOperationException("The project is already a normal project.");
+        }
+
+        var hits = await SmartItemsAsync(current, stored, cancellationToken).ConfigureAwait(false);
+        var project = await WriteAsync(
+            async connection =>
+            {
+                var now = Stamp();
+                await ExecAsync(connection, "DELETE FROM project_items WHERE project_id = $id", cancellationToken, ("$id", projectId.ToString("D"))).ConfigureAwait(false);
+                foreach (var hit in hits)
+                {
+                    var itemId = Guid.NewGuid();
+                    await InsertItemAsync(connection, projectId, itemId, hit.Location, null, hit.SortOrder, now, cancellationToken, ignoreDuplicate: true).ConfigureAwait(false);
+                    if (hit.LastStatus is { } status)
+                    {
+                        await ExecAsync(
+                            connection,
+                            "UPDATE project_items SET last_status = $status, last_message = $message, last_run_utc = $run WHERE item_id = $item",
+                            cancellationToken,
+                            ("$status", status.ToString()),
+                            ("$message", DbValue(hit.LastMessage)),
+                            ("$run", DbValue(hit.LastRunUtc?.UtcDateTime.ToString("O", CultureInfo.InvariantCulture))),
+                            ("$item", itemId.ToString("D"))).ConfigureAwait(false);
+                    }
+                }
+
+                await ExecAsync(
+                    connection,
+                    "UPDATE projects SET kind = $kind, filter_json = NULL, modified_utc = $now WHERE id = $id",
+                    cancellationToken,
+                    ("$kind", KindManual),
+                    ("$now", now),
+                    ("$id", projectId.ToString("D"))).ConfigureAwait(false);
+                return (await ReadProjectAsync(connection, projectId, cancellationToken).ConfigureAwait(false))!;
+            },
+            cancellationToken).ConfigureAwait(false);
+        _smart?.Forget(projectId);
+        RaiseChanged(projectId);
+        return project;
+    }
+
+    /// <inheritdoc />
+    public Task<SmartProjectResult> PreviewAsync(SmartProjectDefinition definition, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(definition);
+        ThrowIfInvalid(definition);
+        return (_smart ?? throw new InvalidOperationException("Smart projects are not available (no evaluator registered).")).EvaluateAsync(definition, null, cancellationToken);
+    }
+
+    private static void ThrowIfInvalid(SmartProjectDefinition definition)
+    {
+        var errors = definition.Validate();
+        if (errors.Count > 0)
+        {
+            throw new ArgumentException("Invalid smart project definition: " + string.Join("; ", errors), nameof(definition));
+        }
+    }
+
+    private async Task<bool> IsSmartAsync(Guid projectId, CancellationToken cancellationToken)
+    {
+        await EnsureSchemaAsync(cancellationToken).ConfigureAwait(false);
+        await using var connection = await Database.OpenConnectionAsync(cancellationToken).ConfigureAwait(false);
+        await using var command = connection.CreateCommand();
+        command.CommandText = "SELECT kind FROM projects WHERE id = $id";
+        command.Parameters.AddWithValue("$id", projectId.ToString("D"));
+        return await command.ExecuteScalarAsync(cancellationToken).ConfigureAwait(false) is string kind && string.Equals(kind, KindSmart, StringComparison.OrdinalIgnoreCase);
+    }
+
+    private async Task EnsureManualAsync(Guid projectId, CancellationToken cancellationToken)
+    {
+        if (await IsSmartAsync(projectId, cancellationToken).ConfigureAwait(false))
+        {
+            throw new InvalidOperationException("A smart project has no manually managed files; convert it to a normal project first.");
+        }
+    }
+
+    private SmartProjectDefinition? DefinitionOf(Project project)
+    {
+        if (project.Kind != ProjectKind.Smart || string.IsNullOrWhiteSpace(project.FilterJson))
+        {
+            return null;
+        }
+
+        try
+        {
+            return SmartProjectDefinition.FromJson(project.FilterJson);
+        }
+        catch (Exception ex) when (ex is FormatException or ArgumentException)
+        {
+            _logger.LogWarning(ex, "The filter of smart project {ProjectId} is invalid", project.Id);
+            return null;
+        }
+    }
+
+    private static IReadOnlyDictionary<FileLocation, string> StatusMap(IReadOnlyList<ProjectItem> stored)
+    {
+        var map = new Dictionary<FileLocation, string>(FileLocation.Comparer);
+        foreach (var item in stored)
+        {
+            if (item.Location is not null && item.LastStatus is { } status)
+            {
+                map[item.Location] = status.ToString();
+            }
+        }
+
+        return map;
+    }
+
+    private async Task<Project> WithHitCountAsync(Project project, CancellationToken cancellationToken)
+    {
+        if (_smart is null || DefinitionOf(project) is not { } definition)
+        {
+            return project;
+        }
+
+        try
+        {
+            var count = await _smart.GetHitCountAsync(project.Id, definition, ct => LoadStatusesAsync(project.Id, ct), cancellationToken).ConfigureAwait(false);
+            return project with { ItemCount = count };
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            _logger.LogWarning(ex, "Counting the hits of smart project {ProjectId} failed", project.Id);
+            return project with { ItemCount = 0 };
+        }
+    }
+
+    private async Task<IReadOnlyDictionary<FileLocation, string>?> LoadStatusesAsync(Guid projectId, CancellationToken cancellationToken)
+    {
+        await EnsureSchemaAsync(cancellationToken).ConfigureAwait(false);
+        await using var connection = await Database.OpenConnectionAsync(cancellationToken).ConfigureAwait(false);
+        return StatusMap(await ReadItemsAsync(connection, projectId, cancellationToken).ConfigureAwait(false));
+    }
+
+    private async Task<IReadOnlyList<ProjectItem>> SmartItemsAsync(Project project, IReadOnlyList<ProjectItem> stored, CancellationToken cancellationToken)
+    {
+        if (_smart is null || DefinitionOf(project) is not { } definition)
+        {
+            return [];
+        }
+
+        var statuses = StatusMap(stored);
+        var byLocation = new Dictionary<FileLocation, ProjectItem>(FileLocation.Comparer);
+        foreach (var item in stored)
+        {
+            if (item.Location is not null)
+            {
+                byLocation[item.Location] = item;
+            }
+        }
+
+        var result = await _smart.EvaluateAsync(definition, statuses, cancellationToken).ConfigureAwait(false);
+        var items = new List<ProjectItem>(result.Hits.Count);
+        for (var i = 0; i < result.Hits.Count; i++)
+        {
+            var entry = result.Hits[i];
+            byLocation.TryGetValue(entry.Location, out var status);
+            items.Add(new ProjectItem
+            {
+                ItemId = SmartItemId(project.Id, entry.Location),
+                ProjectId = project.Id,
+                Location = entry.Location,
+                SortOrder = i,
+                AddedUtc = entry.IndexedUtc,
+                LastStatus = status?.LastStatus,
+                LastMessage = status?.LastMessage,
+                LastRunUtc = status?.LastRunUtc,
+            });
+        }
+
+        return items;
+    }
+
+    /// <summary>Stable id of a virtual item of a smart project (same file -> same id).</summary>
+    internal static Guid SmartItemId(Guid projectId, FileLocation location)
+    {
+        var bytes = System.Security.Cryptography.MD5.HashData(Encoding.UTF8.GetBytes(projectId.ToString("N") + "|" + location.RootName.ToLowerInvariant() + "|" + PathKey(location.RelativePath)));
+        return new Guid(bytes);
+    }
 
     private static string StatusLabel(OperationStatus? status) => status switch
     {
@@ -795,6 +1137,8 @@ public sealed class ProjectStore : IProjectStore, IDisposable
         CreatedUtc = ParseTime(r.GetString(5)),
         ModifiedUtc = ParseTime(r.GetString(6)),
         ItemCount = (int)r.GetInt64(7),
+        Kind = string.Equals(r.GetString(8), KindSmart, StringComparison.OrdinalIgnoreCase) ? ProjectKind.Smart : ProjectKind.Manual,
+        FilterJson = r.IsDBNull(9) ? null : r.GetString(9),
     };
 
     private static async Task<IReadOnlyList<ProjectItem>> ReadItemsAsync(SqliteConnection connection, Guid projectId, CancellationToken cancellationToken)

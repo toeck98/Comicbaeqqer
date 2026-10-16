@@ -1,5 +1,6 @@
 using ComicBaeqqer.Core.Archives;
 using ComicBaeqqer.Core.FileSystem;
+using ComicBaeqqer.Core.Filtering;
 
 namespace ComicBaeqqer.Tagging.Index;
 
@@ -62,6 +63,56 @@ public sealed record IndexEntry
 
     /// <summary>When the row was written (UTC).</summary>
     public DateTimeOffset IndexedUtc { get; init; }
+
+    // ---- additional fields for smart projects (docs/plans/07 section 7.5; schema version 2) ----
+
+    /// <summary>Cover month.</summary>
+    public int? Month { get; init; }
+
+    /// <summary>Imprint.</summary>
+    public string? Imprint { get; init; }
+
+    /// <summary>Genres.</summary>
+    public IReadOnlyList<string> Genres { get; init; } = [];
+
+    /// <summary>Tags.</summary>
+    public IReadOnlyList<string> Tags { get; init; } = [];
+
+    /// <summary>Characters.</summary>
+    public IReadOnlyList<string> Characters { get; init; } = [];
+
+    /// <summary>Teams.</summary>
+    public IReadOnlyList<string> Teams { get; init; } = [];
+
+    /// <summary>Locations.</summary>
+    public IReadOnlyList<string> Locations { get; init; } = [];
+
+    /// <summary>Story arcs.</summary>
+    public IReadOnlyList<string> StoryArcs { get; init; } = [];
+
+    /// <summary>Credits (person + role).</summary>
+    public IReadOnlyList<FilterCredit> Credits { get; init; } = [];
+
+    /// <summary>Language.</summary>
+    public string? Language { get; init; }
+
+    /// <summary>Age rating (maturity rating).</summary>
+    public string? AgeRating { get; init; }
+
+    /// <summary>Comic format (e.g. "Trade Paperback").</summary>
+    public string? ComicFormat { get; init; }
+
+    /// <summary>A page has the type FrontCover.</summary>
+    public bool HasFrontCover { get; init; }
+
+    /// <summary>The archive cannot be written without a conversion (CBR).</summary>
+    public bool ReadOnly { get; init; }
+
+    /// <summary>File creation time (UTC; "added" in smart project filters).</summary>
+    public DateTimeOffset? CreatedUtc { get; init; }
+
+    /// <summary>Numeric part of the issue number.</summary>
+    public double? IssueNumber { get; init; }
 }
 
 /// <summary>
@@ -118,4 +169,14 @@ public interface IIndexingQueue
 
     /// <summary>Raised (on a background thread) after a row was written; views refresh their columns with InvokeAsync.</summary>
     event Action<IndexEntry>? Indexed;
+}
+
+/// <summary>
+/// Raised after the metadata index changed (row written, deleted or moved). Smart projects use it for automatic refresh
+/// (docs/plans/07 section 7.5). Implemented by <see cref="MetadataIndex"/>.
+/// </summary>
+public interface IIndexChangeNotifier
+{
+    /// <summary>Raised on a background thread after a change was committed.</summary>
+    event Action? IndexChanged;
 }

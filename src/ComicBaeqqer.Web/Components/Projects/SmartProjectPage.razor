@@ -1,0 +1,374 @@
+@page "/intelligentes-projekt/neu"
+@page "/intelligentes-projekt/{ProjectId:guid}"
+@* Smart project editor (module web-dialogs-projects; docs/plans/07 section 7.5 "Intelligente Projekte"): name, filter editor with
+   AND/OR/NOT groups, presets (the quality checks of 7.4), scope (shares/folders, with/without sub folders), sort and grouping, live
+   preview with hit count, save, "In normales Projekt umwandeln". *@
+@using ComicBaeqqer.Core.Filtering
+@using ComicBaeqqer.Web.Services.Projects
+@inject ISmartProjectService Smart
+@inject IProjectStore Store
+@inject IUiDialogService Ui
+@inject NavigationManager Nav
+@inject IServiceProvider Services
+@inject ILogger<SmartProjectPage> Logger
+
+<PageTitle>@(IsNew ? "Neues intelligentes Projekt" : "Intelligentes Projekt bearbeiten") – ComicBäqqer</PageTitle>
+
+<WorkspaceFrame>
+    <CenterContent>
+        @if (_notFound)
+        {
+            <MudAlert Severity="Severity.Warning" data-testid="smart-notfound">Dieses intelligente Projekt existiert nicht (mehr).</MudAlert>
+        }
+        else if (_model is null)
+        {
+            <MudProgressLinear Indeterminate="true" />
+        }
+        else
+        {
+            <div class="cb-smart" data-testid="smart-editor">
+                <MudText Typo="Typo.h6" data-testid="smart-title">@(IsNew ? "Neues intelligentes Projekt" : "Intelligentes Projekt bearbeiten")</MudText>
+                <MudText Typo="Typo.caption" Class="cb-muted">Die Dateien ergeben sich aus dem Filter und aktualisieren sich automatisch, wenn sich der Index ändert.</MudText>
+
+                <div class="cb-smart-section">
+                    <label class="cb-smart-field">Name
+                        <input type="text" value="@_model.Name" @oninput="e => { _model.Name = e.Value?.ToString() ?? string.Empty; Touch(); }" data-testid="smart-name" />
+                    </label>
+                    <label class="cb-smart-field">Beschreibung
+                        <input type="text" value="@_model.Description" @oninput="e => { _model.Description = e.Value?.ToString() ?? string.Empty; Touch(); }" data-testid="smart-description" />
+                    </label>
+                </div>
+
+                <div class="cb-smart-section">
+                    <h3>Filter</h3>
+                    <label class="cb-smart-field">Vorlage
+                        <select @onchange="OnPresetChanged" data-testid="smart-preset">
+                            <option value="">– Qualitätsprüfung als Vorlage wählen –</option>
+                            @foreach (var preset in Smart.Presets)
+                            {
+                                <option value="@preset.Id" title="@preset.Description">@preset.Name</option>
+                            }
+                        </select>
+                    </label>
+                    <FilterNodeEditor Node="_model.Root" OnChanged="Touch" />
+                </div>
+
+                <div class="cb-smart-section" data-testid="smart-scope">
+                    <h3>Bereich</h3>
+                    <MudText Typo="Typo.caption" Class="cb-muted">Ohne Eintrag werden alle Freigaben durchsucht.</MudText>
+                    @foreach (var row in _model.Scope)
+                    {
+                        var r = row;
+                        <div class="cb-smart-row" data-testid="smart-scope-row">
+                            <select value="@r.RootName" @onchange="e => { r.RootName = e.Value?.ToString() ?? string.Empty; Touch(); }" aria-label="Freigabe" data-testid="smart-scope-root">
+                                @foreach (var root in RootNames)
+                                {
+                                    <option value="@root">@root</option>
+                                }
+                            </select>
+                            <input type="text" value="@r.FolderPath" placeholder="Ordner (leer = ganze Freigabe)" @oninput="e => { r.FolderPath = e.Value?.ToString() ?? string.Empty; Touch(); }" aria-label="Ordner" data-testid="smart-scope-folder" />
+                            <label><input type="checkbox" checked="@r.Recursive" @onchange="e => { r.Recursive = e.Value is true; Touch(); }" data-testid="smart-scope-recursive" /> mit Unterordnern</label>
+                            <button type="button" class="cb-smart-btn" @onclick="() => RemoveScope(r)" aria-label="Bereich entfernen" data-testid="smart-scope-remove">&#x2715;</button>
+                        </div>
+                    }
+
+                    <button type="button" class="cb-smart-btn" @onclick="AddScope" data-testid="smart-scope-add">+ Bereich hinzufügen</button>
+                </div>
+
+                <div class="cb-smart-section" data-testid="smart-sort">
+                    <h3>Sortierung und Gruppierung</h3>
+                    <MudText Typo="Typo.caption" Class="cb-muted">Ohne Eintrag: Serie, Nummer, Jahr (natürliche Sortierung, Nummern numerisch).</MudText>
+                    @foreach (var row in _model.Sort)
+                    {
+                        var r = row;
+                        <div class="cb-smart-row" data-testid="smart-sort-row">
+                            <select value="@r.Field" @onchange="e => { r.Field = Enum.TryParse<FilterField>(e.Value?.ToString(), out var f) ? f : r.Field; Touch(); }" aria-label="Sortierfeld" data-testid="smart-sort-field">
+                                @foreach (var field in FilterLabels.SortableFields)
+                                {
+                                    <option value="@field">@FilterLabels.Field(field)</option>
+                                }
+                            </select>
+                            <label><input type="checkbox" checked="@r.Descending" @onchange="e => { r.Descending = e.Value is true; Touch(); }" data-testid="smart-sort-desc" /> absteigend</label>
+                            <button type="button" class="cb-smart-btn" @onclick="() => RemoveSort(r)" aria-label="Sortierung entfernen" data-testid="smart-sort-remove">&#x2715;</button>
+                        </div>
+                    }
+
+                    <button type="button" class="cb-smart-btn" @onclick="AddSort" data-testid="smart-sort-add">+ Sortierung hinzufügen</button>
+                    <label class="cb-smart-field">Gruppieren nach
+                        <select value="@(_model.GroupBy?.ToString() ?? string.Empty)" @onchange="OnGroupChanged" data-testid="smart-group">
+                            <option value="">– keine Gruppierung –</option>
+                            @foreach (var field in FilterLabels.SortableFields)
+                            {
+                                <option value="@field">@FilterLabels.Field(field)</option>
+                            }
+                        </select>
+                    </label>
+                </div>
+
+                @if (_errors.Count > 0)
+                {
+                    <MudAlert Severity="Severity.Error" Dense="true" Class="my-1" data-testid="smart-errors">
+                        Der Filter ist ungültig:
+                        <ul>
+                            @foreach (var error in _errors)
+                            {
+                                <li>@error</li>
+                            }
+                        </ul>
+                    </MudAlert>
+                }
+
+                <div class="cb-smart-section" data-testid="smart-preview">
+                    <h3>Vorschau</h3>
+                    <button type="button" class="cb-smart-btn" disabled="@(_errors.Count > 0 || _previewing)" @onclick="PreviewAsync" data-testid="smart-preview-run">Treffer anzeigen</button>
+                    @if (_previewError is not null)
+                    {
+                        <MudAlert Severity="Severity.Error" Dense="true" Class="my-1" data-testid="smart-preview-error">@_previewError</MudAlert>
+                    }
+                    else if (_preview is not null)
+                    {
+                        <div data-testid="smart-hit-count">@HitCountText</div>
+                        @if (_preview.PendingReindex > 0)
+                        {
+                            <MudText Typo="Typo.caption" Class="cb-muted" data-testid="smart-pending">@PendingText</MudText>
+                        }
+
+                        <ul class="cb-smart-hits" data-testid="smart-hits">
+                            @foreach (var hit in _preview.Hits.Take(PreviewLimit))
+                            {
+                                <li>@hit.Location.RootName: @hit.Location.RelativePath</li>
+                            }
+                        </ul>
+                        @if (_preview.Hits.Count > PreviewLimit)
+                        {
+                            <MudText Typo="Typo.caption" Class="cb-muted">… und @(_preview.Hits.Count - PreviewLimit) weitere</MudText>
+                        }
+                    }
+                </div>
+
+                <div class="cb-smart-buttons">
+                    <MudButton Variant="Variant.Filled" Color="Color.Primary" Disabled="@(!CanSave)" OnClick="SaveAsync" data-testid="smart-save">@(IsNew ? "Anlegen" : "Speichern")</MudButton>
+                    <MudButton OnClick="Cancel" data-testid="smart-cancel">Abbrechen</MudButton>
+                    @if (!IsNew)
+                    {
+                        <MudButton OnClick="ConvertAsync" data-testid="smart-convert" title="Friert die aktuelle Trefferliste ein; danach lassen sich Dateien von Hand hinzufügen und entfernen.">In normales Projekt umwandeln</MudButton>
+                    }
+                </div>
+            </div>
+        }
+    </CenterContent>
+</WorkspaceFrame>
+
+@code {
+    private const int PreviewLimit = 20;
+
+    private SmartProjectEditModel? _model;
+    private Project? _project;
+    private IReadOnlyList<string> _errors = [];
+    private SmartProjectResult? _preview;
+    private string? _previewError;
+    private bool _previewing;
+    private bool _notFound;
+    private Guid? _loadedFor;
+
+    /// <summary>Project id of an existing smart project; null = new.</summary>
+    [Parameter]
+    public Guid? ProjectId { get; set; }
+
+    private bool IsNew => ProjectId is null;
+
+    private IFileAccessPolicy? Policy => Services.GetService<IFileAccessPolicy>();
+
+    private IEnumerable<string> RootNames => Policy?.Roots.Select(r => r.Name) ?? [];
+
+    private bool CanSave => _model is not null && _errors.Count == 0 && !string.IsNullOrWhiteSpace(_model.Name);
+
+    private string HitCountText => _preview!.Hits.Count == 1 ? "1 Treffer" : $"{_preview.Hits.Count} Treffer";
+
+    private string PendingText => _preview!.PendingReindex == 1
+        ? "1 Datei wird noch neu indiziert und ist noch nicht berücksichtigt."
+        : $"{_preview.PendingReindex} Dateien werden noch neu indiziert und sind noch nicht berücksichtigt.";
+
+    protected override async Task OnParametersSetAsync()
+    {
+        if (_model is not null && _loadedFor == ProjectId)
+        {
+            return;
+        }
+
+        _loadedFor = ProjectId;
+        _notFound = false;
+        _preview = null;
+        _previewError = null;
+        if (ProjectId is not { } id)
+        {
+            _project = null;
+            _model = new SmartProjectEditModel();
+            Revalidate();
+            return;
+        }
+
+        try
+        {
+            _project = await Store.GetProjectAsync(id, CancellationToken.None);
+            var definition = _project is { Kind: ProjectKind.Smart } ? await Smart.GetDefinitionAsync(id, CancellationToken.None) : null;
+            if (_project is null || definition is null)
+            {
+                _notFound = true;
+                return;
+            }
+
+            _model = SmartProjectEditModel.From(_project.Name, _project.Description, definition);
+            Revalidate();
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            Logger.LogWarning(ex, "Opening smart project {ProjectId} failed", id);
+            _notFound = true;
+            await Ui.ShowErrorAsync("Intelligentes Projekt", "Das Projekt konnte nicht geöffnet werden: " + ex.Message);
+        }
+    }
+
+    private void Touch()
+    {
+        Revalidate();
+        _preview = null;
+        _previewError = null;
+    }
+
+    private void Revalidate() => _errors = _model is null ? [] : _model.ToDefinition().Validate();
+
+    private void OnPresetChanged(ChangeEventArgs e)
+    {
+        if (Smart.Presets.FirstOrDefault(p => p.Id == e.Value?.ToString()) is { } preset && _model is not null)
+        {
+            _model.ApplyPreset(preset);
+            if (string.IsNullOrWhiteSpace(_model.Name))
+            {
+                _model.Name = preset.Name;
+            }
+
+            Touch();
+        }
+    }
+
+    private void OnGroupChanged(ChangeEventArgs e)
+    {
+        _model!.GroupBy = Enum.TryParse<FilterField>(e.Value?.ToString(), out var field) ? field : null;
+        Touch();
+    }
+
+    private void AddScope()
+    {
+        _model!.Scope.Add(new ScopeRowModel { RootName = RootNames.FirstOrDefault() ?? string.Empty });
+        Touch();
+    }
+
+    private void RemoveScope(ScopeRowModel row)
+    {
+        _model!.Scope.Remove(row);
+        Touch();
+    }
+
+    private void AddSort()
+    {
+        _model!.Sort.Add(new SortRowModel());
+        Touch();
+    }
+
+    private void RemoveSort(SortRowModel row)
+    {
+        _model!.Sort.Remove(row);
+        Touch();
+    }
+
+    private async Task PreviewAsync()
+    {
+        if (_model is null || _errors.Count > 0)
+        {
+            return;
+        }
+
+        _previewing = true;
+        _previewError = null;
+        try
+        {
+            _preview = await Smart.PreviewAsync(_model.ToDefinition(), CancellationToken.None);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            Logger.LogWarning(ex, "Smart project preview failed");
+            _preview = null;
+            _previewError = "Die Vorschau ist fehlgeschlagen: " + ex.Message;
+        }
+        finally
+        {
+            _previewing = false;
+        }
+    }
+
+    private async Task SaveAsync()
+    {
+        if (_model is null || !CanSave)
+        {
+            return;
+        }
+
+        var definition = _model.ToDefinition();
+        var name = _model.Name.Trim();
+        var description = string.IsNullOrWhiteSpace(_model.Description) ? null : _model.Description.Trim();
+        try
+        {
+            Project saved;
+            if (ProjectId is { } id)
+            {
+                await Store.UpdateAsync(id, name, description, _project?.Shared ?? false, CancellationToken.None);
+                saved = await Smart.UpdateDefinitionAsync(id, definition, CancellationToken.None);
+            }
+            else
+            {
+                var owner = Services.GetService<IUserContext>() is { } user ? await user.GetProjectOwnerAsync() : null;
+                saved = await Smart.CreateSmartAsync(name, description, owner, false, definition, CancellationToken.None);
+            }
+
+            Nav.NavigateTo("/projekt/" + saved.Id);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            Logger.LogWarning(ex, "Saving smart project failed");
+            await Ui.ShowErrorAsync("Intelligentes Projekt", "Das Projekt konnte nicht gespeichert werden: " + ex.Message);
+        }
+    }
+
+    private async Task ConvertAsync()
+    {
+        if (ProjectId is not { } id)
+        {
+            return;
+        }
+
+        var yes = await Ui.ConfirmAsync(
+            "In normales Projekt umwandeln",
+            "Die aktuelle Trefferliste wird eingefroren. Danach aktualisiert sich das Projekt nicht mehr automatisch; Dateien lassen sich von Hand hinzufügen und entfernen.",
+            "Umwandeln",
+            "Abbrechen");
+        if (!yes)
+        {
+            return;
+        }
+
+        try
+        {
+            await Smart.ConvertToManualAsync(id, CancellationToken.None);
+            Ui.Notify("Das Projekt ist jetzt ein normales Projekt.", NotificationLevel.Success);
+            Nav.NavigateTo("/projekt/" + id);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            Logger.LogWarning(ex, "Converting smart project {ProjectId} failed", id);
+            await Ui.ShowErrorAsync("In normales Projekt umwandeln", "Die Umwandlung ist fehlgeschlagen: " + ex.Message);
+        }
+    }
+
+    private void Cancel() => Nav.NavigateTo(ProjectId is { } id ? "/projekt/" + id : "/");
+}

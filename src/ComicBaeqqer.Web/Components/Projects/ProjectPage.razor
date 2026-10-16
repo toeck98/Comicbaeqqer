@@ -7,6 +7,7 @@
 @inject IFileSetFactory Factory
 @inject IWorkspace Workspace
 @inject IProjectStore Store
+@inject IServiceProvider Services
 @inject IUiDialogService Ui
 @inject NavigationManager Nav
 @inject IJSRuntime JS
@@ -39,6 +40,10 @@
                 }
 
                 <MudText Typo="Typo.caption" data-testid="project-counts">@CountsText</MudText>
+                @if (IsSmart)
+                {
+                    <MudText Typo="Typo.caption" Class="cb-muted" data-testid="project-smart-hint">Intelligentes Projekt: Die Dateien ergeben sich aus dem Filter und aktualisieren sich automatisch.</MudText>
+                }
             </div>
 
             <div class="cb-project-bar">
@@ -59,7 +64,15 @@
                 </label>
                 <MudButton Size="Size.Small" StartIcon="@Icons.Material.Filled.Refresh" OnClick="ReloadAsync" data-testid="project-refresh">Aktualisieren</MudButton>
                 <MudButton Size="Size.Small" Disabled="@(_set.ProblemCount == 0)" OnClick="SelectProblemsAsync" data-testid="project-select-problems">Probleme auswählen</MudButton>
-                <MudButton Size="Size.Small" Disabled="@(Workspace.Selection.Count == 0)" OnClick="RemoveSelectedAsync" data-testid="project-remove">Aus Projekt entfernen</MudButton>
+                @if (IsSmart)
+                {
+                    <MudButton Size="Size.Small" StartIcon="@Icons.Material.Filled.FilterAlt" OnClick="EditFilter" data-testid="project-edit-filter">Filter bearbeiten</MudButton>
+                    <MudButton Size="Size.Small" OnClick="ConvertAsync" title="Friert die aktuelle Trefferliste ein" data-testid="project-convert">In normales Projekt umwandeln</MudButton>
+                }
+                else
+                {
+                    <MudButton Size="Size.Small" Disabled="@(Workspace.Selection.Count == 0)" OnClick="RemoveSelectedAsync" data-testid="project-remove">Aus Projekt entfernen</MudButton>
+                }
                 <MudButton Size="Size.Small" Disabled="@(Workspace.Selection.Count == 0)" OnClick="ShowInExplorer" data-testid="project-show">Im Explorer zeigen</MudButton>
                 <MudButton Size="Size.Small" StartIcon="@Icons.Material.Filled.Download" Disabled="@_exporting" OnClick="ExportCsvAsync" data-testid="project-export">CSV exportieren</MudButton>
             </div>
@@ -72,6 +85,7 @@
 @code {
     private ProjectFileSet? _set;
     private ProjectList? _list;
+    private ISmartProjectService? Smart => Services.GetService<ISmartProjectService>();
     private Guid _loadedId;
     private bool _exporting;
     private bool _disposed;
@@ -102,6 +116,40 @@
     }
 
     private bool _subscribed;
+
+    private bool IsSmart => _set?.Project?.Kind == ProjectKind.Smart;
+
+    private void EditFilter() => Nav.NavigateTo("/intelligentes-projekt/" + ProjectId);
+
+    private async Task ConvertAsync()
+    {
+        var yes = await Ui.ConfirmAsync(
+            "In normales Projekt umwandeln",
+            "Die aktuelle Trefferliste wird eingefroren. Danach aktualisiert sich das Projekt nicht mehr automatisch; Dateien lassen sich von Hand hinzufügen und entfernen.",
+            "Umwandeln",
+            "Abbrechen");
+        if (!yes)
+        {
+            return;
+        }
+
+        try
+        {
+            if (Smart is null)
+            {
+                return;
+            }
+
+            await Smart.ConvertToManualAsync(ProjectId, CancellationToken.None);
+            Ui.Notify("Das Projekt ist jetzt ein normales Projekt.", NotificationLevel.Success);
+            await ReloadAsync();
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            Logger.LogWarning(ex, "Converting smart project {ProjectId} failed", ProjectId);
+            await Ui.ShowErrorAsync("In normales Projekt umwandeln", "Die Umwandlung ist fehlgeschlagen: " + ex.Message);
+        }
+    }
 
     protected override async Task OnParametersSetAsync()
     {

@@ -39,6 +39,7 @@ public static class TaggingServiceCollectionExtensions
 
         // Projects + reading lists (tagging-data)
         services.TryAddSingleton<IProjectStore, ProjectStore>();
+        services.AddComicBaeqqerSmartProjects();
         services.TryAddSingleton<IReadingListMatcher, ReadingListMatcher>();
         services.TryAddSingleton<IVolumeAssignmentStore, VolumeAssignmentStore>();
 

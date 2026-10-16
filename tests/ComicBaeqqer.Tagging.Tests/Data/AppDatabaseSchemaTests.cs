@@ -23,8 +23,11 @@ public sealed class AppDatabaseSchemaTests : IDisposable
         await database.EnsureSchemaAsync(AppDatabaseSchema.All, TestContext.Current.CancellationToken);
         await database.EnsureSchemaAsync(AppDatabaseSchema.All, TestContext.Current.CancellationToken);
 
-        Assert.Same(AppDatabaseSchema.MetadataIndex, MetadataIndex.Migrations);
-        Assert.Same(AppDatabaseSchema.Projects, ProjectStore.Migrations);
+        // v1 stays frozen in AppDatabaseSchema; later versions are appended by the owning stores (E7: smart projects).
+        Assert.Equal(AppDatabaseSchema.MetadataIndex, MetadataIndex.Migrations.Take(AppDatabaseSchema.MetadataIndex.Count));
+        Assert.Equal(AppDatabaseSchema.Projects, ProjectStore.Migrations.Take(AppDatabaseSchema.Projects.Count));
+        Assert.All(MetadataIndex.Migrations.Skip(AppDatabaseSchema.MetadataIndex.Count), m => Assert.True(m.Version > 1));
+        Assert.All(ProjectStore.Migrations.Skip(AppDatabaseSchema.Projects.Count), m => Assert.True(m.Version > 1));
         Assert.Same(AppDatabaseSchema.VolumeAssignments, VolumeAssignmentStore.Migrations);
 
         await using var connection = await database.OpenConnectionAsync(TestContext.Current.CancellationToken);

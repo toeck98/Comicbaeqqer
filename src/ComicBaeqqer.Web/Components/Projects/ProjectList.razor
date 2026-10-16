@@ -79,7 +79,7 @@
     [Parameter, EditorRequired]
     public ProjectFileSet Set { get; set; } = default!;
 
-    private bool CanReorder => Set.ViewMode == ProjectViewMode.CustomOrder && Set.StatusFilter == ProjectStatusFilter.All;
+    private bool CanReorder => Set.ViewMode == ProjectViewMode.CustomOrder && Set.StatusFilter == ProjectStatusFilter.All && Set.Project?.Kind != ProjectKind.Smart;
 
     private bool AllSelected => SelectableCount > 0 && _selection.Count == SelectableCount;
 

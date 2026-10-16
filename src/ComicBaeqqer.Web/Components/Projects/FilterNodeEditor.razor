@@ -1,0 +1,184 @@
+@* Filter editor node (module web-dialogs-projects; docs/plans/07 section 7.5 "Filter-Editor"): a group (UND/ODER, nicht, nested
+   groups) or a condition (field, operator, operands). Recursive; edits the mutable FilterNodeModel in place and notifies the parent. *@
+@using ComicBaeqqer.Core.Filtering
+@using FilterOperator = ComicBaeqqer.Core.Filtering.FilterOperator
+@using ComicBaeqqer.Web.Services.Projects
+
+@if (Node.Kind == FilterNodeKind.Group)
+{
+    <div class="cb-fn cb-fn-group" data-testid="filter-group" data-depth="@Depth">
+        <div class="cb-fn-head">
+            <label class="cb-fn-not"><input type="checkbox" checked="@Node.Negate" @onchange="e => SetNegate(e)" data-testid="filter-negate" /> nicht</label>
+            <select value="@Node.Mode" @onchange="SetMode" aria-label="Verknüpfung" data-testid="filter-mode">
+                <option value="@FilterGroupMode.And">Alle Bedingungen müssen zutreffen (UND)</option>
+                <option value="@FilterGroupMode.Or">Mindestens eine Bedingung muss zutreffen (ODER)</option>
+            </select>
+            <button type="button" class="cb-fn-btn" @onclick="AddCondition" data-testid="filter-add-condition">+ Bedingung</button>
+            <button type="button" class="cb-fn-btn" @onclick="AddGroup" data-testid="filter-add-group">+ Gruppe</button>
+            @if (OnRemove.HasDelegate)
+            {
+                <button type="button" class="cb-fn-btn cb-fn-remove" @onclick="OnRemove" title="Gruppe entfernen" aria-label="Gruppe entfernen" data-testid="filter-remove">&#x2715;</button>
+            }
+        </div>
+        @if (Node.Children.Count == 0)
+        {
+            <div class="cb-fn-empty" data-testid="filter-empty">Keine Bedingung – alle Dateien im Bereich treffen zu.</div>
+        }
+
+        @foreach (var child in Node.Children)
+        {
+            var c = child;
+            <FilterNodeEditor Node="c" Depth="@(Depth + 1)" OnChanged="NotifyAsync" OnRemove="@(() => RemoveChildAsync(c))" />
+        }
+    </div>
+}
+else
+{
+    <div class="cb-fn cb-fn-condition" data-testid="filter-condition">
+        <label class="cb-fn-not"><input type="checkbox" checked="@Node.Negate" @onchange="e => SetNegate(e)" data-testid="filter-negate" /> nicht</label>
+        <select value="@Node.Field" @onchange="SetField" aria-label="Feld" data-testid="filter-field">
+            @foreach (var info in FilterFieldInfo.All)
+            {
+                <option value="@info.Field">@FilterLabels.Field(info.Field)</option>
+            }
+        </select>
+        @if (Node.Info.Kind != FilterValueKind.Bool)
+        {
+            <select value="@Node.Operator" @onchange="SetOperator" aria-label="Vergleich" data-testid="filter-operator">
+                @foreach (var op in Node.Info.Operators)
+                {
+                    <option value="@op">@FilterLabels.Operator(Node.Field, op)</option>
+                }
+            </select>
+        }
+
+        @switch (Node.Shape)
+        {
+            case OperandShape.Single:
+                <input type="@Node.InputType" step="any" value="@Node.Value" @oninput="e => SetValue(e)" aria-label="Wert" data-testid="filter-value" />
+                @if (Node.Operator == FilterOperator.InLastDays)
+                {
+                    <span class="cb-fn-unit">Tage</span>
+                }
+
+                break;
+            case OperandShape.Two:
+                <input type="@Node.InputType" step="any" value="@Node.Value" @oninput="e => SetValue(e)" aria-label="Von" data-testid="filter-value" />
+                <span class="cb-fn-unit">und</span>
+                <input type="@Node.InputType" step="any" value="@Node.Value2" @oninput="e => SetValue2(e)" aria-label="Bis" data-testid="filter-value2" />
+                break;
+            case OperandShape.List:
+                <input type="text" class="cb-fn-list" value="@Node.ValuesText" placeholder="Wert 1; Wert 2; …" @oninput="e => SetValues(e)" aria-label="Werte" data-testid="filter-values" />
+                break;
+            case OperandShape.Bool:
+                <select value="@Node.Value" @onchange="e => SetBool(e)" aria-label="Wahrheitswert" data-testid="filter-bool">
+                    <option value="true">ja</option>
+                    <option value="false">nein</option>
+                </select>
+                break;
+            case OperandShape.Credit:
+                <input type="text" value="@Node.Value" placeholder="Person (optional)" @oninput="e => SetValue(e)" aria-label="Person" data-testid="filter-value" />
+                <input type="text" value="@Node.Value2" placeholder="Rolle (optional, z. B. Writer)" @oninput="e => SetValue2(e)" aria-label="Rolle" data-testid="filter-value2" />
+                break;
+        }
+
+        @if (OnRemove.HasDelegate)
+        {
+            <button type="button" class="cb-fn-btn cb-fn-remove" @onclick="OnRemove" title="Bedingung entfernen" aria-label="Bedingung entfernen" data-testid="filter-remove">&#x2715;</button>
+        }
+    </div>
+}
+
+@code {
+    /// <summary>The node to edit (changed in place).</summary>
+    [Parameter, EditorRequired]
+    public FilterNodeModel Node { get; set; } = default!;
+
+    /// <summary>Nesting depth (0 = root).</summary>
+    [Parameter]
+    public int Depth { get; set; }
+
+    /// <summary>Raised after every change.</summary>
+    [Parameter]
+    public EventCallback OnChanged { get; set; }
+
+    /// <summary>Removes this node from its parent (not set for the root).</summary>
+    [Parameter]
+    public EventCallback OnRemove { get; set; }
+
+    private Task NotifyAsync() => OnChanged.InvokeAsync();
+
+    private Task SetNegate(ChangeEventArgs e)
+    {
+        Node.Negate = e.Value is true;
+        return NotifyAsync();
+    }
+
+    private Task SetMode(ChangeEventArgs e)
+    {
+        Node.Mode = Enum.TryParse<FilterGroupMode>(e.Value?.ToString(), out var mode) ? mode : FilterGroupMode.And;
+        return NotifyAsync();
+    }
+
+    private Task AddCondition()
+    {
+        Node.Children.Add(FilterNodeModel.NewCondition());
+        return NotifyAsync();
+    }
+
+    private Task AddGroup()
+    {
+        Node.Children.Add(FilterNodeModel.NewGroup());
+        return NotifyAsync();
+    }
+
+    private Task RemoveChildAsync(FilterNodeModel child)
+    {
+        Node.Children.Remove(child);
+        return NotifyAsync();
+    }
+
+    private Task SetField(ChangeEventArgs e)
+    {
+        if (Enum.TryParse<FilterField>(e.Value?.ToString(), out var field))
+        {
+            Node.SetField(field);
+        }
+
+        return NotifyAsync();
+    }
+
+    private Task SetOperator(ChangeEventArgs e)
+    {
+        if (Enum.TryParse<FilterOperator>(e.Value?.ToString(), out var op))
+        {
+            Node.SetOperator(op);
+        }
+
+        return NotifyAsync();
+    }
+
+    private Task SetValue(ChangeEventArgs e)
+    {
+        Node.Value = e.Value?.ToString() ?? "";
+        return NotifyAsync();
+    }
+
+    private Task SetValue2(ChangeEventArgs e)
+    {
+        Node.Value2 = e.Value?.ToString() ?? "";
+        return NotifyAsync();
+    }
+
+    private Task SetValues(ChangeEventArgs e)
+    {
+        Node.ValuesText = e.Value?.ToString() ?? "";
+        return NotifyAsync();
+    }
+
+    private Task SetBool(ChangeEventArgs e)
+    {
+        Node.Value = e.Value?.ToString() == "false" ? "false" : "true";
+        return NotifyAsync();
+    }
+}

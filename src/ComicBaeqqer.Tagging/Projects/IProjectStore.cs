@@ -7,6 +7,16 @@ using ComicBaeqqer.Tagging.Index;
 
 namespace ComicBaeqqer.Tagging.Projects;
 
+/// <summary>Kind of a project (<c>projects.kind</c>).</summary>
+public enum ProjectKind
+{
+    /// <summary>Files are added and removed by hand.</summary>
+    Manual,
+
+    /// <summary>Files result from a filter over the metadata index and refresh automatically.</summary>
+    Smart,
+}
+
 /// <summary>A project (docs/plans/03-projektansicht.md "Speicherung", table <c>projects</c>).</summary>
 public sealed record Project
 {
@@ -25,8 +35,14 @@ public sealed record Project
     /// <summary>With auth: visible to everybody.</summary>
     public bool Shared { get; init; }
 
-    /// <summary>Number of items (incl. placeholders).</summary>
+    /// <summary>Number of items (incl. placeholders); for smart projects the (cached) hit count.</summary>
     public int ItemCount { get; init; }
+
+    /// <summary>Manual project or smart project (docs/plans/07 section 7.5).</summary>
+    public ProjectKind Kind { get; init; } = ProjectKind.Manual;
+
+    /// <summary>Serialized <c>SmartProjectDefinition</c> of a smart project (null for manual projects).</summary>
+    public string? FilterJson { get; init; }
 
     /// <summary>Created (UTC).</summary>
     public DateTimeOffset CreatedUtc { get; init; }
