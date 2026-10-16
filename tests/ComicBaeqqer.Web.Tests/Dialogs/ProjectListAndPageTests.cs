@@ -463,7 +463,8 @@ public sealed class ProjectPageTests : ProjectComponentTestBase
         var page = Open(Env.Item(Env.Touch("Comics", "a.cbz"), 0));
         await Eventually(() => Assert.Equal("Mein/Projekt", page.Find("[data-testid='project-title']").TextContent));
 
-        await page.Find("[data-testid='project-export']").ClickAsync(new());
+        await page.InvokeAsync(() => page.Find("[data-testid='project-export']").Click());
+        await Eventually(() => Assert.Single(module.Invocations["downloadFile"]));
 
         var call = Assert.Single(module.Invocations["downloadFile"]);
         Assert.Equal("Mein_Projekt.csv", call.Arguments[0]);

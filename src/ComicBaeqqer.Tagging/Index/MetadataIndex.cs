@@ -265,8 +265,9 @@ public sealed class MetadataIndex : IMetadataIndex, IDisposable
     /// <inheritdoc />
     public void Dispose()
     {
+        // _schemaLock is intentionally not disposed: background event handlers may still be running and a
+        // SemaphoreSlim without a wait handle holds no unmanaged resources.
         _subscription.Dispose();
-        _schemaLock.Dispose();
     }
 
     private static string PathKey(string relativePath) => OperatingSystem.IsWindows() ? UnicodeText.CaseFold(relativePath) : relativePath;
