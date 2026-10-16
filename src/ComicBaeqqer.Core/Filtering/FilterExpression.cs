@@ -132,6 +132,10 @@ public sealed record FilterExpression
         return errors;
     }
 
+    /// <summary>Whether any condition of the tree tests <paramref name="field"/>.</summary>
+    public bool UsesField(FilterField field) =>
+        Kind == FilterNodeKind.Condition ? Field == field : (Children ?? []).Any(c => c is not null && c.UsesField(field));
+
     /// <summary>Whether <see cref="Validate"/> reports no problem.</summary>
     public bool IsValid => Validate().Count == 0;
 

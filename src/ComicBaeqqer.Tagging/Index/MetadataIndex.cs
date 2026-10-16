@@ -4,6 +4,7 @@ using System.Security.Cryptography;
 using System.Text.Json;
 using ComicBaeqqer.Core.Archives;
 using ComicBaeqqer.Core.FileSystem;
+using ComicBaeqqer.Core.Filtering;
 using ComicBaeqqer.Core.Metadata;
 using ComicBaeqqer.Core.Text;
 using ComicBaeqqer.Online.Sources;
@@ -16,14 +17,46 @@ using Microsoft.Extensions.Logging.Abstractions;
 namespace ComicBaeqqer.Tagging.Index;
 
 /// <summary>Default <see cref="IMetadataIndex"/> (module tagging-data).</summary>
-public sealed class MetadataIndex : IMetadataIndex, IDisposable
+public sealed class MetadataIndex : IMetadataIndex, IIndexChangeNotifier, IDisposable
 {
-    /// <summary>Migrations of component "metadata-index" (v1 = <see cref="AppDatabaseSchema.MetadataIndex"/>; append later versions here).</summary>
-    public static readonly IReadOnlyList<SchemaMigration> Migrations = AppDatabaseSchema.MetadataIndex;
+    /// <summary>Marker of rows that carry all columns of schema version 2 (<c>detail_level</c>); older rows are re-indexed in the background.</summary>
+    public const int CurrentDetailLevel = 1;
+
+    /// <summary>Migrations of component "metadata-index" (v1 = <see cref="AppDatabaseSchema.MetadataIndex"/>; later versions are appended here).</summary>
+    public static readonly IReadOnlyList<SchemaMigration> Migrations =
+    [
+        .. AppDatabaseSchema.MetadataIndex,
+        new(AppDatabaseSchema.MetadataIndexComponent, 2, """
+            ALTER TABLE metadata_index ADD COLUMN month INTEGER;
+            ALTER TABLE metadata_index ADD COLUMN imprint TEXT;
+            ALTER TABLE metadata_index ADD COLUMN genres TEXT;
+            ALTER TABLE metadata_index ADD COLUMN tags TEXT;
+            ALTER TABLE metadata_index ADD COLUMN characters TEXT;
+            ALTER TABLE metadata_index ADD COLUMN teams TEXT;
+            ALTER TABLE metadata_index ADD COLUMN locations TEXT;
+            ALTER TABLE metadata_index ADD COLUMN story_arcs TEXT;
+            ALTER TABLE metadata_index ADD COLUMN credits TEXT;
+            ALTER TABLE metadata_index ADD COLUMN language TEXT;
+            ALTER TABLE metadata_index ADD COLUMN age_rating TEXT;
+            ALTER TABLE metadata_index ADD COLUMN comic_format TEXT;
+            ALTER TABLE metadata_index ADD COLUMN has_front_cover INTEGER NOT NULL DEFAULT 0;
+            ALTER TABLE metadata_index ADD COLUMN read_only INTEGER NOT NULL DEFAULT 0;
+            ALTER TABLE metadata_index ADD COLUMN created_utc TEXT;
+            ALTER TABLE metadata_index ADD COLUMN issue_num REAL;
+            ALTER TABLE metadata_index ADD COLUMN detail_level INTEGER NOT NULL DEFAULT 0;
+            CREATE INDEX ix_metadata_index_year ON metadata_index(year);
+            CREATE INDEX ix_metadata_index_publisher ON metadata_index(publisher);
+            """),
+    ];
 
     private const string Columns =
         "root_name, relative_path, file_size, mtime_utc, format, extension_mismatch, has_tags, series, issue, year, publisher, volume, title, " +
-        "page_count, cover_hash, source_issue_id, source_series_id, read_error, capabilities_json, indexed_utc";
+        "page_count, cover_hash, source_issue_id, source_series_id, read_error, capabilities_json, indexed_utc, " +
+        "month, imprint, genres, tags, characters, teams, locations, story_arcs, credits, language, age_rating, comic_format, " +
+        "has_front_cover, read_only, created_utc, issue_num";
+
+    /// <summary>The column list (in <see cref="Map"/> order) for queries on <c>metadata_index</c>.</summary>
+    internal static string SelectColumns => Columns;
 
     private static readonly string[] ComicExtensions = [".cbz", ".cbr", ".cb7", ".cbt", ".zip", ".rar", ".7z", ".tar"];
 
@@ -58,6 +91,9 @@ public sealed class MetadataIndex : IMetadataIndex, IDisposable
         _logger = logger ?? NullLogger<MetadataIndex>.Instance;
         _subscription = events.Subscribe(OnFileEvent);
     }
+
+    /// <inheritdoc />
+    public event Action? IndexChanged;
 
     /// <summary>Database.</summary>
     public IAppDatabase Database { get; }
@@ -245,6 +281,7 @@ public sealed class MetadataIndex : IMetadataIndex, IDisposable
         command.Parameters.AddWithValue("$root", location.RootName);
         command.Parameters.AddWithValue("$key", PathKey(location.RelativePath));
         await command.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false);
+        RaiseIndexChanged();
     }
 
     /// <summary>Waits until all file event handlers started so far finished (tests, shutdown).</summary>
@@ -292,7 +329,7 @@ public sealed class MetadataIndex : IMetadataIndex, IDisposable
         }
     }
 
-    private static IndexEntry Map(SqliteDataReader r)
+    internal static IndexEntry Map(SqliteDataReader r)
     {
         string? Str(int i) => r.IsDBNull(i) ? null : r.GetString(i);
         int? Int(int i) => r.IsDBNull(i) ? null : checked((int)r.GetInt64(i));
@@ -329,6 +366,22 @@ public sealed class MetadataIndex : IMetadataIndex, IDisposable
             ReadError = Str(17),
             Capabilities = capabilities,
             IndexedUtc = DateTimeOffset.Parse(r.GetString(19), CultureInfo.InvariantCulture, DateTimeStyles.RoundtripKind),
+            Month = Int(20),
+            Imprint = Str(21),
+            Genres = IndexLists.DecodeList(Str(22)),
+            Tags = IndexLists.DecodeList(Str(23)),
+            Characters = IndexLists.DecodeList(Str(24)),
+            Teams = IndexLists.DecodeList(Str(25)),
+            Locations = IndexLists.DecodeList(Str(26)),
+            StoryArcs = IndexLists.DecodeList(Str(27)),
+            Credits = IndexLists.DecodeCredits(Str(28)),
+            Language = Str(29),
+            AgeRating = Str(30),
+            ComicFormat = Str(31),
+            HasFrontCover = r.GetInt64(32) != 0,
+            ReadOnly = r.GetInt64(33) != 0,
+            CreatedUtc = Str(34) is { } created ? DateTimeOffset.Parse(created, CultureInfo.InvariantCulture, DateTimeStyles.RoundtripKind) : null,
+            IssueNumber = r.IsDBNull(35) ? null : r.GetDouble(35),
         };
     }
 
@@ -375,9 +428,11 @@ public sealed class MetadataIndex : IMetadataIndex, IDisposable
         command.CommandText = """
             INSERT OR REPLACE INTO metadata_index (root_name, relative_path, path_key, file_size, mtime_utc, format, extension_mismatch, has_tags,
               series, series_norm, issue, issue_norm, year, publisher, volume, title, page_count, cover_hash, source_issue_id, source_series_id,
-              read_error, capabilities_json, indexed_utc)
+              read_error, capabilities_json, indexed_utc, month, imprint, genres, tags, characters, teams, locations, story_arcs, credits,
+              language, age_rating, comic_format, has_front_cover, read_only, created_utc, issue_num, detail_level)
             VALUES ($root, $rel, $key, $size, $mtime, $format, $mismatch, $tags, $series, $seriesNorm, $issue, $issueNorm, $year, $publisher,
-              $volume, $title, $pages, $cover, $issueId, $seriesId, $error, $caps, $indexed)
+              $volume, $title, $pages, $cover, $issueId, $seriesId, $error, $caps, $indexed, $month, $imprint, $genres, $tagList, $characters, $teams, $locations, $arcs, $credits,
+              $language, $age, $cformat, $frontCover, $readOnly, $created, $issueNum, $detail)
             """;
         var p = command.Parameters;
         p.AddWithValue("$root", entry.Location.RootName);
@@ -403,7 +458,37 @@ public sealed class MetadataIndex : IMetadataIndex, IDisposable
         p.AddWithValue("$error", DbValue(entry.ReadError));
         p.AddWithValue("$caps", DbValue(entry.Capabilities is null ? null : JsonSerializer.Serialize(entry.Capabilities)));
         p.AddWithValue("$indexed", entry.IndexedUtc.ToString("o", CultureInfo.InvariantCulture));
+        p.AddWithValue("$month", DbValue(entry.Month));
+        p.AddWithValue("$imprint", DbValue(entry.Imprint));
+        p.AddWithValue("$genres", DbValue(IndexLists.EncodeList(entry.Genres)));
+        p.AddWithValue("$tagList", DbValue(IndexLists.EncodeList(entry.Tags)));
+        p.AddWithValue("$characters", DbValue(IndexLists.EncodeList(entry.Characters)));
+        p.AddWithValue("$teams", DbValue(IndexLists.EncodeList(entry.Teams)));
+        p.AddWithValue("$locations", DbValue(IndexLists.EncodeList(entry.Locations)));
+        p.AddWithValue("$arcs", DbValue(IndexLists.EncodeList(entry.StoryArcs)));
+        p.AddWithValue("$credits", DbValue(IndexLists.EncodeCredits(entry.Credits)));
+        p.AddWithValue("$language", DbValue(entry.Language));
+        p.AddWithValue("$age", DbValue(entry.AgeRating));
+        p.AddWithValue("$cformat", DbValue(entry.ComicFormat));
+        p.AddWithValue("$frontCover", entry.HasFrontCover ? 1 : 0);
+        p.AddWithValue("$readOnly", entry.ReadOnly ? 1 : 0);
+        p.AddWithValue("$created", DbValue(entry.CreatedUtc?.UtcDateTime.ToString("o", CultureInfo.InvariantCulture)));
+        p.AddWithValue("$issueNum", DbValue(entry.IssueNumber ?? new IssueString(entry.Issue).Num));
+        p.AddWithValue("$detail", CurrentDetailLevel);
         await command.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false);
+        RaiseIndexChanged();
+    }
+
+    private void RaiseIndexChanged()
+    {
+        try
+        {
+            IndexChanged?.Invoke();
+        }
+        catch (Exception ex)
+        {
+            _logger.LogWarning(ex, "An index change subscriber failed");
+        }
     }
 
     private async Task<IndexEntry> ReadEntryAsync(string path, FileLocation location, FileVersion version, CancellationToken cancellationToken)
@@ -419,6 +504,8 @@ public sealed class MetadataIndex : IMetadataIndex, IDisposable
             ReadError = error,
             Capabilities = caps,
             IndexedUtc = now,
+            CreatedUtc = CreatedOf(path),
+            ReadOnly = caps is { CanRead: true, CanWriteTags: false },
         };
 
         try
@@ -437,6 +524,11 @@ public sealed class MetadataIndex : IMetadataIndex, IDisposable
 
             string? series = null, issue = null, publisher = null, title = null, issueId = null, seriesId = null;
             int? year = null, volume = null, pageCount = null;
+            string? imprint = null, language = null, ageRating = null, comicFormat = null;
+            int? month = null;
+            IReadOnlyList<string> genres = [], tags = [], characters = [], teams = [], locations = [], arcs = [];
+            IReadOnlyList<FilterCredit> credits = [];
+            var frontCover = false;
             var errors = new List<string>();
             var formats = (_settings?.Current.Ui.ReadTags ?? ["cr"]).Distinct(StringComparer.Ordinal).ToList();
             foreach (var formatId in formats)
@@ -462,6 +554,23 @@ public sealed class MetadataIndex : IMetadataIndex, IDisposable
                 year = m.Year ?? year;
                 volume = m.Volume ?? volume;
                 pageCount = m.PageCount ?? pageCount;
+                imprint = NonEmpty(m.Imprint) ?? imprint;
+                language = NonEmpty(m.Language) ?? language;
+                ageRating = NonEmpty(m.MaturityRating) ?? ageRating;
+                comicFormat = NonEmpty(m.Format) ?? comicFormat;
+                month = m.Month ?? month;
+                genres = NonEmptyList(m.Genres) ?? genres;
+                tags = NonEmptyList(m.Tags) ?? tags;
+                characters = NonEmptyList(m.Characters) ?? characters;
+                teams = NonEmptyList(m.Teams) ?? teams;
+                locations = NonEmptyList(m.Locations) ?? locations;
+                arcs = NonEmptyList(m.StoryArcs) ?? arcs;
+                if (m.Credits.Count > 0)
+                {
+                    credits = [.. m.Credits.Where(c => !string.IsNullOrWhiteSpace(c.Person)).Select(c => new FilterCredit(c.Person.Trim(), c.Role?.Trim() ?? ""))];
+                }
+
+                frontCover |= m.Pages.Any(pg => string.Equals(pg.Type, PageType.FrontCover, StringComparison.OrdinalIgnoreCase));
                 issueId = FindId(s => s.FindIssueId(m)) ?? issueId;
                 seriesId = FindId(s => s.FindSeriesId(m)) ?? seriesId;
             }
@@ -487,6 +596,22 @@ public sealed class MetadataIndex : IMetadataIndex, IDisposable
                 ReadError = errors.Count == 0 ? null : string.Join("; ", errors),
                 Capabilities = caps,
                 IndexedUtc = now,
+                Month = month,
+                Imprint = imprint,
+                Genres = genres,
+                Tags = tags,
+                Characters = characters,
+                Teams = teams,
+                Locations = locations,
+                StoryArcs = arcs,
+                Credits = credits,
+                Language = language,
+                AgeRating = ageRating,
+                ComicFormat = comicFormat,
+                HasFrontCover = frontCover,
+                ReadOnly = !caps.CanWriteTags,
+                CreatedUtc = CreatedOf(path),
+                IssueNumber = new IssueString(issue).Num,
             };
         }
         catch (OperationCanceledException)
@@ -505,6 +630,25 @@ public sealed class MetadataIndex : IMetadataIndex, IDisposable
     }
 
     private static string? NonEmpty(string? value) => string.IsNullOrWhiteSpace(value) ? null : value;
+
+    private static IReadOnlyList<string>? NonEmptyList(IEnumerable<string> values)
+    {
+        var list = values.Where(v => !string.IsNullOrWhiteSpace(v)).Select(v => v.Trim()).ToList();
+        return list.Count == 0 ? null : list;
+    }
+
+    private static DateTimeOffset? CreatedOf(string path)
+    {
+        try
+        {
+            var created = File.GetCreationTimeUtc(path);
+            return created.Year < 1700 ? null : new DateTimeOffset(DateTime.SpecifyKind(created, DateTimeKind.Utc));
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            return null;
+        }
+    }
 
     private string? FindId(Func<IMetadataSource, string?> finder)
     {
@@ -617,6 +761,7 @@ public sealed class MetadataIndex : IMetadataIndex, IDisposable
         command.Parameters.AddWithValue("$len", key.Length + 1);
         command.Parameters.AddWithValue("$prefix", key + "/");
         await command.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false);
+        RaiseIndexChanged();
     }
 
     private async Task MoveTreeAsync(FileLocation from, FileLocation to, CancellationToken cancellationToken)
@@ -668,5 +813,6 @@ public sealed class MetadataIndex : IMetadataIndex, IDisposable
         }
 
         await transaction.CommitAsync(cancellationToken).ConfigureAwait(false);
+        RaiseIndexChanged();
     }
 }
