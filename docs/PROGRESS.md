@@ -64,7 +64,7 @@ Zuständigkeiten, Verträge und Regeln: `docs/IMPLEMENTATION-PLAN.md`.
 | P21 | Projekte, Volume-Zuordnungen (tagging-data Teil 2) | fertig (278667a) – CSV mit ";" und BOM; ReadingListMatcher bleibt Stub (P30) |
 | P22 | BulkEditEvaluator (bulk-edit Teil 1) | fertig (75e65f8) – offen: BulkEditService, UndoJournal, PresetStore, Display (Teil 2) |
 | P23 | BulkEditService, Rückgängig-Journal, Vorlagen (bulk-edit Teil 2) | fertig (9fc3195); nicht erneut gegen die Spezifikation gelesen, nur durch Tests abgesichert |
-| P24 | Web: Projekte-Bereich, Projektseite, ProjectFileSet | offen |
+| P24 | Web: Projekte-Bereich, Projektseite, ProjectFileSet | fertig (fc71f92) – Zwischenstand aus partial/P24 übernommen, nicht zeilenweise gegen die Spezifikation geprüft; defensive catch(NotImplementedException) wegen IProjectStore-Stub; 1 einmaliger Testfehler nicht reproduzierbar |
 | P25 | Web: Massenbearbeitungs-Editor und Vorschau | offen |
 | R4 | Review M4 | offen |
 
@@ -72,7 +72,7 @@ Zuständigkeiten, Verträge und Regeln: `docs/IMPLEMENTATION-PLAN.md`.
 
 | Paket | Inhalt | Status |
 |---|---|---|
-| P26 | Batch-Operationen (Umbenennen, Konvertieren, Tags löschen/kopieren, Dateiname parsen) | offen |
+| P26 | Batch-Operationen (Umbenennen, Konvertieren, Tags löschen/kopieren, Dateiname parsen) | fertig (e832946) – CblTransformer + OfflineBatchOperations aus partial/P26, nicht erneut gegen die Spezifikation geprüft; CBL-Import-Stubs in IProjectStore/ReadingList außerhalb des Umfangs |
 | P27 | Quick-Tag, CBL-Transformation, GTIN | fertig (545f480) – Bulk-Fetch ohne Treffer wird nicht in Bad-Id-Cache geschrieben; HttpClient-Timeout 30 s begrenzt |
 | P28 | Web: Seitenliste, Mitwirkende, Jobs, Protokoll | fertig (93c7db8) – offen: IWorkspaceActions.UndoJobAsync weiter Stub; ein einmaliger, nicht reproduzierbarer Testfehler |
 | P29 | Web: Einstellungsseite (alle Tabs), Vorlagen-Hilfe, Export-Dialog | offen |
@@ -123,3 +123,5 @@ Die Paketzahl ist eine Schätzung und wird nach dem Pilot (P1) angepasst.
 **Stand 15.10.2026 (Pause auf Wunsch, nach Runde 2 des 5er-Autopiloten):** gemerged sind P1–P22, P27, P28, R1, R2 (3693 Tests, 0 Warnungen, 2 Läufe grün). Runde 3 (R3, P23, P24, P26, P29) wurde mitten in der Arbeit angehalten; der Zwischenstand liegt in den Branches `partial/R3`, `partial/P23`, `partial/P24`, `partial/P26`, `partial/P29` (P29 evtl. rot). Der Autopilot macht dort weiter, wo die Branches stehen (Skript `comicbaeqqer-autopilot.js`, Start mit `args.from = 2`). Danach folgen P25, P30, R4, R5 und M6 (E1–E14, R6). Hinweis: Das Limit-/Pausen-Verhalten des Autopiloten: ein Merge-Agent pro Runde, danach Fortschrittseintrag.
 
 **Stand 16.10.2026 (Nach R3/P23):** Welle R3, P23 gemerged, 3800 Tests (3798 erfolgreich, 2 übersprungen), 3 Läufe, 1 sporadischer Fehler (SqliteOnlineCacheTests.Clear_WhileOtherOperationsRun_DoesNotThrow, "database is locked"), Build ohne Warnungen. Offen: P24, P26, P29 (partial-Branches).
+
+**Stand 16.10.2026 (Nach P24/P26):** Welle P24, P26 gemerged, 3966 Tests (3964 erfolgreich, 2 übersprungen), 3 Läufe stabil, Build ohne Warnungen. Offen: P29 (partial-Branch), danach P25, P30, R4, R5, M6.
