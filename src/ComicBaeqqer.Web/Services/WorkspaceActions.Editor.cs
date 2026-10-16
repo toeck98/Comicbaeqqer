@@ -181,6 +181,17 @@ public sealed partial class WorkspaceActions
             }
         }
 
+        // plan 07 §7.6: with "Nach dem Speichern umbenennen" the combined preview (tag changes + new name + warnings) comes first
+        var renameOptions = CurrentTagRenameOptions();
+        if (renameOptions.Enabled && Workspace.EditedMetadata is { } editedForPreview && PathOf(entry) is { } previewPath)
+        {
+            var inputs = new[] { new TagRenameInput(previewPath, editedForPreview.Clone()) };
+            if (!await ConfirmTagRenameAsync(inputs, Workspace.CreateContext(), renameOptions).ConfigureAwait(false))
+            {
+                return false;
+            }
+        }
+
         ConversionConfirmResult? conversion = null;
         var force = false;
         for (var attempt = 0; attempt < MaxSaveAttempts; attempt++)
