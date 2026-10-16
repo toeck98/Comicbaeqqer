@@ -61,7 +61,7 @@ public sealed class GapReportPageTests : ProjectComponentTestBase
         page.Find("[data-testid='gaps-refresh']").Change(true);
         page.Find("[data-testid='gaps-run']").Click();
         await Eventually(() => Assert.NotEmpty(page.FindAll("[data-testid='gaps-row-10']")));
-        _gaps.Received(1).BuildAsync(Arg.Is<GapReportRequest>(r => r.RefreshFromSource), Arg.Any<IProgress<GapProgress>?>(), Arg.Any<CancellationToken>());
+        _ = _gaps.Received(1).BuildAsync(Arg.Is<GapReportRequest>(r => r.RefreshFromSource), Arg.Any<IProgress<GapProgress>?>(), Arg.Any<CancellationToken>());
 
         page.Find("[data-testid='gaps-row-10'] button.cb-gaps-link").Click();
         page.Find("[data-testid='gaps-ignore-10-2']").Click();
@@ -69,7 +69,7 @@ public sealed class GapReportPageTests : ProjectComponentTestBase
         await Eventually(() =>
         {
             _gaps.Received(1).SetIssueIgnoredAsync("comicvine", "10", "2", true, Arg.Any<CancellationToken>());
-            _gaps.Received(1).BuildAsync(Arg.Is<GapReportRequest>(r => !r.RefreshFromSource), Arg.Any<IProgress<GapProgress>?>(), Arg.Any<CancellationToken>());
+            _ = _gaps.Received(1).BuildAsync(Arg.Is<GapReportRequest>(r => !r.RefreshFromSource), Arg.Any<IProgress<GapProgress>?>(), Arg.Any<CancellationToken>());
         });
     }
 
@@ -110,7 +110,7 @@ public sealed class GapReportPageTests : ProjectComponentTestBase
         page.Find("[data-testid='gaps-scope-volumes']").Input("4050-10, 11");
         page.Find("[data-testid='gaps-run']").Click();
         await Eventually(() => Assert.NotEmpty(page.FindAll("[data-testid='gaps-row-10']")));
-        _gaps.Received(1).BuildAsync(Arg.Is<GapReportRequest>(r => r.VolumeIds!.SequenceEqual(new[] { "4050-10", "11" })), Arg.Any<IProgress<GapProgress>?>(), Arg.Any<CancellationToken>());
+        _ = _gaps.Received(1).BuildAsync(Arg.Is<GapReportRequest>(r => r.VolumeIds!.SequenceEqual(new[] { "4050-10", "11" })), Arg.Any<IProgress<GapProgress>?>(), Arg.Any<CancellationToken>());
 
         page.Find("[data-testid='gaps-export-text']").Click();
         Assert.Contains("Batman (1 missing): #2", page.Find("[data-testid='gaps-text']").TextContent);
