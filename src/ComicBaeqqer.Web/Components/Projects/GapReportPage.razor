@@ -1,0 +1,373 @@
+@page "/luecken"
+@* Gap report per series (docs/plans/07 section 7.3): known / owned / missing issues per Comic Vine volume, exceptions
+   ("nicht gesammelt", "Serie abgeschlossen"), files without volume id, CSV/text export, project with placeholders. *@
+@implements IAsyncDisposable
+@using ComicBaeqqer.Core.FileSystem
+@using ComicBaeqqer.Tagging.Projects
+@using ComicBaeqqer.Tagging.Volumes
+@using ComicBaeqqer.Web.Components.Shell
+@inject IServiceProvider Services
+@inject IGapReportService Gaps
+@inject IUiDialogService Ui
+@inject IJSRuntime JS
+@inject NavigationManager Nav
+@inject ILogger<GapReportPage> Logger
+
+<PageTitle>Lücken – ComicBäqqer</PageTitle>
+
+<WorkspaceFrame>
+    <CenterContent>
+        <div class="cb-gaps" data-testid="gaps-page">
+            <MudText Typo="Typo.h6">Lücken-Report</MudText>
+            <MudText Typo="Typo.caption" Class="cb-muted">Welche Hefte fehlen in einer Serie? Verglichen wird die Heftliste von Comic Vine mit dem Bestand; Hefte ohne Comic-Vine-Volume-ID im Tag können nicht zugeordnet werden.</MudText>
+
+            <div class="cb-gaps-scope" data-testid="gaps-scope">
+                <label>Bereich
+                    <select value="@_kind" @onchange="e => { _kind = e.Value?.ToString() ?? ScopeAll; }" data-testid="gaps-scope-kind">
+                        <option value="@ScopeAll">Alle Serien meines Bestands</option>
+                        <option value="@ScopeFolder">Ordner</option>
+                        <option value="@ScopeVolumes">Volume-ID / URL</option>
+                    </select>
+                </label>
+                @if (_kind == ScopeFolder)
+                {
+                    <select value="@_root" @onchange="e => { _root = e.Value?.ToString() ?? string.Empty; }" aria-label="Freigabe" data-testid="gaps-scope-root">
+                        @foreach (var root in RootNames)
+                        {
+                            <option value="@root">@root</option>
+                        }
+                    </select>
+                    <input type="text" value="@_folder" placeholder="Ordner (leer = ganze Freigabe)" @oninput="e => { _folder = e.Value?.ToString() ?? string.Empty; }" aria-label="Ordner" data-testid="gaps-scope-folder" />
+                }
+                else if (_kind == ScopeVolumes)
+                {
+                    <input type="text" value="@_volumes" placeholder="z. B. 4050-1234 oder Comic-Vine-URL (mehrere mit Komma)" size="50" @oninput="e => { _volumes = e.Value?.ToString() ?? string.Empty; }" aria-label="Volume-ID" data-testid="gaps-scope-volumes" />
+                }
+                <label><input type="checkbox" checked="@_refresh" @onchange="e => { _refresh = e.Value is true; }" data-testid="gaps-refresh" /> Heftlisten frisch von Comic Vine laden</label>
+                <MudButton Variant="Variant.Filled" Color="Color.Primary" Disabled="@_busy" OnClick="RunAsync" data-testid="gaps-run">Bericht erstellen</MudButton>
+            </div>
+
+            @if (_error is not null)
+            {
+                <MudAlert Severity="Severity.Error" Dense="true" data-testid="gaps-error">@_error</MudAlert>
+            }
+
+            @if (_busy)
+            {
+                <MudProgressLinear Indeterminate="true" />
+                @if (_progress is not null)
+                {
+                    <MudText Typo="Typo.caption" data-testid="gaps-progress">Serie @(Math.Min(_progress.Done + 1, _progress.Total)) von @_progress.Total (Volume @_progress.VolumeId) …</MudText>
+                }
+            }
+
+            @if (_report is not null)
+            {
+                <div class="cb-gaps-actions">
+                    <MudText data-testid="gaps-summary">@_report.Series.Count Serien, @_report.TotalMissing fehlende Hefte, @_report.Unassigned.Count nicht zuordenbare Dateien.</MudText>
+                    <MudButton Disabled="@(_busy || _report.TotalMissing == 0)" OnClick="ExportCsvAsync" data-testid="gaps-export-csv">CSV exportieren</MudButton>
+                    <MudButton Disabled="@(_busy || _report.TotalMissing == 0)" OnClick="ToggleText" data-testid="gaps-export-text">@(_showText ? "Text ausblenden" : "Als Text anzeigen")</MudButton>
+                    <MudButton Disabled="@(_busy || _report.TotalMissing == 0)" OnClick="CreateProjectAsync" data-testid="gaps-create-project">Als Projekt mit Platzhaltern anlegen</MudButton>
+                </div>
+
+                @if (_showText)
+                {
+                    <pre class="cb-gaps-text" data-testid="gaps-text">@Gaps.ExportText(_report)</pre>
+                }
+
+                <table class="cb-gaps-table" data-testid="gaps-table">
+                    <thead>
+                        <tr><th>Serie</th><th>Bekannt</th><th>Vorhanden</th><th>Fehlend</th><th>Status</th><th></th></tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var series in _report.Series)
+                        {
+                            var s = series;
+                            <tr class="cb-gaps-row @StatusClass(s)" data-testid="@("gaps-row-" + s.VolumeId)">
+                                <td><button type="button" class="cb-gaps-link" @onclick="() => Toggle(s.VolumeId)" aria-expanded="@(_expanded.Contains(s.VolumeId) ? "true" : "false")">@s.Name</button> <span class="cb-muted">(@s.VolumeId)</span></td>
+                                <td>@s.Known</td>
+                                <td>@s.Owned</td>
+                                <td data-testid="@("gaps-missing-" + s.VolumeId)">@s.Missing</td>
+                                <td>@StatusText(s)</td>
+                                <td>
+                                    <button type="button" class="cb-gaps-btn" disabled="@_busy" @onclick="() => ToggleCompleteAsync(s)" data-testid="@("gaps-complete-" + s.VolumeId)">@(s.MarkedComplete ? "Abschluss aufheben" : "Serie abgeschlossen")</button>
+                                </td>
+                            </tr>
+                            @if (_expanded.Contains(s.VolumeId))
+                            {
+                                <tr class="cb-gaps-detail">
+                                    <td colspan="6">
+                                        @if (s.Error is not null)
+                                        {
+                                            <MudAlert Severity="Severity.Warning" Dense="true">@s.Error</MudAlert>
+                                        }
+                                        else if (s.MissingIssues.Count == 0)
+                                        {
+                                            <span class="cb-muted">Keine fehlenden Hefte.</span>
+                                        }
+                                        else
+                                        {
+                                            <ul>
+                                                @foreach (var issue in s.MissingIssues)
+                                                {
+                                                    var i = issue;
+                                                    <li data-testid="@("gaps-issue-" + s.VolumeId + "-" + i.Number)">
+                                                        <strong>#@(i.Number.Length == 0 ? "?" : i.Number)</strong>
+                                                        @if (!string.IsNullOrEmpty(i.Title)) { <span> – @i.Title</span> }
+                                                        @if (!string.IsNullOrEmpty(i.CoverDate)) { <span class="cb-muted"> (@i.CoverDate)</span> }
+                                                        @if (i.Number.Length > 0)
+                                                        {
+                                                            <button type="button" class="cb-gaps-btn" disabled="@_busy" @onclick="() => IgnoreAsync(s, i)" data-testid="@("gaps-ignore-" + s.VolumeId + "-" + i.Number)">bewusst nicht sammeln</button>
+                                                        }
+                                                    </li>
+                                                }
+                                            </ul>
+                                        }
+                                        @if (s.Ignored > 0)
+                                        {
+                                            <div class="cb-muted">@s.Ignored Hefte sind als „bewusst nicht gesammelt“ markiert.
+                                                <button type="button" class="cb-gaps-btn" disabled="@_busy" @onclick="() => RestoreIgnoredAsync(s)" data-testid="@("gaps-restore-" + s.VolumeId)">Markierungen aufheben</button></div>
+                                        }
+                                        @if (s.UnknownOwned.Count > 0)
+                                        {
+                                            <div class="cb-muted">Im Bestand, aber nicht in der Comic-Vine-Liste: @string.Join(", ", s.UnknownOwned.Select(n => "#" + n))</div>
+                                        }
+                                    </td>
+                                </tr>
+                            }
+                        }
+                    </tbody>
+                </table>
+
+                @if (_report.Unassigned.Count > 0)
+                {
+                    <div class="cb-gaps-unassigned" data-testid="gaps-unassigned">
+                        <h3>Nicht zuordenbar (@_report.Unassigned.Count)</h3>
+                        <MudText Typo="Typo.caption" Class="cb-muted">Diese Dateien haben keine Comic-Vine-Volume-ID im Tag. Mit Auto-Tag lässt sich eine ID setzen; danach erscheinen sie im Bericht.</MudText>
+                        <ul>
+                            @foreach (var file in _report.Unassigned.Take(UnassignedLimit))
+                            {
+                                var f = file;
+                                <li><a href="@ExplorerUrls.For(Folder(f.Location))" data-testid="gaps-unassigned-file">@f.Location.RootName: @f.Location.RelativePath</a>
+                                    @if (!string.IsNullOrWhiteSpace(f.Series)) { <span class="cb-muted"> – @f.Series @(string.IsNullOrWhiteSpace(f.Issue) ? null : "#" + f.Issue)</span> }</li>
+                            }
+                        </ul>
+                        @if (_report.Unassigned.Count > UnassignedLimit)
+                        {
+                            <MudText Typo="Typo.caption" Class="cb-muted">… und @(_report.Unassigned.Count - UnassignedLimit) weitere.</MudText>
+                        }
+                    </div>
+                }
+            }
+        </div>
+    </CenterContent>
+</WorkspaceFrame>
+
+@code {
+    private const string ScopeAll = "all";
+    private const string ScopeFolder = "folder";
+    private const string ScopeVolumes = "volumes";
+    private const int UnassignedLimit = 200;
+    private const string SourceId = "comicvine";
+
+    private readonly HashSet<string> _expanded = new(StringComparer.Ordinal);
+    private string _kind = ScopeAll;
+    private string _root = string.Empty;
+    private string _folder = string.Empty;
+    private string _volumes = string.Empty;
+    private bool _refresh;
+    private bool _busy;
+    private bool _showText;
+    private string? _error;
+    private GapReport? _report;
+    private GapReportRequest? _request;
+    private GapProgress? _progress;
+    private IJSObjectReference? _module;
+
+    private IEnumerable<string> RootNames => Services.GetService<IFileAccessPolicy>()?.Roots.Select(r => r.Name) ?? [];
+
+    private static FileLocation Folder(FileLocation file)
+    {
+        var slash = file.RelativePath.LastIndexOf('/');
+        return new FileLocation(file.RootName, slash < 0 ? string.Empty : file.RelativePath[..slash]);
+    }
+
+    private static string StatusClass(GapSeries s) => s.Status switch
+    {
+        GapSeriesStatus.Complete or GapSeriesStatus.MarkedComplete => "complete",
+        GapSeriesStatus.Gaps => "gaps",
+        _ => "error",
+    };
+
+    private static string StatusText(GapSeries s) => s.Status switch
+    {
+        GapSeriesStatus.Complete => "komplett",
+        GapSeriesStatus.Gaps => "lückenhaft",
+        GapSeriesStatus.MarkedComplete => "abgeschlossen",
+        _ => "Fehler",
+    };
+
+    protected override void OnInitialized() => _root = RootNames.FirstOrDefault() ?? string.Empty;
+
+    private void Toggle(string volumeId)
+    {
+        if (!_expanded.Remove(volumeId))
+        {
+            _expanded.Add(volumeId);
+        }
+    }
+
+    private void ToggleText() => _showText = !_showText;
+
+    private GapReportRequest BuildRequest() => _kind switch
+    {
+        ScopeFolder => new GapReportRequest { RootName = _root, FolderPath = _folder, RefreshFromSource = _refresh, SourceId = SourceId },
+        ScopeVolumes => new GapReportRequest
+        {
+            VolumeIds = _volumes.Split([',', ';', ' ', '\n'], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries),
+            RefreshFromSource = _refresh,
+            SourceId = SourceId,
+        },
+        _ => new GapReportRequest { RefreshFromSource = _refresh, SourceId = SourceId },
+    };
+
+    private async Task RunAsync()
+    {
+        var request = BuildRequest();
+        if (_kind == ScopeVolumes && request.VolumeIds!.Count == 0)
+        {
+            _error = "Bitte mindestens eine Volume-ID oder URL eingeben.";
+            return;
+        }
+
+        _request = request;
+        await RebuildAsync(request);
+    }
+
+    private async Task RebuildAsync(GapReportRequest request)
+    {
+        _busy = true;
+        _error = null;
+        _progress = null;
+        await InvokeAsync(StateHasChanged);
+        try
+        {
+            // The refresh option applies to the first run only; later rebuilds (after changing an exception) use the cache.
+            var progress = new Progress<GapProgress>(p => _ = InvokeAsync(() =>
+            {
+                _progress = p;
+                StateHasChanged();
+            }));
+            _report = await Gaps.BuildAsync(request, progress, CancellationToken.None);
+            _refresh = false;
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            Logger.LogWarning(ex, "Gap report failed");
+            _report = null;
+            _error = "Der Bericht konnte nicht erstellt werden: " + ex.Message;
+        }
+        finally
+        {
+            _busy = false;
+            _progress = null;
+        }
+    }
+
+    private GapReportRequest CachedRequest() => (_request ?? BuildRequest()) with { RefreshFromSource = false };
+
+    private async Task ToggleCompleteAsync(GapSeries series)
+    {
+        await Guarded(async () =>
+        {
+            await Gaps.SetSeriesCompleteAsync(SourceId, series.VolumeId, !series.MarkedComplete, CancellationToken.None);
+            await RebuildAsync(CachedRequest());
+        });
+    }
+
+    private async Task IgnoreAsync(GapSeries series, GapIssue issue)
+    {
+        await Guarded(async () =>
+        {
+            await Gaps.SetIssueIgnoredAsync(SourceId, series.VolumeId, issue.Number, true, CancellationToken.None);
+            await RebuildAsync(CachedRequest());
+        });
+    }
+
+    private async Task RestoreIgnoredAsync(GapSeries series)
+    {
+        await Guarded(async () =>
+        {
+            foreach (var ignore in await Gaps.GetIgnoresAsync(CancellationToken.None))
+            {
+                if (ignore.Issue is not null && ignore.VolumeId == series.VolumeId && ignore.SourceId == SourceId)
+                {
+                    await Gaps.SetIssueIgnoredAsync(SourceId, series.VolumeId, ignore.Issue, false, CancellationToken.None);
+                }
+            }
+
+            await RebuildAsync(CachedRequest());
+        });
+    }
+
+    private async Task ExportCsvAsync()
+    {
+        if (_report is null)
+        {
+            return;
+        }
+
+        await Guarded(async () =>
+        {
+            using var buffer = new MemoryStream();
+            await Gaps.ExportCsvAsync(_report, buffer, CancellationToken.None);
+            buffer.Position = 0;
+            _module ??= await JS.InvokeAsync<IJSObjectReference>("import", "./Components/Projects/ProjectPage.razor.js");
+            using var reference = new DotNetStreamReference(buffer);
+            await _module.InvokeVoidAsync("downloadFile", "luecken-" + DateTime.Now.ToString("yyyyMMdd", System.Globalization.CultureInfo.InvariantCulture) + ".csv", reference);
+        });
+    }
+
+    private async Task CreateProjectAsync()
+    {
+        if (_report is null)
+        {
+            return;
+        }
+
+        await Guarded(async () =>
+        {
+            var owner = Services.GetService<IUserContext>() is { } user ? await user.GetProjectOwnerAsync() : null;
+            var name = "Lücken " + DateTime.Now.ToString("yyyy-MM-dd HH:mm", System.Globalization.CultureInfo.InvariantCulture);
+            var project = await Gaps.CreateProjectAsync(_report, name, owner, CancellationToken.None);
+            Nav.NavigateTo("/projekt/" + project.Id);
+        });
+    }
+
+    private async Task Guarded(Func<Task> action)
+    {
+        try
+        {
+            await action();
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            Logger.LogWarning(ex, "Gap report action failed");
+            await Ui.ShowErrorAsync("Lücken-Report", "Die Aktion ist fehlgeschlagen: " + ex.Message);
+        }
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        if (_module is not null)
+        {
+            try
+            {
+                await _module.DisposeAsync();
+            }
+            catch (JSDisconnectedException)
+            {
+            }
+        }
+    }
+}
