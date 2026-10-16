@@ -521,6 +521,7 @@
         try
         {
             await _virtualize.RefreshDataAsync();
+            StateHasChanged(); // RefreshDataAsync does not re-render by itself: without this the new rows only show up on the next render
         }
         catch (Exception ex) when (ex is ObjectDisposedException or InvalidOperationException or JSDisconnectedException)
         {

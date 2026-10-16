@@ -1,0 +1,108 @@
+# ComicBäqqer
+
+ComicBäqqer ist ein Webprogramm (C# / .NET 10, Blazor Server) zum Verwalten und Taggen von Comic-Archiven. Es ist ein Port des
+Python-Programms ComicTagger: Archive (CBZ, CBR, CB7, CBT sowie Ordner) werden auf dem Server gelesen, ihre Metadaten
+(ComicInfo.xml) bearbeitet und über Comic Vine automatisch ergänzt. Die Bedienung erfolgt im Browser, die Dateien bleiben auf dem Server.
+
+Funktionen (Auswahl):
+
+- Dateiexplorer über freigegebene Ordner, Kachel- und Listenansicht, Filter, Cover und Seiten
+- Metadaten-Editor mit Mitwirkenden, Seitenliste, Validierung; Massenbearbeitung mehrerer Dateien mit Vorschau und Rückgängig
+- Online-Suche, automatische Identifikation (Cover-Vergleich) und Auto-Tag über Comic Vine
+- Umbenennen mit Vorlagen und Vorschau, Konvertieren (CBR/CB7 nach CBZ), Tags löschen/kopieren, Dateiname parsen, CBL-Transformation
+- Projekte (Leselisten, CBL-Import mit Zuordnung), Aufträge im Hintergrund, Protokollseite, Einstellungsseite
+
+## Voraussetzungen
+
+- .NET 10 SDK (siehe `global.json`)
+- Optional: 7-Zip-Konsolenprogramm für RAR/CBR (lesen), 7z/CB7 und TAR/CBT (lesen und schreiben).
+  Ohne 7-Zip funktionieren CBZ und Ordner; die übrigen Formate werden als „nicht unterstützt“ angezeigt.
+- Optional: Comic-Vine-API-Schlüssel (Einstellungen, Tab „Metadatenquellen“) für Online-Suche und Auto-Tag
+
+## Bauen
+
+```
+dotnet build ComicBaeqqer.slnx
+```
+
+Das Projekt baut ohne Warnungen (Warnungen gelten als Fehler).
+
+## Konfiguration (`src/ComicBaeqqer.Web/appsettings.json`)
+
+Alles liegt im Abschnitt `ComicBaeqqer`. Einstellungen können auch über Umgebungsvariablen gesetzt werden
+(`ComicBaeqqer__DataDirectory`, `ComicBaeqqer__FileAccess__Roots__0__Path` usw.).
+
+```json
+{
+  "ComicBaeqqer": {
+    "FileAccess": {
+      "Roots": [
+        { "Name": "Comics", "Path": "D:\\Comics", "ReadOnly": false },
+        { "Name": "Archiv", "Path": "\\\\nas\\archiv\\comics", "ReadOnly": true }
+      ],
+      "FollowSymlinksOutsideRoots": false,
+      "ShowHiddenFiles": false
+    },
+    "Tools": {
+      "SevenZip": { "Path": "C:\\Program Files\\7-Zip\\7z.exe", "TimeoutSeconds": 120, "MaxParallelProcesses": 4,
+                    "ExtractCacheDirectory": "", "ExtractCacheMaxMB": 2048, "MaxExtractSizeMB": 4096 }
+    },
+    "DataDirectory": "data",
+    "Security": { "Authentication": "None" }
+  }
+}
+```
+
+- **FileAccess.Roots** („Freigaben“): Nur Pfade innerhalb dieser Wurzeln können angezeigt, gelesen, geschrieben, umbenannt oder
+  exportiert werden. Ohne Einträge gibt es keinen Dateizugriff. `Name` ist der Anzeigename (`Comics:/Ordner/Datei.cbz`, nie der
+  absolute Serverpfad), `ReadOnly: true` sperrt jede Änderung unterhalb der Wurzel. Symlinks/Junctions, die aus einer Wurzel
+  hinausführen, werden abgelehnt (außer `FollowSymlinksOutsideRoots`).
+- **Tools.SevenZip.Path**: Pfad zum 7-Zip-Konsolenprogramm. Windows: `C:\Program Files\7-Zip\7z.exe`;
+  Linux: `/usr/bin/7zz` (offizielles 7-Zip) oder `/usr/bin/7z` (p7zip). Leer oder fehlend: 7-Zip-Formate sind deaktiviert.
+  Das Programm wird nur mit einer Argumentliste gestartet (keine Shell), Dateinamen stehen hinter `--`.
+- **DataDirectory**: Einstellungen (`settings.json`), Datenbanken (Index, Projekte, Cache), Bild-Cache und Protokolle.
+- **Security.Authentication**: `None` oder `Windows` (Negotiate). Ohne Anmeldung sollte der Server nur lokal oder in einem
+  vertrauenswürdigen Netz erreichbar sein, weil jeder Nutzer alle Freigaben bearbeiten kann.
+
+Alle anderen Einstellungen (Dateinamen-Parser, Umbenennen-Vorlagen, Comic-Vine-Schlüssel, Cache-Größen, Explorer) werden auf der
+Einstellungsseite im Programm bearbeitet und im Datenverzeichnis gespeichert.
+
+## Starten
+
+Windows (PowerShell):
+
+```
+$env:ComicBaeqqer__FileAccess__Roots__0__Name = "Comics"
+$env:ComicBaeqqer__FileAccess__Roots__0__Path = "D:\Comics"
+dotnet run --project src/ComicBaeqqer.Web
+```
+
+Linux:
+
+```
+export ComicBaeqqer__FileAccess__Roots__0__Name=Comics
+export ComicBaeqqer__FileAccess__Roots__0__Path=/srv/comics
+export ComicBaeqqer__Tools__SevenZip__Path=/usr/bin/7zz
+dotnet run --project src/ComicBaeqqer.Web
+```
+
+Die Adresse (Standard `http://localhost:5180`) steht in `src/ComicBaeqqer.Web/Properties/launchSettings.json`; mit
+`ASPNETCORE_URLS` kann sie überschrieben werden. Für den Dauerbetrieb: `dotnet publish src/ComicBaeqqer.Web -c Release` und das
+Ergebnis als Dienst (Windows-Dienst bzw. systemd-Einheit) hinter einem Reverse-Proxy mit HTTPS betreiben.
+
+## Tests
+
+```
+dotnet test --solution ComicBaeqqer.slnx
+```
+
+Die Tests liegen unter `tests/` (Core, Online, Tagging, Web inklusive bUnit-Komponententests). Sie benötigen weder Netzwerk noch
+ein installiertes 7-Zip.
+
+## Dokumentation
+
+- `docs/ARCHITECTURE.md` – Aufbau und Verträge
+- `docs/IMPLEMENTATION-PLAN.md` – Module und Regeln
+- `docs/plans/` – Funktionspläne (7-Zip, Explorer, Projekte, Massenbearbeitung, Auto-Tag, Umbenennen, Erweiterungen)
+- `docs/spec/` – Spezifikation des Originals mit den im Port behobenen Fehlern
+- `docs/PROGRESS.md` – Fortschritt

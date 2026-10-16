@@ -84,7 +84,7 @@ public sealed partial class WorkspaceActions
 
         var operation = Services.GetRequiredService<IRenameOperation>();
         var batch = approved.Options with { ApprovedPreview = approved.Preview };
-        await EnqueueAsync("Umbenennen", BatchKind.Rename, paths, (list, progress, ct) => operation.RunAsync(list, batch, progress, ct), reloadAfter: true).ConfigureAwait(false);
+        await EnqueueAsync("Umbenennen", BatchKind.Rename, paths, (list, progress, ct) => operation.RunAsync(list, batch, progress, ct), pathsChange: true).ConfigureAwait(false);
     });
 
     /// <inheritdoc />
@@ -127,7 +127,7 @@ public sealed partial class WorkspaceActions
 
         var operation = Services.GetRequiredService<IConvertOperation>();
         var batch = new ConvertBatchOptions { Context = Workspace.CreateContext(), Conversion = chosen.Options };
-        await EnqueueAsync("Konvertieren", BatchKind.Convert, convertible, (list, progress, ct) => operation.RunAsync(list, batch, progress, ct), reloadAfter: true).ConfigureAwait(false);
+        await EnqueueAsync("Konvertieren", BatchKind.Convert, convertible, (list, progress, ct) => operation.RunAsync(list, batch, progress, ct), pathsChange: true).ConfigureAwait(false);
     });
 
     /// <inheritdoc />
@@ -343,7 +343,7 @@ public sealed partial class WorkspaceActions
     }
 
     private async Task EnqueueAsync(string title, BatchKind kind, IReadOnlyList<string> paths,
-        Func<IReadOnlyList<string>, IProgress<BatchProgress>, CancellationToken, Task<BatchResult>> run, bool reloadAfter = false)
+        Func<IReadOnlyList<string>, IProgress<BatchProgress>, CancellationToken, Task<BatchResult>> run, bool pathsChange = false)
     {
         var fileSet = Workspace.FileSet;
         var projectId = fileSet?.Kind == FileSetKind.Project ? fileSet.ProjectId : null;
@@ -359,10 +359,10 @@ public sealed partial class WorkspaceActions
         });
 
         Ui.Notify($"{title} gestartet (siehe Aufträge).", NotificationLevel.Info);
-        WatchJob(job.Id, title, reloadAfter);
+        WatchJob(job.Id, title, pathsChange);
     }
 
-    private void WatchJob(Guid jobId, string title, bool reloadAfter)
+    private void WatchJob(Guid jobId, string title, bool pathsChange)
     {
         IDisposable? subscription = null;
         var done = 0;
@@ -381,7 +381,10 @@ public sealed partial class WorkspaceActions
                     ? $"{title} fehlgeschlagen: {snapshot.Message}"
                     : $"{title} beendet: {ok} erfolgreich" + (failed > 0 ? $", {failed} fehlgeschlagen" : "") + ".",
                 snapshot.State is JobState.Failed || failed > 0 ? NotificationLevel.Warning : NotificationLevel.Success);
-            _ = ReloadQuietlyAsync(reloadAfter);
+            if (!pathsChange)
+            {
+                _ = ReloadQuietlyAsync();
+            }
         });
         if (Jobs.Get(jobId) is { IsFinished: true })
         {
@@ -389,7 +392,7 @@ public sealed partial class WorkspaceActions
         }
     }
 
-    private async Task ReloadQuietlyAsync(bool full)
+    private async Task ReloadQuietlyAsync()
     {
         try
         {
@@ -400,7 +403,7 @@ public sealed partial class WorkspaceActions
         }
         catch (Exception ex)
         {
-            Log?.LogDebug(ex, "Reload after job failed (full={Full})", full);
+            Log?.LogDebug(ex, "Reload after job failed");
         }
     }
 }

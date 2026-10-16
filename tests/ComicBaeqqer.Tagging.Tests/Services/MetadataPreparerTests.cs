@@ -171,7 +171,7 @@ public sealed class MetadataPreparerTests
         Assert.Null(result.Publisher);
     }
 
-    [Fact(Skip = "waits for core-templates-renamer: CblTransformer")]
+    [Fact]
     public void CblTransformRunsOnImportOnce_C1()
     {
         var settings = new AppSettings();
