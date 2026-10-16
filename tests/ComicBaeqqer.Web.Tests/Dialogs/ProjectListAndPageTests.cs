@@ -405,9 +405,33 @@ public sealed class ProjectPageTests : ProjectComponentTestBase
         await Eventually(() => Assert.Single(Rows(page)));
         Assert.True(page.Find("[data-testid='project-remove']").HasAttribute("disabled"));
 
-        await Rows(page)[0].ClickAsync(new());
+        for (var attempt = 0; attempt < 20 && page.Find("[data-testid='project-remove']").HasAttribute("disabled"); attempt++)
+        {
+            try
+            {
+                await Rows(page)[0].ClickAsync(new());
+            }
+            catch (Exception ex) when (ex is ArgumentException or Bunit.Rendering.UnknownEventHandlerIdException)
+            {
+                // The row was re-rendered between lookup and click; look it up again.
+            }
+
+            await Task.Delay(50);
+        }
+
         await Eventually(() => Assert.False(page.Find("[data-testid='project-remove']").HasAttribute("disabled")));
-        await page.Find("[data-testid='project-remove']").ClickAsync(new());
+        for (var attempt = 0; attempt < 20; attempt++)
+        {
+            try
+            {
+                await page.Find("[data-testid='project-remove']").ClickAsync(new());
+                break;
+            }
+            catch (Exception ex) when (ex is ArgumentException or Bunit.Rendering.UnknownEventHandlerIdException)
+            {
+                await Task.Delay(50);
+            }
+        }
 
         await Env.Store.Received(1).RemoveItemsAsync(Env.ProjectId, Arg.Is<IReadOnlyList<Guid>>(l => l.SequenceEqual(new[] { item.ItemId })), Arg.Any<CancellationToken>());
         Ui.Received(1).Notify(Arg.Is<string>(m => m.Contains("Datei bleibt erhalten")), NotificationLevel.Success);
