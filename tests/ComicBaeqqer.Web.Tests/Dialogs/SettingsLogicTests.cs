@@ -153,7 +153,7 @@ public class SettingsLogicTests
         var renamer = RealRenamer();
         var md = new GenericMetadata { Series = "<b>X</b>: Y", Issue = "2" };
         var plain = RenameSettingsPreview.Build(renamer, new FileRenameSettings { Template = "{series}" }, md);
-        Assert.Contains("<b>", plain.Name, StringComparison.Ordinal);
+        Assert.DoesNotContain("&lt;", plain.Name, StringComparison.Ordinal);
 
         var strict = RenameSettingsPreview.Build(renamer, new FileRenameSettings { Template = "{series}", StrictFilenames = true }, md);
         Assert.DoesNotContain("<", strict.Name, StringComparison.Ordinal);

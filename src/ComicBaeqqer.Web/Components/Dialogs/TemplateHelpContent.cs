@@ -58,7 +58,6 @@ public static class TemplateHelpContent
         new("rights", "Text", "nur CoMet"),
         new("identifier", "Text", "nur CoMet"),
         new("last_mark", "Text", "nur CoMet"),
-        new("cover_image", "Text", "nur CoMet"),
     ];
 
     /// <summary>Variables computed by the renamer (single values for lists, date parts, credits per role).</summary>

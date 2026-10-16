@@ -420,8 +420,29 @@ public sealed class ProjectPageTests : ProjectComponentTestBase
         var page = Open(Env.Item(a, 0));
         await Eventually(() => Assert.Single(Rows(page)));
 
-        await Rows(page)[0].ClickAsync(new());
-        await Eventually(() => Assert.False(page.Find("[data-testid='project-show']").HasAttribute("disabled")));
+        for (var attempt = 0; attempt < 20; attempt++)
+        {
+            try
+            {
+                await Rows(page)[0].ClickAsync(new());
+            }
+            catch (ArgumentException)
+            {
+                // The row was re-rendered between lookup and click; look it up again.
+            }
+            catch (Bunit.Rendering.UnknownEventHandlerIdException)
+            {
+            }
+
+            if (!page.Find("[data-testid='project-show']").HasAttribute("disabled"))
+            {
+                break;
+            }
+
+            await Task.Delay(50);
+        }
+
+        Assert.False(page.Find("[data-testid='project-show']").HasAttribute("disabled"));
         await page.Find("[data-testid='project-show']").ClickAsync(new());
 
         Assert.EndsWith("/explorer/Comics/Marvel/X-Men", Services.GetRequiredService<Microsoft.AspNetCore.Components.NavigationManager>().Uri);
