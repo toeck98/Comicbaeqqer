@@ -20,6 +20,7 @@
             <MudIconButton Icon="@Icons.Material.Filled.AutoAwesome" Size="Size.Small" title="Neues intelligentes Projekt (Filter)" aria-label="Neues intelligentes Projekt" OnClick="NewSmart" data-testid="project-new-smart" />
             <MudIconButton Icon="@Icons.Material.Filled.FactCheck" Size="Size.Small" title="Qualitäts-Dashboard" aria-label="Qualitäts-Dashboard" OnClick="OpenQuality" data-testid="project-quality" />
             <MudIconButton Icon="@Icons.Material.Filled.PlaylistRemove" Size="Size.Small" title="Lücken-Report" aria-label="Lücken-Report" OnClick="OpenGaps" data-testid="project-gaps" />
+            <MudIconButton Icon="@Icons.Material.Filled.ContentCopy" Size="Size.Small" title="Dubletten-Finder" aria-label="Dubletten-Finder" OnClick="OpenDuplicates" data-testid="project-duplicates" />
             <MudIconButton Icon="@Icons.Material.Filled.UploadFile" Size="Size.Small" title="Leseliste importieren …" aria-label="Leseliste importieren" OnClick="ImportAsync" data-testid="project-import" />
         </span>
     </div>
@@ -209,6 +210,8 @@
     private void OpenQuality() => Nav.NavigateTo("/qualitaet");
 
     private void OpenGaps() => Nav.NavigateTo("/luecken");
+
+    private void OpenDuplicates() => Nav.NavigateTo("/dubletten");
 
     private void NewSmart() => Nav.NavigateTo("/intelligentes-projekt/neu");
 

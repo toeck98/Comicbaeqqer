@@ -1,0 +1,126 @@
+.cb-dups {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    max-width: 80rem;
+}
+
+.cb-dups-options {
+    border: 1px solid var(--mud-palette-lines-default, #8884);
+    border-radius: 4px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 8px 12px;
+}
+
+.cb-dups-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 14px;
+}
+
+.cb-dups-group {
+    border: 1px solid var(--mud-palette-lines-default, #8884);
+    border-radius: 4px;
+    padding: 8px 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.cb-dups-group > header {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px 16px;
+    align-items: center;
+    font-weight: 600;
+}
+
+.cb-dups-scroll {
+    overflow-x: auto;
+}
+
+.cb-dups-table {
+    border-collapse: collapse;
+    min-width: 100%;
+}
+
+.cb-dups-table th,
+.cb-dups-table td {
+    text-align: left;
+    vertical-align: top;
+    padding: 4px 8px;
+    border-bottom: 1px solid var(--mud-palette-lines-default, #8884);
+    max-width: 22rem;
+    overflow-wrap: anywhere;
+}
+
+.cb-dups-table thead th img {
+    display: block;
+    height: 150px;
+    margin-bottom: 4px;
+}
+
+.cb-dups-table thead th.keep {
+    outline: 2px solid var(--mud-palette-success, #2e7d32);
+    outline-offset: -2px;
+}
+
+.cb-dups-table tbody tr th {
+    white-space: nowrap;
+    color: var(--mud-palette-text-secondary, #666);
+    font-weight: 600;
+}
+
+/* Differences between the members are highlighted (plan 07 7.11). */
+.cb-dups-diff td {
+    background: color-mix(in srgb, var(--mud-palette-warning, #ed6c02) 18%, transparent);
+    font-weight: 600;
+}
+
+.cb-dups-reco {
+    font-weight: 400;
+    font-size: 0.85em;
+    color: var(--mud-palette-success, #2e7d32);
+}
+
+.cb-dups-compare {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+}
+
+.cb-dups-compare img {
+    max-height: 420px;
+    max-width: 100%;
+}
+
+.cb-dups-confirm {
+    border: 2px solid var(--mud-palette-error, #d32f2f);
+    border-radius: 4px;
+    padding: 10px 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.cb-dups-confirm li.blocked {
+    color: var(--mud-palette-text-secondary, #666);
+}
+
+.cb-dups-warn {
+    color: var(--mud-palette-warning, #ed6c02);
+    font-weight: 600;
+}
+
+.cb-dups-btn {
+    background: none;
+    border: 1px solid var(--mud-palette-lines-default, #8884);
+    border-radius: 3px;
+    color: inherit;
+    cursor: pointer;
+    font: inherit;
+    padding: 1px 8px;
+}
