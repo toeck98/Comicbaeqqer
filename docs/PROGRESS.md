@@ -100,9 +100,9 @@ Zuständigkeiten, Verträge und Regeln: `docs/IMPLEMENTATION-PLAN.md`.
 | E6 | Bildprüfung-Oberfläche, Listenverwaltung | offen |
 | E7 | Intelligente Projekte (freie Filter) | fertig (2c73379) – Abweichungen in docs/contract-changes/tagging-data-E7.md (DI-Zeile, neue Properties an IndexEntry/Project, geänderter Schema-Test). Offen: Reindex bestehender Zeilen im Hintergrund; Feld „Status der letzten Aktion“ nur mit im Projekt gespeicherten Status |
 | E8 | Qualitäts-Dashboard | fertig (c76470e) – Seite /qualitaet, 13 Prüfungen, Projekt aus Problemdateien; Auswahl nicht persistiert, Ordner-Scope "nicht indexiert" näherungsweise |
-| E9 | Lücken-Report | offen |
+| E9 | Lücken-Report | fertig (fd0bb2e). Abweichungen: Dienst liest metadata_index direkt (IMetadataIndex hat keine Volume-Aufzählung); Umfang "Projekt" nicht umgesetzt (nur alle, Ordner, Volume-IDs) |
 | E10 | Umbenennen beim Taggen | fertig (5ddb5ed) – TagAndRenameService; kein eigener Protokolleintrag fürs Umbenennen (nicht rücknehmbar), Auto-Tag nur mit Bestätigung, Dialog nur per Logiktests |
-| E11 | Tastatur-Schnellbearbeitung | offen |
+| E11 | Tastatur-Schnellbearbeitung | fertig (4ccade0). Offen: Tooltips nur an Speichern-Schaltflächen und Hilfe-Knopf; Kürzel im Massenbearbeitungsmodus nicht verdrahtet; JS-Vorfilter dupliziert Shortcuts.Resolve bewusst |
 | E12 | Cover-Vergleich nebeneinander | offen |
 | E13 | Dubletten-Finder | offen |
 | E14 | Einstellungen „Speicher & Verlauf“ mit Verbrauchsanzeige | offen |
@@ -139,3 +139,5 @@ Die Paketzahl ist eine Schätzung und wird nach dem Pilot (P1) angepasst.
 **Stand 16.10.2026 (Nach E8/E10):** Welle E8, E10 gemerged, 4451 Tests (4450 erfolgreich, 1 übersprungen), 3 Läufe (1 grün, 2 mit je einem anderen sporadischen Fehler: SqliteOnlineCacheTests.Clear_WhileOtherOperationsRun_DoesNotThrow, ExplorerPageTests.UnknownFolderAndTraversalShowAnErrorInsteadOfCrashing), Build ohne Warnungen. Offen: E4–E6, E9, E11–E14, R6.
 
 **Stand 16.10.2026 (Nach E4/E5):** Welle E4, E5 gemerged, 4594 Tests (4593 erfolgreich, 1 übersprungen), 3 Läufe (2 grün, 1 mit zwei sporadischen Fehlern: SmartProjectComponentTests.SmartProjectPageOffersFilterEditingAndConversionInsteadOfRemoval, SqliteOnlineCacheTests.Clear_WhileOtherOperationsRun_DoesNotThrow), Build ohne Warnungen. Offen: E6, E9, E11–E14, R6.
+
+**Stand 16.10.2026 (Nach E9/E11):** Welle E9, E11 gemerged, 4695 Tests (4693 erfolgreich, 1 übersprungen), 4 Läufe (wechselnde sporadische Einzelfehler: Web.Tests ExplorerPageTests/BulkEditorComponentTests, Online.Tests SqliteOnlineCacheTests.Clear_WhileOtherOperationsRun_DoesNotThrow "database is locked" und ImageCacheTests.Stalled_Download_TimesOut_T35, unter Parallellast), Build ohne Warnungen. Offen: E6, E12–E14, R6.
