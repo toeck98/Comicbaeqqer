@@ -117,12 +117,6 @@ public sealed partial class WorkspaceActions : IWorkspaceActions
     public Task RecalculateArchiveInfoAsync() => throw new NotImplementedException("web-explorer-editor: see docs/spec/08-gui-main-window.md §1.16, GM-11");
 
     /// <inheritdoc />
-    public Task BulkEditAsync(ComicBaeqqer.Core.BulkEdit.BulkEditSpec spec) => throw new NotImplementedException("web-explorer-editor: see docs/plans/04-massenbearbeitung.md (Vorschau, Anwenden)");
-
-    /// <inheritdoc />
-    public Task UndoJobAsync(Guid jobId) => throw new NotImplementedException("web-explorer-editor: see docs/plans/04-massenbearbeitung.md (Rückgängig machen)");
-
-    /// <inheritdoc />
     public Task CopyPathAsync() => throw new NotImplementedException("web-explorer-editor: see docs/plans/02-dateiexplorer.md (Aktionen: Pfad kopieren)");
 
 

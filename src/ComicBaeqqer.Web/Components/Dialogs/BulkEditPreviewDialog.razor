@@ -1,20 +1,125 @@
-@* Vorschau Massenbearbeitung (module web-dialogs-projects). Spec: docs/plans/04-massenbearbeitung.md (Vorschau).
+@* Vorschau Massenbearbeitung (module web-dialogs-projects / P25). Spec: docs/plans/04-massenbearbeitung.md (Vorschau).
    CONTRACT (frozen): opened only via IDialogLauncher; parameter Request (BulkEditPreviewRequest); closes with
    MudDialog.Close(DialogResult.Ok<BulkEditPreviewResult>(...)) or MudDialog.Cancel().
    IBulkEditService.PreviewAsync: per file position, name, 'alt -> neu' per changed field, invalid rows red (not written), checkboxes to
    exclude files, re-sorting recomputes {n} live (BulkEditEvaluator.Evaluate over BulkEditPreview.Inputs, no re-read), read-only/CBR rows
    marked (CBR only after conversion confirmation). *@
+@using ComicBaeqqer.Core.BulkEdit
+@using ComicBaeqqer.Core.Metadata
+@using ComicBaeqqer.Tagging.BulkEdit
+@using ComicBaeqqer.Web.Components.Editor
+@inject IBulkEditService BulkService
+@inject ILogger<BulkEditPreviewDialog> Logger
 
 <MudDialog>
     <DialogContent>
-        <MudText Class="cb-placeholder">Platzhalter: Vorschau Massenbearbeitung – wird im Modul web-dialogs-projects implementiert.</MudText>
+        @if (_error is not null)
+        {
+            <MudAlert Severity="Severity.Error" data-testid="bulkprev-error">@_error</MudAlert>
+        }
+        else if (_rows is null)
+        {
+            <MudProgressLinear Indeterminate="true" data-testid="bulkprev-loading" />
+        }
+        else
+        {
+            <MudStack Row="true" Wrap="Wrap.Wrap" Spacing="2" AlignItems="AlignItems.Center" Class="mb-2" data-testid="bulkprev-options">
+                <MudSelect T="CounterOrder" Label="Reihenfolge für {n}" Value="_spec.Counter.Order" ValueChanged="OnOrderChanged" Variant="Variant.Outlined" Margin="Margin.Dense" Style="min-width:230px" data-testid="bulkprev-order">
+                    @foreach (var order in Enum.GetValues<CounterOrder>())
+                    {
+                        <MudSelectItem T="CounterOrder" Value="@order">@BulkEditModel.OrderLabel(order)</MudSelectItem>
+                    }
+                </MudSelect>
+                <MudNumericField T="int" Label="Start" Value="_spec.Counter.Start" ValueChanged="@(v => { _spec.Counter.Start = v; Recalculate(); })" Variant="Variant.Outlined" Margin="Margin.Dense" Style="max-width:100px" data-testid="bulkprev-start" />
+                <MudNumericField T="int" Label="Schritt" Value="_spec.Counter.Step" ValueChanged="@(v => { _spec.Counter.Step = v; Recalculate(); })" Variant="Variant.Outlined" Margin="Margin.Dense" Style="max-width:100px" data-testid="bulkprev-step" />
+                <MudSelect T="CounterRestart" Label="Neu beginnen" Value="_spec.Counter.RestartPer" ValueChanged="@(v => { _spec.Counter.RestartPer = v; Recalculate(); })" Variant="Variant.Outlined" Margin="Margin.Dense" Style="min-width:190px" data-testid="bulkprev-restart">
+                    @foreach (var restart in Enum.GetValues<CounterRestart>())
+                    {
+                        <MudSelectItem T="CounterRestart" Value="@restart">@BulkEditModel.RestartLabel(restart)</MudSelectItem>
+                    }
+                </MudSelect>
+            </MudStack>
+
+            @foreach (var error in _specErrors)
+            {
+                <MudAlert Severity="Severity.Error" Dense="true" Class="mb-1" data-testid="bulkprev-spec-error">@error</MudAlert>
+            }
+
+            <MudSimpleTable Dense="true" Hover="true" Style="max-height:60vh; overflow:auto" data-testid="bulkprev-table">
+                <thead>
+                    <tr>
+                        <th></th>
+                        <th>#</th>
+                        <th>Datei</th>
+                        <th>Änderungen (alt → neu)</th>
+                        <th></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var row in _rows)
+                    {
+                        var blocked = _preview!.Blocked.TryGetValue(row.Path, out var blockedMessage);
+                        var failing = blocked || !row.IsValid;
+                        <tr data-testid="bulkprev-row" data-path="@row.Path" data-state="@(blocked ? "blocked" : !row.IsValid ? "invalid" : row.Changes.Count == 0 ? "unchanged" : "ok")" style="@(failing ? "color:var(--mud-palette-error)" : null)">
+                            <td>
+                                <MudCheckBox T="bool" Value="@(!failing && !_excluded.Contains(row.Path))" ValueChanged="@(v => Toggle(row.Path, v))" Disabled="@failing" Dense="true" data-testid="bulkprev-include" />
+                            </td>
+                            <td data-testid="bulkprev-pos">@row.Position</td>
+                            <td title="@row.Path">@System.IO.Path.GetFileName(row.Path)</td>
+                            <td>
+                                @if (blocked)
+                                {
+                                    <span data-testid="bulkprev-blocked">@blockedMessage</span>
+                                }
+                                else
+                                {
+                                    @foreach (var change in row.Changes)
+                                    {
+                                        <div data-testid="@("bulkprev-change-" + change.Field)">
+                                            <b>@MetadataFieldInfo.Get(change.Field).Label:</b>
+                                            <span class="cb-bulk-old" style="color:var(--mud-palette-text-secondary)">@(string.IsNullOrEmpty(change.OldValue) ? "(leer)" : change.OldValue)</span>
+                                            →
+                                            <span class="cb-bulk-new">@(string.IsNullOrEmpty(change.NewValue) ? "(leer)" : change.NewValue)</span>
+                                        </div>
+                                    }
+
+                                    @foreach (var field in UnchangedFields(row))
+                                    {
+                                        <div style="color:var(--mud-palette-text-disabled)" data-testid="@("bulkprev-same-" + field)">@MetadataFieldInfo.Get(field).Label: unverändert</div>
+                                    }
+
+                                    @foreach (var error in row.Errors)
+                                    {
+                                        <div data-testid="bulkprev-row-error">@error</div>
+                                    }
+                                }
+                            </td>
+                            <td style="white-space:nowrap">
+                                <MudIconButton Icon="@Icons.Material.Filled.KeyboardArrowUp" Size="Size.Small" OnClick="@(() => Move(row.Path, -1))" aria-label="Nach oben" data-testid="bulkprev-up" />
+                                <MudIconButton Icon="@Icons.Material.Filled.KeyboardArrowDown" Size="Size.Small" OnClick="@(() => Move(row.Path, 1))" aria-label="Nach unten" data-testid="bulkprev-down" />
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </MudSimpleTable>
+            <MudText Typo="Typo.caption" Class="mt-1" data-testid="bulkprev-summary">@Summary</MudText>
+        }
     </DialogContent>
     <DialogActions>
-        <MudButton OnClick="Cancel">Abbrechen</MudButton>
+        <MudButton OnClick="Cancel" data-testid="bulkprev-cancel">Abbrechen</MudButton>
+        <MudButton Color="Color.Primary" Variant="Variant.Filled" OnClick="Apply" Disabled="@(!CanApply)" data-testid="bulkprev-apply">Anwenden (@WriteCount)</MudButton>
     </DialogActions>
 </MudDialog>
 
 @code {
+    private BulkEditSpec _spec = new();
+    private BulkEditPreview? _preview;
+    private List<BulkEditFile> _inputs = [];
+    private IReadOnlyList<BulkEditFileResult>? _rows;
+    private IReadOnlyList<string> _specErrors = [];
+    private readonly HashSet<string> _excluded = new(StringComparer.OrdinalIgnoreCase);
+    private string? _error;
+
     /// <summary>Dialog instance (cascaded by MudBlazor).</summary>
     [CascadingParameter]
     private IMudDialogInstance MudDialog { get; set; } = default!;
@@ -22,6 +127,121 @@
     /// <summary>Request (set by IDialogLauncher).</summary>
     [Parameter]
     public BulkEditPreviewRequest Request { get; set; } = default!;
+
+    private int WriteCount => _rows is null ? 0 : _rows.Count(r => WillWrite(r));
+
+    private bool CanApply => _rows is not null && _specErrors.Count == 0 && WriteCount > 0;
+
+    private string Summary
+    {
+        get
+        {
+            if (_rows is null)
+            {
+                return "";
+            }
+
+            var failing = _rows.Count(r => _preview!.Blocked.ContainsKey(r.Path) || !r.IsValid);
+            var unchanged = _rows.Count(r => !_preview!.Blocked.ContainsKey(r.Path) && r.IsValid && r.Changes.Count == 0);
+            var excluded = _rows.Count(r => _excluded.Contains(r.Path));
+            return $"{WriteCount} von {_rows.Count} Dateien werden geändert; {unchanged} ohne Änderung, {excluded} ausgenommen, {failing} mit Fehler oder gesperrt (werden nicht geschrieben).";
+        }
+    }
+
+    protected override async Task OnInitializedAsync()
+    {
+        _spec = CloneSpec(Request.Spec);
+        try
+        {
+            _preview = await BulkService.PreviewAsync(Request.Files, _spec, Request.Context, CancellationToken.None);
+            _inputs = [.. _preview.Inputs];
+            _rows = _preview.Rows;
+            _specErrors = _preview.SpecErrors;
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            Logger.LogError(ex, "The bulk edit preview failed");
+            _error = "Die Vorschau konnte nicht berechnet werden: " + ex.Message;
+        }
+    }
+
+    private bool WillWrite(BulkEditFileResult row) =>
+        row.IsValid && row.Changes.Count > 0 && !_excluded.Contains(row.Path) && !_preview!.Blocked.ContainsKey(row.Path);
+
+    private IEnumerable<MetadataField> UnchangedFields(BulkEditFileResult row) =>
+        _spec.Edits.Select(e => e.Field).Distinct().Where(f => row.Changes.All(c => c.Field != f));
+
+    private void Toggle(string path, bool include)
+    {
+        if (include)
+        {
+            _excluded.Remove(path);
+        }
+        else
+        {
+            _excluded.Add(path);
+        }
+    }
+
+    private void OnOrderChanged(CounterOrder order)
+    {
+        _spec.Counter.Order = order;
+        Recalculate();
+    }
+
+    /// <summary>Live recalculation of {n} and all values over the inputs read once (no re-read of files).</summary>
+    private void Recalculate()
+    {
+        _specErrors = BulkEditEvaluator.Validate(_spec);
+        _rows = _specErrors.Count > 0 ? _rows : BulkEditEvaluator.Evaluate(_inputs, _spec);
+    }
+
+    /// <summary>Moves a file one position up/down; the list order becomes the counter order.</summary>
+    private void Move(string path, int delta)
+    {
+        if (_rows is null)
+        {
+            return;
+        }
+
+        var order = _rows.Select(r => r.Path).ToList();
+        var index = order.FindIndex(p => string.Equals(p, path, StringComparison.OrdinalIgnoreCase));
+        var target = index + delta;
+        if (index < 0 || target < 0 || target >= order.Count)
+        {
+            return;
+        }
+
+        (order[index], order[target]) = (order[target], order[index]);
+        var position = order.Select((p, i) => (p, i)).ToDictionary(x => x.p, x => x.i, StringComparer.OrdinalIgnoreCase);
+        _inputs = [.. _inputs.Select(f => f with { ListIndex = position[f.Path] })];
+        _spec.Counter.Order = CounterOrder.ListOrder;
+        Recalculate();
+    }
+
+    private void Apply()
+    {
+        if (!CanApply)
+        {
+            return;
+        }
+
+        // Files in the (possibly re-sorted) list order: the service numbers {n} by the position in this list.
+        var byPath = Request.Files.ToDictionary(t => t.Path, StringComparer.OrdinalIgnoreCase);
+        var ordered = _inputs.OrderBy(f => f.ListIndex).Where(f => byPath.ContainsKey(f.Path)).Select(f => byPath[f.Path]).ToList();
+        ordered.AddRange(Request.Files.Where(t => ordered.All(o => !string.Equals(o.Path, t.Path, StringComparison.OrdinalIgnoreCase))));
+        MudDialog.Close(DialogResult.Ok(new BulkEditPreviewResult(_spec, ordered, [.. _excluded])));
+    }
+
+    private static BulkEditSpec CloneSpec(BulkEditSpec source) => new()
+    {
+        Counter = new CounterOptions { Start = source.Counter.Start, Step = source.Counter.Step, Order = source.Counter.Order, RestartPer = source.Counter.RestartPer },
+        Edits = [.. source.Edits.Select(e => new FieldEdit
+        {
+            Field = e.Field, Mode = e.Mode, Value = e.Value, Find = e.Find, Replace = e.Replace, IsRegex = e.IsRegex,
+            ListItems = [.. e.ListItems], Credits = [.. e.Credits.Select(c => c.Clone())], RemovePerson = e.RemovePerson, RemoveRole = e.RemoveRole,
+        })],
+    };
 
     private void Cancel() => MudDialog.Cancel();
 }

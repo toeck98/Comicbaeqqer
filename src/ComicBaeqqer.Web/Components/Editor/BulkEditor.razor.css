@@ -1,0 +1,27 @@
+.cb-bulk {
+    padding: 8px;
+    overflow-y: auto;
+    height: 100%;
+}
+
+.cb-bulk-field {
+    border-left: 3px solid transparent;
+    padding: 4px 6px;
+    margin-bottom: 4px;
+    border-radius: 4px;
+}
+
+.cb-bulk-touched {
+    border-left-color: var(--mud-palette-primary);
+    background: color-mix(in srgb, var(--mud-palette-primary) 8%, transparent);
+}
+
+.cb-bulk-label {
+    min-width: 130px;
+    font-weight: 500;
+}
+
+.cb-bulk-mixed {
+    color: var(--mud-palette-text-disabled);
+    font-style: italic;
+}
