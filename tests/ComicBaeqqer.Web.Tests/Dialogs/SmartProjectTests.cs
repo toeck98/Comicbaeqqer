@@ -488,8 +488,24 @@ public sealed class SmartProjectComponentTests : ProjectComponentTestBase
             Assert.Empty(page.FindAll("[data-testid='project-remove']"));
             Assert.NotEmpty(page.FindAll("[data-testid='project-smart-hint']"));
 
-            page.Find("[data-testid='project-edit-filter']").Click();
-            Assert.EndsWith("/intelligentes-projekt/" + Env.ProjectId, Services.GetRequiredService<NavigationManager>().Uri, StringComparison.Ordinal);
+            // The page may re-render between lookup and click (background refresh); retry until the click lands.
+            var nav = Services.GetRequiredService<NavigationManager>();
+            var target = "/intelligentes-projekt/" + Env.ProjectId;
+            for (var attempt = 0; attempt < 20 && !nav.Uri.EndsWith(target, StringComparison.Ordinal); attempt++)
+            {
+                try
+                {
+                    await page.Find("[data-testid='project-edit-filter']").ClickAsync(new());
+                }
+                catch (Exception ex) when (ex is ArgumentException or Bunit.Rendering.UnknownEventHandlerIdException)
+                {
+                    // re-rendered; look up again
+                }
+
+                await Task.Delay(50);
+            }
+
+            Assert.EndsWith(target, nav.Uri, StringComparison.Ordinal);
 
             _smart.ConvertToManualAsync(Env.ProjectId, Arg.Any<CancellationToken>()).Returns(Env.Project("Smart", 1));
             Ui.ConfirmAsync(default!, default!, default!, default!, default).ReturnsForAnyArgs(true);

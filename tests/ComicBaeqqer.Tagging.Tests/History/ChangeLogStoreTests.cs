@@ -185,7 +185,7 @@ public sealed class ChangeLogStoreTests
 
         var left = await IdsAsync(rig);
         Assert.Contains(inFlight.Id, left); // the pending entry is the oldest but never evicted
-        Assert.Single(left.Where(id => id != inFlight.Id));
+        Assert.Single(left, id => id != inFlight.Id);
 
         time.Advance(TimeSpan.FromDays(2)); // the process died long ago: the pending entry may go now
         var result = await rig.Log.CleanupAsync(CancellationToken.None);
