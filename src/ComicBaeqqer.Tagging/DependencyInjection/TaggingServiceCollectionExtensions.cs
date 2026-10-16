@@ -72,6 +72,7 @@ public static class TaggingServiceCollectionExtensions
         // Change log (module change-log, plan 07 7.1): IChangeLog + logging IArchiveConverter decorator (own helper, see docs/contract-changes/change-log.md)
         services.AddComicBaeqqerChangeLog();
         services.AddComicBaeqqerImageCleanup();
+        services.AddComicBaeqqerGapReport();
 
         // Startup: create the IFileEventBus subscribers (index, projects, extract cache, thumbnails) eagerly (complete).
         services.AddHostedService<FileEventSubscriberActivator>();
