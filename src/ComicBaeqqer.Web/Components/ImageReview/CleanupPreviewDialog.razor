@@ -1,0 +1,45 @@
+@* Dry-run preview of an image cleanup (plan 07 section 7.10 "Trockenlauf"): per file the pages that would be removed and the
+   files that are skipped by a safeguard. Closes with true when the user confirms "Jetzt anwenden". *@
+@inject IFileAccessPolicy Policy
+
+<MudDialog>
+    <DialogContent>
+        <MudText data-testid="preview-summary">@ImageReviewLogic.SummaryText(Result, dryRun: true)</MudText>
+        <MudText Typo="Typo.caption" Class="cb-muted">Entfernte Bilder wandern in den Papierkorb und sind wiederherstellbar; die Titelseite wird nie entfernt.</MudText>
+        <label class="d-block my-1"><input type="checkbox" checked="@_onlyChanges" @onchange="e => _onlyChanges = e.Value is true" data-testid="preview-only-changes" /> Nur Dateien mit Treffern anzeigen</label>
+        <div style="max-height:50vh;overflow:auto;">
+            <table style="width:100%;border-collapse:collapse;" data-testid="preview-table">
+                <thead><tr><th>Datei</th><th>Ergebnis</th><th>Seiten</th></tr></thead>
+                <tbody>
+                    @foreach (var file in Shown)
+                    {
+                        <tr data-testid="preview-row" data-outcome="@file.Outcome">
+                            <td title="@file.Message">@Policy.ToDisplayPath(file.Path)</td>
+                            <td data-testid="preview-outcome">@ImageReviewLogic.OutcomeText(file.Outcome)</td>
+                            <td data-testid="preview-pages">@string.Join(", ", file.Matches.Select(m => m.Index + 1))</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </DialogContent>
+    <DialogActions>
+        <MudButton OnClick="() => MudDialog.Cancel()" data-testid="preview-cancel">Schließen</MudButton>
+        <MudButton Color="Color.Primary" Variant="Variant.Filled" Disabled="@(WouldRemove == 0)" OnClick="() => MudDialog.Close(DialogResult.Ok(true))" data-testid="preview-apply">Jetzt anwenden (@WouldRemove Dateien)</MudButton>
+    </DialogActions>
+</MudDialog>
+
+@code {
+    private bool _onlyChanges = true;
+
+    [CascadingParameter]
+    private IMudDialogInstance MudDialog { get; set; } = default!;
+
+    /// <summary>Result of the dry run.</summary>
+    [Parameter]
+    public CleanupResult Result { get; set; } = default!;
+
+    private int WouldRemove => Result.Files.Count(f => f.Outcome == CleanupOutcome.WouldRemove);
+
+    private IEnumerable<CleanupFileResult> Shown => _onlyChanges ? Result.Files.Where(f => f.Outcome != CleanupOutcome.NoMatch) : Result.Files;
+}

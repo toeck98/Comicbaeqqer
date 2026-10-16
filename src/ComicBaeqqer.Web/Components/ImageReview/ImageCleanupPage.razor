@@ -1,0 +1,341 @@
+@page "/bildbereinigung"
+@* Image cleanup start page (docs/plans/07 section 7.10): scope (explorer selection / folder / project), switch "Automatisch entfernen"
+   (default on; off = hits are only marked and offered for release), minimum page count, dry run with preview dialog, start of the
+   cleanup job and of the search for new candidates, with progress and cancel. *@
+@implements IDisposable
+@using ComicBaeqqer.Core.FileSystem
+@using ComicBaeqqer.Tagging.Projects
+@inject IImageCleanupService Cleanup
+@inject IFileAccessPolicy Policy
+@inject IWorkspace Workspace
+@inject IProjectStore Projects
+@inject IUserContext User
+@inject IDialogService Dialogs
+@inject IUiDialogService Ui
+@inject ILogger<ImageCleanupPage> Logger
+
+<PageTitle>Bildbereinigung – ComicBäqqer</PageTitle>
+
+<div class="pa-2" data-testid="cleanup-page">
+    <div class="d-flex align-center" style="gap:12px;flex-wrap:wrap;">
+        <MudText Typo="Typo.h5">Bildbereinigung</MudText>
+        <MudSpacer />
+        <MudButton Variant="Variant.Text" Href="/bildpruefung">Bildprüfung</MudButton>
+        <MudButton Variant="Variant.Text" Href="/bildlisten">Black- und Whitelist</MudButton>
+    </div>
+    <MudText Typo="Typo.caption" Class="cb-muted">Entfernt Bilder der Blacklist aus Comics (in den Papierkorb, wiederherstellbar). Die Titelseite wird nie entfernt, es bleiben mindestens die eingestellte Zahl von Seiten, CBR wird nur nach Konvertierungsfrage geändert.</MudText>
+
+    <fieldset class="my-2" style="border:1px solid var(--mud-palette-lines-default);padding:8px;">
+        <legend>Bereich</legend>
+        <label class="d-block"><input type="radio" name="cleanup-scope" checked="@(_scope == ScopeKind.Selection)" @onchange="() => _scope = ScopeKind.Selection" data-testid="scope-selection" /> Auswahl im Explorer (@Workspace.Selection.Count Einträge)</label>
+        <label class="d-block"><input type="radio" name="cleanup-scope" checked="@(_scope == ScopeKind.Folder)" @onchange="() => _scope = ScopeKind.Folder" data-testid="scope-folder" /> Ordner</label>
+        @if (_scope == ScopeKind.Folder)
+        {
+            <div class="ml-4">
+                <select value="@_root" @onchange="e => _root = e.Value?.ToString() ?? string.Empty" aria-label="Freigabe" data-testid="folder-root">
+                    @foreach (var root in Policy.Roots)
+                    {
+                        <option value="@root.Name">@root.Name</option>
+                    }
+                </select>
+                <input type="text" value="@_folder" placeholder="Ordner (leer = ganze Freigabe)" @oninput="e => _folder = e.Value?.ToString() ?? string.Empty" aria-label="Ordner" data-testid="folder-path" />
+                <label><input type="checkbox" checked="@_recursive" @onchange="e => _recursive = e.Value is true" data-testid="folder-recursive" /> Unterordner einbeziehen</label>
+            </div>
+        }
+
+        <label class="d-block"><input type="radio" name="cleanup-scope" checked="@(_scope == ScopeKind.Project)" @onchange="ChooseProjectAsync" data-testid="scope-project" /> Projekt</label>
+        @if (_scope == ScopeKind.Project)
+        {
+            <div class="ml-4">
+                <select value="@_projectId" @onchange="e => _projectId = e.Value?.ToString() ?? string.Empty" aria-label="Projekt" data-testid="project-select">
+                    @foreach (var project in _projects)
+                    {
+                        <option value="@project.Id">@project.Name</option>
+                    }
+                </select>
+            </div>
+        }
+    </fieldset>
+
+    <div class="d-flex align-center" style="gap:16px;flex-wrap:wrap;">
+        <MudSwitch T="bool" @bind-Value="_autoRemove" Color="Color.Primary" Label="Automatisch entfernen" data-testid="auto-remove" />
+        <label>Mindestzahl Seiten <input type="number" min="1" max="999" value="@_minPages" @onchange="e => _minPages = int.TryParse(e.Value?.ToString(), out var v) && v > 0 ? v : _minPages" style="width:4em;" data-testid="min-pages" /></label>
+        <label>Mindestzahl Archive für Kandidaten <input type="number" min="2" max="999" value="@_minArchives" @onchange="e => _minArchives = int.TryParse(e.Value?.ToString(), out var v) && v >= 2 ? v : _minArchives" style="width:4em;" data-testid="min-archives" /></label>
+    </div>
+    @if (!_autoRemove)
+    {
+        <MudText Typo="Typo.caption" data-testid="auto-off-hint">Automatisches Entfernen ist aus: Treffer werden nur markiert und unten zur Freigabe angeboten.</MudText>
+    }
+
+    <div class="d-flex align-center my-2" style="gap:8px;flex-wrap:wrap;">
+        <MudButton Variant="Variant.Outlined" Disabled="_busy" OnClick="DryRunAsync" data-testid="start-dryrun">Trockenlauf mit Vorschau</MudButton>
+        <MudButton Variant="Variant.Filled" Color="Color.Primary" Disabled="_busy" OnClick="StartCleanupAsync" data-testid="start-cleanup">Bereinigung starten</MudButton>
+        <MudButton Variant="Variant.Outlined" Disabled="_busy" OnClick="DetectAsync" data-testid="start-detect">Neue Kandidaten suchen</MudButton>
+        @if (_busy)
+        {
+            <MudButton Variant="Variant.Text" Color="Color.Error" OnClick="CancelRun" data-testid="cancel-run">Abbrechen</MudButton>
+        }
+    </div>
+
+    @if (_busy)
+    {
+        <MudProgressLinear Value="@(_progress is { Total: > 0 } p ? 100.0 * p.Done / p.Total : 0)" Indeterminate="@(_progress is null)" />
+        @if (_progress is not null)
+        {
+            <MudText Typo="Typo.caption" data-testid="run-progress">@_progress.Done von @_progress.Total: @_progress.CurrentPath</MudText>
+        }
+    }
+
+    @if (_error is not null)
+    {
+        <MudAlert Severity="Severity.Error" Dense="true" data-testid="cleanup-error">@_error</MudAlert>
+    }
+
+    @if (_message is not null)
+    {
+        <MudAlert Severity="Severity.Info" Dense="true" data-testid="cleanup-message">@_message</MudAlert>
+    }
+
+    @if (_marked.Count > 0)
+    {
+        <section class="mt-3" data-testid="marked-section">
+            <MudText Typo="Typo.h6">Zur Freigabe markiert (@_marked.Count Dateien)</MudText>
+            <ul>
+                @foreach (var file in _marked)
+                {
+                    <li data-testid="marked-file">@Policy.ToDisplayPath(file.Path): Seiten @string.Join(", ", file.Matches.Select(m => m.Index + 1))</li>
+                }
+            </ul>
+            <MudButton Variant="Variant.Filled" Color="Color.Warning" Disabled="_busy" OnClick="ReleaseMarkedAsync" data-testid="release-marked">Freigeben und entfernen</MudButton>
+        </section>
+    }
+
+    @if (_blocked.Count > 0)
+    {
+        <section class="mt-3" data-testid="blocked-section">
+            <MudText Typo="Typo.h6">Prüfliste (nicht automatisch bereinigt)</MudText>
+            <ul>
+                @foreach (var file in _blocked)
+                {
+                    <li data-testid="blocked-file">@Policy.ToDisplayPath(file.Path): @ImageReviewLogic.OutcomeText(file.Outcome)</li>
+                }
+            </ul>
+        </section>
+    }
+</div>
+
+@code {
+    private enum ScopeKind
+    {
+        Selection,
+        Folder,
+        Project,
+    }
+
+    private ScopeKind _scope = ScopeKind.Selection;
+    private string _root = string.Empty;
+    private string _folder = string.Empty;
+    private bool _recursive = true;
+    private string _projectId = string.Empty;
+    private IReadOnlyList<Project> _projects = [];
+    private bool _autoRemove = true;
+    private int _minPages = 3;
+    private int _minArchives = 3;
+    private bool _busy;
+    private CleanupProgress? _progress;
+    private string? _error;
+    private string? _message;
+    private CancellationTokenSource? _cts;
+    private List<CleanupFileResult> _marked = [];
+    private List<CleanupFileResult> _blocked = [];
+
+    protected override void OnInitialized()
+    {
+        _root = Policy.Roots.FirstOrDefault()?.Name ?? string.Empty;
+        _scope = Workspace.Selection.Count > 0 ? ScopeKind.Selection : ScopeKind.Folder;
+    }
+
+    private async Task ChooseProjectAsync()
+    {
+        _scope = ScopeKind.Project;
+        try
+        {
+            var owner = await User.GetProjectOwnerAsync();
+            _projects = await Projects.GetProjectsAsync(owner, CancellationToken.None);
+            if (_projectId.Length == 0 && _projects.Count > 0)
+            {
+                _projectId = _projects[0].Id.ToString();
+            }
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            Logger.LogWarning(ex, "Loading the projects failed");
+            _error = "Die Projekte konnten nicht geladen werden: " + ex.Message;
+        }
+    }
+
+    private async Task<IReadOnlyList<string>?> ResolvePathsAsync()
+    {
+        _error = null;
+        IReadOnlyList<string> paths;
+        try
+        {
+            paths = _scope switch
+            {
+                ScopeKind.Selection => CleanupScope.FromSelection(Workspace.Selection, Policy, Cleanup),
+                ScopeKind.Folder => CleanupScope.FromFolder(_root, _folder, _recursive, Policy, Cleanup),
+                _ => Guid.TryParse(_projectId, out var id)
+                    ? await CleanupScope.FromProjectAsync(id, Projects, Policy, CancellationToken.None)
+                    : [],
+            };
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            Logger.LogWarning(ex, "Resolving the cleanup scope failed");
+            _error = "Der Bereich konnte nicht bestimmt werden: " + ex.Message;
+            return null;
+        }
+
+        if (paths.Count == 0)
+        {
+            _error = "Im gewählten Bereich wurden keine Archive gefunden.";
+            return null;
+        }
+
+        return paths;
+    }
+
+    private CleanupOptions Options(bool dryRun, bool? autoRemove = null) => new()
+    {
+        AutoRemove = autoRemove ?? _autoRemove,
+        DryRun = dryRun,
+        MinimumPages = _minPages,
+    };
+
+    private async Task<T?> RunAsync<T>(Func<IProgress<CleanupProgress>, CancellationToken, Task<T>> run)
+        where T : class
+    {
+        _busy = true;
+        _progress = null;
+        _message = null;
+        _cts = new CancellationTokenSource();
+        try
+        {
+            var progress = new Progress<CleanupProgress>(p => _ = InvokeAsync(() =>
+            {
+                _progress = p;
+                StateHasChanged();
+            }));
+            return await run(progress, _cts.Token);
+        }
+        catch (OperationCanceledException)
+        {
+            _message = "Abgebrochen.";
+            return null;
+        }
+        catch (Exception ex)
+        {
+            Logger.LogWarning(ex, "Image cleanup job failed");
+            _error = "Der Auftrag ist fehlgeschlagen: " + ex.Message;
+            return null;
+        }
+        finally
+        {
+            _busy = false;
+            _progress = null;
+            _cts.Dispose();
+            _cts = null;
+        }
+    }
+
+    private void CancelRun() => _cts?.Cancel();
+
+    private async Task DryRunAsync()
+    {
+        if (await ResolvePathsAsync() is not { } paths)
+        {
+            return;
+        }
+
+        var result = await RunAsync((progress, ct) => Cleanup.CleanupAsync(paths, Options(dryRun: true), progress, ct));
+        if (result is null)
+        {
+            return;
+        }
+
+        if (result.Count(CleanupOutcome.WouldRemove) == 0 && result.Count(CleanupOutcome.Marked) == 0)
+        {
+            Remember(result);
+            _message = ImageReviewLogic.SummaryText(result, dryRun: true);
+            return;
+        }
+
+        var parameters = new DialogParameters<CleanupPreviewDialog> { { x => x.Result, result } };
+        var reference = await Dialogs.ShowAsync<CleanupPreviewDialog>("Trockenlauf: Vorschau", parameters, new DialogOptions { MaxWidth = MaxWidth.Large, FullWidth = true, CloseButton = true });
+        var dialogResult = await reference.Result;
+        if (dialogResult is { Canceled: false, Data: true })
+        {
+            var affected = result.Files.Where(f => f.Outcome == CleanupOutcome.WouldRemove).Select(f => f.Path).ToList();
+            await ApplyAsync(affected);
+        }
+        else
+        {
+            Remember(result);
+        }
+    }
+
+    private async Task StartCleanupAsync()
+    {
+        if (await ResolvePathsAsync() is not { } paths)
+        {
+            return;
+        }
+
+        var confirmed = await Ui.ConfirmAsync("Bildbereinigung", $"Blacklist-Bilder in {paths.Count} Archiven {(_autoRemove ? "entfernen" : "nur markieren")}? Entfernte Bilder landen im Papierkorb.", "Starten", "Abbrechen");
+        if (confirmed)
+        {
+            await ApplyAsync(paths);
+        }
+    }
+
+    private async Task ApplyAsync(IReadOnlyList<string> paths, bool? autoRemove = null)
+    {
+        var result = await RunAsync((progress, ct) => Cleanup.CleanupAsync(paths, Options(dryRun: false, autoRemove), progress, ct));
+        if (result is null)
+        {
+            return;
+        }
+
+        Remember(result);
+        _message = ImageReviewLogic.SummaryText(result, dryRun: false) + (result.Cancelled ? " (abgebrochen)" : string.Empty);
+    }
+
+    private void Remember(CleanupResult result)
+    {
+        _marked = [.. result.Files.Where(f => f.Outcome == CleanupOutcome.Marked)];
+        _blocked = [.. result.Files.Where(f => f.Outcome is CleanupOutcome.CoverProtected or CleanupOutcome.TooFewPages or CleanupOutcome.NeedsConversion or CleanupOutcome.ReadOnly or CleanupOutcome.Failed)];
+    }
+
+    private async Task ReleaseMarkedAsync()
+    {
+        var paths = _marked.Select(f => f.Path).ToList();
+        _marked = [];
+        await ApplyAsync(paths, autoRemove: true);
+    }
+
+    private async Task DetectAsync()
+    {
+        if (await ResolvePathsAsync() is not { } paths)
+        {
+            return;
+        }
+
+        var result = await RunAsync((progress, ct) => Cleanup.DetectCandidatesAsync(paths, new DetectionOptions { MinArchives = _minArchives }, progress, ct));
+        if (result is not null)
+        {
+            _message = $"{result.FilesScanned} Dateien untersucht, {result.CandidatesAdded} neue Kandidaten, {result.SkippedAsRated} bereits bewertet übersprungen{(result.Cancelled ? " (abgebrochen)" : string.Empty)}.";
+        }
+    }
+
+    public void Dispose() => _cts?.Cancel();
+}

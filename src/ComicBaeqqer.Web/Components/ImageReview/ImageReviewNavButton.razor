@@ -1,0 +1,53 @@
+@* Menu entry "Bildprüfung" with the counter of open reviews (plan 07 section 7.10: "n offene Bildprüfungen"). The counter is read
+   on first render and after every navigation; a missing or failing store simply shows no number. *@
+@implements IDisposable
+@inject IServiceProvider Services
+@inject NavigationManager Nav
+
+<MudBadge Content="@_open" Visible="@(_open > 0)" Color="Color.Warning" Overlap="true" data-testid="review-badge">
+    <MudIconButton Icon="@Icons.Material.Filled.ImageSearch" Color="Color.Inherit" Href="/bildpruefung" title="@Title" data-testid="nav-review" />
+</MudBadge>
+
+@code {
+    private int _open;
+    private bool _disposed;
+
+    private string Title => _open > 0 ? ImageReviewLogic.CounterText(_open) : "Bildprüfung";
+
+    protected override async Task OnInitializedAsync()
+    {
+        Nav.LocationChanged += OnLocationChanged;
+        await RefreshAsync();
+    }
+
+    private void OnLocationChanged(object? sender, Microsoft.AspNetCore.Components.Routing.LocationChangedEventArgs e) =>
+        _ = InvokeAsync(async () =>
+        {
+            await RefreshAsync();
+            if (!_disposed)
+            {
+                StateHasChanged();
+            }
+        });
+
+    private async Task RefreshAsync()
+    {
+        try
+        {
+            if (Services.GetService(typeof(IImageListStore)) is IImageListStore store)
+            {
+                _open = await store.CountOpenAsync(CancellationToken.None);
+            }
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            _open = 0; // the counter is a convenience; never break the layout
+        }
+    }
+
+    public void Dispose()
+    {
+        _disposed = true;
+        Nav.LocationChanged -= OnLocationChanged;
+    }
+}

@@ -1,0 +1,194 @@
+@page "/bildlisten"
+@* Management of the black and white list of foreign images (docs/plans/07 section 7.10 "Verwaltungsseite"): view entries,
+   change the distance threshold and note, delete, move between the lists, import/export as a file. *@
+@implements IAsyncDisposable
+@inject IImageListStore Lists
+@inject IUiDialogService Ui
+@inject IJSRuntime JS
+@inject ILogger<ImageListsPage> Logger
+
+<PageTitle>Bildlisten – ComicBäqqer</PageTitle>
+
+<div class="pa-2" data-testid="lists-page">
+    <div class="d-flex align-center" style="gap:12px;flex-wrap:wrap;">
+        <MudText Typo="Typo.h5">Black- und Whitelist</MudText>
+        <MudSpacer />
+        <MudButton Variant="Variant.Text" Href="/bildpruefung">Bildprüfung</MudButton>
+        <MudButton Variant="Variant.Outlined" OnClick="ExportAsync" Disabled="_busy" data-testid="lists-export">Exportieren</MudButton>
+        <label class="mud-button-root" style="cursor:pointer;">Importieren: <InputFile OnChange="ImportAsync" accept=".json,application/json" data-testid="lists-import" /></label>
+    </div>
+    <MudText Typo="Typo.caption" Class="cb-muted">Blacklist-Bilder werden bei der Bildbereinigung entfernt, Whitelist-Bilder werden nie als fremd vorgeschlagen. Eine kleinere Abstandsschwelle ist strenger (0 = nur identische Bilder).</MudText>
+
+    @if (_error is not null)
+    {
+        <MudAlert Severity="Severity.Error" Dense="true" data-testid="lists-error">@_error</MudAlert>
+    }
+
+    @if (_message is not null)
+    {
+        <MudAlert Severity="Severity.Info" Dense="true" data-testid="lists-message">@_message</MudAlert>
+    }
+
+    @Table(ImageListKind.Blacklist, "Blacklist (gehört nicht zum Comic)", _black, "black")
+    @Table(ImageListKind.Whitelist, "Whitelist (gehört zum Comic)", _white, "white")
+</div>
+
+@code {
+    private RenderFragment Table(ImageListKind kind, string title, List<ImageListEntry> entries, string key) =>
+        @<section class="mt-3" data-testid="@("list-" + key)">
+            <MudText Typo="Typo.h6">@title (<span data-testid="@("count-" + key)">@entries.Count</span>)</MudText>
+            @if (entries.Count == 0)
+            {
+                <MudText Typo="Typo.caption" data-testid="@("empty-" + key)">Keine Einträge.</MudText>
+            }
+            else
+            {
+                <table style="width:100%;border-collapse:collapse;">
+                    <thead><tr><th>Vorschau</th><th>Hash</th><th>Schwelle</th><th>Herkunft</th><th>Datum</th><th>Bemerkung</th><th></th></tr></thead>
+                    <tbody>
+                        @foreach (var entry in entries)
+                        {
+                            var current = entry;
+                            <tr data-testid="@("entry-" + key)" data-id="@current.Id">
+                                <td>
+                                    @if (ImageReviewLogic.ThumbnailUri(current.Thumbnail) is { } uri)
+                                    {
+                                        <img src="@uri" alt="Vorschau" style="max-width:80px;max-height:80px;" />
+                                    }
+                                </td>
+                                <td title="@current.Hashes.ByteHash">@Short(current.Hashes.ByteHash)</td>
+                                <td><input type="number" min="0" max="64" value="@current.Threshold" @onchange="e => ThresholdChangedAsync(kind, current, e.Value?.ToString())" style="width:4em;" aria-label="Schwelle" data-testid="entry-threshold" /></td>
+                                <td>@current.Origin</td>
+                                <td>@current.AddedUtc.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture)</td>
+                                <td><input type="text" value="@current.Note" @onchange="e => NoteChangedAsync(kind, current, e.Value?.ToString())" aria-label="Bemerkung" data-testid="entry-note" /></td>
+                                <td>
+                                    <MudButton Size="Size.Small" Variant="Variant.Text" Disabled="_busy" OnClick="() => MoveAsync(kind, current)" data-testid="entry-move">@(kind == ImageListKind.Blacklist ? "Auf Whitelist" : "Auf Blacklist")</MudButton>
+                                    <MudButton Size="Size.Small" Variant="Variant.Text" Color="Color.Error" Disabled="_busy" OnClick="() => DeleteAsync(kind, current)" data-testid="entry-delete">Löschen</MudButton>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            }
+        </section>;
+
+    private List<ImageListEntry> _black = [];
+    private List<ImageListEntry> _white = [];
+    private string? _error;
+    private string? _message;
+    private bool _busy;
+    private IJSObjectReference? _module;
+
+    private static string Short(string hash) => hash.Length > 12 ? hash[..12] + "…" : hash;
+
+    protected override Task OnInitializedAsync() => ReloadAsync();
+
+    private async Task ReloadAsync()
+    {
+        try
+        {
+            _black = [.. await Lists.ListAsync(ImageListKind.Blacklist, CancellationToken.None)];
+            _white = [.. await Lists.ListAsync(ImageListKind.Whitelist, CancellationToken.None)];
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            Logger.LogWarning(ex, "Loading the image lists failed");
+            _error = "Die Listen konnten nicht geladen werden: " + ex.Message;
+        }
+    }
+
+    private async Task Guarded(Func<Task> action)
+    {
+        _busy = true;
+        _error = null;
+        try
+        {
+            await action();
+            await ReloadAsync();
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            Logger.LogWarning(ex, "Image list action failed");
+            _error = "Die Aktion ist fehlgeschlagen: " + ex.Message;
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
+
+    private Task ThresholdChangedAsync(ImageListKind kind, ImageListEntry entry, string? text)
+    {
+        if (ImageReviewLogic.ParseThreshold(text) is not { } value)
+        {
+            _error = "Die Schwelle muss eine ganze Zahl von 0 bis 64 sein.";
+            return Task.CompletedTask;
+        }
+
+        return Guarded(() => Lists.UpdateAsync(kind, entry.Id, value, null, CancellationToken.None));
+    }
+
+    private Task NoteChangedAsync(ImageListKind kind, ImageListEntry entry, string? note) =>
+        Guarded(() => Lists.UpdateAsync(kind, entry.Id, null, note ?? string.Empty, CancellationToken.None));
+
+    private Task MoveAsync(ImageListKind kind, ImageListEntry entry) => Guarded(async () =>
+    {
+        await Lists.MoveAsync(kind, entry.Id, CancellationToken.None);
+        _message = kind == ImageListKind.Blacklist ? "Eintrag auf die Whitelist verschoben." : "Eintrag auf die Blacklist verschoben.";
+    });
+
+    private async Task DeleteAsync(ImageListKind kind, ImageListEntry entry)
+    {
+        if (!await Ui.ConfirmAsync("Eintrag löschen", "Soll der Eintrag aus der Liste gelöscht werden? Das Bild wird danach wieder neu zur Prüfung vorgeschlagen.", "Löschen", "Abbrechen", destructive: true))
+        {
+            return;
+        }
+
+        await Guarded(async () =>
+        {
+            await Lists.DeleteAsync(kind, entry.Id, CancellationToken.None);
+            _message = "Eintrag gelöscht.";
+        });
+    }
+
+    private Task ExportAsync() => Guarded(async () =>
+    {
+        using var buffer = new MemoryStream();
+        await Lists.ExportAsync(buffer, CancellationToken.None);
+        buffer.Position = 0;
+        _module ??= await JS.InvokeAsync<IJSObjectReference>("import", "./Components/Projects/ProjectPage.razor.js");
+        using var reference = new DotNetStreamReference(buffer);
+        await _module.InvokeVoidAsync("downloadFile", "bildlisten-" + DateTime.Now.ToString("yyyyMMdd", System.Globalization.CultureInfo.InvariantCulture) + ".json", reference);
+    });
+
+    private Task ImportAsync(InputFileChangeEventArgs args) => Guarded(async () =>
+    {
+        await using var stream = args.File.OpenReadStream(maxAllowedSize: 64L * 1024 * 1024);
+        using var copy = new MemoryStream();
+        await stream.CopyToAsync(copy);
+        copy.Position = 0;
+        try
+        {
+            var result = await Lists.ImportAsync(copy, CancellationToken.None);
+            _message = $"Import: {result.Added} Einträge hinzugefügt, {result.Skipped} übersprungen.";
+        }
+        catch (InvalidDataException)
+        {
+            _error = "Die Datei hat kein gültiges Listenformat.";
+        }
+    });
+
+    public async ValueTask DisposeAsync()
+    {
+        if (_module is not null)
+        {
+            try
+            {
+                await _module.DisposeAsync();
+            }
+            catch (JSDisconnectedException)
+            {
+            }
+        }
+    }
+}

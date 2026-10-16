@@ -1,0 +1,38 @@
+@* Shows one page of an example archive of an image review candidate (plan 07 section 7.10: "Klick öffnet die Seite im Archiv"). *@
+@using ComicBaeqqer.Core.FileSystem
+@inject IImageUrlBuilder Urls
+
+<MudDialog>
+    <DialogContent>
+        <MudText Typo="Typo.caption" Class="mb-2" data-testid="example-title">@Display, Seite @(PageIndex + 1)</MudText>
+        <img src="@Urls.PageUrl(Location, PageIndex, 900)" alt="Seite @(PageIndex + 1) von @Display" style="max-width:100%;max-height:70vh;" data-testid="example-image" />
+    </DialogContent>
+    <DialogActions>
+        <MudButton Variant="Variant.Text" Href="@ExplorerUrl" data-testid="example-open-folder">Ordner im Explorer öffnen</MudButton>
+        <MudButton Color="Color.Primary" Variant="Variant.Filled" OnClick="() => MudDialog.Close()" data-testid="example-close">Schließen</MudButton>
+    </DialogActions>
+</MudDialog>
+
+@code {
+    [CascadingParameter]
+    private IMudDialogInstance MudDialog { get; set; } = default!;
+
+    /// <summary>Archive containing the page.</summary>
+    [Parameter]
+    public FileLocation Location { get; set; } = default!;
+
+    /// <summary>Zero-based page index in the archive.</summary>
+    [Parameter]
+    public int PageIndex { get; set; }
+
+    private string Display => Location.RootName + "/" + Location.RelativePath;
+
+    private string ExplorerUrl
+    {
+        get
+        {
+            var slash = Location.RelativePath.LastIndexOf('/');
+            return ComicBaeqqer.Web.Components.Shell.ExplorerUrls.For(new FileLocation(Location.RootName, slash < 0 ? string.Empty : Location.RelativePath[..slash]));
+        }
+    }
+}
