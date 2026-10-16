@@ -6,10 +6,12 @@ using ComicBaeqqer.Core.Tags;
 namespace ComicBaeqqer.Core.Archives;
 
 /// <summary>Default <see cref="IComicArchive"/> (module core-archives). See the interface for the contract.</summary>
-public sealed class ComicArchive : IComicArchive
+public sealed partial class ComicArchive : IComicArchive
 {
     /// <summary>Maximum size of a metadata entry (ComicInfo.xml) in bytes (zip-bomb protection, §7.5).</summary>
     public const int MaxTagBytes = 16 * 1024 * 1024;
+
+    private const string WriteTagsVerb = "write tags to";
 
     /// <summary>Marks a <see cref="ArchiveDetectionResult.ReadOnlyReason"/> that carries the reason an archiver could not be created.</summary>
     internal const string OpenFailurePrefix = "cannot open ";
@@ -789,23 +791,24 @@ public sealed class ComicArchive : IComicArchive
         bool preserveLastWriteTime,
         Func<Task<(ArchiveChangeSet? Changes, List<string> Warnings)>> build,
         bool dryRun,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken,
+        string verb = WriteTagsVerb)
     {
         var caps = GetCapabilities();
         if (!caps.CanRead)
         {
             var status = _readFailure is not null ? OperationStatus.ReadFailed : OperationStatus.Unsupported;
-            return FileResult.Fail(Path, status, $"Cannot write tags to '{Path}': {caps.UnsupportedReason}");
+            return FileResult.Fail(Path, status, $"Cannot {verb} '{Path}': {caps.UnsupportedReason}");
         }
 
         if (caps.NeedsConversionToWrite)
         {
-            return FileResult.Fail(Path, OperationStatus.Unsupported, $"Cannot write tags to '{Path}': {caps.ReadOnlyReason}") with { Detail = "needs-conversion" };
+            return FileResult.Fail(Path, OperationStatus.Unsupported, $"Cannot {verb} '{Path}': {caps.ReadOnlyReason}") with { Detail = "needs-conversion" };
         }
 
         if (!caps.CanWriteTags)
         {
-            return FileResult.Fail(Path, OperationStatus.Skipped, $"Cannot write tags to '{Path}': {caps.ReadOnlyReason}") with { Detail = "read-only" };
+            return FileResult.Fail(Path, OperationStatus.Skipped, $"Cannot {verb} '{Path}': {caps.ReadOnlyReason}") with { Detail = "read-only" };
         }
 
         try
@@ -852,7 +855,11 @@ public sealed class ComicArchive : IComicArchive
         }
         catch (OperationCanceledException)
         {
-            return FileResult.Fail(Path, OperationStatus.Cancelled, $"Writing tags to '{Path}' was cancelled");
+            return FileResult.Fail(Path, OperationStatus.Cancelled, verb == WriteTagsVerb ? $"Writing tags to '{Path}' was cancelled" : $"Changing pages of '{Path}' was cancelled");
+        }
+        catch (PageOperationRejectedException ex)
+        {
+            return FileResult.Fail(Path, OperationStatus.Skipped, $"Cannot change pages of '{Path}': {ex.Message}") with { Detail = "rejected" };
         }
         catch (ArchiveWriteException ex)
         {
@@ -868,7 +875,7 @@ public sealed class ComicArchive : IComicArchive
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidDataException)
         {
-            return FileResult.Fail(Path, OperationStatus.WriteFailed, $"Cannot write tags to '{Path}': {ex.Message}");
+            return FileResult.Fail(Path, OperationStatus.WriteFailed, $"Cannot {verb} '{Path}': {ex.Message}");
         }
     }
 }

@@ -198,7 +198,7 @@ public static class ChangeLogRecording
         return read.Success ? SnapshotFields(read.Metadata) : null;
     }
 
-    private static async Task FinishAsync(IChangeLog log, ChangeLogHandle handle, FileResult result, string path, Func<string, Task<IReadOnlyDictionary<string, string?>?>>? after)
+    internal static async Task FinishAsync(IChangeLog log, ChangeLogHandle handle, FileResult result, string path, Func<string, Task<IReadOnlyDictionary<string, string?>?>>? after)
     {
         try
         {
@@ -265,5 +265,5 @@ public static class ChangeLogRecording
         }
     }
 
-    private static string RawName(string formatId) => formatId == "cr" ? "ComicInfo.xml" : formatId + ".bin";
+    internal static string RawName(string formatId) => formatId == "cr" ? "ComicInfo.xml" : formatId + ".bin";
 }

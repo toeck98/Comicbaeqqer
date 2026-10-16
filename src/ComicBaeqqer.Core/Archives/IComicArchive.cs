@@ -193,6 +193,27 @@ public interface IComicArchive : IDisposable
 
     /// <summary>Archive comment ("" if none).</summary>
     string GetComment();
+
+    // ---- Page operations (plan 07 section 7.2, additive, see docs/contract-changes/page-operations.md) ----
+    // All four take the path lock, check capabilities like tag writes (read-only -> Skipped/"read-only", RAR ->
+    // Unsupported/"needs-conversion"), reject invalid results (Skipped, Detail "rejected": no pages left, fewer than
+    // MinimumPages, front cover removed, invalid index/image), write ONE atomic verified rewrite that also updates the
+    // Pages list and PageCount of every present tag format, keep file names natural-sort compatible and publish Changed.
+
+    /// <summary>Removes the pages with the given archive indices (zero based, in the current natural page order).</summary>
+    Task<FileResult> RemovePagesAsync(IReadOnlyList<int> indices, PageOperationOptions options, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Adds an image so that it becomes page <paramref name="position"/> (0..PageCount) of the result. The file name's extension
+    /// decides the stored extension; the stored name is derived from the neighbouring page names.
+    /// </summary>
+    Task<FileResult> AddPageAsync(byte[] data, string fileName, int position, PageOperationOptions options, CancellationToken cancellationToken);
+
+    /// <summary>Replaces the content of page <paramref name="index"/>; <paramref name="fileName"/> (optional) only supplies the extension.</summary>
+    Task<FileResult> ReplacePageAsync(int index, byte[] data, string? fileName, PageOperationOptions options, CancellationToken cancellationToken);
+
+    /// <summary>Moves page <paramref name="from"/> so that it becomes page <paramref name="to"/> of the result.</summary>
+    Task<FileResult> MovePageAsync(int from, int to, PageOperationOptions options, CancellationToken cancellationToken);
 }
 
 /// <summary>Opens comics (module core-archives).</summary>
