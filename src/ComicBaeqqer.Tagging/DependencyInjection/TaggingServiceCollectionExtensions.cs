@@ -2,6 +2,7 @@ using ComicBaeqqer.Online.Settings;
 using ComicBaeqqer.Tagging.Batch;
 using ComicBaeqqer.Tagging.BulkEdit;
 using ComicBaeqqer.Tagging.Data;
+using ComicBaeqqer.Tagging.Duplicates;
 using ComicBaeqqer.Tagging.History;
 using ComicBaeqqer.Tagging.Identification;
 using ComicBaeqqer.Tagging.ImageCleanup;
@@ -72,6 +73,7 @@ public static class TaggingServiceCollectionExtensions
         // Change log (module change-log, plan 07 7.1): IChangeLog + logging IArchiveConverter decorator (own helper, see docs/contract-changes/change-log.md)
         services.AddComicBaeqqerChangeLog();
         services.AddComicBaeqqerImageCleanup();
+        services.AddComicBaeqqerDuplicates();
         services.AddComicBaeqqerGapReport();
 
         // Startup: create the IFileEventBus subscribers (index, projects, extract cache, thumbnails) eagerly (complete).
