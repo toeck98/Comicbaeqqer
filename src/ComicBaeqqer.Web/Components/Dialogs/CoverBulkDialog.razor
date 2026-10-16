@@ -1,0 +1,151 @@
+@* "Cover von Comic Vine einsetzen" für mehrere Dateien (Plan 07 7.9): Listenvorschau (Datei, gefundenes Online-Cover, Problem), Einzelauswahl,
+   Umgang mit dem alten Cover, optional Verkleinern und die Option, das Cover künftig beim Auto-Tag mit einzusetzen.
+   Öffnet per IDialogService; Parameter Request; schließt mit MudDialog.Close(DialogResult.Ok(CoverBulkChoice)) oder Cancel(). *@
+@using ComicBaeqqer.Web.Services.Covers
+@using ComicBaeqqer.Tagging.Settings
+@inject IServiceProvider Services
+@inject IImageUrlBuilder Images
+@inject ILogger<CoverBulkDialog> Logger
+
+<MudDialog>
+    <DialogContent>
+        @if (_loading)
+        {
+            <MudProgressLinear Indeterminate="true" Class="mb-2" data-testid="coverbulk-loading" />
+            <MudText Typo="Typo.caption">Suche Online-Cover … @_done / @Request.Paths.Count</MudText>
+        }
+
+        @if (_error is not null)
+        {
+            <MudAlert Severity="Severity.Error" Class="mb-2" data-testid="coverbulk-error">@_error</MudAlert>
+        }
+
+        @if (_items is { Count: > 0 })
+        {
+            <div style="max-height:45vh;overflow:auto;">
+                <table style="width:100%;border-collapse:collapse;font-size:0.85rem;" data-testid="coverbulk-table">
+                    <thead>
+                        <tr style="text-align:left;"><th></th><th>Datei</th><th>Online-Cover</th><th>Status</th></tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var item in _items)
+                        {
+                            <tr data-testid="coverbulk-row" data-path="@item.Path" style="vertical-align:middle;border-top:1px solid var(--mud-palette-lines-default);">
+                                <td><MudCheckBox T="bool" Disabled="@(!item.CanApply)" Value="@_selected.Contains(item.Path)" ValueChanged="@(v => Toggle(item.Path, v))" Dense="true" data-testid="coverbulk-check" /></td>
+                                <td style="max-width:260px;overflow:hidden;text-overflow:ellipsis;" title="@item.Path">@System.IO.Path.GetFileName(item.Path)</td>
+                                <td>
+                                    @if (item.Online.CoverUrl is { } url)
+                                    {
+                                        <img src="@Images.RemoteImageUrl(url)" alt="Online-Cover" style="height:60px;" />
+                                    }
+                                </td>
+                                <td data-testid="coverbulk-status">@CoverDialogLogic.RowStatus(item)</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+            <MudSelect T="OldCoverHandling" Label="Altes Cover" @bind-Value="_old" Dense="true" Class="mt-2" data-testid="coverbulk-old">
+                @foreach (var handling in Enum.GetValues<OldCoverHandling>())
+                {
+                    <MudSelectItem Value="handling">@CoverDialogLogic.OldCoverLabel(handling)</MudSelectItem>
+                }
+            </MudSelect>
+            <MudCheckBox T="bool" @bind-Value="_allowConversion" Dense="true" Label="CBR/RAR-Archive zuerst konvertieren" data-testid="coverbulk-convert" />
+            <MudCheckBox T="bool" @bind-Value="_autoTagToo" Dense="true" Label="Künftig auch beim Auto-Tag das Online-Cover einsetzen" data-testid="coverbulk-autotag" />
+            <MudText Typo="Typo.caption" Class="d-block" data-testid="coverbulk-summary">@_selected.Count von @_items.Count Dateien werden geändert. Die alten Cover bleiben im Papierkorb wiederherstellbar.</MudText>
+        }
+    </DialogContent>
+    <DialogActions>
+        <MudButton OnClick="Cancel" data-testid="coverbulk-cancel">Abbrechen</MudButton>
+        <MudButton Color="Color.Primary" Variant="Variant.Filled" Disabled="@(_loading || _selected.Count == 0)" OnClick="Ok" data-testid="coverbulk-ok">Cover einsetzen</MudButton>
+    </DialogActions>
+</MudDialog>
+
+@code {
+    private IReadOnlyList<CoverPlanItem>? _items;
+    private readonly HashSet<string> _selected = new(StringComparer.OrdinalIgnoreCase);
+    private OldCoverHandling _old = OldCoverHandling.Remove;
+    private bool _allowConversion;
+    private bool _autoTagToo;
+    private bool _loading = true;
+    private int _done;
+    private string? _error;
+
+    /// <summary>Dialog instance (cascaded by MudBlazor).</summary>
+    [CascadingParameter]
+    private IMudDialogInstance MudDialog { get; set; } = default!;
+
+    /// <summary>Request.</summary>
+    [Parameter]
+    public CoverBulkRequest Request { get; set; } = default!;
+
+    protected override async Task OnInitializedAsync()
+    {
+        var settings = Services.GetService<ISettingsStore>();
+        if (settings is not null)
+        {
+            _old = CoverDialogLogic.FromSetting(settings.Current.AutoTag.CoverKeepOldAs);
+            _autoTagToo = settings.Current.AutoTag.SetCoverOnline;
+        }
+
+        try
+        {
+            var service = Services.GetService<ICoverReplaceService>() ?? CoverReplaceService.Create(Services);
+            var progress = new Progress<ComicBaeqqer.Tagging.Batch.BatchProgress>(p =>
+            {
+                _done = p.Index;
+                _ = InvokeAsync(StateHasChanged);
+            });
+            _items = await service.PlanOnlineAsync(Request.Paths, progress, CancellationToken.None);
+            foreach (var item in _items.Where(i => i.CanApply))
+            {
+                _selected.Add(item.Path);
+            }
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            Logger.LogError(ex, "Planning the online covers failed");
+            _error = "Die Vorschau konnte nicht erstellt werden: " + ex.Message;
+        }
+        finally
+        {
+            _loading = false;
+        }
+    }
+
+    private void Toggle(string path, bool value)
+    {
+        if (value)
+        {
+            _selected.Add(path);
+        }
+        else
+        {
+            _selected.Remove(path);
+        }
+    }
+
+    private async Task Ok()
+    {
+        if (Services.GetService<ISettingsStore>() is { } store)
+        {
+            try
+            {
+                var copy = store.Current.Clone();
+                copy.AutoTag.SetCoverOnline = _autoTagToo;
+                copy.AutoTag.CoverKeepOldAs = CoverDialogLogic.ToSetting(_old);
+                await store.SaveAsync(copy, CancellationToken.None);
+            }
+            catch (Exception ex) when (ex is not OperationCanceledException)
+            {
+                Logger.LogWarning(ex, "Could not store the cover options");
+            }
+        }
+
+        var items = _items!.Where(i => _selected.Contains(i.Path)).ToList();
+        MudDialog.Close(DialogResult.Ok(new CoverBulkChoice(items, new CoverBatchOptions { OldCover = _old, AllowConversion = _allowConversion })));
+    }
+
+    private void Cancel() => MudDialog.Cancel();
+}

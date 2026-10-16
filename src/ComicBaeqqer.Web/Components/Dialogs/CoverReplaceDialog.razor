@@ -1,0 +1,377 @@
+@* Cover austauschen oder hinzufügen (Plan 07 7.9): Quelle (Comic Vine inkl. Alternativen, Bild hochladen, andere Seite des Archivs),
+   Aktion (ersetzen / als neue Titelseite hinzufügen), Umgang mit dem alten Cover, Vorschau alt/neu und optionales Verkleinern.
+   Öffnet per IDialogService; Parameter Request; schließt mit MudDialog.Close(DialogResult.Ok(FileResult)) oder Cancel(). *@
+@using ComicBaeqqer.Core.Results
+@using ComicBaeqqer.Web.Services.Covers
+@inject IServiceProvider Services
+@inject IImageUrlBuilder Images
+@inject ILogger<CoverReplaceDialog> Logger
+
+<MudDialog>
+    <DialogContent>
+        <MudAlert Severity="Severity.Info" Class="mb-2" data-testid="cover-hint">@CoverDialogLogic.Describe(_mode, _old)</MudAlert>
+        @if (_error is not null)
+        {
+            <MudAlert Severity="Severity.Error" Class="mb-2" data-testid="cover-error">@_error</MudAlert>
+        }
+        <div style="display:flex;gap:1.5rem;flex-wrap:wrap;">
+            <div style="min-width:260px;">
+                <MudText Typo="Typo.subtitle2">Quelle</MudText>
+                <MudRadioGroup T="string" Value="_source" ValueChanged="SourceChangedAsync" data-testid="cover-source">
+                    <MudRadio Value="@("online")" Size="Size.Small">Cover von Comic Vine</MudRadio>
+                    <MudRadio Value="@("upload")" Size="Size.Small">Bild hochladen</MudRadio>
+                    <MudRadio Value="@("page")" Size="Size.Small">Andere Seite des Archivs</MudRadio>
+                </MudRadioGroup>
+
+                @if (_source == "online")
+                {
+                    @if (_loadingOnline)
+                    {
+                        <MudProgressLinear Indeterminate="true" data-testid="cover-online-loading" />
+                    }
+                    else if (_online is { Urls.Count: > 0 })
+                    {
+                        <div style="display:flex;gap:6px;flex-wrap:wrap;" data-testid="cover-online-list">
+                            @foreach (var url in _online.Urls)
+                            {
+                                var selected = _onlineUrl == url;
+                                <img src="@Images.RemoteImageUrl(url)" alt="Online-Cover" data-testid="cover-online-item" data-selected="@selected"
+                                     style="height:110px;cursor:pointer;border:2px solid @(selected ? "var(--mud-palette-primary)" : "transparent");"
+                                     @onclick="() => SelectOnlineAsync(url)" />
+                            }
+                        </div>
+                    }
+                    else if (_online is not null)
+                    {
+                        <MudText Typo="Typo.caption" data-testid="cover-online-none">Kein Online-Cover gefunden: @(_online.Problem ?? "Die Datei ist keinem Heft zugeordnet.")</MudText>
+                    }
+                }
+                else if (_source == "upload")
+                {
+                    <InputFile OnChange="OnUploadAsync" accept="image/png,image/jpeg,image/webp,image/gif" data-testid="cover-upload" />
+                }
+                else
+                {
+                    <MudNumericField T="int" Label="Seite (ab 1)" Value="_pageNumber" ValueChanged="PageChanged" Min="1" Max="@Math.Max(1, _pageCount)" data-testid="cover-page" />
+                }
+
+                <MudText Typo="Typo.subtitle2" Class="mt-3">Aktion</MudText>
+                <MudRadioGroup T="CoverMode" @bind-Value="_mode" data-testid="cover-mode">
+                    <MudRadio Value="CoverMode.Replace" Size="Size.Small">Cover ersetzen</MudRadio>
+                    <MudRadio Value="CoverMode.Add" Size="Size.Small">Als neue Titelseite hinzufügen</MudRadio>
+                </MudRadioGroup>
+                @if (_mode == CoverMode.Replace)
+                {
+                    <MudSelect T="OldCoverHandling" Label="Altes Cover" @bind-Value="_old" Dense="true" data-testid="cover-old">
+                        @foreach (var handling in Enum.GetValues<OldCoverHandling>())
+                        {
+                            <MudSelectItem Value="handling">@CoverDialogLogic.OldCoverLabel(handling)</MudSelectItem>
+                        }
+                    </MudSelect>
+                }
+
+                <MudCheckBox T="bool" Value="_downscale" ValueChanged="DownscaleChanged" Label="Bild verkleinern / neu kodieren" Dense="true" data-testid="cover-downscale" />
+                @if (_downscale)
+                {
+                    <MudNumericField T="int" Label="Längste Kante (Pixel)" Value="_maxEdge" ValueChanged="MaxEdgeChanged" Min="100" Max="20000" data-testid="cover-maxedge" />
+                }
+                @if (_needsConversion)
+                {
+                    <MudCheckBox T="bool" @bind-Value="_allowConversion" Label="Archiv zuerst konvertieren (CBR/RAR ist nicht beschreibbar)" Dense="true" data-testid="cover-convert" />
+                }
+            </div>
+            <div style="display:flex;gap:1rem;" data-testid="cover-preview">
+                <div style="text-align:center;">
+                    <MudText Typo="Typo.caption">Bisher</MudText>
+                    @if (Request.Location is { } loc)
+                    {
+                        <img src="@Images.PageUrl(loc, _oldCoverIndex, 300)" alt="Bisheriges Cover" style="max-height:300px;max-width:200px;display:block;" data-testid="cover-old-img" />
+                    }
+                </div>
+                <div style="text-align:center;">
+                    <MudText Typo="Typo.caption">Neu</MudText>
+                    @if (_newSrc is not null)
+                    {
+                        <img src="@_newSrc" alt="Neues Cover" style="max-height:300px;max-width:200px;display:block;" data-testid="cover-new-img" />
+                        @if (_prepared is { } p && _source != "page")
+                        {
+                            <MudText Typo="Typo.caption" Class="d-block" data-testid="cover-new-info">@p.Width × @p.Height@(p.Changed ? " (verkleinert)" : " (Original)")</MudText>
+                        }
+                    }
+                    else
+                    {
+                        <MudText Typo="Typo.caption" data-testid="cover-new-none">Noch kein Bild gewählt</MudText>
+                    }
+                </div>
+            </div>
+        </div>
+    </DialogContent>
+    <DialogActions>
+        <MudButton OnClick="Cancel" data-testid="cover-cancel">Abbrechen</MudButton>
+        <MudButton Color="Color.Primary" Variant="Variant.Filled" Disabled="@(!CoverDialogLogic.CanApply(_busy, _source, _pageNumber, _pageCount, _prepared is not null))" OnClick="ApplyAsync" data-testid="cover-apply">
+            @(_mode == CoverMode.Add ? "Cover hinzufügen" : "Cover ersetzen")
+        </MudButton>
+    </DialogActions>
+</MudDialog>
+
+@code {
+    private ICoverReplaceService? _service;
+    private string _source = "online";
+    private CoverMode _mode = CoverMode.Replace;
+    private OldCoverHandling _old = OldCoverHandling.Remove;
+    private bool _downscale;
+    private int _maxEdge = 1600;
+    private bool _allowConversion;
+    private bool _needsConversion;
+    private bool _busy;
+    private bool _loadingOnline;
+    private string? _error;
+    private OnlineCoverInfo? _online;
+    private string? _onlineUrl;
+    private byte[]? _uploadBytes;
+    private string _uploadName = "cover.png";
+    private int _pageNumber = 2;
+    private int _pageCount;
+    private int _oldCoverIndex;
+    private PreparedCover? _prepared;
+    private string? _newSrc;
+
+    /// <summary>Dialog instance (cascaded by MudBlazor).</summary>
+    [CascadingParameter]
+    private IMudDialogInstance MudDialog { get; set; } = default!;
+
+    /// <summary>Request.</summary>
+    [Parameter]
+    public CoverReplaceRequest Request { get; set; } = default!;
+
+    private ICoverReplaceService Service => _service ??= Services.GetService<ICoverReplaceService>() ?? CoverReplaceService.Create(Services);
+
+    private ComicBaeqqer.Tagging.Settings.ISettingsStore? Settings => Services.GetService<ComicBaeqqer.Tagging.Settings.ISettingsStore>();
+
+    private CoverImageOptions ImageOptions
+    {
+        get
+        {
+            var baseOptions = Settings is { } s ? CoverImageOptions.FromSettings(s.Current) : new CoverImageOptions();
+            return _downscale ? baseOptions with { Reencode = true, MaxEdge = Math.Max(100, _maxEdge) } : baseOptions with { Reencode = false, MaxEdge = 0 };
+        }
+    }
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            var settings = Settings?.Current;
+            if (settings is not null)
+            {
+                _old = CoverDialogLogic.FromSetting(settings.AutoTag.CoverKeepOldAs);
+                _downscale = settings.Archives.CoverMaxEdge > 0;
+                _maxEdge = settings.Archives.CoverMaxEdge > 0 ? settings.Archives.CoverMaxEdge : _maxEdge;
+            }
+
+            _oldCoverIndex = await Service.FindCoverIndexAsync(Request.Path, CancellationToken.None);
+            using var archive = Services.GetRequiredService<ComicBaeqqer.Core.Archives.IComicArchiveFactory>().Open(Request.Path);
+            _pageCount = archive.GetPageNames().Count;
+            _needsConversion = archive.GetCapabilities().NeedsConversionToWrite;
+            _pageNumber = Math.Max(1, Math.Min(_pageCount, _oldCoverIndex + 2));
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            Logger.LogWarning(ex, "Cannot read the archive state for the cover dialog");
+            _error = "Das Archiv konnte nicht gelesen werden: " + ex.Message;
+            return;
+        }
+
+        await LoadOnlineAsync();
+    }
+
+    private async Task LoadOnlineAsync()
+    {
+        _loadingOnline = true;
+        try
+        {
+            _online = await Service.FindOnlineCoversAsync(Request.Path, null, false, CancellationToken.None);
+            if (_online.CoverUrl is { } first)
+            {
+                await SelectOnlineAsync(first);
+            }
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            Logger.LogWarning(ex, "Online cover lookup failed");
+            _online = new OnlineCoverInfo(null, null, [], ex.Message);
+        }
+        finally
+        {
+            _loadingOnline = false;
+        }
+    }
+
+    private async Task SourceChangedAsync(string source)
+    {
+        _source = source;
+        _prepared = null;
+        _newSrc = null;
+        _error = null;
+        switch (source)
+        {
+            case "online":
+                if (_onlineUrl is { } url)
+                {
+                    await SelectOnlineAsync(url);
+                }
+                break;
+            case "upload":
+                if (_uploadBytes is not null)
+                {
+                    Prepare(_uploadBytes, _uploadName);
+                }
+                break;
+            default:
+                UpdatePageSource();
+                break;
+        }
+    }
+
+    private async Task SelectOnlineAsync(string url)
+    {
+        _onlineUrl = url;
+        _error = null;
+        _prepared = null;
+        _newSrc = Images.RemoteImageUrl(url);
+        var fetched = await Service.FetchCoverAsync(url, ImageOptions, CancellationToken.None);
+        if (fetched.Cover is { } cover)
+        {
+            SetPrepared(cover);
+        }
+        else
+        {
+            _error = fetched.Error ?? "Das Bild konnte nicht geladen werden.";
+            _newSrc = null;
+        }
+    }
+
+    private async Task OnUploadAsync(InputFileChangeEventArgs args)
+    {
+        _error = null;
+        var file = args.File;
+        var max = ImageOptions.MaxBytes;
+        if (file.Size > max)
+        {
+            _error = $"Die Datei ist zu groß (höchstens {max / (1024 * 1024)} MB).";
+            return;
+        }
+
+        try
+        {
+            await using var stream = file.OpenReadStream(max);
+            using var buffer = new MemoryStream();
+            await stream.CopyToAsync(buffer);
+            _uploadBytes = buffer.ToArray();
+            _uploadName = file.Name;
+            Prepare(_uploadBytes, file.Name);
+        }
+        catch (Exception ex) when (ex is IOException or InvalidOperationException)
+        {
+            Logger.LogWarning(ex, "Upload of a cover failed");
+            _error = "Die Datei konnte nicht gelesen werden: " + ex.Message;
+        }
+    }
+
+    private void Prepare(byte[] data, string name)
+    {
+        var result = CoverImageProcessor.Prepare(data, ImageOptions);
+        if (result.Cover is { } cover)
+        {
+            _error = null;
+            SetPrepared(string.IsNullOrEmpty(name) ? cover : cover with { FileName = name });
+        }
+        else
+        {
+            _prepared = null;
+            _newSrc = null;
+            _error = result.Error ?? "Das ist kein gültiges Bild.";
+        }
+    }
+
+    private void SetPrepared(PreparedCover cover)
+    {
+        _prepared = cover;
+        _newSrc = $"data:{cover.ContentType};base64,{Convert.ToBase64String(cover.Data)}";
+    }
+
+    private void PageChanged(int value)
+    {
+        _pageNumber = value;
+        UpdatePageSource();
+    }
+
+    private void UpdatePageSource()
+    {
+        _newSrc = Request.Location is { } loc && _pageNumber >= 1 && _pageNumber <= _pageCount ? Images.PageUrl(loc, _pageNumber - 1, 300) : null;
+    }
+
+    private async Task DownscaleChanged(bool value)
+    {
+        _downscale = value;
+        await RefreshImageAsync();
+    }
+
+    private async Task MaxEdgeChanged(int value)
+    {
+        _maxEdge = value;
+        await RefreshImageAsync();
+    }
+
+    private async Task RefreshImageAsync()
+    {
+        if (_source == "upload" && _uploadBytes is not null)
+        {
+            Prepare(_uploadBytes, _uploadName);
+        }
+        else if (_source == "online" && _onlineUrl is { } url)
+        {
+            await SelectOnlineAsync(url);
+        }
+    }
+
+    private async Task ApplyAsync()
+    {
+        _busy = true;
+        _error = null;
+        try
+        {
+            var request = new CoverApplyRequest
+            {
+                Path = Request.Path,
+                Mode = _mode,
+                OldCover = _mode == CoverMode.Replace ? _old : OldCoverHandling.Remove,
+                Image = _source == "page" ? null : _prepared,
+                SourcePage = _source == "page" ? _pageNumber - 1 : null,
+                AllowConversion = _allowConversion,
+            };
+            var result = await Service.ApplyAsync(request, CancellationToken.None);
+            if (result.Status == OperationStatus.Success)
+            {
+                MudDialog.Close(DialogResult.Ok(result));
+                return;
+            }
+
+            _error = result.Detail == "needs-conversion"
+                ? "Dieses Archiv (CBR/RAR) muss zuerst konvertiert werden. Bitte die Option „Archiv zuerst konvertieren“ aktivieren."
+                : result.Message ?? "Das Cover konnte nicht geändert werden.";
+            _needsConversion |= result.Detail == "needs-conversion";
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            Logger.LogError(ex, "Changing the cover failed");
+            _error = ex.Message;
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
+
+    private void Cancel() => MudDialog.Cancel();
+}

@@ -156,6 +156,7 @@ public sealed partial class WorkspaceActions
         var operation = Services.GetRequiredService<IAutoTagOperation>();
         var batch = new AutoTagBatchOptions { Context = Workspace.CreateContext(), AutoTag = start.Options };
         var renameOptions = CurrentTagRenameOptions();
+        var coverOptions = CurrentAutoTagCoverOptions();
         if (renameOptions.Enabled
             && !await Ui.ConfirmAsync("Nach dem Taggen umbenennen",
                 $"Die Dateien werden nach dem Speichern der Tags umbenannt (Vorlage: {renameOptions.Template ?? Workspace.CreateContext().Settings.FileRename.Template}). Fortfahren?", "Ja", "Nein").ConfigureAwait(false))
@@ -168,7 +169,7 @@ public sealed partial class WorkspaceActions
             Title = $"Auto-Tag ({paths.Count} {(paths.Count == 1 ? "Datei" : "Dateien")})",
             Kind = BatchKind.AutoTag,
             Paths = paths,
-            Run = (list, progress, ct) => WithRenameStep((l, p, c) => operation.RunAsync(l, batch, p, c), batch.Context, renameOptions)(list, progress, ct),
+            Run = (list, progress, ct) => WithRenameStep(WithCoverStep((l, p, c) => operation.RunAsync(l, batch, p, c), coverOptions), batch.Context, renameOptions)(list, progress, ct),
             Owner = owner,
             ProjectId = projectId,
         });

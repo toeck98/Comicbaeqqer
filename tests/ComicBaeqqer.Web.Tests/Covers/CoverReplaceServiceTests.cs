@@ -178,7 +178,7 @@ public sealed class CoverReplaceServiceTests : HistoryHostBase
             {
                 if (blob.Kind == ChangeBlobKind.TrashImage)
                 {
-                    trashed.Add(await Log.ReadBlobAsync(blob.Id, Ct));
+                    trashed.Add((await Log.ReadBlobAsync(blob.Id, Ct))!);
                 }
             }
         }
@@ -384,7 +384,7 @@ public sealed class CoverOnlineTests : HistoryHostBase
         var info = await Covers.FindOnlineCoversAsync(path, known, false, Ct);
 
         Assert.Equal(["http://x/known.jpg"], info.Urls);
-        await _source.DidNotReceiveWithAnyArgs().FetchIssueAsync(default!, default!, default);
+        await _source.DidNotReceiveWithAnyArgs().FetchIssueAsync(default!, default!, Xunit.TestContext.Current.CancellationToken);
     }
 
     [Fact]
