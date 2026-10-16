@@ -1,0 +1,30 @@
+@* Shortcut help (module web-explorer-editor, plan 07 7.7): lists all shortcuts grouped by area. Opened with "?" or the app bar button. *@
+
+<MudDialog>
+    <DialogContent>
+        @foreach (var group in Shortcuts.All.GroupBy(s => s.Scope))
+        {
+            <MudText Typo="Typo.subtitle2" Class="mt-2" data-testid="shortcut-scope">@group.Key</MudText>
+            <MudSimpleTable Dense="true" Hover="true" Elevation="0" data-testid="shortcut-table">
+                <tbody>
+                    @foreach (var s in group)
+                    {
+                        <tr>
+                            <td style="white-space: nowrap; width: 11rem"><kbd>@s.Keys</kbd></td>
+                            <td>@s.Description</td>
+                        </tr>
+                    }
+                </tbody>
+            </MudSimpleTable>
+        }
+        <MudText Typo="Typo.caption" Class="mt-2">Kürzel sind in Eingabefeldern nur aktiv, wenn sie dort nichts anderes bedeuten.</MudText>
+    </DialogContent>
+    <DialogActions>
+        <MudButton Variant="Variant.Text" OnClick="() => MudDialog.Close()" data-testid="shortcut-help-close">Schließen</MudButton>
+    </DialogActions>
+</MudDialog>
+
+@code {
+    [CascadingParameter]
+    private IMudDialogInstance MudDialog { get; set; } = default!;
+}

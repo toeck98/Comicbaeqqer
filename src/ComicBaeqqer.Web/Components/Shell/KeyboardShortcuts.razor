@@ -1,0 +1,129 @@
+@* Document level keyboard shortcuts (module web-explorer-editor, docs/plans/07-erweiterungen-m6.md 7.7): Strg+S, Strg+Enter, Alt+Down/Up,
+   Strg+K (field jump palette) and "?" (help). Renders nothing; the JS module pre-filters the keys, Shortcuts.Resolve decides and this
+   component executes. Next/previous file is delegated to the file list through the cascaded ShortcutHub (displayed order, dirty question).
+   Buttons never run while the workspace is busy, in bulk mode (several files) or for read-only files (KI-REQ-04). *@
+@implements IAsyncDisposable
+@inject IWorkspace Workspace
+@inject IWorkspaceActions Actions
+@inject IFileBrowserService Browser
+@inject IUiDialogService Ui
+@inject IDialogService Dialogs
+@inject IJSRuntime JS
+@inject ILogger<KeyboardShortcuts> Logger
+
+@code {
+    private DotNetObjectReference<KeyboardShortcuts>? _self;
+    private IJSObjectReference? _module;
+    private IJSObjectReference? _handle;
+
+    /// <summary>Link to the file list (optional: without it Alt+Down/Up do nothing).</summary>
+    [CascadingParameter]
+    public ShortcutHub? Hub { get; set; }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender)
+        {
+            return;
+        }
+
+        try
+        {
+            _self = DotNetObjectReference.Create(this);
+            _module = await JS.InvokeAsync<IJSObjectReference>("import", "./Components/Shell/KeyboardShortcuts.razor.js");
+            _handle = await _module.InvokeAsync<IJSObjectReference>("attach", _self);
+        }
+        catch (Exception ex) when (ex is JSException or InvalidOperationException or JSDisconnectedException or TaskCanceledException)
+        {
+            Logger.LogDebug(ex, "Keyboard shortcuts not attached");
+        }
+    }
+
+    /// <summary>Called by the JS module for every key press it pre-selected as a shortcut.</summary>
+    [JSInvokable]
+    public Task OnShortcutAsync(string key, bool ctrl, bool alt, bool shift, string context) =>
+        InvokeAsync(() => ExecuteAsync(Shortcuts.Resolve(key, ctrl, alt, shift, Shortcuts.ParseContext(context))));
+
+    /// <summary>Runs an action (also used by tests and the help button).</summary>
+    public async Task ExecuteAsync(ShortcutAction? action)
+    {
+        if (action is null)
+        {
+            return;
+        }
+
+        try
+        {
+            switch (action)
+            {
+                case ShortcutAction.Save when CanSave():
+                    await Actions.SaveAsync();
+                    break;
+                case ShortcutAction.SaveAndNext when CanSave():
+                    await Actions.SaveAndNextAsync();
+                    break;
+                case ShortcutAction.NextFile when CanMove():
+                    await Hub!.MoveFile!(1);
+                    break;
+                case ShortcutAction.PreviousFile when CanMove():
+                    await Hub!.MoveFile!(-1);
+                    break;
+                case ShortcutAction.FieldJump when SingleFileOpen():
+                    await OpenPaletteAsync();
+                    break;
+                case ShortcutAction.Help:
+                    await ShowHelpAsync(Dialogs);
+                    break;
+            }
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            Logger.LogError(ex, "Keyboard shortcut {Action} failed", action);
+            Ui.Notify("Fehler: " + ex.Message, NotificationLevel.Error);
+        }
+    }
+
+    /// <summary>Shows the shortcut help dialog.</summary>
+    public static Task ShowHelpAsync(IDialogService dialogs) =>
+        dialogs.ShowAsync<ShortcutHelpDialog>("Tastenkürzel", new DialogOptions { MaxWidth = MaxWidth.Small, FullWidth = true, CloseButton = true, CloseOnEscapeKey = true });
+
+    private bool SingleFileOpen() => Workspace.Current is not null && !Workspace.IsBulkMode;
+
+    private bool CanSave() => SingleFileOpen() && !Workspace.IsBusy && Workspace.LoadedMetadata is not null
+        && EditorReadOnly.Reason(Workspace.Current, Browser.GetRoots()) is null;
+
+    private bool CanMove() => !Workspace.IsBusy && Hub?.MoveFile is not null;
+
+    private async Task OpenPaletteAsync()
+    {
+        var dialog = await Dialogs.ShowAsync<FieldJumpDialog>("Feldsprung", new DialogOptions { MaxWidth = MaxWidth.Small, FullWidth = true, CloseOnEscapeKey = true });
+        var result = await dialog.Result;
+        if (result is { Canceled: false, Data: FieldJumpTarget target } && _module is not null)
+        {
+            await _module.InvokeAsync<bool>("jumpToField", target.TestId, target.Tab);
+        }
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        try
+        {
+            if (_handle is not null)
+            {
+                await _handle.InvokeVoidAsync("dispose");
+                await _handle.DisposeAsync();
+            }
+
+            if (_module is not null)
+            {
+                await _module.DisposeAsync();
+            }
+        }
+        catch (Exception ex) when (ex is JSDisconnectedException or JSException or InvalidOperationException or TaskCanceledException)
+        {
+            // circuit already gone
+        }
+
+        _self?.Dispose();
+    }
+}

@@ -1,0 +1,58 @@
+@* Field jump palette (Strg+K, module web-explorer-editor, plan 07 7.7): quick search over the editor fields and tabs. Typing filters,
+   Up/Down moves, Enter jumps (the result is the chosen FieldJumpTarget), Esc closes. *@
+
+<MudDialog>
+    <DialogContent>
+        <MudTextField T="string" @bind-Value="_query" Immediate="true" AutoFocus="true" Placeholder="Feld suchen (z. B. Verlag, Genre) ..."
+                      Variant="Variant.Outlined" Margin="Margin.Dense" OnKeyDown="OnKeyDownAsync" data-testid="jump-query" />
+        <div role="listbox" class="mt-2" style="max-height: 320px; overflow: auto" data-testid="jump-list">
+            @for (var i = 0; i < Matches.Count; i++)
+            {
+                var index = i;
+                var target = Matches[i];
+                <div role="option" aria-selected="@(index == _index ? "true" : "false")" class="pa-1 px-2 @(index == _index ? "mud-theme-primary" : "")"
+                     style="cursor: pointer; border-radius: 4px" @onclick="() => Choose(target)" data-testid="jump-item">@target.Label</div>
+            }
+            @if (Matches.Count == 0)
+            {
+                <MudText Typo="Typo.caption" data-testid="jump-empty">Kein passendes Feld.</MudText>
+            }
+        </div>
+    </DialogContent>
+</MudDialog>
+
+@code {
+    private string _query = "";
+    private int _index;
+
+    [CascadingParameter]
+    private IMudDialogInstance MudDialog { get; set; } = default!;
+
+    private IReadOnlyList<FieldJumpTarget> Matches => FieldJumpTargets.Filter(_query);
+
+    private void Choose(FieldJumpTarget target) => MudDialog.Close(DialogResult.Ok(target));
+
+    private void OnKeyDownAsync(KeyboardEventArgs e)
+    {
+        var matches = Matches;
+        switch (e.Key)
+        {
+            case "ArrowDown" when matches.Count > 0:
+                _index = (_index + 1) % matches.Count;
+                break;
+            case "ArrowUp" when matches.Count > 0:
+                _index = (_index - 1 + matches.Count) % matches.Count;
+                break;
+            case "Enter" when matches.Count > 0:
+                Choose(matches[Math.Clamp(_index, 0, matches.Count - 1)]);
+                break;
+            default:
+                if (e.Key.Length == 1 || e.Key == "Backspace" || e.Key == "Delete")
+                {
+                    _index = 0; // the query changes: start at the best match again
+                }
+
+                break;
+        }
+    }
+}
