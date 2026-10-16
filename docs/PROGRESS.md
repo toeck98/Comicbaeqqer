@@ -92,13 +92,13 @@ Zuständigkeiten, Verträge und Regeln: `docs/IMPLEMENTATION-PLAN.md`.
 
 | Paket | Inhalt | Status |
 |---|---|---|
-| E1 | Änderungsprotokoll: Speicher, Protokollierung aller Schreibwege, Papierkorb, größenbasierte Aufbewahrung | offen |
+| E1 | Änderungsprotokoll: Speicher, Protokollierung aller Schreibwege, Papierkorb, größenbasierte Aufbewahrung | fertig (f41b4a9) – Abweichungen in docs/contract-changes/change-log.md (eine DI-Zeile, AppSettings.History, optionale Konstruktorparameter). Offen: UI, Wiederherstellung (E2), Seitenoperationen (E3), automatische Job-Scopes im Web-JobService |
 | E2 | Verlauf-/Protokoll-Oberfläche, Wiederherstellen ganz/feldweise | offen |
 | E3 | Seitenoperationen im Archiv (entfernen/hinzufügen/ersetzen/verschieben) | offen |
 | E4 | Cover austauschen/hinzufügen inkl. UI | offen |
 | E5 | Bildbereinigung Kern (Fingerabdrücke, Black-/Whitelist, Erkennung, Bereinigungsjob) | offen |
 | E6 | Bildprüfung-Oberfläche, Listenverwaltung | offen |
-| E7 | Intelligente Projekte (freie Filter) | offen |
+| E7 | Intelligente Projekte (freie Filter) | fertig (2c73379) – Abweichungen in docs/contract-changes/tagging-data-E7.md (DI-Zeile, neue Properties an IndexEntry/Project, geänderter Schema-Test). Offen: Reindex bestehender Zeilen im Hintergrund; Feld „Status der letzten Aktion“ nur mit im Projekt gespeicherten Status |
 | E8 | Qualitäts-Dashboard | offen |
 | E9 | Lücken-Report | offen |
 | E10 | Umbenennen beim Taggen | offen |
@@ -131,3 +131,5 @@ Die Paketzahl ist eine Schätzung und wird nach dem Pilot (P1) angepasst.
 **Stand 16.10.2026 (Nach P30/R4):** Welle P30, R4 gemerged, 4141 Tests (4139 erfolgreich, 2 übersprungen), 3 Läufe (1 sporadischer Fehler in Web.Tests), Build ohne Warnungen. Offen: R5, M6.
 
 **Stand 16.10.2026 (Nach R5):** Welle R5 gemerged, 4142 Tests (4140 erfolgreich, 2 übersprungen), 3 Läufe (1 sporadischer Fehler in einem Lauf), Build ohne Warnungen. Offen: M6.
+
+**Stand 16.10.2026 (Nach E1/E7):** Welle E1, E7 gemerged, 4308 Tests (4306 erfolgreich, 2 übersprungen), 3 Läufe (2 grün, 1 sporadischer Fehler in ExplorerPageTests.ListTilesToggleSwitchesTheView), Build ohne Warnungen. Offen: E2–E6, E8–E14, R6.
