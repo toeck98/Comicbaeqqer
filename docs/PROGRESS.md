@@ -97,14 +97,14 @@ Zuständigkeiten, Verträge und Regeln: `docs/IMPLEMENTATION-PLAN.md`.
 | E3 | Seitenoperationen im Archiv (entfernen/hinzufügen/ersetzen/verschieben) | fertig (65bd35d). Nur Core/Tagging, keine Oberfläche (Plan 7.8/7.9); additive Änderungen an E1-Dateien in docs/contract-changes/page-operations.md. |
 | E4 | Cover austauschen/hinzufügen inkl. UI | fertig (e6859f1). Offen: Cover-Option im Auto-Tag nur im Bulk-Dialog schaltbar (AutoTagStartDialog eingefroren), kein Schalter auf der Einstellungsseite. |
 | E5 | Bildbereinigung Kern (Fingerabdrücke, Black-/Whitelist, Erkennung, Bereinigungsjob) | fertig (0ebb1a1). Abweichungen: größeres der beiden Seiten-Minima gilt (MinPagesAfterPageEdit); Einstellungen als Options-Records (AppSettings eingefroren); Erkennungshäufigkeit nur über den gescannten Bereich. |
-| E6 | Bildprüfung-Oberfläche, Listenverwaltung | offen |
+| E6 | Bildprüfung-Oberfläche, Listenverwaltung | fertig (186a15a). Abweichungen in docs/contract-changes/image-review-E6.md: Bereinigung läuft als Seiten-Job (BatchKind eingefroren), Schalter/Minimalwerte nur Seitenzustand (AppSettings eingefroren), noch kein SelectionToolbar-Knopf; Menüknopf mit Zähler in MainLayout ergänzt |
 | E7 | Intelligente Projekte (freie Filter) | fertig (2c73379) – Abweichungen in docs/contract-changes/tagging-data-E7.md (DI-Zeile, neue Properties an IndexEntry/Project, geänderter Schema-Test). Offen: Reindex bestehender Zeilen im Hintergrund; Feld „Status der letzten Aktion“ nur mit im Projekt gespeicherten Status |
 | E8 | Qualitäts-Dashboard | fertig (c76470e) – Seite /qualitaet, 13 Prüfungen, Projekt aus Problemdateien; Auswahl nicht persistiert, Ordner-Scope "nicht indexiert" näherungsweise |
 | E9 | Lücken-Report | fertig (fd0bb2e). Abweichungen: Dienst liest metadata_index direkt (IMetadataIndex hat keine Volume-Aufzählung); Umfang "Projekt" nicht umgesetzt (nur alle, Ordner, Volume-IDs) |
 | E10 | Umbenennen beim Taggen | fertig (5ddb5ed) – TagAndRenameService; kein eigener Protokolleintrag fürs Umbenennen (nicht rücknehmbar), Auto-Tag nur mit Bestätigung, Dialog nur per Logiktests |
 | E11 | Tastatur-Schnellbearbeitung | fertig (4ccade0). Offen: Tooltips nur an Speichern-Schaltflächen und Hilfe-Knopf; Kürzel im Massenbearbeitungsmodus nicht verdrahtet; JS-Vorfilter dupliziert Shortcuts.Resolve bewusst |
 | E12 | Cover-Vergleich nebeneinander | fertig (0904ae3). Offen: IssueSelectionDialog nicht eingebunden (Request ohne Dateipfad); gemerkte Cover-Wahl nur im Speicher (geht beim Neustart verloren, persistent bräuchte neuen DI-Dienst) |
-| E13 | Dubletten-Finder | offen |
+| E13 | Dubletten-Finder | fertig (9dba817). Seite /dubletten. Abweichungen: Tag-Übernahme bricht bei unlesbaren Tags ab; Cover-Vergleich als eigene Nebeneinander-Ansicht statt CoverCompare-Dialog; Entfernen als Job mit eigener JobId im Änderungsprotokoll (nicht IJobService). Browsertest offen (R6) |
 | E14 | Einstellungen „Speicher & Verlauf“ mit Verbrauchsanzeige | fertig (e739ef2). Tab StorageTab (/settings?tab=storage), Footer-Anzeige StorageIndicator, Bereinigung mit Rückfrage |
 | R6 | Review M6 | offen |
 
@@ -143,3 +143,5 @@ Die Paketzahl ist eine Schätzung und wird nach dem Pilot (P1) angepasst.
 **Stand 16.10.2026 (Nach E9/E11):** Welle E9, E11 gemerged, 4695 Tests (4693 erfolgreich, 1 übersprungen), 4 Läufe (wechselnde sporadische Einzelfehler: Web.Tests ExplorerPageTests/BulkEditorComponentTests, Online.Tests SqliteOnlineCacheTests.Clear_WhileOtherOperationsRun_DoesNotThrow "database is locked" und ImageCacheTests.Stalled_Download_TimesOut_T35, unter Parallellast), Build ohne Warnungen. Offen: E6, E12–E14, R6.
 
 **Stand 16.10.2026 (Nach E12/E14):** Welle E12, E14 gemerged, 4754 Tests (4753 erfolgreich bzw. 1 übersprungen), 3 Läufe, in jedem Lauf der bekannte Lastfehler SqliteOnlineCacheTests.Clear_WhileOtherOperationsRun_DoesNotThrow ("database is locked", einzeln 3x grün, Online-Code unverändert), einmal zusätzlich BulkEditorComponentTests.ClearModeTouchesTheFieldWithoutAValue; Build ohne Warnungen. Offen: E13, R6.
+
+**Stand 16.10.2026 (Nach E6/E13):** Welle E6, E13 gemerged, 4911 Tests (4910 erfolgreich, 1 übersprungen), 3 Läufe grün, Build ohne Warnungen. Browsertest beider Oberflächen bleibt für R6.
