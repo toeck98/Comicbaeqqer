@@ -10,6 +10,8 @@
 
 <NavigationLock OnBeforeInternalNavigation="OnBeforeNavigationAsync" ConfirmExternalNavigation="@Workspace.IsDirty" />
 
+<CascadingValue Value="_hub" IsFixed="true">
+<KeyboardShortcuts />
 <div class="cb-workspace">
     <MudPaper Class="cb-panel pa-2" Elevation="1">
         <RootsTree />
@@ -35,8 +37,10 @@
         </ErrorBoundary>
     </MudPaper>
 </div>
+</CascadingValue>
 
 @code {
+    private readonly ShortcutHub _hub = new();
     private ErrorBoundary? _editorBoundary;
 
     /// <summary>Center column content (breadcrumb + file list, or project header + file list).</summary>

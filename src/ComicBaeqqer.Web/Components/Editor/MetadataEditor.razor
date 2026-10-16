@@ -111,8 +111,8 @@
                 }
                 <div class="d-flex flex-wrap mb-1" style="gap: 4px">
                     <MudButton Variant="Variant.Filled" Color="Color.Primary" Size="Size.Small" StartIcon="@Icons.Material.Filled.Save" Disabled="@(Workspace.IsBusy || ReadOnlyReason is not null)"
-                               title="@ReadOnlyReason" OnClick="() => RunAsync(Actions.SaveAsync)" data-testid="editor-save">Speichern</MudButton>
-                    <MudButton Variant="Variant.Outlined" Size="Size.Small" Disabled="@(Workspace.IsBusy || ReadOnlyReason is not null)" title="@ReadOnlyReason" OnClick="() => RunAsync(Actions.SaveAndNextAsync)" data-testid="editor-save-next">Speichern &amp; nächste</MudButton>
+                               title="@Shortcuts.Tip("Speichern", ShortcutAction.Save, ReadOnlyReason)" OnClick="() => RunAsync(Actions.SaveAsync)" data-testid="editor-save">Speichern</MudButton>
+                    <MudButton Variant="Variant.Outlined" Size="Size.Small" Disabled="@(Workspace.IsBusy || ReadOnlyReason is not null)" title="@Shortcuts.Tip("Speichern und nächste Datei", ShortcutAction.SaveAndNext, ReadOnlyReason)" OnClick="() => RunAsync(Actions.SaveAndNextAsync)" data-testid="editor-save-next">Speichern &amp; nächste</MudButton>
                     <MudButton Variant="Variant.Text" Size="Size.Small" Disabled="@Workspace.IsBusy" OnClick="ReloadAsync" data-testid="editor-reload">Neu laden</MudButton>
                     <MudButton Variant="Variant.Text" Size="Size.Small" Disabled="@Workspace.IsBusy" OnClick="Workspace.ClearForm" data-testid="editor-clear">Formular leeren</MudButton>
                     <MudButton Variant="Variant.Text" Size="Size.Small" Color="Color.Error" Disabled="@(Workspace.IsBusy || ReadOnlyReason is not null)" title="@ReadOnlyReason" OnClick="() => RunAsync(Actions.RemoveTagsAsync)" data-testid="editor-remove-tags">Tags löschen</MudButton>

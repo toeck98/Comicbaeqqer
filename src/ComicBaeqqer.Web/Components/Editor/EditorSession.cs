@@ -39,6 +39,21 @@ public sealed class EditorSession
     /// <summary>Findings of the last change (parse errors, ranges, warnings).</summary>
     public IReadOnlyList<FormIssue> Issues { get; set; } = [];
 
+    /// <summary>
+    /// Text of a plain text field as loaded from the file (Esc discards the edit of the focused field), or null when the field is
+    /// not a plain text field of the form or nothing is loaded.
+    /// </summary>
+    public string? LoadedText(MetadataField field)
+    {
+        if (Workspace.LoadedMetadata is not { } loaded)
+        {
+            return null;
+        }
+
+        var property = typeof(EditFormModel).GetProperty(field.ToString());
+        return property is { PropertyType.Name: nameof(String) } ? (string?)property.GetValue(EditFormModel.FromMetadata(loaded)) : null;
+    }
+
     /// <summary>Pushes the form to the workspace (dirty tracking, validation) after every edit.</summary>
     public void Changed() => _push();
 
