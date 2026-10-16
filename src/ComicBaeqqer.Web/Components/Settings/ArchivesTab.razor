@@ -1,17 +1,103 @@
+@inherits SettingsTabBase
+@using ComicBaeqqer.Core.Archives
+@using ComicBaeqqer.Core.Archives.SevenZip
 @* Settings tab "Archive & 7-Zip" (module web-dialogs-projects). Spec: docs/plans/01-7zip-integration.md (Konfiguration: status, Benutzereinstellung).
-   7-Zip status (path, version, variant, green/red) from ISevenZipRunner.Status + button "Erneut prüfen" (CheckAsync, admin);
-   conversion target format (CBZ/CB7), delete original after conversion, embedding hashes + algorithm, preserve last write time,
-   image/comic extensions (read-only display), explorer limits and bulk-edit undo retention.
+   7-Zip status (path, version, variant, green/red, supported and unsupported formats) from ISevenZipRunner.Status + button "Erneut prüfen" (CheckAsync),
+   conversion target format (CBZ/CB7), delete original after conversion, embedding hashes + algorithm, preserve last write time, image/comic extensions (read-only display).
    CONTRACT (frozen): parameters Settings (editable clone, bind directly) and Validation (errors keyed by property path). *@
+@inject ISevenZipRunner SevenZip
+@inject ILogger<ArchivesTab> Logger
 
-<MudText Class="cb-placeholder">Platzhalter: Einstellungen – Archive &amp; 7-Zip – wird im Modul web-dialogs-projects implementiert.</MudText>
+@{
+    var status = _status;
+    var seven = SevenZipStatusText.CanWriteSevenZip(status);
+}
+
+<div data-testid="archives-tab">
+    <MudText Typo="Typo.subtitle2" Class="mb-1">7-Zip auf dem Server</MudText>
+    <MudAlert Severity="@(status.Available ? Severity.Success : Severity.Error)" Dense="true" Class="mb-2" data-testid="sevenzip-status">
+        <span data-testid="sevenzip-summary">@SevenZipStatusText.Summary(status)</span>
+    </MudAlert>
+    <table style="font-size:0.85rem;" class="mb-2" data-testid="sevenzip-details">
+        <tr><td class="pr-3">Pfad</td><td data-testid="sevenzip-path">@(string.IsNullOrWhiteSpace(status.Path) ? "(nicht konfiguriert)" : status.Path)</td></tr>
+        <tr><td class="pr-3">Version</td><td data-testid="sevenzip-version">@(status.Version ?? "–")</td></tr>
+        <tr><td class="pr-3">Variante</td><td data-testid="sevenzip-variant">@SevenZipStatusText.Variant(status.Variant)</td></tr>
+        <tr><td class="pr-3">Unterstützt</td><td data-testid="sevenzip-supported">@(Join(SevenZipStatusText.Supported(status)))</td></tr>
+        <tr><td class="pr-3">Nicht unterstützt</td><td data-testid="sevenzip-unsupported">@(Join(SevenZipStatusText.Unsupported(status)))</td></tr>
+    </table>
+    <MudText Typo="Typo.caption" Class="d-block mb-1">Der Pfad wird vom Administrator in der Serverkonfiguration (ComicBaeqqer:Tools:SevenZip:Path) eingetragen. Für RAR/CBR wird die Installation von 7z.exe (mit 7z.dll) bzw. 7zz benötigt.</MudText>
+    <MudButton Variant="Variant.Outlined" Size="Size.Small" Disabled="_checking" OnClick="RecheckAsync" data-testid="sevenzip-recheck">Erneut prüfen</MudButton>
+    @if (_checkError is not null)
+    {
+        <MudText Typo="Typo.caption" Color="Color.Error" Class="d-block mt-1" data-testid="sevenzip-check-error">@_checkError</MudText>
+    }
+
+    <MudDivider Class="my-3" />
+    <MudText Typo="Typo.subtitle2" Class="mb-1">Konvertierung (z. B. beim Speichern in CBR)</MudText>
+    <MudText Typo="Typo.caption" Class="d-block mb-1">RAR kann nicht geschrieben werden. Beim Speichern in eine CBR-Datei wird nachgefragt und die Datei in ein beschreibbares Format konvertiert.</MudText>
+    <SettingsField Label="Zielformat" TestId="target-format">
+        <select @onchange="OnTargetChanged" data-testid="target-format-input">
+            <option value="@ConversionTargetFormat.Cbz" selected="@(Settings.Archives.ConversionTargetFormat == ConversionTargetFormat.Cbz)">CBZ (Standard)</option>
+            <option value="@ConversionTargetFormat.Cb7" selected="@(Settings.Archives.ConversionTargetFormat == ConversionTargetFormat.Cb7)" disabled="@(!seven && Settings.Archives.ConversionTargetFormat != ConversionTargetFormat.Cb7)">CB7@(seven ? "" : " (7-Zip kann kein 7z schreiben)")</option>
+        </select>
+    </SettingsField>
+    <label class="d-block mb-3"><input type="checkbox" checked="@Settings.Archives.DeleteOriginalAfterConversion" @onchange="e => Settings.Archives.DeleteOriginalAfterConversion = (bool)e.Value!" data-testid="delete-original" /> Original nach erfolgreicher Konvertierung löschen</label>
+
+    <MudDivider Class="my-3" />
+    <MudText Typo="Typo.subtitle2" Class="mb-1">Prüfsummen und Zeitstempel</MudText>
+    <label class="d-block mb-1"><input type="checkbox" checked="@Settings.Archives.EnableEmbeddingHashes" @onchange="e => Settings.Archives.EnableEmbeddingHashes = (bool)e.Value!" data-testid="embed-hashes" /> Prüfsummen der Seiten in die Metadaten einbetten</label>
+    <SettingsField Label="Algorithmus der Prüfsumme" TestId="hash-algorithm">
+        <select disabled="@(!Settings.Archives.EnableEmbeddingHashes)" @onchange="e => Settings.Archives.PreferredHash = e.Value?.ToString() ?? PreferredDefault" data-testid="hash-algorithm-input">
+            @foreach (var name in FileHashing.SupportedAlgorithms)
+            {
+                <option value="@name" selected="@(name == Settings.Archives.PreferredHash)">@name</option>
+            }
+        </select>
+    </SettingsField>
+    <label class="d-block mb-3"><input type="checkbox" checked="@Settings.Archives.PreserveLastWriteTime" @onchange="e => Settings.Archives.PreserveLastWriteTime = (bool)e.Value!" data-testid="preserve-time" /> Änderungsdatum der Datei beim Speichern beibehalten</label>
+
+    <MudDivider Class="my-3" />
+    <MudText Typo="Typo.subtitle2" Class="mb-1">Erkannte Dateiendungen (nur Anzeige)</MudText>
+    <MudText Typo="Typo.caption" Class="d-block" data-testid="comic-extensions">Comic-Archive: @string.Join(", ", Settings.Archives.ComicExtensions)</MudText>
+    <MudText Typo="Typo.caption" Class="d-block" data-testid="image-extensions">Bilder: @string.Join(", ", Settings.Archives.ImageExtensions)</MudText>
+</div>
 
 @code {
-    /// <summary>Editable settings clone owned by the settings page.</summary>
-    [Parameter]
-    public AppSettings Settings { get; set; } = new();
+    private const string PreferredDefault = "sha256";
 
-    /// <summary>Validation result of the last save attempt (null = not validated yet).</summary>
-    [Parameter]
-    public SettingsValidationResult? Validation { get; set; }
+    private SevenZipStatus _status = default!;
+    private bool _checking;
+    private string? _checkError;
+
+    protected override void OnInitialized() =>
+        _status = SevenZip.Status ?? new SevenZipStatus(false, "", null, SevenZipVariant.None, "noch nicht geprüft", DateTimeOffset.UtcNow);
+
+    private static string Join(IReadOnlyList<string> names) => names.Count == 0 ? "–" : string.Join(", ", names);
+
+    private void OnTargetChanged(ChangeEventArgs e)
+    {
+        if (Enum.TryParse<ConversionTargetFormat>(e.Value?.ToString(), out var format))
+        {
+            Settings.Archives.ConversionTargetFormat = format;
+        }
+    }
+
+    private async Task RecheckAsync()
+    {
+        _checking = true;
+        _checkError = null;
+        try
+        {
+            _status = await SevenZip.CheckAsync(CancellationToken.None);
+        }
+        catch (Exception ex)
+        {
+            Logger.LogWarning(ex, "7-Zip check failed");
+            _checkError = "Die Prüfung ist fehlgeschlagen: " + ex.Message;
+        }
+        finally
+        {
+            _checking = false;
+        }
+    }
 }

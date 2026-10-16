@@ -1,15 +1,93 @@
+@inherits SettingsTabBase
 @* Settings tab "Allgemein" (module web-dialogs-projects). Spec: docs/spec/09-gui-dialogs.md §11.2.
-   Prompt on save, check for new version (admin), default settings, clear cache (admin), data directory display (admin only).
+   Prompt on save, check for new version (admin), default settings, clear cache (admin, GD-40), data directory display (admin only, plain text),
+   warnings of the tolerant settings load (KI-REQ-13).
    CONTRACT (frozen): parameters Settings (editable clone, bind directly) and Validation (errors keyed by property path). *@
+@using ComicBaeqqer.Core.Configuration
+@using ComicBaeqqer.Online.Cache
+@using ComicBaeqqer.Online.Images
+@inject ISettingsStore Store
+@inject IAppPaths Paths
+@inject IOnlineCache OnlineCache
+@inject IImageCache ImageCache
+@inject IUiDialogService Ui
+@inject ILogger<GeneralTab> Logger
 
-<MudText Class="cb-placeholder">Platzhalter: Einstellungen – Allgemein – wird im Modul web-dialogs-projects implementiert.</MudText>
+@if (Store.LoadWarnings.Count > 0)
+{
+    <MudAlert Severity="Severity.Warning" Class="mb-3" data-testid="load-warnings">
+        <MudText Typo="Typo.subtitle2">Beim Laden der Einstellungen wurden Probleme korrigiert:</MudText>
+        <ul style="margin:4px 0 0 18px;">
+            @foreach (var warning in Store.LoadWarnings)
+            {
+                <li>@warning</li>
+            }
+        </ul>
+    </MudAlert>
+}
+
+<div data-testid="general-tab">
+    <label class="d-block mb-1"><input type="checkbox" checked="@Settings.General.CheckForNewVersion" @onchange="e => Settings.General.CheckForNewVersion = (bool)e.Value!" data-testid="check-version" /> Beim Start nach einer neuen Version suchen</label>
+    <label class="d-block mb-3"><input type="checkbox" checked="@Settings.General.PromptOnSave" @onchange="e => Settings.General.PromptOnSave = (bool)e.Value!" data-testid="prompt-on-save" /> Vor dem Speichern von Tags nachfragen</label>
+
+    <MudDivider Class="my-3" />
+    <MudText Typo="Typo.subtitle2">Standardeinstellungen</MudText>
+    <MudText Typo="Typo.caption" Class="d-block mb-1">Setzt die Einstellungen dieser Seite auf die Standardwerte zurück (gespeichert wird erst mit „Speichern“). Interne Daten wie Fensteranordnung und zuletzt geöffneter Ordner bleiben erhalten; API-Schlüssel werden entfernt.</MudText>
+    <MudButton Variant="Variant.Outlined" Size="Size.Small" OnClick="() => OnResetDefaults.InvokeAsync()" data-testid="reset-defaults">Standardeinstellungen</MudButton>
+
+    <MudDivider Class="my-3" />
+    <MudText Typo="Typo.subtitle2">Cache leeren</MudText>
+    <MudText Typo="Typo.caption" Class="d-block mb-1">Wenn Speicherplatz frei werden soll oder die Antworten veraltet wirken, kann der Online-Cache (Suchergebnisse, Cover-Bilder) geleert werden. Es werden nur die Dateien von ComicBäqqer gelöscht.</MudText>
+    <MudButton Variant="Variant.Outlined" Size="Size.Small" Disabled="_clearing" OnClick="ClearCacheAsync" data-testid="clear-cache">Cache leeren</MudButton>
+    @if (_cacheMessage is not null)
+    {
+        <MudText Typo="Typo.caption" Class="d-block mt-1" Color="@(_cacheFailed ? Color.Error : Color.Success)" data-testid="cache-message">@_cacheMessage</MudText>
+    }
+
+    <MudDivider Class="my-3" />
+    <MudText Typo="Typo.subtitle2">Verzeichnisse auf dem Server</MudText>
+    <table style="font-size:0.85rem;" data-testid="directories">
+        <tr><td class="pr-3">Daten</td><td data-testid="dir-data">@Paths.DataDirectory</td></tr>
+        <tr><td class="pr-3">Einstellungen</td><td data-testid="dir-settings">@Paths.SettingsFile</td></tr>
+        <tr><td class="pr-3">Cache (Bilder)</td><td data-testid="dir-cache">@Paths.ImageCacheDirectory</td></tr>
+        <tr><td class="pr-3">Protokolle</td><td data-testid="dir-log">@Paths.LogDirectory</td></tr>
+    </table>
+</div>
 
 @code {
-    /// <summary>Editable settings clone owned by the settings page.</summary>
-    [Parameter]
-    public AppSettings Settings { get; set; } = new();
+    private bool _clearing;
+    private bool _cacheFailed;
+    private string? _cacheMessage;
 
-    /// <summary>Validation result of the last save attempt (null = not validated yet).</summary>
+    /// <summary>Raised when the user asks for the default settings (the page replaces its clone).</summary>
     [Parameter]
-    public SettingsValidationResult? Validation { get; set; }
+    public EventCallback OnResetDefaults { get; set; }
+
+    private async Task ClearCacheAsync()
+    {
+        if (!await Ui.ConfirmAsync("Cache leeren", "Soll der Online-Cache (Suchergebnisse und Bilder) wirklich geleert werden? Laufende Suchen werden kurz angehalten.", "Leeren", "Abbrechen", destructive: true))
+        {
+            return;
+        }
+
+        _clearing = true;
+        _cacheMessage = null;
+        try
+        {
+            await OnlineCache.ClearAsync(CancellationToken.None);
+            await ImageCache.ClearAsync(CancellationToken.None);
+            _cacheFailed = false;
+            _cacheMessage = "Der Cache wurde geleert.";
+        }
+        catch (Exception ex)
+        {
+            Logger.LogWarning(ex, "Clearing the online cache failed");
+            _cacheFailed = true;
+            _cacheMessage = "Der Cache konnte nicht vollständig geleert werden: " + ex.Message;
+        }
+        finally
+        {
+            _clearing = false;
+        }
+    }
 }

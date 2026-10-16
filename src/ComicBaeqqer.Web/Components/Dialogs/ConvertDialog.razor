@@ -1,19 +1,80 @@
 @* Als CBZ exportieren / konvertieren (module web-dialogs-projects). Spec: docs/spec/08-gui-main-window.md §8 (ExportWindow), §1.15; docs/plans/01-7zip-integration.md.
    CONTRACT (frozen): opened only via IDialogLauncher; parameter Request (ConvertDialogRequest); closes with
    MudDialog.Close(DialogResult.Ok<ConvertDialogResult>(...)) or MudDialog.Cancel().
-   Target format (CBZ default / CB7), conflict policy (überspringen nur wenn vorhanden / eindeutiger Name), delete original (extra confirmation),
-   fix extension only (#820), target folder via IDialogLauncher.ShowFolderPickerAsync (required for read-only roots). *@
+   Target format (CBZ default / CB7), conflict policy (nicht exportieren, wenn vorhanden / eindeutiger Name; "Nicht exportieren" is the default of the original and skips ONLY an existing file),
+   delete original (extra confirmation), fix extension only (#820), target folder via IDialogLauncher.ShowFolderPickerAsync (required for read-only roots). *@
+@using ComicBaeqqer.Core.Archives
+@using ComicBaeqqer.Core.Archives.SevenZip
+@using ComicBaeqqer.Core.FileSystem
+@using ComicBaeqqer.Tagging.Settings
+@inject ISettingsStore SettingsStore
+@inject ISevenZipRunner SevenZip
+@inject IDialogLauncher Dialogs
+@inject IUiDialogService Ui
+@inject IFileAccessPolicy Policy
 
 <MudDialog>
     <DialogContent>
-        <MudText Class="cb-placeholder">Platzhalter: Als CBZ exportieren / konvertieren – wird im Modul web-dialogs-projects implementiert.</MudText>
+        <MudText Class="mb-2" data-testid="convert-message">
+            @(Request.Count == 1 ? "Es ist 1 Archiv" : $"Es sind {Request.Count} Archive") zum Konvertieren ausgewählt.
+            Neue Archive werden im selben Ordner wie das Original angelegt@(_targetDisplay is null ? "." : ", sofern kein Zielordner gewählt ist.")
+        </MudText>
+
+        <fieldset style="border:1px solid var(--mud-palette-lines-default);padding:8px;margin-bottom:12px;">
+            <legend>Zielformat</legend>
+            <label class="d-block"><input type="radio" name="convert-format" checked="@(_target == ConversionTargetFormat.Cbz)" @onchange="() => _target = ConversionTargetFormat.Cbz" data-testid="format-cbz" /> CBZ (Standard)</label>
+            <label class="d-block"><input type="radio" name="convert-format" disabled="@(!_canSevenZip)" checked="@(_target == ConversionTargetFormat.Cb7)" @onchange="() => _target = ConversionTargetFormat.Cb7" data-testid="format-cb7" /> CB7@(_canSevenZip ? "" : " (nicht verfügbar: dieses 7-Zip kann kein 7z schreiben)")</label>
+        </fieldset>
+
+        <fieldset style="border:1px solid var(--mud-palette-lines-default);padding:8px;margin-bottom:12px;">
+            <legend>Wenn der Dateiname schon existiert</legend>
+            <label class="d-block"><input type="radio" name="convert-conflict" checked="@(_conflict == ConflictPolicy.Fail)" @onchange="() => _conflict = ConflictPolicy.Fail" data-testid="conflict-skip" /> Nicht exportieren (Standard)</label>
+            <label class="d-block"><input type="radio" name="convert-conflict" checked="@(_conflict == ConflictPolicy.CreateUnique)" @onchange="() => _conflict = ConflictPolicy.CreateUnique" data-testid="conflict-unique" /> Neues Archiv mit eindeutigem Namen anlegen (Nummer wird angehängt)</label>
+        </fieldset>
+
+        @if (Request.WrongExtensionCount > 0)
+        {
+            <label class="d-block mb-2" data-testid="fix-extension-label"><input type="checkbox" checked="@_fixExtensionOnly" @onchange="e => _fixExtensionOnly = (bool)e.Value!" data-testid="fix-extension" />
+                @(Request.WrongExtensionCount == 1 ? "1 Datei hat" : $"{Request.WrongExtensionCount} Dateien haben") eine falsche Endung: nur die Endung korrigieren, nicht neu verpacken</label>
+        }
+
+        <div class="mb-2" data-testid="target-folder-section">
+            @if (Request.ReadOnlyRootCount > 0)
+            {
+                <MudText Typo="Typo.caption" Class="d-block" data-testid="target-required">@(Request.ReadOnlyRootCount == 1 ? "1 Datei liegt" : $"{Request.ReadOnlyRootCount} Dateien liegen") in einem schreibgeschützten Ordner. Bitte einen beschreibbaren Zielordner wählen.</MudText>
+            }
+
+            <MudButton Size="Size.Small" Variant="Variant.Outlined" OnClick="PickFolderAsync" data-testid="pick-folder">Zielordner wählen …</MudButton>
+            @if (_targetDisplay is not null)
+            {
+                <span class="ml-2" data-testid="target-folder">@_targetDisplay</span>
+                <MudButton Size="Size.Small" Variant="Variant.Text" OnClick="ClearFolder" data-testid="clear-folder">Entfernen</MudButton>
+            }
+
+            @if (_folderError is not null)
+            {
+                <MudText Typo="Typo.caption" Color="Color.Error" Class="d-block" data-testid="folder-error">@_folderError</MudText>
+            }
+        </div>
+
+        <label class="d-block"><input type="checkbox" checked="@_deleteOriginal" @onchange="e => _deleteOriginal = (bool)e.Value!" data-testid="delete-original" /> Original nach erfolgreicher Konvertierung löschen (nicht empfohlen)</label>
     </DialogContent>
     <DialogActions>
-        <MudButton OnClick="Cancel">Abbrechen</MudButton>
+        <MudButton OnClick="Cancel" data-testid="convert-cancel">Abbrechen</MudButton>
+        <MudButton Color="Color.Primary" Variant="Variant.Filled" Disabled="@(!CanStart)" OnClick="OkAsync" data-testid="convert-ok">Konvertieren</MudButton>
     </DialogActions>
 </MudDialog>
 
 @code {
+    private ConversionTargetFormat _target = ConversionTargetFormat.Cbz;
+    private ConflictPolicy _conflict = ConflictPolicy.Fail;
+    private bool _fixExtensionOnly = true;
+    private bool _deleteOriginal;
+    private bool _canSevenZip;
+    private string? _targetDirectory;
+    private string? _targetDisplay;
+    private string? _folderError;
+
     /// <summary>Dialog instance (cascaded by MudBlazor).</summary>
     [CascadingParameter]
     private IMudDialogInstance MudDialog { get; set; } = default!;
@@ -21,6 +82,71 @@
     /// <summary>Request (set by IDialogLauncher).</summary>
     [Parameter]
     public ConvertDialogRequest Request { get; set; } = default!;
+
+    private bool CanStart => Request.ReadOnlyRootCount == 0 || _targetDirectory is not null;
+
+    protected override void OnInitialized()
+    {
+        var archives = SettingsStore.Current.Archives;
+        _canSevenZip = SevenZip.Status is { } status && SevenZipStatusText.CanWriteSevenZip(status);
+        _target = archives.ConversionTargetFormat == ConversionTargetFormat.Cb7 && _canSevenZip ? ConversionTargetFormat.Cb7 : ConversionTargetFormat.Cbz;
+        _deleteOriginal = archives.DeleteOriginalAfterConversion;
+    }
+
+    private async Task PickFolderAsync()
+    {
+        _folderError = null;
+        var picked = await Dialogs.ShowFolderPickerAsync(new FolderPickerRequest("Zielordner wählen", null, true));
+        if (picked is null)
+        {
+            return;
+        }
+
+        var check = Policy.Resolve(picked.Folder, FileAccessKind.Create);
+        if (!check.Allowed || check.FullPath is null)
+        {
+            _folderError = "In diesem Ordner dürfen keine Dateien angelegt werden" + (check.DenialReason is { } reason ? ": " + reason : ".");
+            return;
+        }
+
+        _targetDirectory = check.FullPath;
+        var shown = Policy.ToDisplayPath(check.FullPath);
+        _targetDisplay = string.IsNullOrEmpty(shown) ? check.FullPath : shown;
+    }
+
+    private void ClearFolder()
+    {
+        _targetDirectory = null;
+        _targetDisplay = null;
+    }
+
+    private async Task OkAsync()
+    {
+        if (!CanStart)
+        {
+            return;
+        }
+
+        // Deleting originals needs an explicit second confirmation (spec 08 §8 port note).
+        if (_deleteOriginal && !await Ui.ConfirmAsync(
+                "Originale löschen?",
+                $"Nach erfolgreicher Konvertierung werden die {(Request.Count == 1 ? "Originaldatei" : $"{Request.Count} Originaldateien")} gelöscht. Das kann nicht rückgängig gemacht werden.",
+                "Originale löschen",
+                "Abbrechen",
+                destructive: true))
+        {
+            return;
+        }
+
+        MudDialog.Close(DialogResult.Ok(new ConvertDialogResult(new ArchiveConversionOptions
+        {
+            TargetFormat = _target,
+            Conflict = _conflict,
+            DeleteOriginal = _deleteOriginal,
+            TargetDirectory = _targetDirectory,
+            FixExtensionOnly = _fixExtensionOnly,
+        })));
+    }
 
     private void Cancel() => MudDialog.Cancel();
 }

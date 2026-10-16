@@ -1,15 +1,57 @@
-@* Settings tab "Suche" (module web-dialogs-projects). Spec: docs/spec/09-gui-dialogs.md §11.3.
-   Sort by year, exact matches first, thresholds 1-100, publisher filter (one per line, parse_filter normalisation on save, gui-dialogs-publisher-filter.json), year tolerance.
+@inherits SettingsTabBase
+@* Settings tab "Suche" / Identifier (module web-dialogs-projects). Spec: docs/spec/09-gui-dialogs.md §11.3, GD-01, GD-35.
    CONTRACT (frozen): parameters Settings (editable clone, bind directly) and Validation (errors keyed by property path). *@
 
-<MudText Class="cb-placeholder">Platzhalter: Einstellungen – Suche – wird im Modul web-dialogs-projects implementiert.</MudText>
+<div data-testid="searching-tab">
+    <MudText Typo="Typo.caption" Class="d-block mb-2">Diese Einstellungen gelten für die automatische Ausgaben-Erkennung, die online nach Treffern sucht.</MudText>
+
+    <label class="d-block mb-1"><input type="checkbox" checked="@Settings.IssueIdentifier.SortSeriesByYear" @onchange="e => Settings.IssueIdentifier.SortSeriesByYear = (bool)e.Value!" data-testid="sort-by-year" /> Serien-Suchergebnisse zunächst nach Startjahr statt nach Anzahl der Ausgaben sortieren</label>
+    <label class="d-block mb-3"><input type="checkbox" checked="@Settings.IssueIdentifier.ExactSeriesMatchesFirst" @onchange="e => Settings.IssueIdentifier.ExactSeriesMatchesFirst = (bool)e.Value!" data-testid="exact-first" /> Serien mit exakt passendem Namen zunächst zuerst zeigen</label>
+
+    <SettingsField Label="Schwellwert Namensähnlichkeit: Suche (%)" TestId="search-thresh" Error="@Err("IssueIdentifier.SeriesMatchSearchThreshold")"
+                   Help="Verringert die Zahl der Treffer einer Suche. Je niedriger der Wert, desto mehr Seiten werden geliefert (höchstens 5 Seiten bzw. 500 Ergebnisse).">
+        <input type="number" min="1" max="100" value="@Settings.IssueIdentifier.SeriesMatchSearchThreshold" @onchange="e => SetInt(e, v => Settings.IssueIdentifier.SeriesMatchSearchThreshold = v)" data-testid="search-thresh-input" />
+    </SettingsField>
+    <SettingsField Label="Schwellwert Namensähnlichkeit: automatische Erkennung (%)" TestId="identify-thresh" Error="@Err("IssueIdentifier.SeriesMatchIdentifyThreshold")"
+                   Help="Schließt Treffer aus, die im Vergleich zum gesuchten Serienname zu lang sind. Je niedriger, desto eher gibt es einen guten Treffer, aber jede Suche dauert länger und braucht mehr Bandbreite. Zu hoch: nur sehr nahe Treffer werden geprüft.">
+        <input type="number" min="1" max="100" value="@Settings.IssueIdentifier.SeriesMatchIdentifyThreshold" @onchange="e => SetInt(e, v => Settings.IssueIdentifier.SeriesMatchIdentifyThreshold = v)" data-testid="identify-thresh-input" />
+    </SettingsField>
+    <SettingsField Label="Jahrestoleranz" TestId="year-tolerance" Error="@Err("IssueIdentifier.YearTolerance")" Help="Erlaubte Abweichung zwischen dem Jahr der Datei und dem Jahr eines Treffers.">
+        <input type="number" min="0" max="100" value="@Settings.IssueIdentifier.YearTolerance" @onchange="e => SetInt(e, v => Settings.IssueIdentifier.YearTolerance = v)" data-testid="year-tolerance-input" />
+    </SettingsField>
+    <SettingsField Label="Rand abschneiden beim Cover-Vergleich (%)" TestId="border-crop" Error="@Err("IssueIdentifier.BorderCropPercent")">
+        <input type="number" min="0" max="100" value="@Settings.IssueIdentifier.BorderCropPercent" @onchange="e => SetInt(e, v => Settings.IssueIdentifier.BorderCropPercent = v)" data-testid="border-crop-input" />
+    </SettingsField>
+    <label class="d-block mb-3"><input type="checkbox" checked="@Settings.IssueIdentifier.TpbDetection" @onchange="e => Settings.IssueIdentifier.TpbDetection = (bool)e.Value!" data-testid="tpb-detection" /> Sammelbände (TPB) erkennen</label>
+
+    <MudDivider Class="my-3" />
+    <label class="d-block mb-1"><input type="checkbox" checked="@Settings.AutoTag.UsePublisherFilter" @onchange="e => Settings.AutoTag.UsePublisherFilter = (bool)e.Value!" data-testid="use-filter" /> Verlagsfilter aktivieren</label>
+    <MudText Typo="Typo.caption" Class="d-block mb-1">Der Verlagsfilter wird auf alle Suchen angewendet. Im Suchfenster lässt sich die ungefilterte Liste zuschalten.</MudText>
+    <SettingsField Label="Verlagsfilter (ein Verlag pro Zeile)" TestId="publisher-filter"
+                   Help="Schließt automatische Treffer bestimmter Verlage aus, etwa internationale Nachdrucke mit gleichen Covern oder Serientiteln. Einen Verlag pro Zeile eintragen; ein angehängtes „-“ entfernt den Eintrag wieder.">
+        <textarea rows="6" value="@_filterText" @oninput="OnFilterInput" @onchange="OnFilterCommit" data-testid="publisher-filter-input"></textarea>
+    </SettingsField>
+</div>
 
 @code {
-    /// <summary>Editable settings clone owned by the settings page.</summary>
-    [Parameter]
-    public AppSettings Settings { get; set; } = new();
+    private string _filterText = "";
 
-    /// <summary>Validation result of the last save attempt (null = not validated yet).</summary>
-    [Parameter]
-    public SettingsValidationResult? Validation { get; set; }
+    protected override void OnInitialized() => _filterText = PublisherFilterText.ToText(Settings.AutoTag.PublisherFilter);
+
+    private void OnFilterInput(ChangeEventArgs e) => Settings.AutoTag.PublisherFilter = PublisherFilterText.Parse(e.Value?.ToString());
+
+    // After leaving the box show the effective list (duplicates and removal markers resolved).
+    private void OnFilterCommit(ChangeEventArgs e)
+    {
+        Settings.AutoTag.PublisherFilter = PublisherFilterText.Parse(e.Value?.ToString());
+        _filterText = PublisherFilterText.ToText(Settings.AutoTag.PublisherFilter);
+    }
+
+    private void SetInt(ChangeEventArgs e, Action<int> set)
+    {
+        if (ParseInt(e.Value) is { } n)
+        {
+            set(n);
+        }
+    }
 }

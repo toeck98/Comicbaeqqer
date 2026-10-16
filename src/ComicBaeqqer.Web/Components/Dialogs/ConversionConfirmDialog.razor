@@ -2,17 +2,50 @@
    CONTRACT (frozen): opened only via IDialogLauncher; parameter Request (ConversionConfirmRequest); closes with
    MudDialog.Close(DialogResult.Ok<ConversionConfirmResult>(...)) or MudDialog.Cancel().
    Explains that RAR cannot be written; choose CBZ (default) or CB7 and 'Original nach erfolgreicher Konvertierung löschen'. *@
+@using ComicBaeqqer.Core.Archives
+@using ComicBaeqqer.Core.Archives.SevenZip
+@inject ISevenZipRunner SevenZip
 
 <MudDialog>
     <DialogContent>
-        <MudText Class="cb-placeholder">Platzhalter: Datei konvertieren? – wird im Modul web-dialogs-projects implementiert.</MudText>
+        <MudText Class="mb-2" data-testid="confirm-message">
+            @(Request.FileNames.Count == 1 ? "Diese Datei kann nicht direkt beschrieben werden" : $"Diese {Request.FileNames.Count} Dateien können nicht direkt beschrieben werden"):
+            RAR/CBR-Archive lassen sich nicht schreiben. Damit die Tags gespeichert werden können, wird die Datei in ein beschreibbares Format konvertiert.
+        </MudText>
+
+        <ul style="margin:0 0 12px 18px;" data-testid="confirm-files">
+            @foreach (var name in Request.FileNames.Take(MaxListed))
+            {
+                <li data-testid="confirm-file">@name</li>
+            }
+            @if (Request.FileNames.Count > MaxListed)
+            {
+                <li data-testid="confirm-more">… und @(Request.FileNames.Count - MaxListed) weitere</li>
+            }
+        </ul>
+
+        <fieldset style="border:1px solid var(--mud-palette-lines-default);padding:8px;margin-bottom:12px;">
+            <legend>Zielformat</legend>
+            <label class="d-block"><input type="radio" name="confirm-format" checked="@(_target == ConversionTargetFormat.Cbz)" @onchange="() => _target = ConversionTargetFormat.Cbz" data-testid="confirm-cbz" /> CBZ (Standard)</label>
+            <label class="d-block"><input type="radio" name="confirm-format" disabled="@(!_canSevenZip)" checked="@(_target == ConversionTargetFormat.Cb7)" @onchange="() => _target = ConversionTargetFormat.Cb7" data-testid="confirm-cb7" /> CB7@(_canSevenZip ? "" : " (nicht verfügbar: dieses 7-Zip kann kein 7z schreiben)")</label>
+        </fieldset>
+
+        <label class="d-block"><input type="checkbox" checked="@_deleteOriginal" @onchange="e => _deleteOriginal = (bool)e.Value!" data-testid="confirm-delete-original" /> Original nach erfolgreicher Konvertierung löschen</label>
+        <MudText Typo="Typo.caption" Class="d-block mt-1">Das Original wird erst ersetzt bzw. gelöscht, wenn die neue Datei geprüft wurde.</MudText>
     </DialogContent>
     <DialogActions>
-        <MudButton OnClick="Cancel">Abbrechen</MudButton>
+        <MudButton OnClick="Cancel" data-testid="confirm-cancel">Abbrechen</MudButton>
+        <MudButton Color="Color.Primary" Variant="Variant.Filled" OnClick="Ok" data-testid="confirm-ok">Konvertieren und speichern</MudButton>
     </DialogActions>
 </MudDialog>
 
 @code {
+    private const int MaxListed = 10;
+
+    private ConversionTargetFormat _target = ConversionTargetFormat.Cbz;
+    private bool _deleteOriginal;
+    private bool _canSevenZip;
+
     /// <summary>Dialog instance (cascaded by MudBlazor).</summary>
     [CascadingParameter]
     private IMudDialogInstance MudDialog { get; set; } = default!;
@@ -20,6 +53,15 @@
     /// <summary>Request (set by IDialogLauncher).</summary>
     [Parameter]
     public ConversionConfirmRequest Request { get; set; } = default!;
+
+    protected override void OnInitialized()
+    {
+        _canSevenZip = SevenZip.Status is { } status && SevenZipStatusText.CanWriteSevenZip(status);
+        _target = Request.DefaultTarget == ConversionTargetFormat.Cb7 && _canSevenZip ? ConversionTargetFormat.Cb7 : ConversionTargetFormat.Cbz;
+        _deleteOriginal = Request.DeleteOriginalDefault;
+    }
+
+    private void Ok() => MudDialog.Close(DialogResult.Ok(new ConversionConfirmResult(_target, _deleteOriginal)));
 
     private void Cancel() => MudDialog.Cancel();
 }

@@ -1,0 +1,51 @@
+@* Table of text replacements of the rename tab (module web-dialogs-projects). Spec: docs/spec/09-gui-dialogs.md §11.7: columns Find, Replacement, "Nur strikt". *@
+
+<table style="width:100%;font-size:0.9rem;" data-testid="@(TestPrefix + "-table")">
+    <thead>
+        <tr><th style="text-align:left;">Suchen</th><th style="text-align:left;">Ersetzen durch</th><th>Nur strikt</th><th></th></tr>
+    </thead>
+    <tbody>
+        @for (var i = 0; i < Rows.Count; i++)
+        {
+            var index = i;
+            var row = Rows[i];
+            <tr data-testid="@(TestPrefix + "-row")">
+                <td><input type="text" value="@row.Find" aria-label="Suchen" style="width:100%;padding:4px;" @oninput="e => Change(() => row.Find = e.Value?.ToString() ?? string.Empty)" data-testid="@(TestPrefix + "-find")" /></td>
+                <td><input type="text" value="@row.Replace" aria-label="Ersetzen durch" style="width:100%;padding:4px;" @oninput="e => Change(() => row.Replace = e.Value?.ToString() ?? string.Empty)" data-testid="@(TestPrefix + "-replace")" /></td>
+                <td style="text-align:center;"><input type="checkbox" checked="@row.StrictOnly" aria-label="Nur strikt" @onchange="e => Change(() => row.StrictOnly = (bool)e.Value!)" data-testid="@(TestPrefix + "-strict")" /></td>
+                <td><MudButton Size="Size.Small" Variant="Variant.Text" Color="Color.Error" OnClick="() => Remove(index)" data-testid="@(TestPrefix + "-remove")">Entfernen</MudButton></td>
+            </tr>
+        }
+    </tbody>
+</table>
+<MudButton Size="Size.Small" Variant="Variant.Outlined" Class="mt-1" OnClick="Add" data-testid="@(TestPrefix + "-add")">Ersetzung hinzufügen</MudButton>
+
+@code {
+    /// <summary>Rows (owned by the rename tab).</summary>
+    [Parameter]
+    public List<ReplacementRow> Rows { get; set; } = [];
+
+    /// <summary>Raised after every change (the tab rebuilds the settings).</summary>
+    [Parameter]
+    public EventCallback OnChanged { get; set; }
+
+    /// <summary>Prefix of the data-testid attributes.</summary>
+    [Parameter]
+    public string TestPrefix { get; set; } = "repl";
+
+    private void Change(Action apply)
+    {
+        apply();
+        _ = OnChanged.InvokeAsync();
+    }
+
+    private void Add() => Change(() => Rows.Add(new ReplacementRow("", "", false)));
+
+    private void Remove(int index) => Change(() =>
+    {
+        if (index >= 0 && index < Rows.Count)
+        {
+            Rows.RemoveAt(index);
+        }
+    });
+}

@@ -1,12 +1,45 @@
-@* Template help (module web-dialogs-projects). Spec: docs/spec/09-gui-dialogs.md §13, §11.9 (template_tooltip), docs/spec/07-renamer-cbl-cli-settings.md §1.10.
-   Opened via IDialogLauncher.ShowTemplateHelpAsync (no Request parameter). Markdown rendered with Markdig (sanitised). *@
+@* Template help (module web-dialogs-projects). Spec: docs/spec/09-gui-dialogs.md §13, §11.9 (template_tooltip), docs/spec/07-renamer-cbl-cli-settings.md §1.10, GD-44.
+   Opened via IDialogLauncher.ShowTemplateHelpAsync (no Request parameter). Static content (TemplateHelpContent), all text HTML-encoded by Blazor;
+   the embedded CSS of the original is replaced by scoped styles with theme variables. *@
 
 <MudDialog>
     <DialogContent>
-        <MudText Class="cb-placeholder">Platzhalter: Hilfe zu Umbenennungsvorlagen – wird im Modul web-dialogs-projects implementiert.</MudText>
+        <div class="th-root" data-testid="template-help">
+            <p>Die Vorlage verwendet Python-Formatzeichenfolgen. Im einfachsten Fall wird ein Feld (z. B. <code>{issue}</code>) durch den Wert des jeweiligen Comics (z. B. 1) ersetzt. Für erweiterte Formatierung siehe die
+                <a href="@TemplateHelpContent.FormatSyntaxUrl" target="_blank" rel="noopener noreferrer">Python-3-Dokumentation</a>.</p>
+            <p>Folgende Variablen stehen zur Verfügung:</p>
+            <table data-testid="template-help-variables">
+                <thead><tr><th>Variable</th><th>Typ</th><th>Hinweis</th></tr></thead>
+                <tbody>
+                    @foreach (var variable in TemplateHelpContent.Variables)
+                    {
+                        <tr data-testid="template-help-row"><td>{@variable.Name}</td><td>@variable.Type</td><td>@variable.Note</td></tr>
+                    }
+                </tbody>
+            </table>
+            <p class="mt-3">Zusätzlich berechnet das Umbenennen diese Variablen:</p>
+            <table data-testid="template-help-computed">
+                <thead><tr><th>Variable</th><th>Typ</th><th>Hinweis</th></tr></thead>
+                <tbody>
+                    @foreach (var variable in TemplateHelpContent.Computed)
+                    {
+                        <tr data-testid="template-help-computed-row"><td>{@variable.Name}</td><td>@variable.Type</td><td>@variable.Note</td></tr>
+                    }
+                </tbody>
+            </table>
+            <p class="mt-3">Unbekannte Variablen werden unverändert als Text eingesetzt, z. B. <code>{unbekannt}</code>.</p>
+            <pre data-testid="template-help-examples">Beispiele:
+@foreach (var example in TemplateHelpContent.Examples)
+{
+<text>
+@example.Template
+@example.Result
+</text>
+}</pre>
+        </div>
     </DialogContent>
     <DialogActions>
-        <MudButton OnClick="Close">Schließen</MudButton>
+        <MudButton OnClick="Close" data-testid="template-help-close">Schließen</MudButton>
     </DialogActions>
 </MudDialog>
 

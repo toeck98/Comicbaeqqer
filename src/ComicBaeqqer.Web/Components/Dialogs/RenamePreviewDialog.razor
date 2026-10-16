@@ -1,19 +1,105 @@
 @* Archive umbenennen (module web-dialogs-projects). Spec: docs/spec/09-gui-dialogs.md §10.2-§10.6.
    CONTRACT (frozen): opened only via IDialogLauncher; parameter Request (RenamePreviewRequest); closes with
    MudDialog.Close(DialogResult.Ok<RenamePreviewResult>(...)) or MudDialog.Cancel().
-   Preview via IRenameOperation.PreviewAsync (rebuilt every time, GD-30), columns Zielordner/Alter Name/Neuer Name, error rows red and excluded,
-   template error disables OK (GD-32), 'Einstellungen' opens the rename settings, named templates (#576). *@
+   Preview via IRenameOperation.PreviewAsync (rebuilt every time, GD-30; the renamer options come from the CURRENT settings, GD-31), columns Zielordner/Alter Name/Neuer Name,
+   error rows red and excluded (GD-32), a template error is shown once and disables OK, 'Einstellungen' opens the rename settings, length warnings and collision notes.
+   The result carries exactly the rows shown (RenameBatchOptions.ApprovedPreview). *@
+@using ComicBaeqqer.Core.FileSystem
+@using ComicBaeqqer.Tagging.Settings
+@inject IRenameOperation Rename
+@inject IWorkspace Workspace
+@inject ISettingsStore SettingsStore
+@inject IFileAccessPolicy Policy
+@inject NavigationManager Navigation
+@inject ILogger<RenamePreviewDialog> Logger
+@implements IDisposable
 
 <MudDialog>
     <DialogContent>
-        <MudText Class="cb-placeholder">Platzhalter: Archive umbenennen – wird im Modul web-dialogs-projects implementiert.</MudText>
+        <MudText Typo="Typo.body2" Class="mb-2" data-testid="rename-header">Vorschau (basierend auf @_formats-Tags):</MudText>
+
+        @if (_loading)
+        {
+            <MudProgressLinear Indeterminate="true" Class="mb-2" data-testid="rename-loading" />
+        }
+
+        @if (_preview?.TemplateError is { } templateError)
+        {
+            <MudAlert Severity="Severity.Error" Class="mb-2" data-testid="rename-template-error">
+                Die Umbenennungsvorlage ist ungültig: @templateError<br />Bitte die Vorlage in den Einstellungen korrigieren (dort gibt es eine Vorlagenhilfe).
+            </MudAlert>
+        }
+
+        @if (_loadError is not null)
+        {
+            <MudAlert Severity="Severity.Error" Class="mb-2" data-testid="rename-load-error">Die Vorschau konnte nicht erstellt werden: @_loadError</MudAlert>
+        }
+
+        @if (_rows.Count > 0)
+        {
+            <div style="max-height:55vh;overflow:auto;">
+                <table style="width:100%;border-collapse:collapse;font-size:0.85rem;" data-testid="rename-table">
+                    <thead>
+                        <tr style="text-align:left;">
+                            <th></th>
+                            <th><a href="javascript:void(0)" @onclick="() => SortBy(0)" @onclick:preventDefault data-testid="sort-folder">Zielordner</a></th>
+                            <th><a href="javascript:void(0)" @onclick="() => SortBy(1)" @onclick:preventDefault data-testid="sort-old">Alter Name</a></th>
+                            <th><a href="javascript:void(0)" @onclick="() => SortBy(2)" @onclick:preventDefault data-testid="sort-new">Neuer Name</a></th>
+                            <th>Status</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var row in Sorted())
+                        {
+                            var kind = row.Kind;
+                            <tr data-testid="rename-row" data-kind="@kind" data-path="@row.SourcePath" style="@(kind == RenameRowKind.Error ? "background:var(--mud-palette-error-hover,rgba(244,67,54,.15));" : "")">
+                                <td>
+                                    @if (row.Item.WillRename)
+                                    {
+                                        <input type="checkbox" checked="@(kind != RenameRowKind.Excluded)" @onchange="e => Toggle(row.SourcePath, (bool)e.Value!)" aria-label="Umbenennen" data-testid="rename-include" />
+                                    }
+                                </td>
+                                <td title="@row.Folder" style="max-width:200px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;" data-testid="rename-folder">@row.Folder</td>
+                                <td data-testid="rename-old">@row.OldName</td>
+                                <td data-testid="rename-new">@row.NewName</td>
+                                <td data-testid="rename-status" style="@(kind == RenameRowKind.Error ? "color:var(--mud-palette-error);" : "")">
+                                    @row.Status
+                                    @foreach (var note in row.Notes)
+                                    {
+                                        <div style="color:var(--mud-palette-warning-darken, #b26a00);font-size:0.8rem;" data-testid="rename-note">@note</div>
+                                    }
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+            <MudText Typo="Typo.caption" Class="d-block mt-2" data-testid="rename-summary">@Summary()</MudText>
+        }
+        else if (!_loading && _loadError is null && _preview is not null)
+        {
+            <MudText Typo="Typo.body2" data-testid="rename-empty">Es sind keine Archive zum Umbenennen ausgewählt.</MudText>
+        }
     </DialogContent>
     <DialogActions>
-        <MudButton OnClick="Cancel">Abbrechen</MudButton>
+        <MudButton OnClick="OpenSettings" Class="mr-auto" data-testid="rename-settings">Einstellungen</MudButton>
+        <MudButton OnClick="Cancel" data-testid="rename-cancel">Abbrechen</MudButton>
+        <MudButton Color="Color.Primary" Variant="Variant.Filled" Disabled="@(!CanRename)" OnClick="Ok" data-testid="rename-ok">Umbenennen</MudButton>
     </DialogActions>
 </MudDialog>
 
 @code {
+    private readonly HashSet<string> _excluded = new(StringComparer.Ordinal);
+    private IReadOnlyList<RenameRow> _rows = [];
+    private RenamePreview? _preview;
+    private RenameBatchOptions? _options;
+    private string _formats = "";
+    private string? _loadError;
+    private bool _loading;
+    private int _sortColumn = -1;
+    private bool _sortDescending;
+    private CancellationTokenSource? _cts;
+
     /// <summary>Dialog instance (cascaded by MudBlazor).</summary>
     [CascadingParameter]
     private IMudDialogInstance MudDialog { get; set; } = default!;
@@ -22,5 +108,128 @@
     [Parameter]
     public RenamePreviewRequest Request { get; set; } = default!;
 
+    private bool CanRename => !_loading && _preview is { TemplateError: null } && _loadError is null && _rows.Any(r => r.Kind == RenameRowKind.Rename);
+
+    protected override async Task OnInitializedAsync() => await LoadAsync();
+
+    // Rebuilds everything from scratch (GD-30): a new preview list, a fresh options object from the current settings (GD-31), no stale exclusions.
+    private async Task LoadAsync()
+    {
+        _cts?.Cancel();
+        _cts = new CancellationTokenSource();
+        var token = _cts.Token;
+        _loading = true;
+        _loadError = null;
+        _excluded.Clear();
+        try
+        {
+            var context = Workspace.CreateContext();
+            _formats = string.Join(", ", context.ReadFormats.Select(f => f.ToUpperInvariant()));
+            _options = RenamePreviewLogic.BuildOptions(SettingsStore.Current, context);
+            _preview = await Rename.PreviewAsync(Request.Paths, _options, token);
+            Rebuild();
+        }
+        catch (OperationCanceledException)
+        {
+            // dialog closed
+        }
+        catch (Exception ex)
+        {
+            Logger.LogWarning(ex, "Rename preview failed");
+            _loadError = ex.Message;
+            _preview = null;
+            _rows = [];
+        }
+        finally
+        {
+            _loading = false;
+        }
+    }
+
+    private void Rebuild()
+    {
+        if (_preview is not null)
+        {
+            _rows = RenamePreviewLogic.BuildRows(_preview, _excluded, OperatingSystem.IsWindows(), Display);
+        }
+    }
+
+    private string Display(string folder)
+    {
+        var shown = Policy.ToDisplayPath(folder);
+        return string.IsNullOrEmpty(shown) ? folder : shown;
+    }
+
+    private void Toggle(string path, bool include)
+    {
+        if (include)
+        {
+            _excluded.Remove(path);
+        }
+        else
+        {
+            _excluded.Add(path);
+        }
+
+        Rebuild();
+    }
+
+    private void SortBy(int column)
+    {
+        _sortDescending = _sortColumn == column && !_sortDescending;
+        _sortColumn = column;
+    }
+
+    private IEnumerable<RenameRow> Sorted()
+    {
+        Func<RenameRow, string>? key = _sortColumn switch
+        {
+            0 => r => r.Folder,
+            1 => r => r.OldName,
+            2 => r => r.NewName,
+            _ => null,
+        };
+        if (key is null)
+        {
+            return _rows;
+        }
+
+        return _sortDescending ? _rows.OrderByDescending(key, StringComparer.OrdinalIgnoreCase) : _rows.OrderBy(key, StringComparer.OrdinalIgnoreCase);
+    }
+
+    private string Summary()
+    {
+        var rename = _rows.Count(r => r.Kind == RenameRowKind.Rename);
+        var unchanged = _rows.Count(r => r.Kind == RenameRowKind.Unchanged);
+        var skipped = _rows.Count(r => r.Kind is RenameRowKind.NotWritable or RenameRowKind.Excluded);
+        var errors = _rows.Count(r => r.Kind == RenameRowKind.Error);
+        return $"{rename} werden umbenannt, {unchanged} unverändert, {skipped} übersprungen, {errors} mit Fehler (werden nicht umbenannt).";
+    }
+
+    private void Ok()
+    {
+        if (!CanRename || _preview is null || _options is null)
+        {
+            return;
+        }
+
+        // Exactly the rows shown that will run (GD-30/GD-32).
+        var approved = RenamePreviewLogic.Approved(_preview, _excluded);
+        MudDialog.Close(DialogResult.Ok(new RenamePreviewResult(approved, _options with { ApprovedPreview = approved })));
+    }
+
+    private void OpenSettings()
+    {
+        MudDialog.Cancel();
+        Navigation.NavigateTo("/settings?tab=rename");
+    }
+
     private void Cancel() => MudDialog.Cancel();
+
+    /// <inheritdoc />
+    public void Dispose()
+    {
+        _cts?.Cancel();
+        _cts?.Dispose();
+    }
 }
