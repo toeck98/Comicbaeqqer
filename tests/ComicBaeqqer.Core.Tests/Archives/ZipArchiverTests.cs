@@ -40,6 +40,56 @@ public sealed class ZipArchiverTests
     }
 
     [Fact]
+    public async Task ReadingWhileAnotherSessionReplacesTheArchiveNeverReportsADamagedEntry()
+    {
+        using var t = new TempDir();
+        var path = ZipFixtures.Build(t.P("a.cbz"), [("pad.bin", new byte[3000]), ("ComicInfo.xml", Xml("<ComicInfo>one</ComicInfo>"))]);
+        var other = ZipFixtures.Build(t.P("b.cbz"), [("ComicInfo.xml", Xml("<ComicInfo>two</ComicInfo>")), ("pad.bin", new byte[10]), ("more.bin", new byte[500])]);
+        var spare = t.P("spare.cbz");
+        var expected = new[] { Xml("<ComicInfo>one</ComicInfo>"), Xml("<ComicInfo>two</ComicInfo>") };
+
+        using var stop = new CancellationTokenSource();
+        var writer = Task.Run(() =>
+        {
+            // File.Replace swaps the content under the name, like an atomic tag write of another session; the sources alternate.
+            var sources = new[] { other, path + ".src" };
+            File.Copy(path, sources[1], overwrite: true);
+            for (var i = 0; !stop.IsCancellationRequested; i++)
+            {
+                File.Copy(sources[i % 2], spare, overwrite: true);
+                File.Replace(spare, path, null);
+                Thread.Sleep(3); // a replacement is an occasional event, not a spin loop
+            }
+        });
+
+        try
+        {
+            using var zip = new ZipArchiver(path);
+            for (var i = 0; i < 400; i++)
+            {
+                byte[] data;
+                try
+                {
+                    data = zip.ReadEntry("ComicInfo.xml");
+                }
+                catch (ArchiveReadException ex) when (ex.InnerException is IOException)
+                {
+                    // File.Replace leaves a window in which the name does not resolve; callers outside the archiver wait it out.
+                    Thread.Sleep(20);
+                    continue;
+                }
+
+                Assert.Contains(expected, e => e.AsSpan().SequenceEqual(data));
+            }
+        }
+        finally
+        {
+            stop.Cancel();
+            await writer;
+        }
+    }
+
+    [Fact]
     public void MissingEntryThrowsReadExceptionNamingArchiveAndEntry()
     {
         using var t = new TempDir();

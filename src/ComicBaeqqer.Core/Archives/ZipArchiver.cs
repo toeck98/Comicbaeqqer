@@ -89,6 +89,29 @@ public sealed class ZipArchiver : IArchiver
     /// <inheritdoc />
     public byte[] ReadEntry(string entryName, CancellationToken cancellationToken = default)
     {
+        // The cached directory belongs to one file version. Another session may replace the archive (atomic tag write) between the
+        // directory lookup and the data read, so entry offsets of the old file would be applied to the new one ("size mismatch",
+        // "entry not found"). A failure that coincides with a changed file is therefore not a damaged entry: reload and read again
+        // (always twice, because the file may have been swapped back to the version of the cached stamp meanwhile).
+        for (var attempt = 0; ; attempt++)
+        {
+            try
+            {
+                return ReadEntryOnce(entryName, cancellationToken);
+            }
+            catch (ArchiveReadException) when (attempt < 2 || (attempt < 10 && DirectoryIsStale()))
+            {
+                _directory = null;
+                _names = null;
+                cancellationToken.ThrowIfCancellationRequested();
+            }
+        }
+    }
+
+    private bool DirectoryIsStale() => _directory is not null && _directoryStamp is not null && _directoryStamp != CurrentStamp();
+
+    private byte[] ReadEntryOnce(string entryName, CancellationToken cancellationToken)
+    {
         var entry = Find(entryName);
         if (entry.UncompressedSize > MaxEntryBytes)
         {
@@ -329,7 +352,7 @@ public sealed class ZipArchiver : IArchiver
         try
         {
             using var stream = OpenFile();
-            var stamp = (stream.Length, File.GetLastWriteTimeUtc(Path).Ticks);
+            var stamp = (stream.Length, File.GetLastWriteTimeUtc(stream.SafeFileHandle).Ticks);
             var dir = ZipDirectory.Read(stream);
             _directoryStamp = stamp;
             return _directory = dir;
