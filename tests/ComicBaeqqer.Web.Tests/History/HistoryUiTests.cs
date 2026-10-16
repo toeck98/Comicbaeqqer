@@ -13,6 +13,18 @@ using NSubstitute;
 
 namespace ComicBaeqqer.Web.Tests.History;
 
+public sealed class HistoryTextTests
+{
+    [Fact]
+    public void EveryActionExceptOtherHasItsOwnGermanName()
+    {
+        // Regression R6: the page operation actions showed up as "Sonstiges" in the filter and the list.
+        var names = Enum.GetValues<ChangeAction>().Select(HistoryText.Action).ToList();
+        Assert.Equal(names.Count, names.Distinct().Count());
+        Assert.Equal("Sonstiges", HistoryText.Action(ChangeAction.Other));
+    }
+}
+
 /// <summary>bUnit tests of the change log UI (editor tab "Verlauf", global page, restore panel) on the real change log and real archives.</summary>
 public sealed class HistoryUiTests : HistoryHostBase
 {

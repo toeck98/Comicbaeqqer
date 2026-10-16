@@ -93,6 +93,7 @@
         {
             _candidates = [.. await Lists.ListQueueAsync(_showLater, CancellationToken.None)];
             _openCount = await Lists.CountOpenAsync(CancellationToken.None);
+            ImageReviewCounter.Notify();
             _selected.IntersectWith(_candidates.Select(c => c.Id));
             _cursor = _candidates.Count == 0 ? -1 : Math.Clamp(_cursor, 0, _candidates.Count - 1);
             _error = null;

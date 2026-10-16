@@ -40,7 +40,7 @@ public sealed partial class ComicArchive
                 throw new PageOperationRejectedException(string.Create(CultureInfo.InvariantCulture, $"only {remaining} pages would be left, the minimum is {options.MinimumPages}"));
             }
 
-            if (!options.AllowRemovingCover && covers.Count > 0 && covers.All(remove.Contains))
+            if (!options.AllowRemovingCover && covers.Count > 0 && covers.Any(remove.Contains))
             {
                 throw new PageOperationRejectedException("the front cover would be removed");
             }

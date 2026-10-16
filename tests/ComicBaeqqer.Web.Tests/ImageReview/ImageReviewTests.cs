@@ -283,6 +283,24 @@ public sealed class ImageReviewNavButtonTests : ImageReviewTestBase
     }
 
     [Fact]
+    public async Task RefreshesTheCounterWhenTheReviewQueueChanges()
+    {
+        // Regression R6: the menu badge stayed on the old number after a decision on the review page.
+        Lists.CountOpenAsync(Arg.Any<CancellationToken>()).Returns(2);
+        var cut = Render<ImageReviewNavButton>();
+        await Eventually(() => Assert.Equal("2 offene Bildprüfungen", cut.Find("[data-testid='nav-review']").GetAttribute("title")));
+
+        Lists.CountOpenAsync(Arg.Any<CancellationToken>()).Returns(1);
+        ImageReviewCounter.Notify();
+
+        await Eventually(() =>
+        {
+            cut.Render();
+            Assert.Equal("1 offene Bildprüfung", cut.Find("[data-testid='nav-review']").GetAttribute("title"));
+        });
+    }
+
+    [Fact]
     public async Task NoBadgeWhenNothingIsOpenAndFailuresAreSwallowed()
     {
         Lists.CountOpenAsync(Arg.Any<CancellationToken>()).Returns<Task<int>>(_ => throw new IOException("db"));

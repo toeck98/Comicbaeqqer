@@ -108,7 +108,9 @@ public sealed partial class DuplicateFinder
                 continue;
             }
 
-            var group = await RemoveGroupAsync(request, jobId, cancellationToken).ConfigureAwait(false);
+            // A file that is the file to keep of any group of this job is never removed by another group (overlapping groups).
+            var protectedPaths = requests.Where(r => !ReferenceEquals(r, request)).Select(r => Path.GetFullPath(r.KeepPath)).ToHashSet(PathComparer);
+            var group = await RemoveGroupAsync(request, jobId, protectedPaths, cancellationToken).ConfigureAwait(false);
             results.AddRange(group.Files);
             cancelled = group.Cancelled;
             done += request.RemovePaths.Count;
@@ -118,10 +120,21 @@ public sealed partial class DuplicateFinder
         return new DuplicateRemovalResult(jobId, results, cancelled);
     }
 
-    private async Task<(List<FileResult> Files, bool Cancelled)> RemoveGroupAsync(DuplicateRemovalRequest request, Guid jobId, CancellationToken cancellationToken)
+    private async Task<(List<FileResult> Files, bool Cancelled)> RemoveGroupAsync(DuplicateRemovalRequest request, Guid jobId, IReadOnlySet<string> protectedPaths, CancellationToken cancellationToken)
     {
         var files = new List<FileResult>();
-        var removePaths = request.RemovePaths.Distinct(PathComparer).ToList();
+        var removePaths = new List<string>();
+        foreach (var candidate in request.RemovePaths.Distinct(PathComparer))
+        {
+            if (protectedPaths.Contains(Path.GetFullPath(candidate)))
+            {
+                files.Add(FileResult.Fail(candidate, OperationStatus.Skipped, $"'{candidate}' was kept because it is the file to keep of another group."));
+            }
+            else
+            {
+                removePaths.Add(candidate);
+            }
+        }
         if (!File.Exists(request.KeepPath))
         {
             files.AddRange(removePaths.Select(p => FileResult.Fail(p, OperationStatus.Skipped, $"'{p}' was kept because the file to keep '{request.KeepPath}' does not exist any more.")));

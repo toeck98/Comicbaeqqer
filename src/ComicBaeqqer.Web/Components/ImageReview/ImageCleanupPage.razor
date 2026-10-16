@@ -333,6 +333,7 @@
         var result = await RunAsync((progress, ct) => Cleanup.DetectCandidatesAsync(paths, new DetectionOptions { MinArchives = _minArchives }, progress, ct));
         if (result is not null)
         {
+            ImageReviewCounter.Notify();
             _message = $"{result.FilesScanned} Dateien untersucht, {result.CandidatesAdded} neue Kandidaten, {result.SkippedAsRated} bereits bewertet übersprungen{(result.Cancelled ? " (abgebrochen)" : string.Empty)}.";
         }
     }

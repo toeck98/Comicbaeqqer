@@ -207,6 +207,18 @@ public sealed class PageOperationsTests : IDisposable
     }
 
     [Fact]
+    public async Task RemovingOneOfTwoFrontCoverPagesIsRejected()
+    {
+        // Regression R6: the cover safeguard only triggered when ALL cover pages were removed.
+        var pages = "<Page Image=\"0\" Type=\"FrontCover\"/><Page Image=\"1\" Type=\"FrontCover\"/>"
+            + string.Concat(Enumerable.Range(2, 4).Select(i => $"<Page Image=\"{i}\" Type=\"Story\"/>"));
+        var path = _rig.Cbz("two-covers.cbz", 6, infoXml: PageRig.Info(6, pages));
+        var result = await RemoveAsync(path, 1);
+        Assert.Equal("rejected", result.Detail);
+        Assert.Equal(6, PageRig.PageNames(path).Count);
+    }
+
+    [Fact]
     public async Task ComicInfoWithoutPageListGetsNoInventedListButANewCount()
     {
         var path = _rig.Cbz("a.cbz", 5, withPages: false);

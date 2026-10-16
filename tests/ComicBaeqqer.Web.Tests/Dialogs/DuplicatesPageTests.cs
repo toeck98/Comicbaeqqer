@@ -71,7 +71,7 @@ public sealed class DuplicatesPageTests : ProjectComponentTestBase
     {
         var page = Open(Done(Group()));
 
-        Assert.Contains("1 Gruppen in 10 Dateien", page.Find("[data-testid='dups-summary']").TextContent);
+        Assert.Contains("1 Gruppe (10 Dateien untersucht)", page.Find("[data-testid='dups-summary']").TextContent);
         Assert.Equal("gleiche Seiten, gleiches Heft", page.Find("[data-testid='dups-levels-g1']").TextContent);
         Assert.Equal("Sicherheit 70 %", page.Find("[data-testid='dups-conf-g1']").TextContent);
         Assert.Equal(2, page.FindAll("[data-testid='dups-path-g1']").Count);

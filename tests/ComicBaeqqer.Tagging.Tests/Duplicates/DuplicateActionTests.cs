@@ -66,6 +66,23 @@ public sealed class DuplicateActionTests
     }
 
     [Fact]
+    public async Task AFileKeptInOneGroupIsNeverRemovedByAnotherGroup()
+    {
+        // Regression R6: overlapping groups (A~B by hash, B~C by issue) must not remove B although it is kept in the second group.
+        using var rig = new DuplicateRig();
+        var a = rig.Zip("a.cbz", DuplicateRig.Pages(2, 10));
+        var b = Copy(a, "b.cbz");
+        var c = Copy(a, "c.cbz");
+
+        var result = await rig.Finder.RemoveAsync([new DuplicateRemovalRequest(a, [b]), new DuplicateRemovalRequest(b, [c])], null, CancellationToken.None);
+
+        Assert.True(File.Exists(a));
+        Assert.True(File.Exists(b));
+        Assert.False(File.Exists(c));
+        Assert.Contains(result.Files, f => f.Status == OperationStatus.Skipped && f.Path == b);
+    }
+
+    [Fact]
     public async Task TheFileToKeepIsNeverRemovedEvenIfListedAsRemoval()
     {
         using var rig = new DuplicateRig();

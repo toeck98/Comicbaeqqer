@@ -17,8 +17,11 @@
     protected override async Task OnInitializedAsync()
     {
         Nav.LocationChanged += OnLocationChanged;
+        ImageReviewCounter.Changed += OnCounterChanged;
         await RefreshAsync();
     }
+
+    private void OnCounterChanged() => OnLocationChanged(null, null!);
 
     private void OnLocationChanged(object? sender, Microsoft.AspNetCore.Components.Routing.LocationChangedEventArgs e) =>
         _ = InvokeAsync(async () =>
@@ -48,6 +51,7 @@
     public void Dispose()
     {
         _disposed = true;
+        ImageReviewCounter.Changed -= OnCounterChanged;
         Nav.LocationChanged -= OnLocationChanged;
     }
 }

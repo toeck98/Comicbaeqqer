@@ -23,6 +23,9 @@ public static class HistoryText
         ChangeAction.Restore => "Wiederherstellung",
         ChangeAction.ReplaceCover => "Cover austauschen",
         ChangeAction.RemoveImages => "Bilder entfernen",
+        ChangeAction.AddImage => "Bild hinzufügen",
+        ChangeAction.ReplaceImage => "Bild ersetzen",
+        ChangeAction.MoveImage => "Bild verschieben",
         _ => "Sonstiges",
     };
 

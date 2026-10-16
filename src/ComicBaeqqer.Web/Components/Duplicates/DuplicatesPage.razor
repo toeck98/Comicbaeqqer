@@ -113,7 +113,7 @@
                 else
                 {
                     <MudText data-testid="dups-summary">
-                        @state.Groups.Count Gruppen in @state.FilesExamined Dateien@(state.Cancelled ? " (Suche abgebrochen, Teilergebnis)" : "").
+                        @state.Groups.Count @(state.Groups.Count == 1 ? "Gruppe" : "Gruppen") (@state.FilesExamined Dateien untersucht)@(state.Cancelled ? " (Suche abgebrochen, Teilergebnis)" : "").
                         @if (state.Failures.Count > 0)
                         {
                             <span> @state.Failures.Count Dateien konnten nicht geprüft werden.</span>

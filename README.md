@@ -11,6 +11,11 @@ Funktionen (Auswahl):
 - Online-Suche, automatische Identifikation (Cover-Vergleich) und Auto-Tag über Comic Vine
 - Umbenennen mit Vorlagen und Vorschau, Konvertieren (CBR/CB7 nach CBZ), Tags löschen/kopieren, Dateiname parsen, CBL-Transformation
 - Projekte (Leselisten, CBL-Import mit Zuordnung), Aufträge im Hintergrund, Protokollseite, Einstellungsseite
+- Änderungsprotokoll mit Wiederherstellung (ganze Version oder einzelne Felder, auch für ganze Jobs), Papierkorb mit Größenbegrenzung und Verbrauchsanzeige (Einstellungen, „Speicher & Verlauf“)
+- Seitenoperationen im Archiv (entfernen, hinzufügen, ersetzen, verschieben) mit Titelseiten- und Mindestseitenschutz
+- Intelligente Bildbereinigung: Kandidaten finden, in der Bildprüfung bewerten (Black-/Whitelist), Trockenlauf, Entfernen in den Papierkorb
+- Dubletten-Finder (Hash, Seiteninhalt, Heft, Cover) mit Empfehlung, Tag-Übernahme und Papierkorb statt Löschen
+- Lücken-Report je Serie, Qualitäts-Dashboard, intelligente Projekte (Filter), Cover-Vergleich und -Austausch, Umbenennen beim Taggen, Tastaturkürzel (`?` zeigt die Hilfe)
 
 ## Voraussetzungen
 
