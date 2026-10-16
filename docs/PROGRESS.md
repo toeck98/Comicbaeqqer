@@ -54,7 +54,7 @@ Zuständigkeiten, Verträge und Regeln: `docs/IMPLEMENTATION-PLAN.md`.
 | P17 | TemplateEngine, Renamer, Umbenennen-Vorschau (core-templates-renamer) | fertig (0c88706). Extra-Vektoren 10,11,34,35,74,76 mit korrigierten Erwartungen; ComicVineSource nutzt ComicVineIdParser noch nicht; CblTransformer/CblReadingListParser offen |
 | P18 | 7-Zip: Aufruf, Formaterkennung, Auflistung, Lesen (core-archives Teil 2) | fertig (eff49e1). Nur Lesen; -p nur bei Lesebefehlen; WriteChanges für 7z/tar und ArchiveConverter offen (nächstes Paket) |
 | P19 | 7-Zip: CB7 schreiben, CBR→CBZ/CB7 konvertieren, Entpack-Cache (core-archives Teil 3) | fertig (f1e13c0) – 7z/TAR-Schreiben über SevenZipRewriter, ArchiveConverter (CBZ/CB7); RAR bleibt schreibgeschützt |
-| R3 | Review M3 | offen |
+| R3 | Review M3 | fertig (4204a79); Parser-Eingabelimit, Renamer-Gerätenamen, 7-Zip-Zipbomb-Wächter, ZIP-CRC-Prüfung; Linux-Pfade nur per Code-Lesen geprüft |
 
 ## M4 – Projekte und Massenbearbeitung
 
@@ -63,7 +63,7 @@ Zuständigkeiten, Verträge und Regeln: `docs/IMPLEMENTATION-PLAN.md`.
 | P20 | Metadaten-Index, Indexierungsdienst (tagging-data Teil 1) | fertig (dcc6c02). ProjectStore, ReadingListMatcher, VolumeAssignmentStore folgen in Teil 2 |
 | P21 | Projekte, Volume-Zuordnungen (tagging-data Teil 2) | fertig (278667a) – CSV mit ";" und BOM; ReadingListMatcher bleibt Stub (P30) |
 | P22 | BulkEditEvaluator (bulk-edit Teil 1) | fertig (75e65f8) – offen: BulkEditService, UndoJournal, PresetStore, Display (Teil 2) |
-| P23 | BulkEditService, Rückgängig-Journal, Vorlagen (bulk-edit Teil 2) | offen |
+| P23 | BulkEditService, Rückgängig-Journal, Vorlagen (bulk-edit Teil 2) | fertig (9fc3195); nicht erneut gegen die Spezifikation gelesen, nur durch Tests abgesichert |
 | P24 | Web: Projekte-Bereich, Projektseite, ProjectFileSet | offen |
 | P25 | Web: Massenbearbeitungs-Editor und Vorschau | offen |
 | R4 | Review M4 | offen |
@@ -121,3 +121,5 @@ Die Paketzahl ist eine Schätzung und wird nach dem Pilot (P1) angepasst.
 **Stand 15.10.2026 (Nach P19/P21/P22/P27/P28):** Welle P19, P21, P22, P27, P28 gemerged, 3693 Tests (3691 erfolgreich, 2 übersprungen), 3 Läufe stabil, Build ohne Warnungen.
 
 **Stand 15.10.2026 (Pause auf Wunsch, nach Runde 2 des 5er-Autopiloten):** gemerged sind P1–P22, P27, P28, R1, R2 (3693 Tests, 0 Warnungen, 2 Läufe grün). Runde 3 (R3, P23, P24, P26, P29) wurde mitten in der Arbeit angehalten; der Zwischenstand liegt in den Branches `partial/R3`, `partial/P23`, `partial/P24`, `partial/P26`, `partial/P29` (P29 evtl. rot). Der Autopilot macht dort weiter, wo die Branches stehen (Skript `comicbaeqqer-autopilot.js`, Start mit `args.from = 2`). Danach folgen P25, P30, R4, R5 und M6 (E1–E14, R6). Hinweis: Das Limit-/Pausen-Verhalten des Autopiloten: ein Merge-Agent pro Runde, danach Fortschrittseintrag.
+
+**Stand 16.10.2026 (Nach R3/P23):** Welle R3, P23 gemerged, 3800 Tests (3798 erfolgreich, 2 übersprungen), 3 Läufe, 1 sporadischer Fehler (SqliteOnlineCacheTests.Clear_WhileOtherOperationsRun_DoesNotThrow, "database is locked"), Build ohne Warnungen. Offen: P24, P26, P29 (partial-Branches).
