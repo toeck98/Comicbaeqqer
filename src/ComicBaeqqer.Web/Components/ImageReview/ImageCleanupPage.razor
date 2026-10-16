@@ -58,7 +58,7 @@
     </fieldset>
 
     <div class="d-flex align-center" style="gap:16px;flex-wrap:wrap;">
-        <MudSwitch T="bool" @bind-Value="_autoRemove" Color="Color.Primary" Label="Automatisch entfernen" data-testid="auto-remove" />
+        <label><input type="checkbox" role="switch" checked="@_autoRemove" @onchange="e => _autoRemove = e.Value is true" data-testid="auto-remove" /> <b>Automatisch entfernen</b></label>
         <label>Mindestzahl Seiten <input type="number" min="1" max="999" value="@_minPages" @onchange="e => _minPages = int.TryParse(e.Value?.ToString(), out var v) && v > 0 ? v : _minPages" style="width:4em;" data-testid="min-pages" /></label>
         <label>Mindestzahl Archive für Kandidaten <input type="number" min="2" max="999" value="@_minArchives" @onchange="e => _minArchives = int.TryParse(e.Value?.ToString(), out var v) && v >= 2 ? v : _minArchives" style="width:4em;" data-testid="min-archives" /></label>
     </div>

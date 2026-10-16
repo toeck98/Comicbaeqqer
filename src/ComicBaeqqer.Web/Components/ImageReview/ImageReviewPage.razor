@@ -182,6 +182,7 @@
         {
             var before = _candidates.Select(c => c.Id).ToList();
             var removed = new HashSet<long>();
+            string? failure = null;
             foreach (var candidate in targets)
             {
                 try
@@ -192,13 +193,14 @@
                 catch (Exception ex) when (ex is not OperationCanceledException)
                 {
                     Logger.LogWarning(ex, "Decision for image candidate {Id} failed", candidate.Id);
-                    _error = "Die Entscheidung konnte nicht gespeichert werden: " + ex.Message;
+                    failure = "Die Entscheidung konnte nicht gespeichert werden: " + ex.Message;
                 }
             }
 
             _selected.ExceptWith(removed);
             var cursor = ImageReviewLogic.CursorAfterRemoval(before, removed, _cursor);
             await ReloadAsync();
+            _error ??= failure; // keep the failure visible after the reload
             _cursor = _candidates.Count == 0 ? -1 : Math.Clamp(cursor, 0, _candidates.Count - 1);
         }
         finally
