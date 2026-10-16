@@ -1,0 +1,256 @@
+@inherits SettingsTabBase
+@using ComicBaeqqer.Core.Archives
+@using ComicBaeqqer.Core.Configuration
+@using ComicBaeqqer.Online.Cache
+@using ComicBaeqqer.Online.Images
+@using ComicBaeqqer.Tagging.Data
+@using ComicBaeqqer.Tagging.History
+@* Settings tab "Speicher & Verlauf" (module web-dialogs-projects; plan 07 section 7.1): editable limits of the change log and the trash (GB),
+   optional age limit, usage bars from IChangeLog.GetUsageAsync, breakdown by action, other caches with "Leeren".
+   Shrinking the limits is confirmed on save (StorageLimitGuard, SettingsPage).
+   CONTRACT: parameters Settings (editable clone, bind directly) and Validation (errors keyed by property path). *@
+@inject IChangeLog ChangeLog
+@inject IAppPaths Paths
+@inject IThumbnailService Thumbnails
+@inject IOnlineCache OnlineCache
+@inject IImageCache ImageCache
+@inject IAppDatabase Database
+@inject IUiDialogService Ui
+@inject ILogger<StorageTab> Logger
+
+<div data-testid="storage-tab">
+    <MudText Typo="Typo.subtitle2" Class="mb-1">Grenzen</MudText>
+    <MudText Typo="Typo.caption" Class="d-block mb-1">Die Begrenzung erfolgt nach Speicherplatz. Ist ein Bereich voll, werden die ältesten Einträge zuerst gelöscht. 0 = unbegrenzt.</MudText>
+    <SettingsField Label="Änderungsprotokoll: höchste Größe (GB)" TestId="log-limit" Error="@Err("History.MaxLogSizeMb")">
+        <input type="text" inputmode="decimal" value="@StorageText.MbToGbText(Settings.History.MaxLogSizeMb)" @onchange="e => SetGb(e, v => Settings.History.MaxLogSizeMb = v)" data-testid="log-limit-input" />
+    </SettingsField>
+    <SettingsField Label="Papierkorb: höchste Größe (GB)" TestId="trash-limit" Error="@Err("History.MaxTrashSizeMb")">
+        <input type="text" inputmode="decimal" value="@StorageText.MbToGbText(Settings.History.MaxTrashSizeMb)" @onchange="e => SetGb(e, v => Settings.History.MaxTrashSizeMb = v)" data-testid="trash-limit-input" />
+    </SettingsField>
+    <label class="d-block mb-1"><input type="checkbox" checked="@Settings.History.KeepTrash" @onchange="e => Settings.History.KeepTrash = (bool)e.Value!" data-testid="keep-trash" /> Entfernte Bilder und Originale im Papierkorb aufbewahren</label>
+    <label class="d-block mb-1"><input type="checkbox" checked="@Settings.History.DeleteOldEntries" @onchange="e => Settings.History.DeleteOldEntries = (bool)e.Value!" data-testid="age-switch" /> Zusätzlich Einträge löschen, die älter sind als</label>
+    <SettingsField Label="Höchstalter (Tage)" TestId="age-days" Error="@Err("History.MaxAgeDays")">
+        <input type="number" min="1" disabled="@(!Settings.History.DeleteOldEntries)" value="@Settings.History.MaxAgeDays" @onchange="e => SetDays(e)" data-testid="age-days-input" />
+    </SettingsField>
+
+    <MudDivider Class="my-3" />
+    <div class="d-flex align-center" style="gap:8px;">
+        <MudText Typo="Typo.subtitle2">Verbrauch</MudText>
+        <MudButton Variant="Variant.Text" Size="Size.Small" OnClick="RefreshAsync" data-testid="usage-refresh">Aktualisieren</MudButton>
+    </div>
+    @if (_usageError is not null)
+    {
+        <MudAlert Severity="Severity.Warning" Dense="true" Class="mb-2" data-testid="usage-error">@_usageError</MudAlert>
+    }
+    else if (_usage is null)
+    {
+        <MudText Typo="Typo.caption" data-testid="usage-loading">Verbrauch wird ermittelt …</MudText>
+    }
+    else
+    {
+        @UsageBlock("log", "Änderungsprotokoll", _usage.LogBytes, _usage.LogLimitBytes, _usage.LogNearLimit, HistoryArea.Log)
+        @UsageBlock("trash", "Papierkorb", _usage.TrashBytes, _usage.TrashLimitBytes, _usage.TrashNearLimit, HistoryArea.Trash)
+        <MudText Typo="Typo.caption" Class="d-block mt-1" data-testid="usage-oldest">
+            Ältester Eintrag: @(_usage.OldestEntryUtc is { } oldest ? oldest.ToLocalTime().ToString("dd.MM.yyyy HH:mm", System.Globalization.CultureInfo.InvariantCulture) : "–")
+        </MudText>
+        <MudButton Variant="Variant.Outlined" Size="Size.Small" Class="mt-1" Disabled="_busy" OnClick="CleanupNowAsync" data-testid="cleanup-now">Jetzt aufräumen</MudButton>
+        @if (_cleanupMessage is not null)
+        {
+            <MudText Typo="Typo.caption" Class="d-block mt-1" data-testid="cleanup-message">@_cleanupMessage</MudText>
+        }
+    }
+
+    <MudDivider Class="my-3" />
+    <MudText Typo="Typo.subtitle2" Class="mb-1">Andere Zwischenspeicher</MudText>
+    <table style="font-size:0.85rem;" data-testid="cache-table">
+        @foreach (var row in _caches)
+        {
+            <tr data-testid="@("cache-" + row.Key)">
+                <td class="pr-3">@row.Label</td>
+                <td class="pr-3" data-testid="@("cache-" + row.Key + "-size")">@StorageText.Bytes(row.Bytes)@(row.Detail is null ? "" : " (" + row.Detail + ")")</td>
+                <td><MudButton Variant="Variant.Outlined" Size="Size.Small" Disabled="_busy" OnClick="() => ClearAsync(row)" data-testid="@("cache-" + row.Key + "-clear")">Leeren</MudButton></td>
+            </tr>
+        }
+    </table>
+    @if (_cacheMessage is not null)
+    {
+        <MudText Typo="Typo.caption" Color="@(_cacheFailed ? Color.Error : Color.Default)" Class="d-block mt-1" data-testid="cache-message">@_cacheMessage</MudText>
+    }
+</div>
+
+@code {
+    private sealed record CacheRow(string Key, string Label, long Bytes, string? Detail, Func<Task> Clear, string Confirm);
+
+    private ChangeLogUsage? _usage;
+    private string? _usageError;
+    private string? _cleanupMessage;
+    private string? _cacheMessage;
+    private bool _cacheFailed;
+    private bool _busy;
+    private List<CacheRow> _caches = [];
+
+    /// <inheritdoc />
+    protected override async Task OnInitializedAsync() => await RefreshAsync();
+
+    private RenderFragment UsageBlock(string key, string title, long used, long limit, bool near, HistoryArea area) => __builder =>
+    {
+        var rows = _usage!.ByAction.Where(r => r.Area == area).ToList();
+        var entries = rows.Sum(r => r.Entries);
+        <div class="mb-2" data-testid="@("usage-" + key)">
+            <div><strong>@title</strong>: <span data-testid="@("usage-" + key + "-text")">@StorageText.Usage(used, limit)</span>, <span data-testid="@("usage-" + key + "-entries")">@entries Einträge</span></div>
+            <div style="height:8px;background:var(--mud-palette-lines-default);border-radius:4px;max-width:420px;" role="progressbar" aria-valuenow="@StorageText.BarPercent(used, limit)" aria-valuemin="0" aria-valuemax="100">
+                <div data-testid="@("usage-" + key + "-bar")" style="height:8px;border-radius:4px;width:@(StorageText.BarPercent(used, limit))%;background:@(near ? "var(--mud-palette-warning)" : "var(--mud-palette-primary)");"></div>
+            </div>
+            @if (near)
+            {
+                <MudText Typo="Typo.caption" Color="Color.Warning" data-testid="@("usage-" + key + "-warning")">Älteste Einträge werden bald gelöscht.</MudText>
+            }
+            @if (rows.Count > 0)
+            {
+                <ul style="margin:2px 0 0 18px;font-size:0.8rem;" data-testid="@("usage-" + key + "-actions")">
+                    @foreach (var r in rows)
+                    {
+                        <li>@StorageText.ActionLabel(r.Area, r.Action): @StorageText.Bytes(r.Bytes) (@r.Entries)</li>
+                    }
+                </ul>
+            }
+        </div>
+    };
+
+    private void SetGb(ChangeEventArgs e, Action<int> set)
+    {
+        if (StorageText.GbTextToMb(e.Value?.ToString()) is { } mb)
+        {
+            set(mb);
+        }
+    }
+
+    private void SetDays(ChangeEventArgs e)
+    {
+        if (ParseInt(e.Value) is { } n)
+        {
+            Settings.History.MaxAgeDays = n;
+        }
+    }
+
+    private async Task RefreshAsync()
+    {
+        try
+        {
+            _usage = await ChangeLog.GetUsageAsync(CancellationToken.None);
+            _usageError = null;
+        }
+        catch (Exception ex)
+        {
+            Logger.LogWarning(ex, "Reading the change log usage failed");
+            _usage = null;
+            _usageError = "Der Verbrauch konnte nicht ermittelt werden: " + ex.Message;
+        }
+
+        await RefreshCachesAsync();
+    }
+
+    private async Task RefreshCachesAsync()
+    {
+        var indexCount = await CountIndexAsync();
+        var online = CacheStorage.DatabaseSize(Paths.CacheDatabase) + CacheStorage.DirectorySize(Paths.ImageCacheDirectory);
+        _caches =
+        [
+            new("thumbs", "Vorschaubilder", CacheStorage.DirectorySize(Paths.ThumbnailDirectory), null,
+                async () => { await Thumbnails.TrimAsync(0, CancellationToken.None); CacheStorage.ClearDirectory(Paths.ThumbnailDirectory); },
+                "Soll der Vorschaubild-Cache geleert werden? Die Bilder werden bei Bedarf neu erzeugt."),
+            new("extract", "Entpack-Cache", CacheStorage.DirectorySize(Paths.ExtractCacheDirectory), null,
+                () => { var failed = CacheStorage.ClearDirectory(Paths.ExtractCacheDirectory); if (failed > 0) { throw new IOException(failed + " Einträge sind gerade in Benutzung."); } return Task.CompletedTask; },
+                "Soll der Entpack-Cache geleert werden? Archive werden bei Bedarf erneut entpackt."),
+            new("online", "Online-Cache", online, null,
+                async () => { await OnlineCache.ClearAsync(CancellationToken.None); await ImageCache.ClearAsync(CancellationToken.None); },
+                "Soll der Online-Cache (Suchergebnisse und Bilder) geleert werden?"),
+            new("index", "Index-Datenbank", CacheStorage.DatabaseSize(Paths.AppDatabase), indexCount is { } c ? c + " Dateien im Index" : null,
+                ClearIndexAsync,
+                "Soll der Datei-Index geleert werden? Er wird im Hintergrund neu aufgebaut; Projekte und das Änderungsprotokoll bleiben erhalten."),
+        ];
+    }
+
+    private async Task<long?> CountIndexAsync()
+    {
+        try
+        {
+            await using var connection = await Database.OpenConnectionAsync(CancellationToken.None);
+            await using var command = connection.CreateCommand();
+            command.CommandText = "SELECT COUNT(*) FROM metadata_index";
+            return Convert.ToInt64(await command.ExecuteScalarAsync(), System.Globalization.CultureInfo.InvariantCulture);
+        }
+        catch (Exception ex)
+        {
+            Logger.LogDebug(ex, "Counting the index entries failed");
+            return null;
+        }
+    }
+
+    private async Task ClearIndexAsync()
+    {
+        await using var connection = await Database.OpenConnectionAsync(CancellationToken.None);
+        await using var command = connection.CreateCommand();
+        command.CommandText = "DELETE FROM metadata_index";
+        await command.ExecuteNonQueryAsync();
+    }
+
+    private async Task ClearAsync(CacheRow row)
+    {
+        if (!await Ui.ConfirmAsync(row.Label + " leeren", row.Confirm, "Leeren", "Abbrechen", destructive: true))
+        {
+            return;
+        }
+
+        _busy = true;
+        _cacheMessage = null;
+        try
+        {
+            await row.Clear();
+            _cacheFailed = false;
+            _cacheMessage = row.Label + " wurde geleert.";
+        }
+        catch (Exception ex)
+        {
+            Logger.LogWarning(ex, "Clearing {Cache} failed", row.Key);
+            _cacheFailed = true;
+            _cacheMessage = row.Label + " konnte nicht vollständig geleert werden: " + ex.Message;
+        }
+        finally
+        {
+            _busy = false;
+        }
+
+        await RefreshCachesAsync();
+    }
+
+    private async Task CleanupNowAsync()
+    {
+        _busy = true;
+        _cleanupMessage = null;
+        try
+        {
+            var preview = await ChangeLog.PreviewCleanupAsync(null, CancellationToken.None);
+            if (!preview.Any)
+            {
+                _cleanupMessage = "Es gibt nichts aufzuräumen.";
+            }
+            else if (await Ui.ConfirmAsync("Jetzt aufräumen", StorageLimitGuard.Message(preview), "Aufräumen", "Abbrechen", destructive: true))
+            {
+                var done = await ChangeLog.CleanupAsync(CancellationToken.None);
+                _cleanupMessage = $"{done.EntriesRemoved} Protokolleinträge und {done.TrashEntriesEmptied} Papierkorb-Einträge gelöscht ({StorageText.Bytes(done.LogBytesFreed + done.TrashBytesFreed)} frei).";
+            }
+        }
+        catch (Exception ex)
+        {
+            Logger.LogWarning(ex, "Cleaning up the change log failed");
+            _cleanupMessage = "Das Aufräumen ist fehlgeschlagen: " + ex.Message;
+        }
+        finally
+        {
+            _busy = false;
+        }
+
+        await RefreshAsync();
+    }
+}
