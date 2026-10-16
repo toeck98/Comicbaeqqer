@@ -77,7 +77,7 @@ Zuständigkeiten, Verträge und Regeln: `docs/IMPLEMENTATION-PLAN.md`.
 | P28 | Web: Seitenliste, Mitwirkende, Jobs, Protokoll | fertig (93c7db8) – offen: IWorkspaceActions.UndoJobAsync weiter Stub; ein einmaliger, nicht reproduzierbarer Testfehler |
 | P29 | Web: Einstellungsseite (alle Tabs), Vorlagen-Hilfe, Export-Dialog | fertig (da2955e) – Hinweis: sporadischer Fehler ExplorerPageTests.UnknownFolderAndTraversal... (wahrscheinlich flaky); ProjectPage rendert jetzt bei Workspace.Changed neu; nicht jeder SCOPE-Punkt erneut geprüft |
 | P30 | CBL-Import (Leselisten-Parser, Matcher, Dialog) | fertig (31b5683); manuelle Zuordnung über Inline-Browser im Dialog (kein Datei-Dialog im Vertrag); dieselbe Datei nur einmal im Projekt; ProjectPage-bUnit-Tests sporadisch (UnknownEventHandlerId) |
-| R5 | Gesamt-Review, Gesamt-Test im Browser | offen |
+| R5 | Gesamt-Review, Gesamt-Test im Browser | fertig (a5b0993) – 8 Toolbar-Aktionen (Rename, Convert, CopyTags, ParseFilename, CblTransform, AutoImprint, RecalculateArchiveInfo, CopyPath) implementiert, README.md auf Deutsch, FileList-Refresh-Fehler behoben. Offen: CBR-Konvertierung mangels 7-Zip und Auto-Tag nicht im Browser getestet; Authentifizierung standardmäßig None. |
 
 **Messwert:** P1 + P4 parallel = 345k Subagent-Tokens in 9 Minuten. Zwei parallele Pakete pro Runde funktionieren.
 **Ablauf seit P4:** Agenten committen im eigenen Worktree und melden den Commit; der Merge nach `main` erfolgt durch den Lead (die Sandbox blockiert `git -C <main> merge` aus Worktrees).
@@ -129,3 +129,5 @@ Die Paketzahl ist eine Schätzung und wird nach dem Pilot (P1) angepasst.
 **Stand 16.10.2026 (Nach P29/P25):** Welle P29, P25 gemerged, 4059 Tests (4057 erfolgreich, 2 übersprungen), 3 Läufe stabil, Build ohne Warnungen. Offen: P30, R4, R5, M6.
 
 **Stand 16.10.2026 (Nach P30/R4):** Welle P30, R4 gemerged, 4141 Tests (4139 erfolgreich, 2 übersprungen), 3 Läufe (1 sporadischer Fehler in Web.Tests), Build ohne Warnungen. Offen: R5, M6.
+
+**Stand 16.10.2026 (Nach R5):** Welle R5 gemerged, 4142 Tests (4140 erfolgreich, 2 übersprungen), 3 Läufe (1 sporadischer Fehler in einem Lauf), Build ohne Warnungen. Offen: M6.
