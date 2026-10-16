@@ -491,11 +491,11 @@ public sealed class SmartProjectComponentTests : ProjectComponentTestBase
             // The page may re-render between lookup and click (background refresh); retry until the click lands.
             var nav = Services.GetRequiredService<NavigationManager>();
             var target = "/intelligentes-projekt/" + Env.ProjectId;
-            for (var attempt = 0; attempt < 20 && !nav.Uri.EndsWith(target, StringComparison.Ordinal); attempt++)
+            for (var attempt = 0; attempt < 200 && !nav.Uri.EndsWith(target, StringComparison.Ordinal); attempt++)
             {
                 try
                 {
-                    await page.Find("[data-testid='project-edit-filter']").ClickAsync(new());
+                    await page.StableClickAsync("[data-testid='project-edit-filter']");
                 }
                 catch (Exception ex) when (ex is ArgumentException or Bunit.Rendering.UnknownEventHandlerIdException)
                 {

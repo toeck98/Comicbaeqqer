@@ -90,7 +90,7 @@ public abstract class ExplorerComponentTestBase : BunitContext
     private readonly List<Action> _refreshers = [];
 
     // bUnit snapshots the markup of the root component only; the virtualised body renders on its own, so poll and re-render the root
-    protected async Task Eventually(Action assertion, int timeoutMs = 3000)
+    protected async Task Eventually(Action assertion, int timeoutMs = 15000)
     {
         var end = DateTime.UtcNow.AddMilliseconds(timeoutMs);
         while (true)

@@ -118,7 +118,7 @@ public sealed class ProjectsPanelTests : ProjectComponentTestBase
         Assert.True(cut.Find("[data-testid='project-form-ok']").HasAttribute("disabled"));
         Field(cut, "project-form-name").Input("  Neu  ");
         Field(cut, "project-form-description").Input("Beschreibung");
-        await cut.Find("[data-testid='project-form-ok']").ClickAsync(new());
+        await cut.StableClickAsync("[data-testid='project-form-ok']");
 
         await Env.Store.Received(1).CreateAsync("Neu", "Beschreibung", "tim", false, Arg.Any<CancellationToken>());
         Assert.Empty(cut.FindAll("[data-testid='project-form']"));
@@ -148,7 +148,7 @@ public sealed class ProjectsPanelTests : ProjectComponentTestBase
         Assert.Equal("Alt", Field(cut, "project-form-name").GetAttribute("value"));
         Field(cut, "project-form-name").Input("Neu");
         Field(cut, "project-form-description").Input("");
-        await cut.Find("[data-testid='project-form-ok']").ClickAsync(new());
+        await cut.StableClickAsync("[data-testid='project-form-ok']");
 
         await Env.Store.Received(1).UpdateAsync(project.Id, "Neu", null, true, Arg.Any<CancellationToken>());
     }
@@ -163,7 +163,7 @@ public sealed class ProjectsPanelTests : ProjectComponentTestBase
         cut.Find("[data-testid='project-duplicate']").Click();
         Assert.Equal("Crossover (Kopie)", Field(cut, "project-form-name").GetAttribute("value"));
         Assert.Empty(cut.FindAll("[data-testid='project-form-description']"));
-        await cut.Find("[data-testid='project-form-ok']").ClickAsync(new());
+        await cut.StableClickAsync("[data-testid='project-form-ok']");
 
         await Env.Store.Received(1).DuplicateAsync(project.Id, "Crossover (Kopie)", null, Arg.Any<CancellationToken>());
     }
@@ -175,7 +175,7 @@ public sealed class ProjectsPanelTests : ProjectComponentTestBase
         var cut = Open(project);
         Ui.ConfirmAsync(default!, default!, default!, default!, default).ReturnsForAnyArgs(true);
 
-        await cut.Find("[data-testid='project-delete']").ClickAsync(new());
+        await cut.StableClickAsync("[data-testid='project-delete']");
 
         await Ui.Received(1).ConfirmAsync("Projekt löschen", Arg.Is<string>(m => m.Contains("„X“") && m.Contains("Dateien selbst bleiben")), "Löschen", "Abbrechen", true);
         await Env.Store.Received(1).DeleteAsync(project.Id, Arg.Any<CancellationToken>());
@@ -187,7 +187,7 @@ public sealed class ProjectsPanelTests : ProjectComponentTestBase
         var cut = Open(Proj("X"));
         Ui.ConfirmAsync(default!, default!, default!, default!, default).ReturnsForAnyArgs(false);
 
-        await cut.Find("[data-testid='project-delete']").ClickAsync(new());
+        await cut.StableClickAsync("[data-testid='project-delete']");
 
         await Env.Store.DidNotReceiveWithAnyArgs().DeleteAsync(default, default);
     }
@@ -200,7 +200,7 @@ public sealed class ProjectsPanelTests : ProjectComponentTestBase
         Workspace.SetTargetProject(project.Id);
         Ui.ConfirmAsync(default!, default!, default!, default!, default).ReturnsForAnyArgs(true);
 
-        await cut.Find("[data-testid='project-delete']").ClickAsync(new());
+        await cut.StableClickAsync("[data-testid='project-delete']");
 
         Assert.Null(Workspace.TargetProjectId);
     }
@@ -249,7 +249,7 @@ public sealed class ProjectsPanelTests : ProjectComponentTestBase
 
         cut.Find("[data-testid='project-new']").Click();
         Field(cut, "project-form-name").Input("Neu");
-        await cut.Find("[data-testid='project-form-ok']").ClickAsync(new());
+        await cut.StableClickAsync("[data-testid='project-form-ok']");
 
         await Ui.Received(1).ShowErrorAsync("Projekt", Arg.Is<string>(m => m.Contains("duplicate name")), Arg.Any<string?>());
     }
@@ -305,7 +305,7 @@ public sealed class ProjectsPanelTests : ProjectComponentTestBase
         launcher.ShowImportReadingListAsync(default!).ReturnsForAnyArgs((ImportReadingListResult?)null);
         var cut = Open();
 
-        await cut.Find("[data-testid='project-import']").ClickAsync(new());
+        await cut.StableClickAsync("[data-testid='project-import']");
 
         await launcher.Received(1).ShowImportReadingListAsync(Arg.Is<ImportReadingListRequest>(r => r.DefaultRootNames.SequenceEqual(new[] { "Comics", "Archiv" })));
     }
@@ -338,7 +338,7 @@ public sealed class AddToProjectDialogTests : ProjectComponentTestBase
         Assert.True(provider.Find("[data-testid='addproj-ok']").HasAttribute("disabled"));
         Field(provider, "addproj-name").Input("Neu");
         provider.Find("[data-testid='addproj-active']").Change(true);
-        await provider.Find("[data-testid='addproj-ok']").ClickAsync(new());
+        await provider.StableClickAsync("[data-testid='addproj-ok']");
 
         var result = await task;
         Assert.Equal(new AddToProjectResult(created.Id, true), result);
@@ -353,7 +353,7 @@ public sealed class AddToProjectDialogTests : ProjectComponentTestBase
         var (task, provider) = await OpenDialogAsync();
 
         Assert.False(provider.Find("[data-testid='addproj-ok']").HasAttribute("disabled"));
-        await provider.Find("[data-testid='addproj-ok']").ClickAsync(new());
+        await provider.StableClickAsync("[data-testid='addproj-ok']");
 
         var result = await task;
         Assert.Equal(first.Id, result!.ProjectId);
@@ -370,7 +370,7 @@ public sealed class AddToProjectDialogTests : ProjectComponentTestBase
         Workspace.SetTargetProject(second.Id);
         var (task, provider) = await OpenDialogAsync();
 
-        await provider.Find("[data-testid='addproj-ok']").ClickAsync(new());
+        await provider.StableClickAsync("[data-testid='addproj-ok']");
 
         Assert.Equal(new AddToProjectResult(second.Id, true), await task);
     }
@@ -381,7 +381,7 @@ public sealed class AddToProjectDialogTests : ProjectComponentTestBase
         Env.Store.GetProjectsAsync(Arg.Any<string?>(), Arg.Any<CancellationToken>()).Returns([Proj("Alpha")]);
         var (task, provider) = await OpenDialogAsync();
 
-        await provider.Find("[data-testid='addproj-cancel']").ClickAsync(new());
+        await provider.StableClickAsync("[data-testid='addproj-cancel']");
 
         Assert.Null(await task);
     }
@@ -394,11 +394,11 @@ public sealed class AddToProjectDialogTests : ProjectComponentTestBase
         var (task, provider) = await OpenDialogAsync();
 
         Field(provider, "addproj-name").Input("Neu");
-        await provider.Find("[data-testid='addproj-ok']").ClickAsync(new());
+        await provider.StableClickAsync("[data-testid='addproj-ok']");
 
         await Eventually(() => Assert.Contains("kaputt", provider.Find("[data-testid='addproj-error']").TextContent));
         Assert.False(task.IsCompleted);
-        await provider.Find("[data-testid='addproj-cancel']").ClickAsync(new());
+        await provider.StableClickAsync("[data-testid='addproj-cancel']");
         Assert.Null(await task);
     }
 }

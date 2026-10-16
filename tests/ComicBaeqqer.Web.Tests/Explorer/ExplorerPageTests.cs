@@ -106,17 +106,16 @@ public sealed class ExplorerPageTests : ExplorerComponentTestBase
         Assert.NotNull(cut.Find("[data-testid='noroots']"));
     }
 
-    [Fact]
-    public async Task UnknownFolderAndTraversalShowAnErrorInsteadOfCrashing()
+    // One case per page: the workspace is shared per test, so a second page would race with the still-alive first one.
+    [Theory]
+    [InlineData("Test", "does/not/exist", "existiert nicht")]
+    [InlineData("Test", "../outside", "Zugriff verweigert")]
+    [InlineData("Nope", null, "nicht konfiguriert")]
+    public async Task UnknownFolderAndTraversalShowAnErrorInsteadOfCrashing(string root, string? path, string expected)
     {
-        var missing = Open("Test", "does/not/exist");
-        await Eventually(() => Assert.Contains("existiert nicht", missing.Find("[data-testid='listerror']").TextContent));
+        var cut = Open(root, path);
 
-        var traversal = Open("Test", "../outside");
-        await Eventually(() => Assert.Contains("Zugriff verweigert", traversal.Find("[data-testid='listerror']").TextContent));
-
-        var unknown = Open("Nope");
-        await Eventually(() => Assert.Contains("nicht konfiguriert", unknown.Find("[data-testid='listerror']").TextContent));
+        await Eventually(() => Assert.Contains(expected, cut.Find("[data-testid='listerror']").TextContent));
     }
 
     [Fact]

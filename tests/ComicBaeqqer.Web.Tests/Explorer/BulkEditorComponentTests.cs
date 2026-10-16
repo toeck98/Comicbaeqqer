@@ -139,7 +139,8 @@ public sealed class BulkEditorComponentTests : EditorUiTestBase
         Popovers.Find("[data-testid='bulk-mode-Publisher-Clear']").Click();
 
         cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("[data-testid='bulk-clear-Publisher']")));
-        cut.Find("[data-testid='bulk-apply']").Click();
+        cut.WaitForElement("[data-testid='bulk-apply']", TimeSpan.FromSeconds(10)).Click();
+        cut.WaitForAssertion(() => Assert.Single(Actions.ReceivedCalls(), c => c.GetMethodInfo().Name == nameof(IWorkspaceActions.BulkEditAsync)), TimeSpan.FromSeconds(10));
         var spec = (BulkEditSpec)Actions.ReceivedCalls().Single(c => c.GetMethodInfo().Name == nameof(IWorkspaceActions.BulkEditAsync)).GetArguments()[0]!;
         Assert.Equal(FieldEditMode.Clear, Assert.Single(spec.Edits).Mode);
     }

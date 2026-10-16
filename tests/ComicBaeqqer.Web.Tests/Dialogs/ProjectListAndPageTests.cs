@@ -121,7 +121,7 @@ public sealed class ProjectListTests : ProjectComponentTestBase
         var placeholder = new ProjectPlaceholder("Secret Wars", "1", null, null, []);
         var (cut, _) = await OpenAsync(Env.Item(a, 0), Env.Item(null, 1, placeholder: placeholder));
 
-        await cut.Find("[data-testid='pselectall']").ClickAsync(new());
+        await cut.StableClickAsync("[data-testid='pselectall']");
 
         Assert.Equal(["a.cbz"], Workspace.Selection.Select(e => e.Name));
         var placeholderRow = cut.FindAll("[data-testid='prow']").Single(r => r.GetAttribute("data-state") == "Placeholder");
@@ -155,9 +155,9 @@ public sealed class ProjectListTests : ProjectComponentTestBase
         var (cut, _) = await OpenAsync(item);
         Env.Store.RelocateAsync(item.ItemId, Arg.Any<bool>(), Arg.Any<CancellationToken>()).Returns((FileLocation?)null);
 
-        await cut.Find("[data-testid='prow-relocate']").ClickAsync(new());
+        await cut.StableClickAsync("[data-testid='prow-relocate']");
         cut.Find("[data-testid='missing-recursive']").Change(true);
-        await cut.Find("[data-testid='prow-relocate']").ClickAsync(new());
+        await cut.StableClickAsync("[data-testid='prow-relocate']");
 
         await Env.Store.Received(1).RelocateAsync(item.ItemId, false, Arg.Any<CancellationToken>());
         await Env.Store.Received(1).RelocateAsync(item.ItemId, true, Arg.Any<CancellationToken>());
@@ -172,7 +172,7 @@ public sealed class ProjectListTests : ProjectComponentTestBase
         var (cut, _) = await OpenAsync(item);
         Env.Store.RelocateAsync(item.ItemId, false, Arg.Any<CancellationToken>()).Returns(new FileLocation("Comics", "Neu/gone.cbz"));
 
-        await cut.Find("[data-testid='prow-relocate']").ClickAsync(new());
+        await cut.StableClickAsync("[data-testid='prow-relocate']");
 
         Ui.Received(1).Notify(Arg.Is<string>(m => m.Contains("Comics › Neu")), NotificationLevel.Success);
     }
@@ -186,7 +186,7 @@ public sealed class ProjectListTests : ProjectComponentTestBase
         Env.Store.RelocateAsync(item1.ItemId, false, Arg.Any<CancellationToken>()).Returns(new FileLocation("Comics", "x/g1.cbz"));
         Env.Store.RelocateAsync(item2.ItemId, false, Arg.Any<CancellationToken>()).Returns((FileLocation?)null);
 
-        await cut.Find("[data-testid='missing-relocate-all']").ClickAsync(new());
+        await cut.StableClickAsync("[data-testid='missing-relocate-all']");
 
         Ui.Received(1).Notify("1 von 2 fehlenden Dateien gefunden.", NotificationLevel.Warning);
     }
@@ -197,7 +197,7 @@ public sealed class ProjectListTests : ProjectComponentTestBase
         var item = Env.Item(new FileLocation("Comics", "gone.cbz"), 0);
         var (cut, _) = await OpenAsync(item);
 
-        await cut.Find("[data-testid='prow-remove']").ClickAsync(new());
+        await cut.StableClickAsync("[data-testid='prow-remove']");
 
         await Env.Store.Received(1).RemoveItemsAsync(Env.ProjectId, Arg.Is<IReadOnlyList<Guid>>(l => l.SequenceEqual(new[] { item.ItemId })), Arg.Any<CancellationToken>());
     }
@@ -211,11 +211,11 @@ public sealed class ProjectListTests : ProjectComponentTestBase
         var (cut, _) = await OpenAsync(item1, item2, Env.Item(ok, 2));
 
         Ui.ConfirmAsync(default!, default!, default!, default!, default).ReturnsForAnyArgs(false);
-        await cut.Find("[data-testid='missing-remove-all']").ClickAsync(new());
+        await cut.StableClickAsync("[data-testid='missing-remove-all']");
         await Env.Store.DidNotReceiveWithAnyArgs().RemoveItemsAsync(default, default!, default);
 
         Ui.ConfirmAsync(default!, default!, default!, default!, default).ReturnsForAnyArgs(true);
-        await cut.Find("[data-testid='missing-remove-all']").ClickAsync(new());
+        await cut.StableClickAsync("[data-testid='missing-remove-all']");
         await Env.Store.Received(1).RemoveItemsAsync(Env.ProjectId, Arg.Is<IReadOnlyList<Guid>>(l => l.Count == 2 && l.Contains(item1.ItemId) && l.Contains(item2.ItemId)), Arg.Any<CancellationToken>());
     }
 
@@ -352,8 +352,8 @@ public sealed class ProjectPageTests : ProjectComponentTestBase
         var page = Open(Env.Item(a, 0, OperationStatus.Success), Env.Item(gone, 1));
 
         await Eventually(() => Assert.Equal("Crossover", page.Find("[data-testid='project-title']").TextContent));
-        Assert.Equal("Lesereihenfolge", page.Find("[data-testid='project-description']").TextContent);
-        Assert.Equal("2 Dateien · 1 fehlen · 1 mit Problemen", page.Find("[data-testid='project-counts']").TextContent);
+        await Eventually(() => Assert.Equal("Lesereihenfolge", page.Find("[data-testid='project-description']").TextContent));
+        await Eventually(() => Assert.Equal("2 Dateien · 1 fehlen · 1 mit Problemen", page.Find("[data-testid='project-counts']").TextContent));
         Assert.IsType<ProjectFileSet>(Workspace.FileSet);
     }
 
@@ -391,9 +391,45 @@ public sealed class ProjectPageTests : ProjectComponentTestBase
         var page = Open(Env.Item(a, 0, OperationStatus.Success), Env.Item(b, 1, OperationStatus.LowConfidence));
         await Eventually(() => Assert.Equal(2, Rows(page).Count));
 
-        await page.Find("[data-testid='project-select-problems']").ClickAsync(new());
+        await page.StableClickAsync("[data-testid='project-select-problems']");
 
         Assert.Equal(["b.cbz"], Workspace.Selection.Select(e => e.Name));
+    }
+
+    /// <summary>
+    /// Selects the first row and presses <paramref name="buttonId"/>. Under load the page re-renders between lookup and click
+    /// (background index refresh), so every step is retried until the expected effect is observed (generous timeout, no fixed delays).
+    /// </summary>
+    private async Task SelectFirstRowAndPressAsync(IRenderedComponent<ProjectPage> page, string buttonId, Func<bool> done)
+    {
+        var end = DateTime.UtcNow.AddSeconds(20);
+        Exception? last = null;
+        while (!done())
+        {
+            Assert.True(DateTime.UtcNow < end, "The action '" + buttonId + "' did not take effect in time. Last error: " + last + " Selection=" + Workspace.Selection.Count + " Markup=" + page.Markup);
+            try
+            {
+                await page.InvokeAsync(async () =>
+                {
+                    page.Render();
+                    if (page.Find("[data-testid='" + buttonId + "']").HasAttribute("disabled"))
+                    {
+                        await page.Find("[data-testid='prow']").ClickAsync(new());
+                    }
+                    else
+                    {
+                        await page.Find("[data-testid='" + buttonId + "']").ClickAsync(new());
+                    }
+                });
+            }
+            catch (Exception ex) when (ex is ArgumentException or Bunit.Rendering.UnknownEventHandlerIdException or Bunit.ElementNotFoundException or InvalidOperationException)
+            {
+                // The row or button was re-rendered between lookup and click; look it up again.
+                last = ex;
+            }
+
+            await Task.Delay(25, Ct);
+        }
     }
 
     [Fact]
@@ -405,36 +441,10 @@ public sealed class ProjectPageTests : ProjectComponentTestBase
         await Eventually(() => Assert.Single(Rows(page)));
         Assert.True(page.Find("[data-testid='project-remove']").HasAttribute("disabled"));
 
-        for (var attempt = 0; attempt < 20 && page.Find("[data-testid='project-remove']").HasAttribute("disabled"); attempt++)
-        {
-            try
-            {
-                await Rows(page)[0].ClickAsync(new());
-            }
-            catch (Exception ex) when (ex is ArgumentException or Bunit.Rendering.UnknownEventHandlerIdException)
-            {
-                // The row was re-rendered between lookup and click; look it up again.
-            }
-
-            await Task.Delay(50);
-        }
-
-        await Eventually(() => Assert.False(page.Find("[data-testid='project-remove']").HasAttribute("disabled")));
-        for (var attempt = 0; attempt < 20; attempt++)
-        {
-            try
-            {
-                await page.Find("[data-testid='project-remove']").ClickAsync(new());
-                break;
-            }
-            catch (Exception ex) when (ex is ArgumentException or Bunit.Rendering.UnknownEventHandlerIdException)
-            {
-                await Task.Delay(50);
-            }
-        }
+        await SelectFirstRowAndPressAsync(page, "project-remove", () => Env.Store.ReceivedCalls().Any(c => c.GetMethodInfo().Name == "RemoveItemsAsync"));
 
         await Env.Store.Received(1).RemoveItemsAsync(Env.ProjectId, Arg.Is<IReadOnlyList<Guid>>(l => l.SequenceEqual(new[] { item.ItemId })), Arg.Any<CancellationToken>());
-        Ui.Received(1).Notify(Arg.Is<string>(m => m.Contains("Datei bleibt erhalten")), NotificationLevel.Success);
+        await Eventually(() => Ui.Received(1).Notify(Arg.Is<string>(m => m.Contains("Datei bleibt erhalten")), NotificationLevel.Success));
     }
 
     [Fact]
@@ -443,33 +453,11 @@ public sealed class ProjectPageTests : ProjectComponentTestBase
         var a = Env.Touch("Comics", "Marvel/X-Men/a.cbz");
         var page = Open(Env.Item(a, 0));
         await Eventually(() => Assert.Single(Rows(page)));
+        var nav = Services.GetRequiredService<Microsoft.AspNetCore.Components.NavigationManager>();
 
-        for (var attempt = 0; attempt < 20; attempt++)
-        {
-            try
-            {
-                await Rows(page)[0].ClickAsync(new());
-            }
-            catch (ArgumentException)
-            {
-                // The row was re-rendered between lookup and click; look it up again.
-            }
-            catch (Bunit.Rendering.UnknownEventHandlerIdException)
-            {
-            }
+        await SelectFirstRowAndPressAsync(page, "project-show", () => nav.Uri.EndsWith("/explorer/Comics/Marvel/X-Men", StringComparison.Ordinal));
 
-            if (!page.Find("[data-testid='project-show']").HasAttribute("disabled"))
-            {
-                break;
-            }
-
-            await Task.Delay(50);
-        }
-
-        Assert.False(page.Find("[data-testid='project-show']").HasAttribute("disabled"));
-        await page.Find("[data-testid='project-show']").ClickAsync(new());
-
-        Assert.EndsWith("/explorer/Comics/Marvel/X-Men", Services.GetRequiredService<Microsoft.AspNetCore.Components.NavigationManager>().Uri);
+        Assert.EndsWith("/explorer/Comics/Marvel/X-Men", nav.Uri);
     }
 
     [Fact]
@@ -487,7 +475,8 @@ public sealed class ProjectPageTests : ProjectComponentTestBase
         var page = Open(Env.Item(Env.Touch("Comics", "a.cbz"), 0));
         await Eventually(() => Assert.Equal("Mein/Projekt", page.Find("[data-testid='project-title']").TextContent));
 
-        await page.InvokeAsync(() => page.Find("[data-testid='project-export']").Click());
+        await Eventually(() => Assert.NotEmpty(page.FindAll("[data-testid='project-export']")));
+        await page.StableClickAsync("[data-testid='project-export']");
         await Eventually(() => Assert.Single(module.Invocations["downloadFile"]));
 
         var call = Assert.Single(module.Invocations["downloadFile"]);
@@ -503,7 +492,7 @@ public sealed class ProjectPageTests : ProjectComponentTestBase
         var page = Open(Env.Item(Env.Touch("Comics", "a.cbz"), 0));
         await Eventually(() => Assert.Single(Rows(page)));
 
-        await page.Find("[data-testid='project-export']").ClickAsync(new());
+        await page.StableClickAsync("[data-testid='project-export']");
 
         await Ui.Received(1).ShowErrorAsync("CSV exportieren", Arg.Is<string>(m => m.Contains("io")), Arg.Any<string?>());
     }

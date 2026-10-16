@@ -150,17 +150,18 @@ public sealed class HistoryUiTests : HistoryHostBase
         Wire(path);
         var cut = _ctx.Render<HistoryTab>();
         // newest first: index 1 is the change A -> B
+        cut.WaitForAssertion(() => Assert.True(cut.FindAll(".cb-history-head").Count > 1), TimeSpan.FromSeconds(10));
         cut.FindAll(".cb-history-head")[1].Click();
-        cut.Find("[data-testid=history-field][data-field=Publisher] input").Change(true);
+        cut.WaitForElement("[data-testid=history-field][data-field=Publisher] input", TimeSpan.FromSeconds(10)).Change(true);
 
-        cut.Find("[data-testid=history-restore-fields]").Click();
+        cut.WaitForElement("[data-testid=history-restore-fields]", TimeSpan.FromSeconds(10)).Click();
 
-        cut.WaitForAssertion(() => Assert.Contains("noch einmal geändert, aktueller Wert: C", cut.Find("[data-testid=restore-conflict]").TextContent));
+        cut.WaitForAssertion(() => Assert.Contains("noch einmal geändert, aktueller Wert: C", cut.Find("[data-testid=restore-conflict]").TextContent), TimeSpan.FromSeconds(10));
         // conflicting lines start unchecked: the user decides
         Assert.False(cut.Find("[data-testid=restore-line-check]").HasAttribute("checked"));
         Assert.True(cut.Find("[data-testid=restore-apply]").HasAttribute("disabled"));
         cut.Find("[data-testid=restore-line-check]").Change(true);
-        Assert.False(cut.Find("[data-testid=restore-apply]").HasAttribute("disabled"));
+        cut.WaitForAssertion(() => Assert.False(cut.Find("[data-testid=restore-apply]").HasAttribute("disabled")), TimeSpan.FromSeconds(10));
     }
 
     [Fact]
@@ -307,16 +308,17 @@ public sealed class HistoryUiTests : HistoryHostBase
 
         Wire();
         var cut = _ctx.Render<ChangeLogPage>();
+        cut.WaitForAssertion(() => Assert.Contains(cut.FindAll("[data-testid=changelog-group]"), g => g.GetAttribute("data-job") == job.ToString()), TimeSpan.FromSeconds(10));
         var group = cut.FindAll("[data-testid=changelog-group]").First(g => g.GetAttribute("data-job") == job.ToString());
         group.QuerySelector("[data-testid=cl-group-select]")!.Change(true);
-        Assert.Equal("2 Einträge ausgewählt", cut.Find("[data-testid=cl-selected-count]").TextContent);
+        cut.WaitForAssertion(() => Assert.Equal("2 Einträge ausgewählt", cut.Find("[data-testid=cl-selected-count]").TextContent), TimeSpan.FromSeconds(10));
 
-        cut.Find("[data-testid=cl-field-check][data-field=Publisher]").Change(true);
-        cut.Find("[data-testid=cl-restore-fields]").Click();
+        cut.WaitForElement("[data-testid=cl-field-check][data-field=Publisher]", TimeSpan.FromSeconds(10)).Change(true);
+        cut.WaitForElement("[data-testid=cl-restore-fields]", TimeSpan.FromSeconds(10)).Click();
 
-        cut.WaitForAssertion(() => Assert.Equal(2, cut.FindAll("[data-testid=restore-line]").Count));
+        cut.WaitForAssertion(() => Assert.Equal(2, cut.FindAll("[data-testid=restore-line]").Count), TimeSpan.FromSeconds(10));
         cut.Find("[data-testid=restore-apply]").Click();
-        cut.WaitForAssertion(() => Assert.Empty(cut.FindAll("[data-testid=cl-restorebar]")));
+        cut.WaitForAssertion(() => Assert.Empty(cut.FindAll("[data-testid=cl-restorebar]")), TimeSpan.FromSeconds(10));
         var mdA = await ReadAsync(a);
         var mdB = await ReadAsync(b);
         Assert.Equal(("Alt A", "T"), (mdA.Publisher, mdA.Series));

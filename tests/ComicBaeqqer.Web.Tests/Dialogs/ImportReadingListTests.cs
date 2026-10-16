@@ -184,7 +184,7 @@ public sealed class ImportReadingListDialogTests : ProjectComponentTestBase
 
         await UploadAsync(provider, Cbl);
         Assert.Contains("Secret Wars (2015)", provider.Find("[data-testid='rl-source']").TextContent);
-        await provider.Find("[data-testid='rl-match']").ClickAsync(new());
+        await provider.StableClickAsync("[data-testid='rl-match']");
 
         await Eventually(() => Assert.Equal(3, provider.FindAll("[data-testid='rl-row']").Count), 5000);
         Assert.Equal(["ID", "mehrere", "nicht gefunden"], provider.FindAll("[data-testid='rl-kind']").Select(k => k.TextContent.Trim()));
@@ -202,7 +202,7 @@ public sealed class ImportReadingListDialogTests : ProjectComponentTestBase
         await UploadAsync(provider, Cbl);
 
         provider.FindAll("[data-testid='rl-root']")[1].Change(false);
-        await provider.Find("[data-testid='rl-match']").ClickAsync(new());
+        await provider.StableClickAsync("[data-testid='rl-match']");
 
         await Eventually(() => Assert.NotEmpty(provider.FindAll("[data-testid='rl-row']")), 5000);
         await _matcher.Received().MatchAsync(Arg.Any<ReadingList>(), Arg.Is<IReadOnlyCollection<string>?>(r => r != null && r.Count == 1 && r.Contains("Comics")), Arg.Any<CancellationToken>());
@@ -216,10 +216,10 @@ public sealed class ImportReadingListDialogTests : ProjectComponentTestBase
         Env.Store.CreateAsync(Arg.Any<string>(), Arg.Any<string?>(), Arg.Any<string?>(), Arg.Any<bool>(), Arg.Any<CancellationToken>()).Returns(created);
         var (task, provider) = await OpenAsync();
         await UploadAsync(provider, Cbl);
-        await provider.Find("[data-testid='rl-match']").ClickAsync(new());
+        await provider.StableClickAsync("[data-testid='rl-match']");
         await Eventually(() => Assert.NotEmpty(provider.FindAll("[data-testid='rl-row']")), 5000);
 
-        await provider.Find("[data-testid='rl-create']").ClickAsync(new());
+        await provider.StableClickAsync("[data-testid='rl-create']");
 
         Assert.Equal(created.Id, (await task)!.ProjectId);
         await Env.Store.Received(1).CreateAsync("Secret Wars (2015)", null, null, false, Arg.Any<CancellationToken>());
@@ -239,10 +239,10 @@ public sealed class ImportReadingListDialogTests : ProjectComponentTestBase
         Env.Store.CreateAsync(Arg.Any<string>(), Arg.Any<string?>(), Arg.Any<string?>(), Arg.Any<bool>(), Arg.Any<CancellationToken>()).Returns(Task.FromException<Project>(new IOException("db down")));
         var (task, provider) = await OpenAsync();
         await UploadAsync(provider, Cbl);
-        await provider.Find("[data-testid='rl-match']").ClickAsync(new());
+        await provider.StableClickAsync("[data-testid='rl-match']");
         await Eventually(() => Assert.NotEmpty(provider.FindAll("[data-testid='rl-row']")), 5000);
 
-        await provider.Find("[data-testid='rl-create']").ClickAsync(new());
+        await provider.StableClickAsync("[data-testid='rl-create']");
 
         Assert.Contains("db down", provider.Find("[data-testid='rl-error']").TextContent);
         Assert.False(task.IsCompleted);
@@ -254,12 +254,12 @@ public sealed class ImportReadingListDialogTests : ProjectComponentTestBase
         SetupMatches();
         var (task, provider) = await OpenAsync();
         await UploadAsync(provider, Cbl);
-        await provider.Find("[data-testid='rl-match']").ClickAsync(new());
+        await provider.StableClickAsync("[data-testid='rl-match']");
         await Eventually(() => Assert.NotEmpty(provider.FindAll("[data-testid='rl-row']")), 5000);
 
-        await provider.Find("[data-testid='rl-back']").ClickAsync(new());
+        await provider.StableClickAsync("[data-testid='rl-back']");
         Assert.NotEmpty(provider.FindAll("[data-testid='rl-match']"));
-        await provider.Find("[data-testid='rl-cancel']").ClickAsync(new());
+        await provider.StableClickAsync("[data-testid='rl-cancel']");
 
         Assert.Null(await task);
     }
@@ -272,9 +272,9 @@ public sealed class ImportReadingListDialogTests : ProjectComponentTestBase
         SetupMatches();
         var (_, provider) = await OpenAsync();
 
-        await provider.Find("[data-testid='rl-pick-root']").ClickAsync(new());
-        await provider.Find("[data-testid='rl-browser-folder']").ClickAsync(new());   // Comics
-        await provider.Find("[data-testid='rl-browser-folder']").ClickAsync(new());   // lists
+        await provider.StableClickAsync("[data-testid='rl-pick-root']");
+        await provider.StableClickAsync("[data-testid='rl-browser-folder']");   // Comics
+        await provider.StableClickAsync("[data-testid='rl-browser-folder']");   // lists
 
         var files = provider.FindAll("[data-testid='rl-browser-file']");
         Assert.Single(files);
