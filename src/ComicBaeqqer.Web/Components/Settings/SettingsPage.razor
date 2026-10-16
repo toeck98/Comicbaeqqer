@@ -4,9 +4,11 @@
    resets only user-facing groups (GD-38/39), "Cache leeren" admin action (IOnlineCache/IImageCache ClearAsync, GD-40).
    Tabs: Allgemein, Suche, Dateinamen-Parser, Metadatenquellen, Metadaten-Optionen, Umbenennen, Archive & 7-Zip, Explorer & Verlauf (plan 01; no RAR tool tab).
    Deep link: /settings?tab=rename opens the rename tab (used by the rename dialog). *@
+@using ComicBaeqqer.Tagging.History
 @inject ISettingsStore Store
 @inject IUiDialogService Ui
 @inject ILogger<SettingsPage> Logger
+@inject IServiceProvider Services
 
 <PageTitle>Einstellungen – ComicBäqqer</PageTitle>
 
@@ -60,6 +62,9 @@
     <MudTabPanel Text="Explorer &amp; Verlauf" BadgeData="@Badge("Explorer", "BulkEdit")">
         <ExplorerTab @key="_version" Settings="_settings" Validation="_validation" />
     </MudTabPanel>
+    <MudTabPanel Text="Speicher &amp; Verlauf" BadgeData="@Badge("History")">
+        <StorageTab @key="_version" Settings="_settings" Validation="_validation" />
+    </MudTabPanel>
 </MudTabs>
 
 @code {
@@ -92,6 +97,7 @@
             "rename" => 5,
             "archives" => 6,
             "explorer" => 7,
+            "storage" or "history" => 8,
             _ => _activeTab,
         };
     }
@@ -120,10 +126,29 @@
         try
         {
             SettingsDependencies.Apply(_settings);
+            var changeLog = Services.GetService(typeof(IChangeLog)) as IChangeLog;
+            var cleanupRequired = false;
+            if (changeLog is not null)
+            {
+                // Shrinking the history limits deletes the oldest entries: show how much first (plan 07 7.1).
+                var guard = await StorageLimitGuard.ConfirmAsync(changeLog, Store.Current.History, _settings.History, Ui, CancellationToken.None);
+                if (!guard.Proceed)
+                {
+                    return;
+                }
+
+                cleanupRequired = guard.CleanupRequired;
+            }
+
             var result = await Store.SaveAsync(_settings, CancellationToken.None);
             _validation = result;
             if (result.IsValid)
             {
+                if (cleanupRequired && changeLog is not null)
+                {
+                    await changeLog.CleanupAsync(CancellationToken.None);
+                }
+
                 // The store normalised the values (publisher filter, ranges): show what is effective now.
                 _settings = Store.Current.Clone();
                 _version++;

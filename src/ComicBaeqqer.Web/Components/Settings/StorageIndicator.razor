@@ -1,0 +1,81 @@
+@implements IDisposable
+@* Small usage indicator for the footer (module web-dialogs-projects; plan 07 section 7.1): "Protokoll 3,2 von 5 GB belegt · Papierkorb ...".
+   Tolerates a missing IChangeLog and read errors (renders nothing). Refreshes when the change log changes (coalesced). *@
+@using ComicBaeqqer.Tagging.History
+@inject IServiceProvider Services
+
+@if (_usage is not null)
+{
+    <a href="/settings?tab=storage" class="storage-indicator" style="font-size:0.75rem;text-decoration:none;color:@(_usage.LogNearLimit || _usage.TrashNearLimit ? "var(--mud-palette-warning)" : "inherit");" title="Speicher &amp; Verlauf" data-testid="storage-indicator">
+        @StorageText.Footer(_usage)@(_usage.LogNearLimit || _usage.TrashNearLimit ? " – Älteste Einträge werden bald gelöscht" : "")
+    </a>
+}
+
+@code {
+    private IChangeLog? _log;
+    private ChangeLogUsage? _usage;
+    private CancellationTokenSource _cts = new();
+    private int _pending;
+
+    /// <inheritdoc />
+    protected override async Task OnInitializedAsync()
+    {
+        _log = Services.GetService(typeof(IChangeLog)) as IChangeLog;
+        if (_log is null)
+        {
+            return;
+        }
+
+        _log.Changed += OnChanged;
+        await LoadAsync();
+    }
+
+    private void OnChanged()
+    {
+        // Coalesce bursts of changes into one read.
+        if (Interlocked.Exchange(ref _pending, 1) == 1)
+        {
+            return;
+        }
+
+        _ = InvokeAsync(async () =>
+        {
+            try
+            {
+                await Task.Delay(1500, _cts.Token);
+                Interlocked.Exchange(ref _pending, 0);
+                await LoadAsync();
+            }
+            catch (Exception ex) when (ex is OperationCanceledException or ObjectDisposedException)
+            {
+                // disposed
+            }
+        });
+    }
+
+    private async Task LoadAsync()
+    {
+        try
+        {
+            _usage = await _log!.GetUsageAsync(_cts.Token);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            _usage = null; // the indicator is optional
+        }
+
+        StateHasChanged();
+    }
+
+    /// <inheritdoc />
+    public void Dispose()
+    {
+        if (_log is not null)
+        {
+            _log.Changed -= OnChanged;
+        }
+
+        _cts.Cancel();
+        _cts.Dispose();
+    }
+}
