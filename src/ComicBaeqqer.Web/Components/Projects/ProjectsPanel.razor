@@ -17,6 +17,7 @@
         <MudText Typo="Typo.subtitle2">Projekte</MudText>
         <span>
             <MudIconButton Icon="@Icons.Material.Filled.Add" Size="Size.Small" title="Neues Projekt" aria-label="Neues Projekt" OnClick="StartNew" data-testid="project-new" />
+            <MudIconButton Icon="@Icons.Material.Filled.AutoAwesome" Size="Size.Small" title="Neues intelligentes Projekt (Filter)" aria-label="Neues intelligentes Projekt" OnClick="NewSmart" data-testid="project-new-smart" />
             <MudIconButton Icon="@Icons.Material.Filled.UploadFile" Size="Size.Small" title="Leseliste importieren …" aria-label="Leseliste importieren" OnClick="ImportAsync" data-testid="project-import" />
         </span>
     </div>
@@ -56,13 +57,23 @@
                 @ondragover:preventDefault @ondragover="() => { }"
                 @ondragenter="() => _dropTarget = p.Id" @ondragleave="() => LeaveDrop(p.Id)"
                 @ondrop="() => DropAsync(p)" @ondrop:preventDefault>
+                @if (p.Kind == ProjectKind.Smart)
+                {
+                    <MudIcon Icon="@Icons.Material.Filled.AutoAwesome" Size="Size.Small" title="Intelligentes Projekt (Filter)" data-testid="project-smart-badge" />
+                }
+
                 <a href="@("/projekt/" + p.Id)" class="cb-project-name" title="@p.Description" data-testid="project-link">@p.Name</a>
-                <span class="cb-project-count" data-testid="project-count">@p.ItemCount</span>
+                <span class="cb-project-count" title="@(p.Kind == ProjectKind.Smart ? "Treffer" : "Dateien")" data-testid="project-count">@p.ItemCount</span>
                 <span class="cb-project-actions">
                     <MudIconButton Icon="@(Workspace.TargetProjectId == p.Id ? Icons.Material.Filled.Star : Icons.Material.Outlined.StarBorder)" Size="Size.Small"
                                    title="@(Workspace.TargetProjectId == p.Id ? "Aktives Ziel (Strg+P) – klicken zum Abwählen" : "Als aktives Ziel verwenden (Strg+P)")"
                                    aria-label="Aktives Ziel" aria-pressed="@(Workspace.TargetProjectId == p.Id ? "true" : "false")"
                                    OnClick="() => ToggleTarget(p)" data-testid="project-target" />
+                    @if (p.Kind == ProjectKind.Smart)
+                    {
+                        <MudIconButton Icon="@Icons.Material.Filled.FilterAlt" Size="Size.Small" title="Filter bearbeiten" aria-label="Filter bearbeiten" OnClick="() => EditFilter(p)" data-testid="project-edit-filter" />
+                    }
+
                     <MudIconButton Icon="@Icons.Material.Filled.Edit" Size="Size.Small" title="Umbenennen / Beschreibung" aria-label="Umbenennen" OnClick="() => StartEdit(p)" data-testid="project-rename" />
                     <MudIconButton Icon="@Icons.Material.Filled.ContentCopy" Size="Size.Small" title="Duplizieren" aria-label="Duplizieren" OnClick="() => StartDuplicate(p)" data-testid="project-duplicate" />
                     <MudIconButton Icon="@Icons.Material.Filled.Delete" Size="Size.Small" title="Löschen" aria-label="Löschen" OnClick="() => DeleteAsync(p)" data-testid="project-delete" />
@@ -192,6 +203,10 @@
     }
 
     private void CancelForm() => _form = null;
+
+    private void NewSmart() => Nav.NavigateTo("/intelligentes-projekt/neu");
+
+    private void EditFilter(Project project) => Nav.NavigateTo("/intelligentes-projekt/" + project.Id);
 
     private async Task SubmitFormAsync()
     {

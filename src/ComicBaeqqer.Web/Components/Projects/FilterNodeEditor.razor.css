@@ -1,0 +1,75 @@
+.cb-fn {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 6px;
+    margin: 3px 0;
+}
+
+.cb-fn-group {
+    display: block;
+    border-left: 3px solid var(--mud-palette-primary);
+    background: var(--mud-palette-action-default-hover);
+    border-radius: 4px;
+    padding-left: 10px;
+}
+
+.cb-fn-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+}
+
+.cb-fn-empty {
+    color: var(--mud-palette-text-secondary);
+    font-size: 0.8rem;
+    padding: 2px 0;
+}
+
+.cb-fn select,
+.cb-fn input[type="text"],
+.cb-fn input[type="number"],
+.cb-fn input[type="date"] {
+    font: inherit;
+    padding: 2px 4px;
+    color: var(--mud-palette-text-primary);
+    background: var(--mud-palette-surface);
+    border: 1px solid var(--mud-palette-lines-inputs);
+    border-radius: 4px;
+    min-width: 0;
+}
+
+.cb-fn-list {
+    min-width: 16rem;
+}
+
+.cb-fn-btn {
+    font: inherit;
+    cursor: pointer;
+    padding: 2px 8px;
+    color: var(--mud-palette-text-primary);
+    background: var(--mud-palette-surface);
+    border: 1px solid var(--mud-palette-lines-inputs);
+    border-radius: 4px;
+}
+
+.cb-fn-remove {
+    margin-left: auto;
+}
+
+.cb-fn-not {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    white-space: nowrap;
+}
+
+.cb-fn-unit {
+    color: var(--mud-palette-text-secondary);
+}
+
+.cb-fn-condition {
+    border-bottom: 1px dashed var(--mud-palette-lines-default);
+}

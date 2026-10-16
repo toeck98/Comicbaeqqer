@@ -1,0 +1,74 @@
+.cb-smart {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    max-width: 62rem;
+}
+
+.cb-smart-section {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.cb-smart-section h3 {
+    margin: 4px 0 0;
+    font-size: 1rem;
+}
+
+.cb-smart-field {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+
+.cb-smart-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+}
+
+.cb-smart input[type="text"],
+.cb-smart select {
+    font: inherit;
+    padding: 3px 6px;
+    color: var(--mud-palette-text-primary);
+    background: var(--mud-palette-surface);
+    border: 1px solid var(--mud-palette-lines-inputs);
+    border-radius: 4px;
+}
+
+.cb-smart-btn {
+    align-self: flex-start;
+    font: inherit;
+    cursor: pointer;
+    padding: 3px 10px;
+    color: var(--mud-palette-text-primary);
+    background: var(--mud-palette-surface);
+    border: 1px solid var(--mud-palette-lines-inputs);
+    border-radius: 4px;
+}
+
+.cb-smart-btn:disabled {
+    opacity: 0.5;
+    cursor: default;
+}
+
+.cb-smart-hits {
+    margin: 0;
+    padding-left: 1.2rem;
+    max-height: 14rem;
+    overflow: auto;
+    font-size: 0.85rem;
+}
+
+.cb-smart-buttons {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.cb-muted {
+    opacity: 0.7;
+}
