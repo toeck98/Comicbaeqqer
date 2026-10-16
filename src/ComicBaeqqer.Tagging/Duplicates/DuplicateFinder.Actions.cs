@@ -269,8 +269,21 @@ public sealed partial class DuplicateFinder
     private static IEnumerable<MetadataFieldDescriptor> TakeableFields() =>
         MetadataFieldInfo.All.Where(d => d.TemplateName.Length > 0 && !NotTakenOver.Contains(d.Field) && !NotTakenOverKinds.Contains(d.Kind));
 
-    private Task<LocalMetadataResult> ReadTagsAsync(string path, TaggingContext context, CancellationToken cancellationToken) =>
-        tagging.ReadLocalMetadataAsync(path, context, new ReadMetadataOptions { UseFilename = FilenameUse.Never }, cancellationToken);
+    /// <summary>Reads the tags; unreadable tag data (a format error) counts as a failure so broken tags are never overwritten or mixed in.</summary>
+    private async Task<LocalMetadataResult> ReadTagsAsync(string path, TaggingContext context, CancellationToken cancellationToken)
+    {
+        var result = await tagging.ReadLocalMetadataAsync(path, context, new ReadMetadataOptions { UseFilename = FilenameUse.Never }, cancellationToken).ConfigureAwait(false);
+        if (result.Status == OperationStatus.Success && result.FormatErrors.Count > 0)
+        {
+            return result with
+            {
+                Status = OperationStatus.ReadFailed,
+                Message = $"The tags of '{path}' are not readable: {string.Join("; ", result.FormatErrors.Select(e => e.Key + ": " + e.Value))}",
+            };
+        }
+
+        return result;
+    }
 
     private async Task<FileResult> ApplyTakeOverAsync(string keepPath, IReadOnlyList<TagTakeOverSelection> selections, CancellationToken cancellationToken)
     {
