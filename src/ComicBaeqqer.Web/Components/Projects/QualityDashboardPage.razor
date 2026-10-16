@@ -1,0 +1,346 @@
+@page "/qualitaet"
+@* Quality dashboard (module web-dialogs-projects; docs/plans/07 section 7.4): tiles with counts and bars per check (the quality
+   presets of the smart project filters), each check switchable, click lists the affected files, "Problemdateien als Projekt
+   anlegen", scope all/folder/project/selection, "X von Y Dateien indiziert". *@
+@using ComicBaeqqer.Core.Filtering
+@using ComicBaeqqer.Tagging.Index
+@using ComicBaeqqer.Tagging.Projects
+@using ComicBaeqqer.Web.Services.Projects
+@inject IServiceProvider Services
+@inject IWorkspace Workspace
+@inject IProjectStore Store
+@inject IUiDialogService Ui
+@inject NavigationManager Nav
+@inject ILogger<QualityDashboardPage> Logger
+
+<PageTitle>Qualität – ComicBäqqer</PageTitle>
+
+<WorkspaceFrame>
+    <CenterContent>
+        <div class="cb-quality" data-testid="quality-page">
+            <MudText Typo="Typo.h6">Qualitäts-Dashboard</MudText>
+            <MudText Typo="Typo.caption" Class="cb-muted">Wie sauber ist der Bestand, und wo muss nachgebessert werden? Die Prüfungen sind Filter der intelligenten Projekte.</MudText>
+
+            <div class="cb-quality-scope" data-testid="quality-scope">
+                <label>Bereich
+                    <select value="@_kind.ToString()" @onchange="OnKindChanged" data-testid="quality-scope-kind">
+                        <option value="@QualityScopeKind.All">Alle Freigaben</option>
+                        <option value="@QualityScopeKind.Folder">Ordner</option>
+                        <option value="@QualityScopeKind.Project">Projekt</option>
+                        <option value="@QualityScopeKind.Selection">Auswahl (@SelectionCount)</option>
+                    </select>
+                </label>
+                @if (_kind == QualityScopeKind.Folder)
+                {
+                    <select value="@_root" @onchange="e => { _root = e.Value?.ToString() ?? string.Empty; }" aria-label="Freigabe" data-testid="quality-scope-root">
+                        @foreach (var root in RootNames)
+                        {
+                            <option value="@root">@root</option>
+                        }
+                    </select>
+                    <input type="text" value="@_folder" placeholder="Ordner (leer = ganze Freigabe)" @oninput="e => { _folder = e.Value?.ToString() ?? string.Empty; }" aria-label="Ordner" data-testid="quality-scope-folder" />
+                }
+                else if (_kind == QualityScopeKind.Project)
+                {
+                    <select value="@_projectId" @onchange="e => { _projectId = e.Value?.ToString() ?? string.Empty; }" aria-label="Projekt" data-testid="quality-scope-project">
+                        <option value="">– Projekt wählen –</option>
+                        @foreach (var project in _projects)
+                        {
+                            <option value="@project.Id">@project.Name</option>
+                        }
+                    </select>
+                }
+
+                <button type="button" class="cb-quality-btn" disabled="@_busy" @onclick="RefreshAsync" data-testid="quality-refresh">Aktualisieren</button>
+            </div>
+
+            <div class="cb-quality-checks" data-testid="quality-checks">
+                @foreach (var check in QualityDashboard.Checks)
+                {
+                    var id = check.Id;
+                    <label title="@check.Description"><input type="checkbox" checked="@_enabled.Contains(id)" @onchange="e => ToggleCheckAsync(id, e.Value is true)" data-testid="@("quality-toggle-" + id)" /> @check.Name</label>
+                }
+            </div>
+
+            @if (_error is not null)
+            {
+                <MudAlert Severity="Severity.Error" Dense="true" data-testid="quality-error">@_error</MudAlert>
+            }
+
+            @if (_busy && _report is null)
+            {
+                <MudProgressLinear Indeterminate="true" />
+            }
+
+            @if (_report is not null)
+            {
+                <div data-testid="quality-indexed" class="@(_report.Incomplete ? "cb-quality-incomplete" : null)">
+                    @_report.IndexedText
+                    @if (_report.Incomplete)
+                    {
+                        <span class="cb-muted"> – die Indizierung läuft im Hintergrund weiter, die Zahlen sind noch nicht vollständig.</span>
+                    }
+                </div>
+
+                <div class="cb-quality-tiles" data-testid="quality-tiles">
+                    @foreach (var tile in _report.Tiles)
+                    {
+                        var id = tile.Check.Id;
+                        <button type="button" class="cb-quality-tile @(_selected == id ? "selected" : null) @(tile.Count == 0 ? "ok" : null)" title="@tile.Check.Description" @onclick="() => OpenAsync(id)" data-testid="@("quality-tile-" + id)">
+                            <span class="cb-quality-name">@tile.Check.Name</span>
+                            <span class="cb-quality-count" data-testid="@("quality-count-" + id)">@tile.Count</span>
+                            <span class="cb-quality-bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="@Percent(tile)"><span style="width:@(Percent(tile).ToString("0.#", System.Globalization.CultureInfo.InvariantCulture))%"></span></span>
+                            <span class="cb-quality-pct">@Percent(tile).ToString("0.#", System.Globalization.CultureInfo.GetCultureInfo("de-DE")) %</span>
+                        </button>
+                    }
+                </div>
+
+                @if (_report.Tiles.Count == 0)
+                {
+                    <MudText Class="cb-muted" data-testid="quality-nochecks">Keine Prüfung eingeschaltet.</MudText>
+                }
+
+                <div class="cb-quality-actions">
+                    <MudButton Variant="Variant.Filled" Color="Color.Primary" Disabled="@(_busy || _report.Tiles.Count == 0)" OnClick="CreateProjectAsync" data-testid="quality-create-project">Problemdateien als Projekt anlegen</MudButton>
+                    @if (_selected is not null)
+                    {
+                        <MudButton Disabled="@_busy" OnClick="CreateCheckProjectAsync" data-testid="quality-create-check-project">Nur „@SelectedName“ als Projekt anlegen</MudButton>
+                        @if (_kind is QualityScopeKind.All or QualityScopeKind.Folder)
+                        {
+                            <MudButton Disabled="@_busy" OnClick="CreateSmartAsync" data-testid="quality-create-smart">Als intelligentes Projekt anlegen</MudButton>
+                        }
+                    }
+                </div>
+            }
+
+            @if (_selected is not null && _hits is not null)
+            {
+                <div class="cb-quality-hits" data-testid="quality-hits">
+                    <h3>@SelectedName: @(_hits.Count == 1 ? "1 Datei" : $"{_hits.Count} Dateien")</h3>
+                    <ul>
+                        @foreach (var hit in _hits.Take(HitLimit))
+                        {
+                            var h = hit;
+                            <li><a href="@ExplorerUrls.For(Folder(h.Location))" data-testid="quality-hit">@h.Location.RootName: @h.Location.RelativePath</a></li>
+                        }
+                    </ul>
+                    @if (_hits.Count > HitLimit)
+                    {
+                        <MudText Typo="Typo.caption" Class="cb-muted">… und @(_hits.Count - HitLimit) weitere (alle Dateien über „Als Projekt anlegen“).</MudText>
+                    }
+                </div>
+            }
+        </div>
+    </CenterContent>
+</WorkspaceFrame>
+
+@code {
+    private const int HitLimit = 200;
+
+    private readonly HashSet<string> _enabled = new(QualityDashboard.Checks.Select(c => c.Id), StringComparer.OrdinalIgnoreCase);
+    private IReadOnlyList<Project> _projects = [];
+    private QualityScopeKind _kind = QualityScopeKind.All;
+    private string _root = string.Empty;
+    private string _folder = string.Empty;
+    private string _projectId = string.Empty;
+    private QualityReport? _report;
+    private QualityScope _reportScope = QualityScope.Everything;
+    private string? _selected;
+    private IReadOnlyList<IndexEntry>? _hits;
+    private string? _error;
+    private bool _busy;
+
+    private int SelectionCount => ProjectAddLogic.LocationsOf(Workspace.Selection).Count;
+
+    private IFileAccessPolicy? Policy => Services.GetService<IFileAccessPolicy>();
+
+    private IEnumerable<string> RootNames => Policy?.Roots.Select(r => r.Name) ?? [];
+
+    private string SelectedName => FilterPresets.Find(_selected ?? string.Empty)?.Name ?? string.Empty;
+
+    private static double Percent(QualityTile tile) => tile.Percent;
+
+    private static FileLocation Folder(FileLocation file)
+    {
+        var slash = file.RelativePath.LastIndexOf('/');
+        return new FileLocation(file.RootName, slash < 0 ? string.Empty : file.RelativePath[..slash]);
+    }
+
+    protected override async Task OnInitializedAsync()
+    {
+        _root = RootNames.FirstOrDefault() ?? string.Empty;
+        try
+        {
+            var owner = Services.GetService<IUserContext>() is { } user ? await user.GetProjectOwnerAsync() : null;
+            _projects = [.. (await Store.GetProjectsAsync(owner, CancellationToken.None)).OrderBy(p => p.Name, StringComparer.CurrentCultureIgnoreCase)];
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            Logger.LogWarning(ex, "Loading projects for the quality dashboard failed");
+        }
+
+        await RefreshAsync();
+    }
+
+    private QualityDashboard Create() => new(
+        Services.GetRequiredService<ISmartProjectEvaluator>(),
+        Services.GetRequiredService<IMetadataIndex>(),
+        Services.GetRequiredService<IFileAccessPolicy>(),
+        Store,
+        Services.GetRequiredService<ISmartProjectService>());
+
+    private QualityScope CurrentScope() => _kind switch
+    {
+        QualityScopeKind.Folder => new QualityScope(QualityScopeKind.Folder, _root, _folder),
+        QualityScopeKind.Project => new QualityScope(QualityScopeKind.Project, ProjectId: Guid.TryParse(_projectId, out var id) ? id : Guid.Empty),
+        QualityScopeKind.Selection => new QualityScope(QualityScopeKind.Selection, Files: ProjectAddLogic.LocationsOf(Workspace.Selection)),
+        _ => QualityScope.Everything,
+    };
+
+    private IReadOnlyCollection<string> Enabled => [.. _enabled];
+
+    private void OnKindChanged(ChangeEventArgs e)
+    {
+        _kind = Enum.TryParse<QualityScopeKind>(e.Value?.ToString(), out var kind) ? kind : QualityScopeKind.All;
+    }
+
+    private async Task ToggleCheckAsync(string id, bool on)
+    {
+        if (on)
+        {
+            _enabled.Add(id);
+        }
+        else
+        {
+            _enabled.Remove(id);
+        }
+
+        if (_report is null)
+        {
+            return;
+        }
+
+        if (_selected is not null && !_enabled.Contains(_selected))
+        {
+            _selected = null;
+            _hits = null;
+        }
+
+        if (on)
+        {
+            await RefreshAsync(keepSelection: true); // the new tile needs its count
+        }
+        else
+        {
+            _report = _report with { Tiles = [.. _report.Tiles.Where(t => _enabled.Contains(t.Check.Id))] };
+        }
+    }
+
+    private async Task RefreshAsync() => await RefreshAsync(keepSelection: false);
+
+    private async Task RefreshAsync(bool keepSelection)
+    {
+        if (_kind == QualityScopeKind.Project && !Guid.TryParse(_projectId, out _))
+        {
+            _error = "Bitte ein Projekt wählen.";
+            _report = null;
+            return;
+        }
+
+        _busy = true;
+        _error = null;
+        if (!keepSelection)
+        {
+            _selected = null;
+            _hits = null;
+        }
+
+        await InvokeAsync(StateHasChanged);
+        try
+        {
+            _reportScope = CurrentScope();
+            _report = await Create().ComputeAsync(_reportScope, Enabled, CancellationToken.None);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            Logger.LogWarning(ex, "Quality dashboard failed");
+            _report = null;
+            _error = "Die Kennzahlen konnten nicht berechnet werden: " + ex.Message;
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
+
+    private async Task OpenAsync(string id)
+    {
+        _selected = id;
+        _hits = null;
+        try
+        {
+            _hits = await Create().GetHitsAsync(_reportScope, id, CancellationToken.None);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            Logger.LogWarning(ex, "Listing quality check {Check} failed", id);
+            _error = "Die Dateien konnten nicht geladen werden: " + ex.Message;
+        }
+    }
+
+    private async Task CreateProjectAsync()
+    {
+        await RunCreateAsync(async (dashboard, owner) =>
+            await dashboard.CreateProjectAsync(_reportScope, Enabled, "Qualität: Problemdateien " + DateTime.Now.ToString("yyyy-MM-dd HH:mm", System.Globalization.CultureInfo.InvariantCulture), owner, CancellationToken.None));
+    }
+
+    private async Task CreateCheckProjectAsync()
+    {
+        if (_selected is null)
+        {
+            return;
+        }
+
+        var check = _selected;
+        await RunCreateAsync(async (dashboard, owner) =>
+            await dashboard.CreateProjectForCheckAsync(_reportScope, check, "Qualität: " + SelectedName, owner, CancellationToken.None));
+    }
+
+    private async Task CreateSmartAsync()
+    {
+        if (_selected is null)
+        {
+            return;
+        }
+
+        var check = _selected;
+        await RunCreateAsync(async (dashboard, owner) =>
+            await dashboard.CreateSmartProjectForCheckAsync(_reportScope, check, owner, CancellationToken.None));
+    }
+
+    private async Task RunCreateAsync(Func<QualityDashboard, string?, Task<Project?>> create)
+    {
+        _busy = true;
+        try
+        {
+            var owner = Services.GetService<IUserContext>() is { } user ? await user.GetProjectOwnerAsync() : null;
+            var project = await create(Create(), owner);
+            if (project is null)
+            {
+                Ui.Notify("Keine Problemdateien gefunden – es wurde kein Projekt angelegt.", NotificationLevel.Info);
+                return;
+            }
+
+            Nav.NavigateTo("/projekt/" + project.Id);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            Logger.LogWarning(ex, "Creating the quality project failed");
+            await Ui.ShowErrorAsync("Qualitäts-Dashboard", "Das Projekt konnte nicht angelegt werden: " + ex.Message);
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
+}
