@@ -118,14 +118,18 @@ public sealed class WorkspaceState : IWorkspace, IAsyncDisposable
     private readonly IFileAccessPolicy? _policy;
     private readonly ILogger? _logger;
     private readonly SemaphoreSlim _persistGate = new(1, 1);
+    private readonly IServiceProvider? _services;
+    private ITagAndRenameService? _tagAndRename;
     private CancellationTokenSource? _persistCts;
     private bool _persistPending;
     private CancellationTokenSource? _loadCts;
     private int _generation;
 
     /// <summary>Creates the workspace.</summary>
-    public WorkspaceState(ITaggingService tagging, IMetadataFormatRegistry formats, ISettingsStore settings, IFileAccessPolicy? policy = null, ILogger<WorkspaceState>? logger = null)
+    public WorkspaceState(ITaggingService tagging, IMetadataFormatRegistry formats, ISettingsStore settings, IFileAccessPolicy? policy = null, ILogger<WorkspaceState>? logger = null, ITagAndRenameService? tagAndRename = null, IServiceProvider? services = null)
     {
+        _tagAndRename = tagAndRename;
+        _services = services;
         Tagging = tagging;
         Formats = formats;
         Settings = settings;
@@ -307,6 +311,23 @@ public sealed class WorkspaceState : IWorkspace, IAsyncDisposable
         RaiseChanged();
     }
 
+    private ITagAndRenameService? ResolveTagAndRename()
+    {
+        if (_tagAndRename is null && _services is not null)
+        {
+            try
+            {
+                _tagAndRename = TagAndRenameService.Create(_services);
+            }
+            catch (Exception ex) when (ex is NullReferenceException or InvalidOperationException)
+            {
+                _logger?.LogWarning(ex, "The rename-after-tagging service is not available");
+            }
+        }
+
+        return _tagAndRename;
+    }
+
     /// <inheritdoc />
     public async Task<FileResult> SaveCurrentAsync(bool force, ConversionConfirmResult? conversion, CancellationToken cancellationToken)
     {
@@ -357,7 +378,17 @@ public sealed class WorkspaceState : IWorkspace, IAsyncDisposable
             FileResult result;
             try
             {
-                result = await Tagging.SaveMetadataAsync(path, edited, CreateContext(conversion: conversion), cancellationToken, expected).ConfigureAwait(false);
+                var renameOptions = TagAndRenameService.FromSettings(Settings.Current);
+                if (renameOptions.Enabled && ResolveTagAndRename() is { } tagAndRename)
+                {
+                    // plan 07 §7.6: tags first (verified), then the rename; both steps are reported, the tag step stays when the rename fails
+                    var combined = await tagAndRename.SaveAndRenameAsync(path, edited, CreateContext(conversion: conversion), renameOptions, expected, cancellationToken).ConfigureAwait(false);
+                    result = combined.ToFileResult();
+                }
+                else
+                {
+                    result = await Tagging.SaveMetadataAsync(path, edited, CreateContext(conversion: conversion), cancellationToken, expected).ConfigureAwait(false);
+                }
             }
             catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
             {

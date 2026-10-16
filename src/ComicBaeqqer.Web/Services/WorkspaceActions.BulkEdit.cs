@@ -1,6 +1,7 @@
 using ComicBaeqqer.Core.BulkEdit;
 using ComicBaeqqer.Core.FileSystem;
 using ComicBaeqqer.Core.Results;
+using ComicBaeqqer.Tagging.Services;
 using ComicBaeqqer.Tagging.Batch;
 using ComicBaeqqer.Tagging.BulkEdit;
 using ComicBaeqqer.Web.Components.Editor;
@@ -128,6 +129,19 @@ public sealed partial class WorkspaceActions
             return;
         }
 
+        // plan 07 §7.6: combined preview (tag diff + new file names + warnings) when "Nach dem Speichern umbenennen" is on
+        var renameOptions = CurrentTagRenameOptions();
+        if (renameOptions.Enabled)
+        {
+            var resolved = await service.PreviewAsync(approved.Files, approved.Spec, context, CancellationToken.None).ConfigureAwait(false);
+            var skip = approved.ExcludedPaths.ToHashSet(StringComparer.Ordinal);
+            var inputs = resolved.Rows.Where(r => r.IsValid && !skip.Contains(r.Path)).Select(r => new TagRenameInput(r.Path, r.Result)).ToList();
+            if (inputs.Count > 0 && !await ConfirmTagRenameAsync(inputs, context, renameOptions).ConfigureAwait(false))
+            {
+                return;
+            }
+        }
+
         var fileSet = Workspace.FileSet;
         var projectId = fileSet?.Kind == FileSetKind.Project ? fileSet.ProjectId : null;
         var owner = Services.GetService<IUserContext>() is { } user ? await user.GetUserNameAsync().ConfigureAwait(false) : "";
@@ -140,7 +154,7 @@ public sealed partial class WorkspaceActions
             Title = $"Massenbearbeitung ({paths.Count} {(paths.Count == 1 ? "Datei" : "Dateien")})",
             Kind = BatchKind.BulkEdit,
             Paths = paths,
-            Run = (_, progress, ct) => service.ApplyAsync(jobId, approved.Files, approved.Spec, excluded, context, progress, ct),
+            Run = (list, progress, ct) => WithRenameStep((_, p, c) => service.ApplyAsync(jobId, approved.Files, approved.Spec, excluded, context, p, c), context, renameOptions)(list, progress, ct),
             Owner = owner,
             ProjectId = projectId,
         });

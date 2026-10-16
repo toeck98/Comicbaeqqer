@@ -1,0 +1,112 @@
+@* Gemeinsame Vorschau "Nach dem Speichern umbenennen" (Plan 07 §7.6): je Datei Tag-Änderungen (alt → neu), neuer Dateiname bzw. Zielordner
+   und Warnungen (zu lang, Kollision, ungültig, Nur-Lesen). Wird per IDialogService geöffnet; Parameter Request; schließt mit
+   MudDialog.Close(DialogResult.Ok(true)) oder Cancel(). Es wird nichts geschrieben, bevor "Speichern und umbenennen" gedrückt wurde. *@
+@using ComicBaeqqer.Tagging.Services
+@inject IServiceProvider Services
+@inject ILogger<TagRenamePreviewDialog> Logger
+
+<MudDialog>
+    <DialogContent>
+        @if (_loading)
+        {
+            <MudProgressLinear Indeterminate="true" Class="mb-2" data-testid="tagrename-loading" />
+        }
+
+        @if (_loadError is not null)
+        {
+            <MudAlert Severity="Severity.Error" Class="mb-2" data-testid="tagrename-load-error">Die Vorschau konnte nicht erstellt werden: @_loadError</MudAlert>
+        }
+
+        @if (_preview?.TemplateError is { } templateError)
+        {
+            <MudAlert Severity="Severity.Error" Class="mb-2" data-testid="tagrename-template-error">
+                Die Umbenennungsvorlage ist ungültig: @templateError<br />Es wird nichts gespeichert. Bitte die Vorlage korrigieren.
+            </MudAlert>
+        }
+
+        @if (_preview is { Items.Count: > 0 })
+        {
+            <div style="max-height:55vh;overflow:auto;">
+                <table style="width:100%;border-collapse:collapse;font-size:0.85rem;" data-testid="tagrename-table">
+                    <thead>
+                        <tr style="text-align:left;">
+                            <th>Datei</th>
+                            <th>Tag-Änderungen</th>
+                            <th>Neuer Name / Zielordner</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var item in _preview.Items)
+                        {
+                            <tr data-testid="tagrename-row" data-path="@item.Path" style="vertical-align:top;border-top:1px solid var(--mud-palette-lines-default);">
+                                <td style="max-width:220px;overflow:hidden;text-overflow:ellipsis;" title="@item.Path" data-testid="tagrename-file">@System.IO.Path.GetFileName(item.Path)</td>
+                                <td data-testid="tagrename-changes">
+                                    @if (item.TagChanges.Count == 0)
+                                    {
+                                        <span>(keine Tag-Änderung)</span>
+                                    }
+                                    else
+                                    {
+                                        @foreach (var change in item.TagChanges)
+                                        {
+                                            <div data-testid="tagrename-change">@TagRenamePreviewLogic.ChangeText(change)</div>
+                                        }
+                                    }
+                                </td>
+                                <td data-testid="tagrename-new">
+                                    @TagRenamePreviewLogic.NewNameText(item)
+                                    @foreach (var warning in item.Warnings)
+                                    {
+                                        <div style="color:var(--mud-palette-warning-darken, #b26a00);font-size:0.8rem;" data-testid="tagrename-warning" data-kind="@warning.Kind">@TagRenamePreviewLogic.WarningText(warning)</div>
+                                    }
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+            <MudText Typo="Typo.caption" Class="d-block mt-2" data-testid="tagrename-summary">@TagRenamePreviewLogic.Summary(_preview)</MudText>
+        }
+    </DialogContent>
+    <DialogActions>
+        <MudButton OnClick="Cancel" data-testid="tagrename-cancel">Abbrechen</MudButton>
+        <MudButton Color="Color.Primary" Variant="Variant.Filled" Disabled="@(!CanConfirm)" OnClick="Ok" data-testid="tagrename-ok">Speichern und umbenennen</MudButton>
+    </DialogActions>
+</MudDialog>
+
+@code {
+    private TagRenamePreview? _preview;
+    private string? _loadError;
+    private bool _loading = true;
+
+    /// <summary>Dialog instance (cascaded by MudBlazor).</summary>
+    [CascadingParameter]
+    private IMudDialogInstance MudDialog { get; set; } = default!;
+
+    /// <summary>Request.</summary>
+    [Parameter]
+    public TagRenamePreviewRequest Request { get; set; } = default!;
+
+    private bool CanConfirm => !_loading && _loadError is null && _preview is not null && TagRenamePreviewLogic.CanConfirm(_preview);
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            _preview = await TagAndRenameService.Create(Services).PreviewAsync(Request.Inputs, Request.Context, Request.Options, CancellationToken.None);
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Cannot build the combined tag and rename preview");
+            _loadError = ex.Message;
+        }
+        finally
+        {
+            _loading = false;
+        }
+    }
+
+    private void Ok() => MudDialog.Close(DialogResult.Ok(true));
+
+    private void Cancel() => MudDialog.Cancel();
+}

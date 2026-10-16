@@ -38,6 +38,28 @@
 </div>
 
 @code {
+    private ComicBaeqqer.Tagging.Settings.ISettingsStore? Settings => Services.GetService(typeof(ComicBaeqqer.Tagging.Settings.ISettingsStore)) as ComicBaeqqer.Tagging.Settings.ISettingsStore;
+
+    private bool RenameAfterSave => Settings?.Current.FileRename.RenameAfterTagging == true;
+
+    private async Task SetRenameAfterSaveAsync(bool value)
+    {
+        if (Settings is { } settings)
+        {
+            await UiStatePersistence.SaveAsync(settings, s => s.FileRename.RenameAfterTagging = value, Logger);
+            StateHasChanged();
+        }
+    }
+
+    private async Task SetRenameTemplateAsync(string? value)
+    {
+        if (Settings is { } settings)
+        {
+            await UiStatePersistence.SaveAsync(settings, s => s.FileRename.RenameAfterTaggingTemplate = value?.Trim() ?? "", Logger);
+            StateHasChanged();
+        }
+    }
+
     private ErrorBoundary? _boundary;
     private EditorSession? _session;
     private GenericMetadata? _lastLoaded;
@@ -95,6 +117,19 @@
                     <MudButton Variant="Variant.Text" Size="Size.Small" Disabled="@Workspace.IsBusy" OnClick="Workspace.ClearForm" data-testid="editor-clear">Formular leeren</MudButton>
                     <MudButton Variant="Variant.Text" Size="Size.Small" Color="Color.Error" Disabled="@(Workspace.IsBusy || ReadOnlyReason is not null)" title="@ReadOnlyReason" OnClick="() => RunAsync(Actions.RemoveTagsAsync)" data-testid="editor-remove-tags">Tags löschen</MudButton>
                 </div>
+                @if (Settings is not null)
+                {
+                    <div class="d-flex flex-wrap align-center mb-1" style="gap: 8px" data-testid="editor-rename-after">
+                        <MudCheckBox T="bool" Dense="true" Value="@RenameAfterSave" ValueChanged="SetRenameAfterSaveAsync" Label="Nach dem Speichern umbenennen"
+                                     title="Benennt die Datei nach dem Schreiben der Tags mit der Vorlage um; vorher erscheint eine gemeinsame Vorschau." data-testid="editor-rename-after-check" />
+                        @if (RenameAfterSave)
+                        {
+                            <MudTextField T="string" Variant="Variant.Outlined" Margin="Margin.Dense" Immediate="false" Style="max-width: 24rem"
+                                          Label="Eigene Vorlage (leer = Einstellungen)" Value="@Settings.Current.FileRename.RenameAfterTaggingTemplate"
+                                          ValueChanged="SetRenameTemplateAsync" data-testid="editor-rename-after-template" />
+                        }
+                    </div>
+                }
                 <MudTabs Outlined="true" TabPanelsClass="pa-2" KeepPanelsAlive="false">
                     <MudTabPanel Text="Details">
                         <DetailsTab Session="session" />
