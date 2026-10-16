@@ -93,8 +93,8 @@ Zuständigkeiten, Verträge und Regeln: `docs/IMPLEMENTATION-PLAN.md`.
 | Paket | Inhalt | Status |
 |---|---|---|
 | E1 | Änderungsprotokoll: Speicher, Protokollierung aller Schreibwege, Papierkorb, größenbasierte Aufbewahrung | fertig (f41b4a9) – Abweichungen in docs/contract-changes/change-log.md (eine DI-Zeile, AppSettings.History, optionale Konstruktorparameter). Offen: UI, Wiederherstellung (E2), Seitenoperationen (E3), automatische Job-Scopes im Web-JobService |
-| E2 | Verlauf-/Protokoll-Oberfläche, Wiederherstellen ganz/feldweise | offen |
-| E3 | Seitenoperationen im Archiv (entfernen/hinzufügen/ersetzen/verschieben) | offen |
+| E2 | Verlauf-/Protokoll-Oberfläche, Wiederherstellen ganz/feldweise | fertig (6bc0e90). Abweichungen: HistoryRestoreService nicht in der eingefrorenen DI-Datei registriert (Create(IServiceProvider)); entfernte Bilder landen mangels Seitenoperationen im Ordner „<Archiv> (Papierkorb)“, Umbenennen/Verschieben nicht rücknehmbar (docs/contract-changes/history-ui-E2.md). |
+| E3 | Seitenoperationen im Archiv (entfernen/hinzufügen/ersetzen/verschieben) | fertig (65bd35d). Nur Core/Tagging, keine Oberfläche (Plan 7.8/7.9); additive Änderungen an E1-Dateien in docs/contract-changes/page-operations.md. |
 | E4 | Cover austauschen/hinzufügen inkl. UI | offen |
 | E5 | Bildbereinigung Kern (Fingerabdrücke, Black-/Whitelist, Erkennung, Bereinigungsjob) | offen |
 | E6 | Bildprüfung-Oberfläche, Listenverwaltung | offen |
@@ -133,3 +133,5 @@ Die Paketzahl ist eine Schätzung und wird nach dem Pilot (P1) angepasst.
 **Stand 16.10.2026 (Nach R5):** Welle R5 gemerged, 4142 Tests (4140 erfolgreich, 2 übersprungen), 3 Läufe (1 sporadischer Fehler in einem Lauf), Build ohne Warnungen. Offen: M6.
 
 **Stand 16.10.2026 (Nach E1/E7):** Welle E1, E7 gemerged, 4308 Tests (4306 erfolgreich, 2 übersprungen), 3 Läufe (2 grün, 1 sporadischer Fehler in ExplorerPageTests.ListTilesToggleSwitchesTheView), Build ohne Warnungen. Offen: E2–E6, E8–E14, R6.
+
+**Stand 16.10.2026 (Nach E2/E3):** Welle E2, E3 gemerged, 4393 Tests (4392 erfolgreich, 1 übersprungen), 3 Läufe (1 grün, 2 mit je einem anderen sporadischen Web.Tests-Fehler: ProjectPageTests.CsvExportFailureIsShown, SmartProjectComponentTests.SmartProjectPageOffersFilterEditingAndConversionInsteadOfRemoval), Build ohne Warnungen. Offen: E4–E6, E8–E14, R6.
