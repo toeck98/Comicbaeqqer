@@ -1,4 +1,5 @@
 using ComicBaeqqer.Core.Metadata;
+using ComicBaeqqer.Core.Text;
 
 namespace ComicBaeqqer.Core.Cbl;
 
@@ -39,6 +40,125 @@ public sealed record CblOptions
 public static class CblTransformer
 {
     /// <summary>Returns a transformed copy of <paramref name="metadata"/>.</summary>
-    public static GenericMetadata Apply(GenericMetadata metadata, CblOptions options) =>
-        throw new NotImplementedException("core-templates-renamer: see docs/spec/07-renamer-cbl-cli-settings.md §2, C-1, C-2, C-3");
+    public static GenericMetadata Apply(GenericMetadata metadata, CblOptions options)
+    {
+        ArgumentNullException.ThrowIfNull(metadata);
+        ArgumentNullException.ThrowIfNull(options);
+        var md = metadata.Clone();
+
+        if (options.AssumeLoneCreditIsPrimary)
+        {
+            FindLone(md, ["writer"], out var writer, out _);
+            if (writer is not null)
+            {
+                writer.Primary = true;
+            }
+
+            FindLone(md, ["artist"], out var artist, out var artistCount);
+            if (artist is not null)
+            {
+                artist.Primary = true;
+            }
+            else if (artistCount == 0)
+            {
+                FindLone(md, ["penciler", "penciller"], out var penciller, out _);
+                if (penciller is not null)
+                {
+                    // C-2: the penciller keeps its original primary flag; only the "Artist" credit is added.
+                    md.AddCredit(penciller.Person, "Artist", true);
+                }
+            }
+        }
+
+        if (options.CopyCharactersToTags)
+        {
+            md.Tags.AddRange(md.Characters.ToList());
+        }
+
+        if (options.CopyTeamsToTags)
+        {
+            md.Tags.AddRange(md.Teams.ToList());
+        }
+
+        if (options.CopyLocationsToTags)
+        {
+            md.Tags.AddRange(md.Locations.ToList());
+        }
+
+        if (options.CopyStoryArcsToTags)
+        {
+            md.Tags.AddRange(md.StoryArcs.ToList());
+        }
+
+        if (options.CopyNotesToComments && md.Notes is not null)
+        {
+            AppendNotes(md);
+        }
+
+        if (options.CopyWebLinkToComments)
+        {
+            foreach (var link in md.WebLinks)
+            {
+                AppendLine(md, link.Raw);
+            }
+        }
+
+        return md;
+    }
+
+    /// <summary>Finds the single credit of the given roles (null if none or more than one) and counts matches (capped at 2).</summary>
+    private static void FindLone(GenericMetadata md, string[] roles, out Credit? lone, out int count)
+    {
+        lone = null;
+        count = 0;
+        foreach (var c in md.Credits)
+        {
+            if (Array.IndexOf(roles, UnicodeText.CaseFold(c.Role)) >= 0)
+            {
+                count++;
+                lone = c;
+            }
+
+            if (count > 1)
+            {
+                lone = null;
+                break;
+            }
+        }
+    }
+
+    private static void AppendNotes(GenericMetadata md)
+    {
+        var notes = md.Notes!;
+        if (md.Description is null)
+        {
+            md.Description = notes;
+            return;
+        }
+
+        // C-3: the separator is only appended together with text; containment is checked on trimmed text.
+        if (notes.Trim().Length == 0 || md.Description.Contains(notes.Trim(), StringComparison.Ordinal))
+        {
+            return;
+        }
+
+        md.Description += "\n\n" + notes;
+    }
+
+    private static void AppendLine(GenericMetadata md, string? url)
+    {
+        url = url?.Trim();
+        if (string.IsNullOrEmpty(url))
+        {
+            return;
+        }
+
+        // Whole-line containment (https://x/1 is not contained in a line holding https://x/12).
+        if (md.Description is not null && md.Description.Split('\n').Any(l => l.Trim() == url))
+        {
+            return;
+        }
+
+        md.Description = md.Description is null ? url : md.Description + "\n\n" + url;
+    }
 }
