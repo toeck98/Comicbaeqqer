@@ -106,7 +106,7 @@ Zuständigkeiten, Verträge und Regeln: `docs/IMPLEMENTATION-PLAN.md`.
 | E12 | Cover-Vergleich nebeneinander | fertig (0904ae3). Offen: IssueSelectionDialog nicht eingebunden (Request ohne Dateipfad); gemerkte Cover-Wahl nur im Speicher (geht beim Neustart verloren, persistent bräuchte neuen DI-Dienst) |
 | E13 | Dubletten-Finder | fertig (9dba817). Seite /dubletten. Abweichungen: Tag-Übernahme bricht bei unlesbaren Tags ab; Cover-Vergleich als eigene Nebeneinander-Ansicht statt CoverCompare-Dialog; Entfernen als Job mit eigener JobId im Änderungsprotokoll (nicht IJobService). Browsertest offen (R6) |
 | E14 | Einstellungen „Speicher & Verlauf“ mit Verbrauchsanzeige | fertig (e739ef2). Tab StorageTab (/settings?tab=storage), Footer-Anzeige StorageIndicator, Bereinigung mit Rückfrage |
-| R6 | Review M6 | offen |
+| R6 | Review M6 | fertig (8f9ed1c). Browsertest M6 bestanden; behoben: veraltetes Prüf-Badge, Seitenoperationen im Änderungsprotokoll als „Sonstiges“, überlappende Dublettengruppen, Cover-Schutz bei Entfernen. Offen: Papierkorb-Wiederherstellung eines Bildes legt es in „(Papierkorb)“-Ordner statt Seite einzufügen, keine Gesamt-Rücknahme für Bild-Entfernen, Versions-Restore mit force kann veraltete Seitenliste bringen, Index behält Einträge fehlender Dateien; Smart-Filter, Lückenbericht und Einzelfeld-Restore nur per Unit-Tests geprüft |
 
 Die Paketzahl ist eine Schätzung und wird nach dem Pilot (P1) angepasst.
 
@@ -145,3 +145,5 @@ Die Paketzahl ist eine Schätzung und wird nach dem Pilot (P1) angepasst.
 **Stand 16.10.2026 (Nach E12/E14):** Welle E12, E14 gemerged, 4754 Tests (4753 erfolgreich bzw. 1 übersprungen), 3 Läufe, in jedem Lauf der bekannte Lastfehler SqliteOnlineCacheTests.Clear_WhileOtherOperationsRun_DoesNotThrow ("database is locked", einzeln 3x grün, Online-Code unverändert), einmal zusätzlich BulkEditorComponentTests.ClearModeTouchesTheFieldWithoutAValue; Build ohne Warnungen. Offen: E13, R6.
 
 **Stand 16.10.2026 (Nach E6/E13):** Welle E6, E13 gemerged, 4911 Tests (4910 erfolgreich, 1 übersprungen), 3 Läufe grün, Build ohne Warnungen. Browsertest beider Oberflächen bleibt für R6.
+
+**Stand 16.10.2026 (Nach R6):** Welle R6 gemerged (M6 reviewed), 4915 Tests (4914 erfolgreich, 1 übersprungen), 3 Läufe (2 grün, 1 sporadischer Einzelfehler unter Last), Build ohne Warnungen.
