@@ -63,7 +63,7 @@ public sealed class TagRenameWebTests : EditorWorkspaceTestBase
         await workspace.SaveCurrentAsync(false, null, Ct);
 
         await Tagging.Received(1).SaveMetadataAsync(Arg.Any<string>(), Arg.Any<GenericMetadata>(), Arg.Any<TaggingContext>(), Arg.Any<CancellationToken>(), Arg.Any<FileVersion?>());
-        await service.DidNotReceiveWithAnyArgs().SaveAndRenameAsync(default!, default!, default!, default!, default, default);
+        await service.DidNotReceiveWithAnyArgs().SaveAndRenameAsync(default!, default!, default!, default!, default, Ct);
     }
 
     [Fact]

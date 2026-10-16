@@ -99,9 +99,9 @@ Zuständigkeiten, Verträge und Regeln: `docs/IMPLEMENTATION-PLAN.md`.
 | E5 | Bildbereinigung Kern (Fingerabdrücke, Black-/Whitelist, Erkennung, Bereinigungsjob) | offen |
 | E6 | Bildprüfung-Oberfläche, Listenverwaltung | offen |
 | E7 | Intelligente Projekte (freie Filter) | fertig (2c73379) – Abweichungen in docs/contract-changes/tagging-data-E7.md (DI-Zeile, neue Properties an IndexEntry/Project, geänderter Schema-Test). Offen: Reindex bestehender Zeilen im Hintergrund; Feld „Status der letzten Aktion“ nur mit im Projekt gespeicherten Status |
-| E8 | Qualitäts-Dashboard | offen |
+| E8 | Qualitäts-Dashboard | fertig (c76470e) – Seite /qualitaet, 13 Prüfungen, Projekt aus Problemdateien; Auswahl nicht persistiert, Ordner-Scope "nicht indexiert" näherungsweise |
 | E9 | Lücken-Report | offen |
-| E10 | Umbenennen beim Taggen | offen |
+| E10 | Umbenennen beim Taggen | fertig (5ddb5ed) – TagAndRenameService; kein eigener Protokolleintrag fürs Umbenennen (nicht rücknehmbar), Auto-Tag nur mit Bestätigung, Dialog nur per Logiktests |
 | E11 | Tastatur-Schnellbearbeitung | offen |
 | E12 | Cover-Vergleich nebeneinander | offen |
 | E13 | Dubletten-Finder | offen |
@@ -135,3 +135,5 @@ Die Paketzahl ist eine Schätzung und wird nach dem Pilot (P1) angepasst.
 **Stand 16.10.2026 (Nach E1/E7):** Welle E1, E7 gemerged, 4308 Tests (4306 erfolgreich, 2 übersprungen), 3 Läufe (2 grün, 1 sporadischer Fehler in ExplorerPageTests.ListTilesToggleSwitchesTheView), Build ohne Warnungen. Offen: E2–E6, E8–E14, R6.
 
 **Stand 16.10.2026 (Nach E2/E3):** Welle E2, E3 gemerged, 4393 Tests (4392 erfolgreich, 1 übersprungen), 3 Läufe (1 grün, 2 mit je einem anderen sporadischen Web.Tests-Fehler: ProjectPageTests.CsvExportFailureIsShown, SmartProjectComponentTests.SmartProjectPageOffersFilterEditingAndConversionInsteadOfRemoval), Build ohne Warnungen. Offen: E4–E6, E8–E14, R6.
+
+**Stand 16.10.2026 (Nach E8/E10):** Welle E8, E10 gemerged, 4451 Tests (4450 erfolgreich, 1 übersprungen), 3 Läufe (1 grün, 2 mit je einem anderen sporadischen Fehler: SqliteOnlineCacheTests.Clear_WhileOtherOperationsRun_DoesNotThrow, ExplorerPageTests.UnknownFolderAndTraversalShowAnErrorInsteadOfCrashing), Build ohne Warnungen. Offen: E4–E6, E9, E11–E14, R6.
