@@ -10,7 +10,7 @@ internal static class OriginalParserImpl
 {
     private const RegexOptions Ci = RegexOptions.IgnoreCase | RegexOptions.CultureInvariant;
     private const string VolumeRegex = @"v(?:|ol|olume)\.?\s?";
-    private static readonly TimeSpan Timeout = TimeSpan.FromSeconds(2);
+    private static readonly TimeSpan Timeout = TimeSpan.FromMilliseconds(250); // R3: a single timeout aborts the whole parse; keep each call well below 1 s (KI-REQ-08)
 
     private static readonly Regex DoubleDash = new("--.*", RegexOptions.CultureInvariant, Timeout);
     private static readonly Regex DoubleUnderscore = new("__.*", RegexOptions.CultureInvariant, Timeout);

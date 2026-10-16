@@ -11,6 +11,9 @@ namespace ComicBaeqqer.Core.FilenameParsing;
 /// </summary>
 public sealed class FilenameParser : IFilenameParser
 {
+    /// <summary>Longest file name that is parsed (R3); longer input yields an empty result with an error.</summary>
+    internal const int MaxFileNameLength = 4096;
+
     private readonly ILogger<FilenameParser> _logger;
     private LexerKeywords? _keywords;
     private int _fn2DictWarned;
@@ -35,6 +38,12 @@ public sealed class FilenameParser : IFilenameParser
         if (string.IsNullOrEmpty(fileName))
         {
             return new FilenameParseResult(new FilenameInfo());
+        }
+
+        if (fileName.Length > MaxFileNameLength)
+        {
+            // Real file names are at most 255 characters; beyond the cap the token-list algorithms degrade quadratically (KI-REQ-08).
+            return new FilenameParseResult(new FilenameInfo(), "File name too long to parse");
         }
 
         _logger.LogTrace("Parsing {FileName}", fileName);

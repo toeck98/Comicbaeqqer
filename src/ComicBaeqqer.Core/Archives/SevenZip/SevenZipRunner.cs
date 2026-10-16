@@ -217,7 +217,52 @@ public sealed class SevenZipRunner : ISevenZipRunner
         var target = Path.GetFullPath(targetDirectory);
         Directory.CreateDirectory(target);
         var trimmed = target.Length > 3 ? target.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar) : target;
-        var raw = await ExecAsync(["x", "-aoa", "-spd", "-o" + trimmed, "--", archivePath], null, archivePath, MaxTextOutputBytes, cancellationToken).ConfigureAwait(false);
+
+        // R3: the listed sizes come from the (untrusted) archive headers; a lying archive would fill the disk before
+        // VerifyExtraction runs. Watch the real size while 7-Zip is running and stop the process tree when it grows past the limit.
+        using var watchdogCts = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+        var exceeded = 0;
+        var watchdog = Task.Run(async () =>
+        {
+            try
+            {
+                while (!watchdogCts.IsCancellationRequested)
+                {
+                    await Task.Delay(100, watchdogCts.Token).ConfigureAwait(false);
+                    if (ApproximateSize(target, limit) > limit)
+                    {
+                        Volatile.Write(ref exceeded, 1);
+                        watchdogCts.Cancel();
+                        return;
+                    }
+                }
+            }
+            catch (OperationCanceledException)
+            {
+                // finished or cancelled
+            }
+        });
+
+        RawResult raw;
+        try
+        {
+            raw = await ExecAsync(["x", "-aoa", "-spd", "-o" + trimmed, "--", archivePath], null, archivePath, MaxTextOutputBytes, watchdogCts.Token).ConfigureAwait(false);
+        }
+        catch (OperationCanceledException) when (Volatile.Read(ref exceeded) == 1 && !cancellationToken.IsCancellationRequested)
+        {
+            throw new SevenZipException(archivePath, SevenZipErrorKind.SuspiciousArchive, $"Archive '{archivePath}' is suspicious: extracted size exceeds the limit of {limit} bytes");
+        }
+        finally
+        {
+            watchdogCts.Cancel();
+            await watchdog.ConfigureAwait(false);
+        }
+
+        if (Volatile.Read(ref exceeded) == 1)
+        {
+            throw new SevenZipException(archivePath, SevenZipErrorKind.SuspiciousArchive, $"Archive '{archivePath}' is suspicious: extracted size exceeds the limit of {limit} bytes");
+        }
+
         Throw(raw.ExitCode, archivePath, raw.Stderr, Encoding.UTF8.GetString(raw.Stdout));
         VerifyExtraction(archivePath, target, limit);
     }
@@ -335,6 +380,30 @@ public sealed class SevenZipRunner : ISevenZipRunner
         {
             throw new SevenZipException(archivePath, SevenZipErrorKind.NotAvailable, $"Cannot process '{archivePath}': {_status.Message ?? "7-Zip is not available"}");
         }
+    }
+
+    /// <summary>Sum of file sizes below <paramref name="directory"/>, stops counting once above <paramref name="stopAbove"/>; tolerant of files that vanish.</summary>
+    private static long ApproximateSize(string directory, long stopAbove)
+    {
+        long total = 0;
+        try
+        {
+            var options = new EnumerationOptions { RecurseSubdirectories = true, AttributesToSkip = 0, IgnoreInaccessible = true };
+            foreach (var file in new DirectoryInfo(directory).EnumerateFiles("*", options))
+            {
+                total += file.Length;
+                if (total > stopAbove)
+                {
+                    break;
+                }
+            }
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            // the directory is being written to; try again on the next tick
+        }
+
+        return total;
     }
 
     private void VerifyExtraction(string archivePath, string target, long limit)
