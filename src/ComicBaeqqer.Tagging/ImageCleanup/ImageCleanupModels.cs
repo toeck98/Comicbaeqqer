@@ -195,7 +195,10 @@ public sealed record CleanupOptions
     /// <summary>Plan and report only, change nothing.</summary>
     public bool DryRun { get; init; }
 
-    /// <summary>Keep at least this many pages (default 3); other files go to the check list.</summary>
+    /// <summary>
+    /// Keep at least this many pages (default 3); other files go to the check list. The setting
+    /// <c>History.MinPagesAfterPageEdit</c> of the page operations is a second, independent lower bound (the larger value wins).
+    /// </summary>
     public int MinimumPages { get; init; } = 3;
 
     /// <summary>The user agreed to convert CBR files to CBZ first (default false: such files are only reported).</summary>

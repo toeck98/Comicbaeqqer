@@ -158,8 +158,18 @@ public sealed partial class ImageCleanupService(
         ArgumentNullException.ThrowIfNull(options);
         var jobId = Guid.NewGuid();
         var results = new List<CleanupFileResult>();
-        var black = await lists.ListAsync(ImageListKind.Blacklist, cancellationToken).ConfigureAwait(false);
-        var white = await lists.ListAsync(ImageListKind.Whitelist, cancellationToken).ConfigureAwait(false);
+        IReadOnlyList<ImageListEntry> black;
+        IReadOnlyList<ImageListEntry> white;
+        try
+        {
+            black = await lists.ListAsync(ImageListKind.Blacklist, cancellationToken).ConfigureAwait(false);
+            white = await lists.ListAsync(ImageListKind.Whitelist, cancellationToken).ConfigureAwait(false);
+        }
+        catch (OperationCanceledException)
+        {
+            return new CleanupResult(jobId, [.. paths.Select(p => new CleanupFileResult(p, CleanupOutcome.Cancelled, [], $"Cancelled before '{p}' was processed."))], true);
+        }
+
         var cancelled = false;
         using var scope = ChangeLogContext.Push(new ChangeLogScope { JobId = jobId });
         for (var i = 0; i < paths.Count; i++)
