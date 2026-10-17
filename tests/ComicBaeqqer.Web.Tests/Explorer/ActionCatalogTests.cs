@@ -66,11 +66,11 @@ public sealed class ActionCatalogTests
     }
 
     [Theory]
-    [InlineData("Datei", "save,rename,convert,copy-path,show-in-explorer")]
+    [InlineData("Datei", "save,rename,convert,move-to-library,move-folder-to-library,copy-path,show-in-explorer")]
     [InlineData("Online", "search-online,search-literal,auto-identify,auto-tag,set-covers-online")]
     [InlineData("Tags", "parse-filename,cbl-transform,copy-tags,remove-tags,show-history")]
     [InlineData("Seiten und Cover", "replace-cover,edit-pages,clean-images")]
-    [InlineData("Projekt", "add-to-project,remove-from-project")]
+    [InlineData("Projekt", "add-to-project,move-project-to-library,remove-from-project")]
     [InlineData("Prüfen", "find-duplicates,check-quality,gap-report")]
     public void GroupsContainTheActionsOfThePlan(string groupName, string ids)
     {

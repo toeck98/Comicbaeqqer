@@ -87,6 +87,28 @@ public static class JobsText
         return System.IO.Path.GetFileName(path.TrimEnd(System.IO.Path.DirectorySeparatorChar, System.IO.Path.AltDirectorySeparatorChar)) is { Length: > 0 } name ? name : path;
     }
 
+    /// <summary>
+    /// Target hint of a result whose file moved to another folder: the last two folder names, e.g. "Comics/Saga" (null if the folder did not change).
+    /// Used to show "source -> target" for filing into the library without exposing absolute paths.
+    /// </summary>
+    public static string? TargetHint(string? path, string? newPath)
+    {
+        if (string.IsNullOrEmpty(path) || string.IsNullOrEmpty(newPath))
+        {
+            return null;
+        }
+
+        var from = System.IO.Path.GetDirectoryName(path);
+        var to = System.IO.Path.GetDirectoryName(newPath);
+        if (string.IsNullOrEmpty(to) || string.Equals(from, to, StringComparison.OrdinalIgnoreCase))
+        {
+            return null;
+        }
+
+        var parts = to.Split(['/', '\\'],StringSplitOptions.RemoveEmptyEntries);
+        return string.Join('/', parts.TakeLast(2));
+    }
+
     /// <summary>Hides absolute paths of the job in a message (file names only).</summary>
     public static string? HidePaths(string? message, JobSnapshot job)
     {

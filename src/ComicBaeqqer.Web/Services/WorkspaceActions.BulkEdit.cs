@@ -36,6 +36,31 @@ public sealed partial class WorkspaceActions
         try
         {
             var journal = Services.GetService<IUndoJournal>();
+            if (await HasFilingMovesAsync(jobId).ConfigureAwait(false))
+            {
+                // Filed into the library (plan 09 9.1): the files go back first, then (if the job also wrote tags) the tags are restored.
+                var filingTitle = Jobs.Get(jobId)?.Title ?? "In Bibliothek verschieben";
+                if (!await Ui.ConfirmAsync("Rückgängig", $"'{filingTitle}' wird rückgängig gemacht: Die verschobenen Dateien kommen an ihren alten Ort zurück (ersetzte Dateien bleiben im Papierkorb). Fortfahren?", "Rückgängig machen", "Abbrechen").ConfigureAwait(false))
+                {
+                    return;
+                }
+
+                var movedBack = await UndoFilingAsync(jobId).ConfigureAwait(false);
+                if (movedBack && journal is not null && await HasTagEntriesAsync(jobId).ConfigureAwait(false))
+                {
+                    var tags = await journal.UndoAsync(jobId, ConfirmChangedAsync, null, CancellationToken.None).ConfigureAwait(false);
+                    var restoredTags = tags.Results.Count(r => r.Status == OperationStatus.Success);
+                    Ui.Notify($"Rückgängig: {restoredTags} Datei(en) wiederhergestellt.", NotificationLevel.Success);
+                }
+
+                if (Workspace.Current is not null)
+                {
+                    await Workspace.ReloadCurrentAsync(CancellationToken.None).ConfigureAwait(false);
+                }
+
+                return;
+            }
+
             if (journal is null || !journal.CanUndo(jobId))
             {
                 await Ui.ShowMessageAsync("Rückgängig", "Für diesen Auftrag gibt es kein Rückgängig-Journal mehr.", Severity.Warning).ConfigureAwait(false);

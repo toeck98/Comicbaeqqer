@@ -164,12 +164,14 @@ public sealed partial class WorkspaceActions
             return;
         }
         var owner = Services.GetService<IUserContext>() is { } user ? await user.GetUserNameAsync().ConfigureAwait(false) : "";
+        var jobId = Guid.NewGuid();
         var job = Jobs.Enqueue(new JobRequest
         {
+            Id = jobId,
             Title = $"Auto-Tag ({paths.Count} {(paths.Count == 1 ? "Datei" : "Dateien")})",
             Kind = BatchKind.AutoTag,
             Paths = paths,
-            Run = (list, progress, ct) => WithRenameStep(WithCoverStep((l, p, c) => operation.RunAsync(l, batch, p, c), coverOptions), batch.Context, renameOptions)(list, progress, ct),
+            Run = (list, progress, ct) => WithLibraryStep(WithRenameStep(WithCoverStep((l, p, c) => operation.RunAsync(l, batch, p, c), coverOptions), batch.Context, renameOptions), batch.Context, jobId, start.MoveToLibrary)(list, progress, ct),
             Owner = owner,
             ProjectId = projectId,
         });
@@ -191,7 +193,9 @@ public sealed partial class WorkspaceActions
         {
             if (Services.GetService<ISettingsStore>() is { } settings)
             {
-                await settings.SaveAsync(AutoTagOptionsBuilder.WithPersistedDefaults(settings.Current, start.Options), CancellationToken.None).ConfigureAwait(false);
+                var updated = AutoTagOptionsBuilder.WithPersistedDefaults(settings.Current, start.Options);
+                updated.Library.MoveAfterAutoTag = start.MoveToLibrary; // like the other switches: the choice is the default of the next run
+                await settings.SaveAsync(updated, CancellationToken.None).ConfigureAwait(false);
             }
         }
         catch (Exception ex)
@@ -262,6 +266,11 @@ public sealed partial class WorkspaceActions
         if (job.State == JobState.Cancelled)
         {
             text = "Der Auto-Tag wurde abgebrochen.\n" + text;
+        }
+
+        if (!string.IsNullOrEmpty(job.Result?.Message) && job.Result.Message.StartsWith("In die Bibliothek", StringComparison.Ordinal))
+        {
+            text += "\n" + job.Result.Message;
         }
 
         await Workspace.ReloadCurrentAsync(CancellationToken.None).ConfigureAwait(false);

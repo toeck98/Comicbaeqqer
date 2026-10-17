@@ -112,6 +112,7 @@ Bitte die Optionen wählen und mit „Starten“ den Auto-Tag beginnen.</MudText
         <label class="d-block"><input type="checkbox" checked="@_splitWords" @onchange="e => _splitWords = e.Value is true" data-testid="opt-split-words" /> Wörter in Dateinamen trennen, z. B. „judgedredd“ zu „judge dredd“ (experimentell)</label>
         <label class="d-block"><input type="checkbox" checked="@_numberSuffices" @onchange="e => _numberSuffices = e.Value is true" data-testid="opt-number-suffices" /> Nummer genügt: keine Cover-Kontrolle bei eindeutiger Heftnummer</label>
         <label class="d-block"><input type="checkbox" checked="@_compareAll" @onchange="e => _compareAll = e.Value is true" data-testid="opt-compare-all" /> Ohne Heftnummer: Cover mit allen Heften des Volumes vergleichen (langsamer)</label>
+        <label class="d-block" title="@(_libraryConfigured ? "Dateien mit Status Erfolg, die alle Pflichtfelder haben und deren Ziel frei ist, werden nach dem Taggen in den Zielordner der Bibliothek verschoben." : "Zuerst unter Einstellungen › Ablage einen Zielordner festlegen.")"><input type="checkbox" checked="@(_moveToLibrary && _libraryConfigured)" disabled="@(!_libraryConfigured)" @onchange="e => _moveToLibrary = e.Value is true" data-testid="opt-move-library" /> Nach Auto-Tag in Bibliothek verschieben</label>
         <div class="d-flex align-center mt-1" style="gap:8px;">
             <label class="d-flex align-center" title="Der Serien-Suchbegriff gilt für alle ausgewählten Archive. Alle Archive sollten zur selben Serie gehören."><input type="checkbox" checked="@_specifySearch" @onchange="e => _specifySearch = e.Value is true" data-testid="opt-specify" /> &nbsp;Seriensuche für alle festlegen:</label>
             <input type="text" style="flex:1;padding:4px;" disabled="@(!_specifySearch)" value="@_searchString" @oninput="e => _searchString = e.Value?.ToString() ?? string.Empty" aria-label="Seriensuche" data-testid="opt-search-string" />
@@ -179,6 +180,8 @@ Bitte die Optionen wählen und mit „Starten“ den Auto-Tag beginnen.</MudText
     private bool _splitWords;
     private bool _numberSuffices;
     private bool _compareAll;
+    private bool _moveToLibrary;
+    private bool _libraryConfigured;
     private bool _specifySearch;
     private string _searchString = "";
     private int _threshold = 91;
@@ -239,6 +242,8 @@ Bitte die Optionen wählen und mit „Starten“ den Auto-Tag beginnen.</MudText
         _splitWords = false;
         _numberSuffices = !s.AutoTag.RequireCoverConfirmation;
         _compareAll = s.AutoTag.CompareAllCoversWhenNoNumber;
+        _libraryConfigured = s.Library.Targets.Count > 0;
+        _moveToLibrary = s.Library.MoveAfterAutoTag;
         _threshold = Math.Clamp(s.IssueIdentifier.SeriesMatchIdentifyThreshold, 1, 100);
         _seriesTemplate = _seriesTemplateInitial = s.AutoTag.SeriesNameTemplate ?? "";
         _folderRows = [.. Request.Folders.DistinctBy(f => f.ToString(), StringComparer.Ordinal).Select(f => new FolderRow { Folder = f })];
@@ -500,7 +505,7 @@ Bitte die Optionen wählen und mit „Starten“ den Auto-Tag beginnen.</MudText
             SeriesNameStripTemplates = [.. _rememberedTemplates.Append(_seriesTemplateInitial).Where(t => t.Length > 0).Distinct(StringComparer.Ordinal)],
         };
         var options = AutoTagOptionsBuilder.Build(SettingsStore.Current, values);
-        MudDialog.Close(DialogResult.Ok(new AutoTagStartResult(options, _remember && _scope == IdentificationScope.FixedVolumes && RememberLabel is not null, _rememberTemplate && RememberLabel is not null)));
+        MudDialog.Close(DialogResult.Ok(new AutoTagStartResult(options, _remember && _scope == IdentificationScope.FixedVolumes && RememberLabel is not null, _rememberTemplate && RememberLabel is not null, _moveToLibrary && _libraryConfigured)));
     }
 
     private void Cancel() => MudDialog.Cancel();

@@ -71,6 +71,15 @@ public interface IWorkspaceActions
 
     /// <summary>Asks the dirty question if needed; true = continue (saved or discarded).</summary>
     Task<bool> ConfirmLeaveCurrentAsync();
+
+    /// <summary>"In Bibliothek verschieben" for the selected files (plan 09 section 9.1): preview dialog, then a job.</summary>
+    Task MoveToLibraryAsync();
+
+    /// <summary>"Serie fertig": files all comics of a download folder (with sub folders) into the library (preview dialog, then a job).</summary>
+    Task MoveFolderToLibraryAsync(ComicBaeqqer.Core.FileSystem.FileLocation folder);
+
+    /// <summary>Files all comics of the open project into the library (preview dialog, then a job).</summary>
+    Task MoveProjectToLibraryAsync();
 }
 
 /// <summary>Default <see cref="IWorkspaceActions"/> (module web-explorer-editor).</summary>

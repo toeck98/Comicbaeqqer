@@ -140,6 +140,13 @@ public static class ContextMenuBuilder
             Entry("folder-add-project", "Ordner zu Projekt hinzufügen", Icons.Material.Filled.PlaylistAdd, () => ops.AddToProjectAsync(folder, false), projectBlock),
             Entry("folder-add-project-sub", "Ordner mit Unterordnern zu Projekt hinzufügen", Icons.Material.Filled.PlaylistAddCheck, () => ops.AddToProjectAsync(folder, true), projectBlock),
             ContextMenuItem.Separator,
+            .. (ops.IsDownloadArea(folder)
+                ? new[]
+                {
+                    Entry("folder-to-library", "Serie fertig: in Bibliothek verschieben", Icons.Material.Filled.MoveToInbox, () => ops.MoveToLibraryAsync(folder), ops.LibraryBlockReason(folder)),
+                    ContextMenuItem.Separator,
+                }
+                : []),
             Entry("folder-auto-tag", "Auto-Tag für den Ordner", Icons.Material.Filled.AutoFixHigh, () => ops.AutoTagAsync(folder), writeBlock ?? keyBlock),
             Entry("folder-clean-images", "Bildbereinigung für den Ordner", Icons.Material.Filled.CleaningServices, () => ops.CleanImagesAsync(folder), writeBlock),
             Entry("folder-duplicates", "Dubletten im Ordner suchen", Icons.Material.Filled.FileCopy, () => ops.DuplicatesAsync(folder)),
@@ -220,6 +227,20 @@ public sealed class FolderMenuActions
 
     /// <summary>True when remembered volume ids can be stored.</summary>
     public bool VolumeStoreAvailable => _services.GetService<IVolumeAssignmentStore>() is not null;
+
+    /// <summary>True when the folder is a download folder or lies below one (the "Serie fertig" entry is offered there).</summary>
+    public bool IsDownloadArea(FileLocation folder) =>
+        _services.GetService<ComicBaeqqer.Tagging.Settings.ISettingsStore>() is { } settings
+        && new ComicBaeqqer.Tagging.Settings.LibraryFolderMap(settings.Current.Library).IsInDownloadArea(folder);
+
+    /// <summary>Why the folder cannot be filed into the library (no target folder, read-only share), or null.</summary>
+    public string? LibraryBlockReason(FileLocation folder) =>
+        _services.GetService<ComicBaeqqer.Tagging.Settings.ISettingsStore>() is { } settings && settings.Current.Library.Targets.Count == 0
+            ? "Kein Zielordner festgelegt (Einstellungen › Ablage)."
+            : WriteBlockReason(folder);
+
+    /// <summary>Files all comics of the download folder into the library (preview dialog, then a job).</summary>
+    public Task MoveToLibraryAsync(FileLocation folder) => _services.GetRequiredService<IWorkspaceActions>().MoveFolderToLibraryAsync(folder);
 
     /// <summary>Why files in the folder cannot be written (read-only share), or null.</summary>
     public string? WriteBlockReason(FileLocation folder) =>

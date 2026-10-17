@@ -1,0 +1,292 @@
+@* In Bibliothek verschieben (module tagging-services/web, package D2; docs/plans/09-ablage-serienzusatz-formate.md section 9.1).
+   Opened through WorkspaceActions (IDialogService); parameter Request (LibraryFilingRequest); closes with
+   MudDialog.Close(DialogResult.Ok<LibraryFilingResult>(...)) or MudDialog.Cancel().
+   Preview source -> target grouped by series, readiness check (required fields configurable), conflict choices per row, warnings,
+   category switch per series, own filing template. Rows that are not ready start deselected. *@
+@using ComicBaeqqer.Core.FileSystem
+@using ComicBaeqqer.Tagging.Library
+@inject ILibraryFilingService Filing
+@inject IWorkspace Workspace
+@inject ISettingsStore SettingsStore
+@inject IFileAccessPolicy Policy
+@inject ILogger<LibraryFilingDialog> Logger
+@implements IDisposable
+
+<MudDialog>
+    <DialogContent>
+        <MudText Typo="Typo.body2" Class="mb-2" data-testid="filing-header">@Request.Title in die Bibliothek verschieben. Die Ablage richtet sich nach der Vorlage unter dem Zielordner der Kategorie.</MudText>
+
+        <div class="d-flex align-center mb-2" style="gap:8px;flex-wrap:wrap;">
+            <label for="filing-template">Ablage-Vorlage:</label>
+            <input id="filing-template" type="text" style="flex:1;min-width:260px;padding:4px;" value="@_template" @onchange="OnTemplateChanged" aria-label="Ablage-Vorlage" data-testid="filing-template" />
+            <MudButton Size="Size.Small" Variant="Variant.Text" OnClick="ResetTemplate" data-testid="filing-template-reset">Standard</MudButton>
+        </div>
+        <fieldset style="border:1px solid var(--mud-palette-lines-default);padding:6px;margin-bottom:8px;" data-testid="filing-required">
+            <legend>Pflichtfelder (sonst „nicht bereit“)</legend>
+            @foreach (var field in FilingFields.All)
+            {
+                var id = field;
+                <label class="mr-3"><input type="checkbox" checked="@_required.Contains(id)" @onchange="e => ToggleRequired(id, e.Value is true)" data-testid="@($"filing-required-{id}")" /> @LibraryFilingLogic.FieldName(id)</label>
+            }
+        </fieldset>
+
+        @if (_loading)
+        {
+            <MudProgressLinear Indeterminate="true" Class="mb-2" data-testid="filing-loading" />
+        }
+
+        @if (_preview?.TemplateError is { } templateError)
+        {
+            <MudAlert Severity="Severity.Error" Class="mb-2" data-testid="filing-template-error">Die Ablage-Vorlage ist ungültig: @templateError</MudAlert>
+        }
+
+        @if (_loadError is not null)
+        {
+            <MudAlert Severity="Severity.Error" Class="mb-2" data-testid="filing-load-error">Die Vorschau konnte nicht erstellt werden: @_loadError</MudAlert>
+        }
+
+        @if (_preview is { Rows.Count: > 0 })
+        {
+            <div style="max-height:50vh;overflow:auto;" data-testid="filing-groups">
+                @foreach (var group in LibraryFilingLogic.Group(_preview))
+                {
+                    <div class="mb-2" data-testid="filing-group" data-series="@group.Series">
+                        <div class="d-flex align-center" style="gap:8px;">
+                            <strong data-testid="filing-group-title">@group.Title</strong>
+                            <span class="mud-text-secondary" style="font-size:0.8rem;">@group.SelectedCount von @group.Rows.Count</span>
+                            <select aria-label="Kategorie der Serie" value="@group.Rows[0].Category" @onchange="e => SetCategory(group, e.Value?.ToString() ?? string.Empty)" data-testid="filing-group-category">
+                                @foreach (var category in LibraryFilingLogic.Categories(group.Rows[0].Category))
+                                {
+                                    <option value="@category" selected="@(category == group.Rows[0].Category)">@LibraryFilingLogic.CategoryName(category)</option>
+                                }
+                            </select>
+                        </div>
+                        <table style="width:100%;border-collapse:collapse;font-size:0.85rem;">
+                            <tbody>
+                                @foreach (var row in group.Rows)
+                                {
+                                    <tr data-testid="filing-row" data-path="@row.Source" data-ready="@row.Ready" data-conflict="@row.Conflict" style="@(row.CanRun ? "" : "background:var(--mud-palette-error-hover,rgba(244,67,54,.12));")">
+                                        <td style="width:24px;">
+                                            <input type="checkbox" disabled="@(!row.CanRun)" checked="@(row.Selected && row.CanRun)" @onchange="e => Toggle(row.Source, e.Value is true)" aria-label="Verschieben" data-testid="filing-include" />
+                                        </td>
+                                        <td title="@Display(row.Source)" style="max-width:260px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;" data-testid="filing-source">@Display(row.Source)</td>
+                                        <td style="width:20px;">→</td>
+                                        <td title="@(row.Target is null ? "" : Display(row.Target))" style="max-width:320px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;" data-testid="filing-target">@(row.Target is null ? "–" : Display(row.Target))</td>
+                                        <td data-testid="filing-status">
+                                            @if (row.Error is not null)
+                                            {
+                                                <div style="color:var(--mud-palette-error);" data-testid="filing-error">@ErrorText(row)</div>
+                                            }
+                                            @if (!row.Ready)
+                                            {
+                                                <div style="color:var(--mud-palette-warning-darken,#b26a00);" data-testid="filing-not-ready">@LibraryFilingLogic.NotReadyText(row)</div>
+                                            }
+                                            @foreach (var warning in row.Warnings.Where(w => w.Code != FilingWarnings.NoTargetFolder || row.Error is null))
+                                            {
+                                                <div style="color:var(--mud-palette-warning-darken,#b26a00);font-size:0.8rem;" data-testid="filing-warning" data-code="@warning.Code">@LibraryFilingLogic.WarningText(warning)</div>
+                                            }
+                                            @if (row.Conflict != FilingConflict.None)
+                                            {
+                                                <div data-testid="filing-conflict">@LibraryFilingLogic.ConflictText(row.Conflict)</div>
+                                                <select aria-label="Bei vorhandenem Ziel" value="@row.Resolution" @onchange="e => SetResolution(row.Source, e.Value?.ToString() ?? string.Empty)" data-testid="filing-resolution">
+                                                    @foreach (var option in LibraryFilingLogic.ResolutionsFor(row.Conflict))
+                                                    {
+                                                        <option value="@option" selected="@(option == row.Resolution)">@LibraryFilingLogic.ResolutionText(option)</option>
+                                                    }
+                                                </select>
+                                            }
+                                        </td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                }
+            </div>
+            <MudText Typo="Typo.caption" Class="d-block mt-2" data-testid="filing-summary">@LibraryFilingLogic.Summary(_preview)</MudText>
+        }
+        else if (!_loading && _loadError is null && _preview is not null)
+        {
+            <MudText Typo="Typo.body2" data-testid="filing-empty">Es sind keine Dateien zum Verschieben vorhanden.</MudText>
+        }
+
+        <div class="mt-2">
+            <label class="d-block"><input type="checkbox" checked="@_removeEmpty" @onchange="e => _removeEmpty = e.Value is true" data-testid="filing-remove-empty" /> Leere Download-Unterordner danach entfernen</label>
+            <label class="d-block"><input type="checkbox" checked="@_companions" @onchange="e => _companions = e.Value is true" data-testid="filing-companions" /> Begleitdateien im Serienordner (z. B. cover.jpg, series.json) mitnehmen</label>
+        </div>
+    </DialogContent>
+    <DialogActions>
+        <MudButton OnClick="Cancel" data-testid="filing-cancel">Abbrechen</MudButton>
+        <MudButton Color="Color.Primary" Variant="Variant.Filled" Disabled="@(!CanRun)" OnClick="Ok" data-testid="filing-ok">Verschieben</MudButton>
+    </DialogActions>
+</MudDialog>
+
+@code {
+    private readonly Dictionary<string, bool> _selection = new(StringComparer.Ordinal);
+    private readonly Dictionary<string, FilingResolution> _resolutions = new(StringComparer.Ordinal);
+    private readonly Dictionary<string, string> _categories = new(StringComparer.Ordinal);
+    private readonly HashSet<string> _required = new(StringComparer.Ordinal);
+    private FilingPreview? _preview;
+    private string _template = "";
+    private string _defaultTemplate = "";
+    private string? _loadError;
+    private bool _loading;
+    private bool _removeEmpty;
+    private bool _companions;
+    private CancellationTokenSource? _cts;
+
+    /// <summary>Dialog instance (cascaded by MudBlazor).</summary>
+    [CascadingParameter]
+    private IMudDialogInstance MudDialog { get; set; } = default!;
+
+    /// <summary>Request (set by the opener).</summary>
+    [Parameter]
+    public LibraryFilingRequest Request { get; set; } = default!;
+
+    private bool CanRun => !_loading && _preview is { TemplateError: null } && _loadError is null && _preview.Selected.Any();
+
+    protected override async Task OnInitializedAsync()
+    {
+        var settings = SettingsStore.Current;
+        _defaultTemplate = string.IsNullOrWhiteSpace(settings.Library.FilingTemplate) ? settings.FileRename.Template : settings.Library.FilingTemplate;
+        _template = _defaultTemplate;
+        foreach (var field in settings.Library.RequiredFields)
+        {
+            _required.Add(field);
+        }
+
+        _removeEmpty = settings.Library.RemoveEmptyFolders;
+        _companions = settings.Library.TakeCompanionFiles;
+        await LoadAsync();
+    }
+
+    private async Task LoadAsync()
+    {
+        _cts?.Cancel();
+        _cts = new CancellationTokenSource();
+        var token = _cts.Token;
+        _loading = true;
+        _loadError = null;
+        try
+        {
+            var request = new FilingRequest
+            {
+                Context = Workspace.CreateContext(),
+                Template = _template,
+                RequiredFields = [.. FilingFields.All.Where(_required.Contains)],
+                CategoryOverrides = _categories.Count == 0 ? null : new Dictionary<string, string>(_categories),
+            };
+            var fresh = await Filing.PreviewAsync(Request.Paths, request, token);
+            _preview = LibraryFilingLogic.Carry(fresh, _selection, _resolutions);
+        }
+        catch (OperationCanceledException)
+        {
+            // dialog closed or superseded by a newer preview
+        }
+        catch (Exception ex)
+        {
+            Logger.LogWarning(ex, "Filing preview failed");
+            _loadError = ex.Message;
+            _preview = null;
+        }
+        finally
+        {
+            _loading = false;
+        }
+    }
+
+    private async Task OnTemplateChanged(ChangeEventArgs e)
+    {
+        _template = e.Value?.ToString() ?? string.Empty;
+        await LoadAsync();
+    }
+
+    private async Task ResetTemplate()
+    {
+        _template = _defaultTemplate;
+        await LoadAsync();
+    }
+
+    private async Task ToggleRequired(string field, bool on)
+    {
+        if (on)
+        {
+            _required.Add(field);
+        }
+        else
+        {
+            _required.Remove(field);
+        }
+
+        // Readiness changed: rows start with the default selection again (ready = selected), explicit choices are dropped.
+        _selection.Clear();
+        await LoadAsync();
+    }
+
+    private async Task SetCategory(FilingGroup group, string category)
+    {
+        foreach (var row in group.Rows)
+        {
+            _categories[row.Source] = category;
+        }
+
+        await LoadAsync();
+    }
+
+    private void Toggle(string source, bool include)
+    {
+        _selection[source] = include;
+        Recarry();
+    }
+
+    private void SetResolution(string source, string value)
+    {
+        if (Enum.TryParse<FilingResolution>(value, out var resolution))
+        {
+            _resolutions[source] = resolution;
+            Recarry();
+        }
+    }
+
+    private void Recarry()
+    {
+        if (_preview is not null)
+        {
+            _preview = LibraryFilingLogic.Carry(_preview, _selection, _resolutions);
+        }
+    }
+
+    private string Display(string path)
+    {
+        var shown = Policy.ToDisplayPath(path);
+        return string.IsNullOrEmpty(shown) ? path : shown;
+    }
+
+    private static string ErrorText(FilingRow row) => row.Error switch
+    {
+        null => "",
+        var e when e.Contains("template", StringComparison.OrdinalIgnoreCase) => "Die Vorlage ist ungültig.",
+        var e when e.StartsWith("No target folder", StringComparison.Ordinal) => "Für die Kategorie ist kein Zielordner festgelegt.",
+        var e when e.Contains("read-only", StringComparison.OrdinalIgnoreCase) => "Das Ziel liegt in einer Nur-Lesen-Freigabe.",
+        var e when e.Contains("too long", StringComparison.OrdinalIgnoreCase) => "Der Name oder Pfad ist zu lang.",
+        var e when e.Contains("not found", StringComparison.OrdinalIgnoreCase) => "Die Datei existiert nicht mehr.",
+        var e => e,
+    };
+
+    private void Ok()
+    {
+        if (_preview is not null)
+        {
+            MudDialog.Close(DialogResult.Ok(new LibraryFilingResult(_preview, _removeEmpty, _companions)));
+        }
+    }
+
+    private void Cancel() => MudDialog.Cancel();
+
+    /// <inheritdoc />
+    public void Dispose()
+    {
+        _cts?.Cancel();
+        _cts?.Dispose();
+    }
+}

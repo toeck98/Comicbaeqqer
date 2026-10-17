@@ -285,6 +285,29 @@ public sealed class ActionCatalog : IActionCatalog
         return needsSevenZip && !c.SevenZipAvailable ? ActionAvailability.No(NoSevenZip) : ActionAvailability.Yes;
     });
 
+    private ActionAvailability LibraryConfigured() =>
+        _settings.Current.Library.Targets.Count == 0
+            ? ActionAvailability.No("Kein Zielordner festgelegt (Einstellungen › Ablage).")
+            : ActionAvailability.Yes;
+
+    private ActionAvailability FolderToLibraryRule()
+    {
+        if (_workspace.FileSet is not { Kind: FileSetKind.Folder, Folder: { } folder })
+        {
+            return ActionAvailability.No("Nur in einer Ordneransicht.");
+        }
+
+        if (!new LibraryFolderMap(_settings.Current.Library).IsInDownloadArea(folder))
+        {
+            return ActionAvailability.No("Der Ordner liegt nicht in einem Download-Ordner.");
+        }
+
+        return LibraryConfigured();
+    }
+
+    private Task FolderToLibraryAsync() =>
+        _workspace.FileSet is { Kind: FileSetKind.Folder, Folder: { } folder } ? _actions.MoveFolderToLibraryAsync(folder) : Task.CompletedTask;
+
     private Task Go(string url)
     {
         _nav.NavigateTo(url);
@@ -326,6 +349,8 @@ public sealed class ActionCatalog : IActionCatalog
             new("save", "Speichern", Icons.Material.Filled.Save, f, sel, Shortcuts.KeysOf(ShortcutAction.Save), false, Writable, _ => _actions.SaveAsync(), "Save"),
             new("rename", "Umbenennen", Icons.Material.Filled.DriveFileRenameOutline, f, sel, null, false, Writable, _ => _actions.RenameAsync(), "Rename"),
             new("convert", "Als CBZ exportieren/konvertieren", Icons.Material.Filled.Archive, f, sel, null, false, ConvertRule, _ => _actions.ConvertAsync(), "Convert", "Export", "CBZ"),
+            new("move-to-library", "In Bibliothek verschieben", Icons.Material.Filled.DriveFileMove, f, sel, null, false, c => Then(Writable(c), () => LibraryConfigured()), _ => _actions.MoveToLibraryAsync(), "Move to library", "Bibliothek", "Ablage", "Serie fertig"),
+            new("move-folder-to-library", "Serie fertig: Ordner in Bibliothek verschieben", Icons.Material.Filled.MoveToInbox, f, ActionScope.Folder, null, false, _ => FolderToLibraryRule(), _ => FolderToLibraryAsync(), "Move folder to library", "Download-Ordner", "Ablage"),
             new("copy-path", "Pfad kopieren", Icons.Material.Filled.Link, f, sel, null, false, NeedsSelection, _ => _actions.CopyPathAsync(), "Copy path"),
             new("show-in-explorer", "Im Explorer zeigen", Icons.Material.Filled.OpenInNew, f, single, null, false,
                 c => Then(NeedsSingle(c), () => c.Selection[0].Location is null ? ActionAvailability.No("Der Speicherort der Datei ist unbekannt.") : ActionAvailability.Yes),
@@ -348,6 +373,8 @@ public sealed class ActionCatalog : IActionCatalog
             new("clean-images", "Bilder bereinigen", Icons.Material.Filled.CleaningServices, p, sel, null, true, c => Then(NeedsSelection(c), () => Writable(c)), _ => Go("/bildbereinigung"), "Image cleanup", "Bildbereinigung"),
 
             new("add-to-project", "Zu Projekt hinzufügen", Icons.Material.Filled.PlaylistAdd, pr, sel, "Strg+P", false, NeedsSelection, _ => _actions.AddToProjectAsync(false), "Add to project"),
+            new("move-project-to-library", "Projekt in Bibliothek verschieben", Icons.Material.Filled.DriveFileMove, pr, ActionScope.Project, null, false,
+                c => c.ProjectId is null ? ActionAvailability.No("Nur in einer Projektansicht.") : LibraryConfigured(), _ => _actions.MoveProjectToLibraryAsync(), "Move project to library", "Bibliothek"),
             new("remove-from-project", "Aus Projekt entfernen", Icons.Material.Filled.PlaylistRemove, pr, ActionScope.Project, null, false,
                 c => c.ProjectId is null
                     ? ActionAvailability.No("Nur in einer Projektansicht.")

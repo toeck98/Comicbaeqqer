@@ -347,6 +347,52 @@ public sealed class AutoTagStartDialogTests : DialogTestBase
 
         Assert.Equal(IdentificationScope.Auto, (await Start(task)).Scope);
     }
+
+    // ---- plan 09 9.1: "Nach Auto-Tag in Bibliothek verschieben" ----
+
+    private void LibraryConfigured() => Settings.Library.Targets = [new LibraryTargetSetting { Category = "comic", Root = "Comics", Path = "Bibliothek" }];
+
+    [Fact]
+    public async Task MoveToLibrarySwitchIsOffByDefaultAndTheResultSaysSo()
+    {
+        LibraryConfigured();
+        var task = Open();
+
+        Assert.False(El("opt-move-library").HasAttribute("checked"));
+        El("start-ok").Click();
+
+        Assert.False((await task)!.MoveToLibrary);
+    }
+
+    [Fact]
+    public async Task MoveToLibrarySwitchStartsWithTheSettingAndCanBeChangedPerRun()
+    {
+        LibraryConfigured();
+        Settings.Library.MoveAfterAutoTag = true;
+        var task = Open();
+        Assert.True(El("opt-move-library").HasAttribute("checked"));
+
+        El("opt-move-library").Change(false);
+        El("start-ok").Click();
+        Assert.False((await task)!.MoveToLibrary);
+
+        var second = Open();
+        El("opt-move-library").Change(true);
+        El("start-ok").Click();
+        Assert.True((await second)!.MoveToLibrary);
+    }
+
+    [Fact]
+    public async Task MoveToLibrarySwitchIsDisabledAndOffWithoutATargetFolder()
+    {
+        Settings.Library.MoveAfterAutoTag = true;
+        var task = Open();
+
+        Assert.True(El("opt-move-library").HasAttribute("disabled"));
+        Assert.False(El("opt-move-library").HasAttribute("checked"));
+        El("start-ok").Click();
+        Assert.False((await task)!.MoveToLibrary);
+    }
 }
 
 /// <summary>Option mapping, summary texts and remembering (pure logic behind the auto-tag dialogs).</summary>

@@ -2,6 +2,7 @@
 @* Settings tab "Ablage" (module web-dialogs-projects; docs/plans/09-ablage-serienzusatz-formate.md section 9.1): any number of download folders and
    exactly one target folder (library) per category (Comics, Manga). Folders are chosen with the folder picker; the store validates on save
    (share exists, target folders in writable shares). CONTRACT: parameters Settings (editable clone) and Validation. *@
+@using ComicBaeqqer.Web.Components.Library
 @inject IDialogLauncher Dialogs
 
 <div data-testid="library-tab">
@@ -53,9 +54,43 @@
             }
         </div>
     }
+
+    <MudDivider Class="my-3" />
+    <MudText Typo="Typo.subtitle2" Class="mb-1">Verschieben in die Bibliothek</MudText>
+    <MudText Typo="Typo.caption" Class="d-block mb-1">Die Ablage-Vorlage bestimmt Unterordner und Dateiname unter dem Zielordner (gleiche Vorlagensprache wie beim Umbenennen, z. B. {publisher}/{series} ({volume})/{series} #{issue} ({year})). Leer = die Umbenennen-Vorlage.</MudText>
+    <div class="d-flex align-center mb-2" style="gap:8px;">
+        <label for="library-filing-template">Ablage-Vorlage:</label>
+        <input id="library-filing-template" type="text" style="flex:1;padding:4px;" placeholder="@Settings.FileRename.Template" value="@Settings.Library.FilingTemplate" @onchange="e => Settings.Library.FilingTemplate = e.Value?.ToString() ?? string.Empty" data-testid="library-filing-template" />
+    </div>
+    <fieldset style="border:1px solid var(--mud-palette-lines-default);padding:6px;margin-bottom:8px;" data-testid="library-required-fields">
+        <legend>Pflichtfelder (fehlt eines, gilt die Datei als „nicht bereit“)</legend>
+        @foreach (var field in FilingFields.All)
+        {
+            var id = field;
+            <label class="mr-3"><input type="checkbox" checked="@Settings.Library.RequiredFields.Contains(id)" @onchange="e => ToggleRequired(id, e.Value is true)" data-testid="@($"library-required-{id}")" /> @LibraryFilingLogic.FieldName(id)</label>
+        }
+    </fieldset>
+    <label class="d-block"><input type="checkbox" checked="@Settings.Library.RemoveEmptyFolders" @onchange="e => Settings.Library.RemoveEmptyFolders = e.Value is true" data-testid="library-remove-empty" /> Leere Download-Unterordner nach dem Verschieben entfernen</label>
+    <label class="d-block"><input type="checkbox" checked="@Settings.Library.TakeCompanionFiles" @onchange="e => Settings.Library.TakeCompanionFiles = e.Value is true" data-testid="library-companions" /> Begleitdateien im Serienordner (z. B. cover.jpg, series.json) mitnehmen</label>
+    <label class="d-block"><input type="checkbox" checked="@Settings.Library.MoveAfterAutoTag" @onchange="e => Settings.Library.MoveAfterAutoTag = e.Value is true" data-testid="library-move-after-autotag" /> Nach Auto-Tag in Bibliothek verschieben (Vorgabe für den Auto-Tag-Dialog)</label>
 </div>
 
 @code {
+    private void ToggleRequired(string field, bool on)
+    {
+        var current = Settings.Library.RequiredFields.ToList();
+        if (on && !current.Contains(field))
+        {
+            current.Add(field);
+        }
+        else if (!on)
+        {
+            current.Remove(field);
+        }
+
+        Settings.Library.RequiredFields = FilingFields.Clean(current);
+    }
+
     private async Task AddDownloadAsync()
     {
         var picked = await Dialogs.ShowFolderPickerAsync(new FolderPickerRequest("Download-Ordner wählen", null, false));

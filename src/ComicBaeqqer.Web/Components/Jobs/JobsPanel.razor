@@ -90,7 +90,13 @@
                                     @foreach (var result in job.Results.Take(MaxShownResults))
                                     {
                                         <tr data-testid="job-result">
-                                            <td title="@JobsText.DisplayName(result.Path)">@JobsText.DisplayName(result.NewPath ?? result.Path)</td>
+                                            <td title="@JobsText.DisplayName(result.Path)">
+                                                @JobsText.DisplayName(result.NewPath ?? result.Path)
+                                                @if (JobsText.TargetHint(result.Path, result.NewPath) is { } hint)
+                                                {
+                                                    <div class="mud-text-secondary" style="font-size:0.8rem;" data-testid="job-result-target">von „@JobsText.DisplayName(result.Path)“ nach @hint</div>
+                                                }
+                                            </td>
                                             <td><MudChip T="string" Size="Size.Small" Color="@ResultColor(result.Status)">@JobsText.StatusLabel(result.Status)</MudChip></td>
                                             <td>@JobsText.HidePaths(result.Message, job)</td>
                                         </tr>
