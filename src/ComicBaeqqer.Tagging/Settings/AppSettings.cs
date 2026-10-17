@@ -63,6 +63,9 @@ public sealed class AppSettings
     /// <summary>UI state and dialog flags (groups "internal" and "Dialog Flags", spec 07 §7.3.4/§7.3.12) – server-wide in v1.</summary>
     public UiSettings Ui { get; set; } = new();
 
+    /// <summary>Download folders and library target folders ("Ablage", docs/plans/09-ablage-serienzusatz-formate.md 9.1).</summary>
+    public LibrarySettings Library { get; set; } = new();
+
     /// <summary>Deep copy (JSON round trip; complete).</summary>
     public AppSettings Clone() =>
         JsonSerializer.Deserialize<AppSettings>(JsonSerializer.Serialize(this, SerializerOptions), SerializerOptions) ?? new AppSettings();

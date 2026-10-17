@@ -1,0 +1,6 @@
+.cb-library-icon {
+    display: inline-flex;
+    align-items: center;
+    margin-left: 4px;
+    color: var(--mud-palette-primary);
+}

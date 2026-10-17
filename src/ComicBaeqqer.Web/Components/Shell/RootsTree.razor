@@ -86,9 +86,18 @@ else
     }
     private FileLocation? _revealed;
     private bool _disposed;
+    private LibraryFolderMap _library = new(null);
+    private ISettingsStore? _settings;
 
     protected override void OnInitialized()
     {
+        _settings = Services.GetService(typeof(ISettingsStore)) as ISettingsStore;
+        _library = LibraryText.MapOf(_settings);
+        if (_settings is not null)
+        {
+            _settings.Changed += OnSettingsChanged;
+        }
+
         foreach (var root in Browser.GetRoots())
         {
             _roots.Add(new Node(new FileLocation(root.Name, ""), root.Name) { ReadOnly = root.ReadOnly, Unavailable = !root.Available });
@@ -104,7 +113,7 @@ else
     protected override async Task OnParametersSetAsync() => await RevealCurrentAsync();
 
     private RenderFragment NodeView(Node node, int depth) => @<div role="treeitem" aria-expanded="@(node.Expanded ? "true" : "false")">
-        <div class="cb-tree-row @(IsCurrent(node) ? "current" : "")" style="padding-left:@(depth * 16)px" data-cb-ctx="@(node.Unavailable || node.Locked ? null : "folder-tree:" + node.Location)">
+        <div class="cb-tree-row @(IsCurrent(node) ? "current" : "") @(_library.IsInDownloadArea(node.Location) ? "cb-download-area" : "")" style="padding-left:@(depth * 16)px" data-cb-ctx="@(node.Unavailable || node.Locked ? null : "folder-tree:" + node.Location)">
             @if (node.Unavailable || node.Locked)
             {
                 <span class="cb-tree-toggle"></span>
@@ -130,6 +139,7 @@ else
                 <MudIcon Icon="@(node.Location.RelativePath.Length == 0 && node.ReadOnly ? Icons.Material.Filled.Lock : Icons.Material.Filled.Folder)" Size="Size.Small"
                          Title="@(node.ReadOnly && node.Location.RelativePath.Length == 0 ? "Schreibgeschützte Freigabe" : null)" />
                 <a class="cb-tree-name" href="@ExplorerUrls.For(node.Location)">@node.Name</a>
+                <LibraryFolderIcon Location="node.Location" />
                 <button type="button" class="cb-rowmore" title="Weitere Aktionen" aria-label="Weitere Aktionen" data-testid="tree-more" tabindex="-1"
                         @onclick="e => OpenMoreAsync(node, e)" @onclick:stopPropagation="true">⋮</button>
             }
@@ -230,6 +240,27 @@ else
         node.Expanded = true;
     }
 
+    private void OnSettingsChanged(object? sender, AppSettings settings)
+    {
+        if (_disposed)
+        {
+            return;
+        }
+
+        _ = InvokeAsync(() =>
+        {
+            _library = new LibraryFolderMap(settings.Library);
+            try
+            {
+                StateHasChanged();
+            }
+            catch (ObjectDisposedException)
+            {
+                // circuit gone
+            }
+        });
+    }
+
     private void OnWorkspaceChanged()
     {
         if (_disposed)
@@ -260,5 +291,9 @@ else
         }
 
         Workspace.Changed -= OnWorkspaceChanged;
+        if (_settings is not null)
+        {
+            _settings.Changed -= OnSettingsChanged;
+        }
     }
 }

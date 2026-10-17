@@ -154,6 +154,24 @@ internal static partial class SettingsValidationText
             return $"Der Zielordner ist nicht erlaubt: {notAllowed.Groups[1].Value}";
         }
 
+        var shareMissing = ShareNotConfiguredRegex().Match(message);
+        if (shareMissing.Success)
+        {
+            return $"Die Freigabe „{shareMissing.Groups[1].Value}“ ist nicht eingerichtet.";
+        }
+
+        var shareReadOnly = ShareReadOnlyRegex().Match(message);
+        if (shareReadOnly.Success)
+        {
+            return $"Die Freigabe „{shareReadOnly.Groups[1].Value}“ ist schreibgeschützt; ein Zielordner muss beschreibbar sein.";
+        }
+
+        var category = CategoryTwiceRegex().Match(message);
+        if (category.Success)
+        {
+            return $"Für die Kategorie „{Components.Shell.LibraryText.CategoryName(category.Groups[1].Value)}“ ist mehr als ein Zielordner festgelegt.";
+        }
+
         const string notValidated = "The settings could not be validated:";
         return message switch
         {
@@ -161,6 +179,11 @@ internal static partial class SettingsValidationText
             "The template must not be empty." => "Die Vorlage darf nicht leer sein.",
             "A metadata source must be selected." => "Es muss eine Metadatenquelle ausgewählt sein.",
             "The target folder must not contain '..'." => "Der Zielordner darf kein „..“ enthalten.",
+            "The folder path must not contain '..'." => "Der Ordnerpfad darf kein „..“ enthalten.",
+            "A folder must be selected." => "Es muss ein Ordner gewählt werden.",
+            "The folder is used twice." => "Dieser Ordner ist doppelt eingetragen.",
+            "The category must not be empty." => "Die Kategorie darf nicht leer sein.",
+            "A folder must not be both a download folder and a target folder." => "Ein Ordner kann nicht zugleich Download-Ordner und Zielordner sein.",
             "The URL must not be empty." => "Die Adresse darf nicht leer sein.",
             "The value must be an absolute http(s) URL." => "Der Wert muss eine absolute http(s)-Adresse sein.",
             _ when message.StartsWith(notValidated, StringComparison.Ordinal) => "Die Einstellungen konnten nicht geprüft werden: " + message[notValidated.Length..].Trim(),
@@ -176,6 +199,15 @@ internal static partial class SettingsValidationText
 
     [GeneratedRegex(@"^The metadata source '(.*)' is not registered\.$")]
     private static partial Regex NotRegisteredRegex();
+
+    [GeneratedRegex(@"^The share '(.*)' is not configured\.$")]
+    private static partial Regex ShareNotConfiguredRegex();
+
+    [GeneratedRegex(@"^The share '(.*)' is read-only\.$")]
+    private static partial Regex ShareReadOnlyRegex();
+
+    [GeneratedRegex(@"^The category '(.*)' has more than one target folder\.$")]
+    private static partial Regex CategoryTwiceRegex();
 
     [GeneratedRegex(@"^The target folder is not allowed: (.*)\.$")]
     private static partial Regex NotAllowedRegex();

@@ -1,18 +1,109 @@
-@* Zielordner wählen (module web-explorer-editor). Spec: docs/plans/02-dateiexplorer.md (Ordner-Auswahldialog nur für Zielordner).
+@* Ordner wählen (module web-explorer-editor). Spec: docs/plans/02-dateiexplorer.md (Ordner-Auswahldialog), docs/plans/09 section 9.1 (Rollen-Symbole).
    CONTRACT (frozen): opened only via IDialogLauncher; parameter Request (FolderPickerRequest); closes with
    MudDialog.Close(DialogResult.Ok<FolderPickerResult>(...)) or MudDialog.Cancel().
-   Roots + folder navigation via IFileBrowserService; only writable roots when RequireWritable. *@
+   Roots + folder navigation via IFileBrowserService; with RequireWritable read-only roots are shown locked and cannot be chosen.
+   Download and target folders carry their role icon (LibraryFolderIcon) with tooltip. *@
+@inject IFileBrowserService Browser
+@inject ILogger<FolderPickerDialog> Logger
 
 <MudDialog>
     <DialogContent>
-        <MudText Class="cb-placeholder">Platzhalter: Zielordner wählen – wird im Modul web-explorer-editor implementiert.</MudText>
+        <div class="d-flex align-center mb-2" style="gap:4px;">
+            <MudIconButton Icon="@Icons.Material.Filled.ArrowUpward" Size="Size.Small" title="Übergeordneter Ordner" aria-label="Übergeordneter Ordner"
+                           Disabled="@(_current is null)" OnClick="UpAsync" data-testid="picker-up" />
+            <nav aria-label="Pfad" data-testid="picker-path" style="flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">
+                @if (_current is null)
+                {
+                    <span>Freigaben</span>
+                }
+                else
+                {
+                    @foreach (var (crumb, index) in ExplorerUrls.Breadcrumb(_current).Select((c, i) => (c, i)))
+                    {
+                        @if (index > 0)
+                        {
+                            <span> › </span>
+                        }
+
+                        <a href="#" @onclick="() => OpenAsync(crumb.Location)" @onclick:preventDefault="true">@crumb.Text</a>
+                        <LibraryFolderIcon Location="crumb.Location" />
+                    }
+                }
+            </nav>
+        </div>
+
+        @if (_error is not null)
+        {
+            <MudAlert Severity="Severity.Warning" Dense="true" Class="mb-2" data-testid="picker-error">@_error</MudAlert>
+        }
+
+        <div class="cb-picker-list" role="listbox" style="max-height:340px;overflow:auto;" data-testid="picker-list">
+            @if (_current is null)
+            {
+                @foreach (var root in Browser.GetRoots())
+                {
+                    var blocked = !root.Available || (Request.RequireWritable && root.ReadOnly);
+                    var reason = !root.Available ? "Freigabe nicht verfügbar" : "Schreibgeschützte Freigabe";
+                    <div class="d-flex align-center" style="gap:6px;min-height:32px;" data-testid="picker-root">
+                        <MudIcon Icon="@(blocked ? Icons.Material.Filled.Lock : Icons.Material.Filled.Folder)" Size="Size.Small" />
+                        @if (blocked)
+                        {
+                            <span style="color:var(--mud-palette-text-disabled)" title="@reason">@root.Name</span>
+                        }
+                        else
+                        {
+                            <a href="#" @onclick="() => OpenAsync(new FileLocation(root.Name, string.Empty))" @onclick:preventDefault="true">@root.Name</a>
+                            <LibraryFolderIcon Location="@(new FileLocation(root.Name, string.Empty))" />
+                        }
+                    </div>
+                }
+            }
+            else if (_loading)
+            {
+                <MudText Typo="Typo.caption">Wird geladen …</MudText>
+            }
+            else if (_folders.Count == 0 && _error is null)
+            {
+                <MudText Typo="Typo.caption" Class="cb-placeholder">Keine Unterordner.</MudText>
+            }
+            else
+            {
+                @foreach (var folder in _folders)
+                {
+                    <div class="d-flex align-center" style="gap:6px;min-height:32px;" data-testid="picker-folder">
+                        <MudIcon Icon="@(folder.AccessDenied ? Icons.Material.Filled.Lock : Icons.Material.Filled.Folder)" Size="Size.Small" />
+                        @if (folder.AccessDenied)
+                        {
+                            <span style="color:var(--mud-palette-text-disabled)" title="Zugriff verweigert">@folder.Name</span>
+                        }
+                        else
+                        {
+                            <a href="#" @onclick="() => OpenAsync(folder.Location)" @onclick:preventDefault="true">@folder.Name</a>
+                            <LibraryFolderIcon Location="folder.Location" />
+                        }
+                    </div>
+                }
+            }
+        </div>
+
+        @if (_current is not null)
+        {
+            <MudText Typo="Typo.caption" Class="mt-2 d-block" data-testid="picker-selection">Gewählt: @_current.ToString()</MudText>
+        }
     </DialogContent>
     <DialogActions>
-        <MudButton OnClick="Cancel">Abbrechen</MudButton>
+        <MudButton OnClick="Cancel" data-testid="picker-cancel">Abbrechen</MudButton>
+        <MudButton Color="Color.Primary" Variant="Variant.Filled" Disabled="@(!CanChoose)" OnClick="Choose" data-testid="picker-choose">Diesen Ordner wählen</MudButton>
     </DialogActions>
 </MudDialog>
 
 @code {
+    private FileLocation? _current;
+    private List<BrowserEntry> _folders = [];
+    private string? _error;
+    private bool _loading;
+    private bool _currentReadOnly;
+
     /// <summary>Dialog instance (cascaded by MudBlazor).</summary>
     [CascadingParameter]
     private IMudDialogInstance MudDialog { get; set; } = default!;
@@ -20,6 +111,72 @@
     /// <summary>Request (set by IDialogLauncher).</summary>
     [Parameter]
     public FolderPickerRequest Request { get; set; } = default!;
+
+    private bool CanChoose => _current is not null && !_loading && !(Request.RequireWritable && _currentReadOnly);
+
+    protected override async Task OnInitializedAsync()
+    {
+        var start = Request.StartFolder;
+        if (start is not null && Browser.GetRoots().Any(r => string.Equals(r.Name, start.RootName, StringComparison.OrdinalIgnoreCase)
+            && r.Available && !(Request.RequireWritable && r.ReadOnly)))
+        {
+            await OpenAsync(start);
+        }
+    }
+
+    private async Task OpenAsync(FileLocation folder)
+    {
+        _error = null;
+        _loading = true;
+        try
+        {
+            var listing = await Browser.ListAsync(folder, false, CancellationToken.None);
+            _current = folder;
+            _currentReadOnly = listing.Root?.ReadOnly ?? Browser.GetRoots().FirstOrDefault(r => string.Equals(r.Name, folder.RootName, StringComparison.OrdinalIgnoreCase))?.ReadOnly ?? false;
+            if (listing.Error is not null)
+            {
+                _folders = [];
+                _error = "Der Ordner kann nicht geöffnet werden.";
+            }
+            else
+            {
+                _folders = [.. listing.Directories];
+            }
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            Logger.LogDebug(ex, "Folder picker: listing {Folder} failed", folder);
+            _current = folder;
+            _folders = [];
+            _error = "Der Ordner kann nicht geöffnet werden.";
+        }
+        finally
+        {
+            _loading = false;
+        }
+    }
+
+    private async Task UpAsync()
+    {
+        if (_current?.Parent is { } parent)
+        {
+            await OpenAsync(parent);
+        }
+        else
+        {
+            _current = null;
+            _folders = [];
+            _error = null;
+        }
+    }
+
+    private void Choose()
+    {
+        if (CanChoose)
+        {
+            MudDialog.Close(DialogResult.Ok(new FolderPickerResult(_current!)));
+        }
+    }
 
     private void Cancel() => MudDialog.Cancel();
 }
