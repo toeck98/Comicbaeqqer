@@ -212,7 +212,7 @@ public sealed class OtlpJsonExporterTests : IDisposable
     }
 
     private List<JsonDocument> ReadLines(string prefix) =>
-        Directory.GetFiles(_dir, prefix + "-*.jsonl").SelectMany(File.ReadAllLines).Select(l => JsonDocument.Parse(l)).ToList();
+        Directory.GetFiles(_dir, prefix + "-*.jsonl").SelectMany(TelemetryTestHelper.ReadLines).Select(l => JsonDocument.Parse(l)).ToList();
 
     private static string Attr(JsonElement attributes, string key)
     {
@@ -388,7 +388,7 @@ public sealed class OtlpJsonExporterTests : IDisposable
             logger.LogWarning("shown");
         }
 
-        var text = string.Join("\n", Directory.GetFiles(dir, "logs-*.jsonl").SelectMany(File.ReadAllLines));
+        var text = string.Join("\n", Directory.GetFiles(dir, "logs-*.jsonl").SelectMany(TelemetryTestHelper.ReadLines));
         Assert.Contains("shown", text, StringComparison.Ordinal);
         Assert.DoesNotContain("hidden", text, StringComparison.Ordinal);
         Assert.Contains("deployment.environment", text, StringComparison.Ordinal);

@@ -63,7 +63,7 @@ public sealed class TelemetryRedactionReviewTests : IDisposable
             logger.LogWarning(new IOException(@"cannot read E:\Secret\Root\file.cbz?api_key=KEY999"), "Request https://x.test/?api_key=KEY999 for {Path}", @"E:\Secret\Root\file.cbz");
         }
 
-        var text = string.Join("\n", Directory.GetFiles(_dir, "logs-*.jsonl").SelectMany(File.ReadAllLines));
+        var text = string.Join("\n", Directory.GetFiles(_dir, "logs-*.jsonl").SelectMany(TelemetryTestHelper.ReadLines));
 
         Assert.Contains("file.cbz", text, StringComparison.Ordinal);
         Assert.Contains("exception.type", text, StringComparison.Ordinal);

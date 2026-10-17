@@ -14,6 +14,20 @@ internal static class TelemetryTestHelper
 
     public static string DataDir { get; } = Path.GetFullPath(Path.Combine(Path.GetTempPath(), "cb-tel-data"));
 
+    /// <summary>Reads all lines of a file that the exporters may still hold open for appending (share read/write).</summary>
+    public static string[] ReadLines(string path)
+    {
+        using var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
+        using var reader = new StreamReader(stream);
+        var lines = new List<string>();
+        while (reader.ReadLine() is { } line)
+        {
+            lines.Add(line);
+        }
+
+        return [.. lines];
+    }
+
     public static string NewTempDir()
     {
         var dir = Path.Combine(Path.GetTempPath(), "cb-tel-" + Guid.NewGuid().ToString("N"));

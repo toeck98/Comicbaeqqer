@@ -57,7 +57,7 @@ public sealed class TelemetryHostTests : IDisposable
         await factory.DisposeAsync();
 
         var dir = Path.Combine(_data, "telemetry");
-        var traces = string.Join(" ", Directory.GetFiles(dir, "traces-*.jsonl").SelectMany(File.ReadAllLines));
+        var traces = string.Join(" ", Directory.GetFiles(dir, "traces-*.jsonl").SelectMany(TelemetryTestHelper.ReadLines));
         Assert.Contains("resourceSpans", traces, StringComparison.Ordinal);
         Assert.Contains("\"service.name\"", traces, StringComparison.Ordinal);
         Assert.Contains("ComicBaeqqer", traces, StringComparison.Ordinal);
@@ -389,7 +389,7 @@ public sealed class OpenTelemetryLogSinkTests : IDisposable
         sp.GetRequiredService<OpenTelemetry.Logs.LoggerProvider>().ForceFlush(10000);
         sp.Dispose();
 
-        var lines = Directory.GetFiles(Path.Combine(_dir, "data", "telemetry"), "logs-*.jsonl").SelectMany(File.ReadAllLines).ToList();
+        var lines = Directory.GetFiles(Path.Combine(_dir, "data", "telemetry"), "logs-*.jsonl").SelectMany(TelemetryTestHelper.ReadLines).ToList();
         var text = string.Join(" ", lines);
         Assert.Contains("File a.cbz failed after 3s", text, StringComparison.Ordinal);
         Assert.Contains("My.Category", text, StringComparison.Ordinal);
@@ -413,7 +413,7 @@ public sealed class OpenTelemetryLogSinkTests : IDisposable
         sp.GetRequiredService<OpenTelemetry.Logs.LoggerProvider>().ForceFlush(10000);
         sp.Dispose();
 
-        var text = string.Join(" ", Directory.GetFiles(Path.Combine(_dir, "data", "telemetry"), "logs-*.jsonl").SelectMany(File.ReadAllLines));
+        var text = string.Join(" ", Directory.GetFiles(Path.Combine(_dir, "data", "telemetry"), "logs-*.jsonl").SelectMany(TelemetryTestHelper.ReadLines));
         Assert.Contains("loud error", text, StringComparison.Ordinal);
         Assert.DoesNotContain("quiet warning", text, StringComparison.Ordinal);
     }
@@ -450,7 +450,7 @@ public sealed class OpenTelemetryLogSinkTests : IDisposable
         var flush = sp.GetServices<Microsoft.Extensions.Hosting.IHostedService>().OfType<TelemetryFlushService>().Single();
         await flush.StopAsync(Xunit.TestContext.Current.CancellationToken);
 
-        var text = string.Join(" ", Directory.GetFiles(Path.Combine(_dir, "data", "telemetry"), "logs-*.jsonl").SelectMany(File.ReadAllLines));
+        var text = string.Join(" ", Directory.GetFiles(Path.Combine(_dir, "data", "telemetry"), "logs-*.jsonl").SelectMany(TelemetryTestHelper.ReadLines));
         Assert.Contains("pending at shutdown", text, StringComparison.Ordinal);
         sp.Dispose();
     }
