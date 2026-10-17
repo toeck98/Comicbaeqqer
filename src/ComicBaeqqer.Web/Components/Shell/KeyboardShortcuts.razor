@@ -17,6 +17,7 @@
     private IJSObjectReference? _module;
     private IJSObjectReference? _handle;
     private Func<string?, string, Task>? _jump;
+    private EditorJumpBridge? _bridge;
 
     /// <summary>Link to the file list (optional: without it Alt+Down/Up do nothing).</summary>
     [CascadingParameter]
@@ -36,6 +37,7 @@
             _handle = await _module.InvokeAsync<IJSObjectReference>("attach", _self);
             if (Services.GetService<EditorJumpBridge>() is { } bridge)
             {
+                _bridge = bridge;
                 _jump = (testId, tab) => JumpAsync(testId, tab);
                 bridge.Jump = _jump;
             }
@@ -133,9 +135,10 @@
 
     public async ValueTask DisposeAsync()
     {
-        if (Services.GetService<EditorJumpBridge>() is { } bridge && ReferenceEquals(bridge.Jump, _jump))
+        // do not resolve from Services here: the circuit's provider may already be disposed
+        if (_bridge is not null && ReferenceEquals(_bridge.Jump, _jump))
         {
-            bridge.Jump = null;
+            _bridge.Jump = null;
         }
 
         try

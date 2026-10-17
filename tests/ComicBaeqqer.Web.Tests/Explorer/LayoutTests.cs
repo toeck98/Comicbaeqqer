@@ -250,7 +250,7 @@ public sealed class LayoutControllerTests
         controller.SetRightCollapsed(true);
 
         _time.Advance(TimeSpan.FromMilliseconds(499));
-        await _store.DidNotReceiveWithAnyArgs().SaveAsync(default!, default, default);
+        await _store.DidNotReceiveWithAnyArgs().SaveAsync(default!, default, Ct);
 
         _time.Advance(TimeSpan.FromMilliseconds(1));
         await Eventually(() => _store.Received(1).SaveAsync(Arg.Is<LayoutState>(s => s.LeftWidth == 340 && s.RightCollapsed), null, Arg.Any<CancellationToken>()));
@@ -264,7 +264,7 @@ public sealed class LayoutControllerTests
         _time.Advance(TimeSpan.FromMilliseconds(400));
         controller.SetLeftWidth(330);
         _time.Advance(TimeSpan.FromMilliseconds(400));
-        await _store.DidNotReceiveWithAnyArgs().SaveAsync(default!, default, default);
+        await _store.DidNotReceiveWithAnyArgs().SaveAsync(default!, default, Ct);
 
         _time.Advance(TimeSpan.FromMilliseconds(100));
 
@@ -281,7 +281,7 @@ public sealed class LayoutControllerTests
         _time.Advance(TimeSpan.FromSeconds(5));
         await Task.Delay(30, Ct);
 
-        await _store.DidNotReceiveWithAnyArgs().SaveAsync(default!, default, default);
+        await _store.DidNotReceiveWithAnyArgs().SaveAsync(default!, default, Ct);
     }
 
     [Fact]
@@ -340,7 +340,7 @@ public sealed class LayoutControllerTests
     [Fact]
     public async Task SaveFailureDoesNotThrow()
     {
-        _store.SaveAsync(default!, default, default).ReturnsForAnyArgs(_ => throw new IOException("locked"));
+        _store.SaveAsync(default!, default, Ct).ReturnsForAnyArgs(_ => throw new IOException("locked"));
         var controller = Create();
         controller.SetLeftWidth(350);
 
@@ -362,7 +362,7 @@ public sealed class LayoutControllerTests
         await _store.Received(1).ResetAsync(null, Arg.Any<CancellationToken>());
         _time.Advance(TimeSpan.FromSeconds(2)); // the pending save is gone
         await Task.Delay(30, Ct);
-        await _store.DidNotReceiveWithAnyArgs().SaveAsync(default!, default, default);
+        await _store.DidNotReceiveWithAnyArgs().SaveAsync(default!, default, Ct);
     }
 
     [Fact]
@@ -604,7 +604,7 @@ public sealed class WorkspaceFrameLayoutTests : ExplorerComponentTestBase
     }
 
     [Fact]
-    public void ScrimClickAndEscapeCloseTheOverlay()
+    public async Task ScrimClickAndEscapeCloseTheOverlay()
     {
         _controller.SetLeftCollapsed(true);
         var cut = Frame();
@@ -614,7 +614,7 @@ public sealed class WorkspaceFrameLayoutTests : ExplorerComponentTestBase
         Assert.DoesNotContain("cb-overlay", cut.Find("[data-testid='left-column']").ClassList);
 
         cut.Find("[data-testid='rail-roots']").Click();
-        cut.InvokeAsync(() => cut.Instance.OnEscapeAsync()).GetAwaiter().GetResult();
+        await cut.InvokeAsync(() => cut.Instance.OnEscapeAsync());
         Assert.DoesNotContain("cb-overlay", cut.Find("[data-testid='left-column']").ClassList);
     }
 
@@ -724,12 +724,12 @@ public sealed class WorkspaceFrameLayoutTests : ExplorerComponentTestBase
     }
 
     [Fact]
-    public void WidthChangesFromTheSplitterAreStoredAndSavedAfterTheDelay()
+    public async Task WidthChangesFromTheSplitterAreStoredAndSavedAfterTheDelay()
     {
         var cut = Frame();
         var splitter = cut.FindComponents<Splitter>().First(s => s.Instance.TestId == "splitter-left");
 
-        cut.InvokeAsync(() => splitter.Instance.OnCommit(420)).GetAwaiter().GetResult();
+        await cut.InvokeAsync(() => splitter.Instance.OnCommit(420));
 
         Assert.Equal(420, _controller.State.LeftWidth);
         Assert.Contains("--cb-left:420px", cut.Find("[data-cb-layout]").GetAttribute("style"));
