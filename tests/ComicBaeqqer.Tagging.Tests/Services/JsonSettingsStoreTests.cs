@@ -225,6 +225,17 @@ public sealed class JsonSettingsStoreTests
     }
 
     [Fact]
+    public async Task LegacyCbiIdsInTagListsBecomeCblWithoutDuplicates()
+    {
+        var (store, dir) = await LoadAsync("""{ "ui": { "readTags": ["cbi", "cr", "cbl"], "writeTags": ["cbi"] } }""");
+        using (dir)
+        {
+            Assert.Equal(["cbl", "cr"], store.Current.Ui.ReadTags);
+            Assert.Equal(["cbl"], store.Current.Ui.WriteTags);
+        }
+    }
+
+    [Fact]
     public async Task ProtofoliusForcesAllowLetterAndOnlyMoveForcesMove_GD41()
     {
         var (store, dir) = await LoadAsync("""{ "filenameParsing": { "protofoliusIssueNumberScheme": true }, "fileRename": { "onlyMove": true } }""");
