@@ -72,6 +72,26 @@ Alles liegt im Abschnitt `ComicBaeqqer`. Einstellungen können auch über Umgebu
 Alle anderen Einstellungen (Dateinamen-Parser, Umbenennen-Vorlagen, Comic-Vine-Schlüssel, Cache-Größen, Explorer) werden auf der
 Einstellungsseite im Programm bearbeitet und im Datenverzeichnis gespeichert.
 
+### Telemetrie (OpenTelemetry)
+
+Logs, Traces und Metriken werden nach dem OpenTelemetry-Standard erzeugt (Abschnitt `ComicBaeqqer:Telemetry`, Plan
+`docs/plans/10-opentelemetry.md`). Standard: `Enabled = true`, `Mode = "Local"` (OTLP-JSON-Dateien unter
+`<DataDirectory>/telemetry`, 14 Tage / 500 MB, `0` = unbegrenzt). Mit `Mode = "Server"` und `Server:Endpoint` (IP, `IP:Port`,
+Hostname oder URL; Standardports 4317 gRPC / 4318 HTTP) wird per OTLP an einen Collector, Alloy, Jaeger, Tempo, Loki, Seq oder
+Elastic gesendet (`Server:Preset`). Fehlt der Endpunkt oder ist er bzw. die Anmeldung ungültig, fällt ComicBäqqer auf lokales
+Speichern zurück und zeigt einen Warnhinweis. Geheimnisse gehören nicht in die `appsettings.json`, sondern in Umgebungsvariablen
+oder .NET User Secrets, z. B.:
+
+```powershell
+$env:ComicBaeqqer__Telemetry__Mode = "Server"
+$env:ComicBaeqqer__Telemetry__Server__Endpoint = "https://otel.example:4318"
+$env:ComicBaeqqer__Telemetry__Server__Authentication__Type = "Bearer"
+$env:ComicBaeqqer__Telemetry__Server__Authentication__Token = "<token>"
+```
+
+Token und Passwort werden nie protokolliert oder angezeigt. Die Einstellungsseite (Tab „Telemetrie“) zeigt den Zustand und die
+genauen Schlüssel an.
+
 ## Starten
 
 Windows (PowerShell):

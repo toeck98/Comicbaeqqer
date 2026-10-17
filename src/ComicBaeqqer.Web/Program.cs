@@ -9,6 +9,7 @@ using ComicBaeqqer.Web.Components;
 using ComicBaeqqer.Web.DependencyInjection;
 using ComicBaeqqer.Web.Endpoints;
 using ComicBaeqqer.Web.Logging;
+using ComicBaeqqer.Web.Telemetry;
 using Microsoft.AspNetCore.Authentication.Negotiate;
 using MudBlazor.Services;
 using Serilog;
@@ -34,7 +35,8 @@ builder.Services.AddSerilog((services, logger) => logger
         retainedFileCountLimit: 10,
         shared: true,
         outputTemplate: "{Timestamp:yyyy-MM-ddTHH:mm:ss.fff} | {SourceContext,-40} | {Level:u3} | {Message:lj}{NewLine}{Exception}")
-    .WriteTo.Sink(new InMemoryLogSink(logBuffer)));
+    .WriteTo.Sink(new InMemoryLogSink(logBuffer))
+    .WriteTo.Sink(new OpenTelemetryLogSink(services))); // plan 10: log events additionally flow to OpenTelemetry
 
 // ---- Application services ----
 builder.Services
@@ -42,6 +44,9 @@ builder.Services
     .AddComicBaeqqerOnline()
     .AddComicBaeqqerTagging()
     .AddComicBaeqqerWeb(appPaths);
+
+// ---- Telemetry (plan 10): OpenTelemetry to local OTLP JSON files and/or an OTLP server; never fatal ----
+builder.Services.AddComicBaeqqerTelemetry(builder.Configuration, appPaths, builder.Environment.EnvironmentName);
 
 builder.Services.AddMudServices();
 builder.Services.AddRazorComponents()

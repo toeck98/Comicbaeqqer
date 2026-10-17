@@ -22,6 +22,7 @@
         <MudIconButton Icon="@Icons.Material.Filled.Settings" Color="Color.Inherit" Href="/settings" title="Einstellungen" />
     </MudAppBar>
     <MudMainContent Class="pt-14 px-2">
+        <TelemetryBanner />
         <ErrorBoundary @ref="_errorBoundary">
             <ChildContent>
                 @Body

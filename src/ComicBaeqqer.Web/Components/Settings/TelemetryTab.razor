@@ -1,0 +1,146 @@
+@* Settings tab "Telemetrie" (plan 10, read only): effective mode, target, signals, last transfer, failures, local storage use and the
+   exact appsettings.json keys. Changes are made in appsettings.json and apply at the next start. Secrets are never shown
+   (only "gesetzt" / "nicht gesetzt"). *@
+@using System.Globalization
+@using ComicBaeqqer.Web.Telemetry
+@inject IServiceProvider Services
+
+<div data-testid="telemetry-tab">
+    @if (_status is null)
+    {
+        <MudAlert Severity="Severity.Info" Dense="true">Die Telemetrie ist in dieser Umgebung nicht eingerichtet.</MudAlert>
+    }
+    else
+    {
+        var plan = _status.Plan;
+        <MudText Typo="Typo.subtitle2" Class="mb-1">Aktueller Zustand</MudText>
+        <table class="telemetry-table" style="border-collapse:collapse;">
+            <tbody>
+                <tr><td class="pr-4">Telemetrie</td><td data-testid="tel-enabled">@(plan.Enabled ? "eingeschaltet" : "ausgeschaltet")</td></tr>
+                <tr><td class="pr-4">Modus</td><td data-testid="tel-mode">@ModeText(plan)</td></tr>
+                <tr><td class="pr-4">Ziel</td><td data-testid="tel-target">@TargetText(plan)</td></tr>
+                <tr><td class="pr-4">Signale</td><td data-testid="tel-signals">@SignalsText(plan)</td></tr>
+                <tr><td class="pr-4">Letzte Übertragung</td><td data-testid="tel-last">@LastText()</td></tr>
+                <tr><td class="pr-4">Fehlgeschlagene Übertragungen</td><td data-testid="tel-failures">@_status.ExportFailures.ToString(CultureInfo.InvariantCulture)</td></tr>
+                <tr><td class="pr-4">Belegter Speicher (lokal)</td><td data-testid="tel-size">@SizeText(_status.LocalBytes)</td></tr>
+            </tbody>
+        </table>
+
+        @foreach (var note in plan.Notes)
+        {
+            <MudAlert Severity="Severity.Info" Dense="true" Class="mt-1" data-testid="tel-note">@note</MudAlert>
+        }
+
+        @if (plan.ConfigurationWarnings.Count > 0)
+        {
+            <MudText Typo="Typo.subtitle2" Class="mt-3 mb-1">Hinweise zur Konfiguration</MudText>
+            <ul style="margin:0 0 0 18px;">
+                @foreach (var warning in plan.ConfigurationWarnings)
+                {
+                    <li data-testid="tel-warning">@warning</li>
+                }
+            </ul>
+        }
+
+        <MudText Typo="Typo.subtitle2" Class="mt-3 mb-1">Lokaler Ordner</MudText>
+        <input type="text" readonly value="@plan.LocalDirectory" style="width:100%;max-width:640px;" onfocus="this.select()" data-testid="tel-directory" />
+        <MudText Typo="Typo.caption" Class="d-block">Der Ordner liegt auf dem Server und wird nicht geöffnet; der Pfad lässt sich kopieren.</MudText>
+
+        <MudText Typo="Typo.subtitle2" Class="mt-3 mb-1">Konfiguration</MudText>
+        <MudText Typo="Typo.body2" Class="mb-1" data-testid="tel-howto">
+            Die Telemetrie wird in <code>appsettings.json</code> im Abschnitt <code>ComicBaeqqer:Telemetry</code> eingestellt; Änderungen gelten ab dem nächsten Start.
+            Geheimnisse (Token, Passwort) können stattdessen über Umgebungsvariablen oder .NET User Secrets gesetzt werden, z. B.
+            <code>ComicBaeqqer__Telemetry__Server__Authentication__Token</code>.
+        </MudText>
+        <table style="border-collapse:collapse;" data-testid="tel-keys">
+            <tbody>
+                @foreach (var (key, value) in Keys(plan))
+                {
+                    <tr><td class="pr-4"><code>@key</code></td><td>@value</td></tr>
+                }
+            </tbody>
+        </table>
+    }
+</div>
+
+@code {
+    private TelemetryStatus? _status;
+
+    /// <inheritdoc />
+    protected override void OnInitialized() => _status = Services.GetService(typeof(TelemetryStatus)) as TelemetryStatus;
+
+    private static string ModeText(TelemetryPlan plan)
+    {
+        if (!plan.Enabled)
+        {
+            return "keine OpenTelemetry-Ausgabe";
+        }
+
+        var effective = plan.EffectiveMode == TelemetryMode.Server ? "Server" : "Lokal";
+        return plan.Fallback == TelemetryFallbackReason.None ? effective : effective + " (Rückfall von Server: " + plan.FallbackDetail + ")";
+    }
+
+    private static string TargetText(TelemetryPlan plan)
+    {
+        var parts = new List<string>();
+        foreach (var target in plan.ServerTargets.Values.OrderBy(t => t.Signal))
+        {
+            parts.Add(TelemetryPlanner.SignalName(target.Signal) + " → " + TelemetryEndpoint.Display(target.Endpoint) + " (" + (target.Transport == OtlpTransport.Grpc ? "gRPC" : "HTTP") + ")");
+        }
+
+        if (plan.LocalSignals.Count > 0)
+        {
+            parts.Add("lokal: " + plan.LocalDirectory);
+        }
+
+        return parts.Count == 0 ? "–" : string.Join("; ", parts);
+    }
+
+    private static string SignalsText(TelemetryPlan plan) =>
+        plan.EnabledSignals.Count == 0 ? "–" : string.Join(", ", plan.EnabledSignals.OrderBy(s => s).Select(TelemetryPlanner.SignalName));
+
+    private string LastText()
+    {
+        if (_status is null || !_status.Plan.UsesServer)
+        {
+            return "–";
+        }
+
+        var last = _status.Failures.LastSuccessUtc;
+        var text = last is { } l ? "erfolgreich um " + l.ToLocalTime().ToString("dd.MM.yyyy HH:mm:ss", CultureInfo.InvariantCulture) : "noch keine erfolgreiche Übertragung";
+        var failing = _status.Failures.Snapshot().FirstOrDefault(s => s.ConsecutiveFailures > 0);
+        return failing is null ? text : text + "; letzter Fehler: " + failing.LastError;
+    }
+
+    private static string SizeText(long bytes) =>
+        bytes < 1024 * 1024 ? (bytes / 1024.0).ToString("0.#", CultureInfo.InvariantCulture) + " KB" : (bytes / 1048576.0).ToString("0.#", CultureInfo.InvariantCulture) + " MB";
+
+    private static IEnumerable<(string Key, string Value)> Keys(TelemetryPlan plan)
+    {
+        var o = plan.Options;
+        const string p = "ComicBaeqqer:Telemetry:";
+        yield return (p + "Enabled", o.Enabled.ToString().ToLowerInvariant());
+        yield return (p + "Mode", o.Mode);
+        yield return (p + "Signals:Logs / Traces / Metrics", o.Signals.Logs + " / " + o.Signals.Traces + " / " + o.Signals.Metrics);
+        yield return (p + "ServiceName", o.ServiceName);
+        yield return (p + "MinimumLogLevel", o.MinimumLogLevel);
+        yield return (p + "Local:Directory", string.IsNullOrEmpty(o.Local.Directory) ? "(Standard)" : o.Local.Directory);
+        yield return (p + "Local:MaxSizeMB / MaxAgeDays", o.Local.MaxSizeMB.ToString(CultureInfo.InvariantCulture) + " / " + o.Local.MaxAgeDays.ToString(CultureInfo.InvariantCulture) + " (0 = unbegrenzt)");
+        yield return (p + "Server:Preset", o.Server.Preset);
+        yield return (p + "Server:Endpoint", string.IsNullOrEmpty(o.Server.Endpoint) ? "(leer)" : o.Server.Endpoint);
+        yield return (p + "Server:Protocol", string.IsNullOrEmpty(o.Server.Protocol) ? "(laut Preset: " + (plan.Transport == OtlpTransport.Grpc ? "Grpc" : "HttpProtobuf") + ")" : o.Server.Protocol);
+        yield return (p + "Server:SignalEndpoints:Logs / Traces / Metrics", Dash(o.Server.SignalEndpoints.Logs) + " / " + Dash(o.Server.SignalEndpoints.Traces) + " / " + Dash(o.Server.SignalEndpoints.Metrics));
+        yield return (p + "Server:Authentication:Type", o.Server.Authentication.Type);
+        yield return (p + "Server:Authentication:Token", TelemetryRedactor.SecretState(o.Server.Authentication.Token));
+        yield return (p + "Server:Authentication:Password", TelemetryRedactor.SecretState(o.Server.Authentication.Password));
+        yield return (p + "Server:Tls:CaCertificateFile", Dash(o.Server.Tls.CaCertificateFile));
+        yield return (p + "Server:Tls:ClientCertificateFile", Dash(o.Server.Tls.ClientCertificateFile));
+        yield return (p + "Server:TimeoutSeconds", o.Server.TimeoutSeconds.ToString(CultureInfo.InvariantCulture));
+        yield return (p + "Server:WarnAfterFailureMinutes", o.Server.WarnAfterFailureMinutes.ToString(CultureInfo.InvariantCulture));
+        yield return (p + "Server:AlsoWriteLocal:Enabled / MaxAgeDays", o.Server.AlsoWriteLocal.Enabled.ToString().ToLowerInvariant() + " / " + o.Server.AlsoWriteLocal.MaxAgeDays.ToString(CultureInfo.InvariantCulture));
+        yield return (p + "TraceSampling", o.TraceSampling.ToString(CultureInfo.InvariantCulture));
+        yield return (p + "IncludeFileNames", o.IncludeFileNames.ToString().ToLowerInvariant());
+    }
+
+    private static string Dash(string value) => string.IsNullOrEmpty(value) ? "–" : value;
+}

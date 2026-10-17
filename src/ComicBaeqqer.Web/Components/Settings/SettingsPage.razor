@@ -19,6 +19,8 @@
     <MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="SaveAsync" Disabled="_saving" data-testid="save">Speichern</MudButton>
 </div>
 
+<TelemetryBanner Permanent="true" />
+
 @if (_validation is { IsValid: false } validation)
 {
     <MudAlert Severity="Severity.Error" Class="mb-2" data-testid="validation-summary">
@@ -65,6 +67,9 @@
     <MudTabPanel Text="Speicher &amp; Verlauf" BadgeData="@Badge("History")">
         <StorageTab @key="_version" Settings="_settings" Validation="_validation" />
     </MudTabPanel>
+    <MudTabPanel Text="Telemetrie">
+        <TelemetryTab />
+    </MudTabPanel>
 </MudTabs>
 
 @code {
@@ -98,6 +103,7 @@
             "archives" => 6,
             "explorer" => 7,
             "storage" or "history" => 8,
+            "telemetry" or "telemetrie" => 9,
             _ => _activeTab,
         };
     }

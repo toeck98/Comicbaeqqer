@@ -28,10 +28,12 @@ public sealed class MaintenanceService : BackgroundService
     private readonly ISettingsStore _settings;
     private readonly TimeProvider _timeProvider;
     private readonly ILogger<MaintenanceService> _logger;
+    private readonly Telemetry.TelemetryFileStore? _telemetry;
 
     /// <summary>Creates the service.</summary>
-    public MaintenanceService(IExtractCache extractCache, IThumbnailService thumbnails, IUndoJournal undo, IChangeLog changeLog, ISettingsStore settings, TimeProvider timeProvider, ILogger<MaintenanceService> logger)
+    public MaintenanceService(IExtractCache extractCache, IThumbnailService thumbnails, IUndoJournal undo, IChangeLog changeLog, ISettingsStore settings, TimeProvider timeProvider, ILogger<MaintenanceService> logger, Telemetry.TelemetryFileStore? telemetry = null)
     {
+        _telemetry = telemetry;
         _extractCache = extractCache;
         _thumbnails = thumbnails;
         _undo = undo;
@@ -49,6 +51,11 @@ public sealed class MaintenanceService : BackgroundService
         await RunStepAsync("thumbnail cache", ct => _thumbnails.TrimAsync(thumbnailLimit, ct), cancellationToken).ConfigureAwait(false);
         await RunStepAsync("undo journal", ct => _undo.CleanupAsync(ct), cancellationToken).ConfigureAwait(false);
         await RunStepAsync("change log", async ct => { var r = await _changeLog.CleanupAsync(ct).ConfigureAwait(false); return r.EntriesRemoved + r.TrashEntriesEmptied; }, cancellationToken).ConfigureAwait(false);
+        if (_telemetry is not null)
+        {
+            // Plan 10: age and size limits of the local telemetry files.
+            await RunStepAsync("telemetry files", _ => Task.FromResult(_telemetry.Cleanup()), cancellationToken).ConfigureAwait(false);
+        }
     }
 
     /// <inheritdoc />
