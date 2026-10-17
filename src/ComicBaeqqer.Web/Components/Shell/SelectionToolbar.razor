@@ -5,7 +5,7 @@
    selection lives in FormatSelector. *@
 @implements IAsyncDisposable
 @inject IWorkspace Workspace
-@inject IActionCatalog Catalog
+@inject IServiceProvider Services
 @inject IJSRuntime JS
 @inject ILogger<SelectionToolbar> Logger
 
@@ -50,6 +50,10 @@
 @code {
     private static readonly string[] DirectIds = ["save", "auto-tag", "search-online"];
 
+    // registered in DI by the host; hosts that render the toolbar without the registration (tests) get a private instance
+    private IActionCatalog Catalog => _catalog ??= Services.GetService<IActionCatalog>() ?? ActivatorUtilities.CreateInstance<ActionCatalog>(Services);
+
+    private IActionCatalog? _catalog;
     private ElementReference _root;
     private DotNetObjectReference<SelectionToolbar>? _self;
     private IJSObjectReference? _module;

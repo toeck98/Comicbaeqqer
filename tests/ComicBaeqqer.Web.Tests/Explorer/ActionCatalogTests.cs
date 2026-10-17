@@ -366,11 +366,11 @@ public sealed class ActionToolbarComponentTests : ExplorerComponentTestBase
     }
 
     [Fact]
-    public void FittingOnlyTwoGroupsMovesTheRestIntoMehr()
+    public async Task FittingOnlyTwoGroupsMovesTheRestIntoMehr()
     {
         var cut = RenderToolbar();
 
-        cut.InvokeAsync(() => cut.FindComponent<SelectionToolbar>().Instance.OnFitAsync(2)).GetAwaiter().GetResult();
+        await cut.InvokeAsync(() => cut.Instance.OnFitAsync(2));
 
         Assert.Equal(2, cut.FindAll("[data-cb-group]").Count);
         Assert.Single(cut.FindAll("[data-testid='toolbar-more']"));
@@ -378,16 +378,16 @@ public sealed class ActionToolbarComponentTests : ExplorerComponentTestBase
     }
 
     [Fact]
-    public void MehrDisappearsAgainWhenEverythingFits()
+    public async Task MehrDisappearsAgainWhenEverythingFits()
     {
         var cut = RenderToolbar();
         var instance = cut.Instance;
 
-        cut.InvokeAsync(() => instance.OnFitAsync(0)).GetAwaiter().GetResult();
+        await cut.InvokeAsync(() => instance.OnFitAsync(0));
         Assert.Empty(cut.FindAll("[data-cb-group]"));
         Assert.Single(cut.FindAll("[data-testid='toolbar-more']"));
 
-        cut.InvokeAsync(() => instance.OnFitAsync(99)).GetAwaiter().GetResult();
+        await cut.InvokeAsync(() => instance.OnFitAsync(99));
         Assert.Equal(6, cut.FindAll("[data-cb-group]").Count);
         Assert.Empty(cut.FindAll("[data-testid='toolbar-more']"));
     }
