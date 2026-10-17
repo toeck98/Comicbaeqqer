@@ -95,6 +95,28 @@ $env:ComicBaeqqer__Telemetry__Server__Authentication__Token = "<token>"
 Token und Passwort werden nie protokolliert oder angezeigt. Die Einstellungsseite (Tab „Telemetrie“) zeigt den Zustand und die
 genauen Schlüssel an.
 
+Weitere Einstellungen (alle unter `ComicBaeqqer:Telemetry`):
+
+| Schlüssel | Bedeutung |
+|---|---|
+| `Signals:Logs/Traces/Metrics` | einzelne Signale ein-/ausschalten |
+| `MinimumLogLevel`, `TraceSampling` | niedrigste Log-Ebene, Anteil aufgezeichneter Abläufe (1.0 = alle) |
+| `Local:Directory`, `Local:MaxSizeMB`, `Local:MaxAgeDays` | lokaler Ordner (leer = `<DataDirectory>/telemetry`), Größen- und Altersgrenze (`0` = unbegrenzt) |
+| `Server:Preset` | `Generic`, `Collector`, `Alloy`, `Jaeger`, `Tempo`, `Loki`, `Seq`, `Elastic` (setzt nur Standardwerte) |
+| `Server:Protocol` | `Grpc` oder `HttpProtobuf` (leer = laut Preset) |
+| `Server:SignalEndpoints:Logs/Traces/Metrics` | eigene Adresse je Signal |
+| `Server:Authentication:Type` | `None`, `Bearer`, `ApiKeyHeader` (mit `HeaderName`), `Basic`, `Headers` |
+| `Server:Tls:CaCertificateFile`, `ClientCertificateFile`, `ClientKeyFile` | eigene Zertifizierungsstelle, mTLS (Zertifikatsprüfung lässt sich nicht abschalten) |
+| `Server:TimeoutSeconds`, `Server:WarnAfterFailureMinutes` | Zeitlimit je Sendung, Warnhinweis „Server nicht erreichbar“ nach dieser Dauer |
+| `Server:AlsoWriteLocal:Enabled`, `:MaxAgeDays` | zusätzlich lokal speichern (Standard aus), Aufbewahrung in Tagen |
+| `IncludeFileNames` | `false` = Dateinamen nur als Hash |
+
+Datenschutz: Keine Comic-Inhalte, keine API-Schlüssel und keine absoluten Serverpfade. Dateien erscheinen als „Freigabe:relativer
+Pfad“; auch in Logmeldungen und Ausnahmetexten werden Schlüssel, Token und absolute Pfade entfernt. Die lokalen Dateien
+(`logs-`, `traces-`, `metrics-<Datum>.jsonl`) sind OTLP-JSON, eine Zeile je Sendung, und lassen sich mit dem Collector-Empfänger
+`otlpjsonfile` nachliefern. Ein volles Laufwerk oder ein langsamer bzw. nicht erreichbarer Server beeinträchtigt die Anwendung
+nicht: es werden nur Telemetriedaten verworfen. Änderungen an `appsettings.json` gelten ab dem nächsten Start.
+
 ## Starten
 
 Windows (PowerShell):

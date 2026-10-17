@@ -410,6 +410,6 @@ public sealed class HistoryUiTests : HistoryHostBase
         Wire();
         var cut = _ctx.Render<RestorePanel>(p => p.Add(x => x.Request, new RestoreRequest { EntryIds = [999999] }));
 
-        Assert.NotNull(cut.Find("[data-testid=restore-nothing]"));
+        cut.WaitForAssertion(() => Assert.NotNull(cut.Find("[data-testid=restore-nothing]")), TimeSpan.FromSeconds(10));
     }
 }

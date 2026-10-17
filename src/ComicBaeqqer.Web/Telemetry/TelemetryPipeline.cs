@@ -115,6 +115,7 @@ public static class TelemetryPipeline
         options.IncludeScopes = false;
         options.ParseStateValues = true;
         var minimum = plan.MinimumLogLevel;
+        options.AddProcessor(new LogRedactionProcessor());
 
         if (plan.ServerTargets.TryGetValue(TelemetrySignal.Logs, out var target))
         {
@@ -162,6 +163,60 @@ public sealed class UrlRedactionProcessor(bool includeFileNames = true) : BasePr
                     data.SetTag(name, redacted);
                 }
             }
+        }
+    }
+}
+
+/// <summary>
+/// Removes secrets and absolute paths from log records before any exporter sees them (plan 10 "Datenschutz"). Message, string
+/// attributes and the exception (type, message, stack trace as attributes) are redacted with <see cref="TelemetryRedactor.RedactText"/>.
+/// Never throws.
+/// </summary>
+public sealed class LogRedactionProcessor : BaseProcessor<LogRecord>
+{
+    /// <inheritdoc />
+    public override void OnEnd(LogRecord data)
+    {
+        try
+        {
+            if (data.FormattedMessage is not null)
+            {
+                data.FormattedMessage = TelemetryRedactor.RedactText(data.FormattedMessage);
+            }
+
+            if (data.Body is not null)
+            {
+                data.Body = TelemetryRedactor.RedactText(data.Body);
+            }
+
+            var attributes = new List<KeyValuePair<string, object?>>();
+            if (data.Attributes is not null)
+            {
+                foreach (var attribute in data.Attributes)
+                {
+                    attributes.Add(attribute.Value is string text && attribute.Key != "{OriginalFormat}"
+                        ? new KeyValuePair<string, object?>(attribute.Key, TelemetryRedactor.RedactText(text))
+                        : attribute);
+                }
+            }
+
+            if (data.Exception is { } exception)
+            {
+                attributes.Add(new("exception.type", exception.GetType().FullName));
+                attributes.Add(new("exception.message", TelemetryRedactor.RedactText(exception.Message)));
+                attributes.Add(new("exception.stacktrace", TelemetryRedactor.RedactText(exception.ToString())));
+                data.Exception = null;
+            }
+
+            data.Attributes = attributes;
+        }
+        catch (Exception)
+        {
+            // Redaction must never break logging; on failure the record is dropped from export by clearing its content.
+            data.FormattedMessage = TelemetryRedactor.Redacted;
+            data.Body = TelemetryRedactor.Redacted;
+            data.Attributes = null;
+            data.Exception = null;
         }
     }
 }
