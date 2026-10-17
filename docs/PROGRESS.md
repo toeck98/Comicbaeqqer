@@ -117,10 +117,10 @@ Zuständigkeiten, Verträge und Regeln: `docs/IMPLEMENTATION-PLAN.md`.
 | L3 | Layout-Gerüst: Splitter, einklappbare Spalten, serverweit gespeichertes Layout (Plan 8.4/8.5) | fertig (6de048c) – Splitter Vorschau/Editor und Freigaben/Projekte folgen mit L4; nicht im echten Browser getestet (R7) |
 | L4 | Vorschau mit fester Höhe + Trennlinie, Kachelgröße, Persistenz von Listenspalten/Dialoggrößen (Plan 8.3) | fertig (3257fb8) – JS-Module (Spaltenbreite, Dialoggröße, Splitter) nur mit Fake-JS getestet, nicht im echten Browser (R7); Duplikate-Seite ohne Größenspeicher (kein Dialog) |
 | R7 | Review Plan 8 mit Browsertest | offen |
-| T1 | OpenTelemetry Kern: Konfiguration, Presets, Anmeldung, TLS, OTLP + lokaler Datei-Exporter, Rückfall, Banner (Plan 10) | offen |
+| T1 | OpenTelemetry Kern: Konfiguration, Presets, Anmeldung, TLS, OTLP + lokaler Datei-Exporter, Rückfall, Banner (Plan 10) | fertig (a3bd9cf). Abweichung: Code liegt in Web statt Core; offen für T2: Instrumentierung von Jobs/Archiv/7-Zip/Comic Vine, IncludeFileNames, Speicher-Übersicht |
 | T2 | OpenTelemetry Instrumentierung: Abläufe, Metriken, Datenschutz (Plan 10) | offen |
 | R9 | Review Plan 10 | offen |
-| S1 | Seriennamen-Zusatz beim Auto-Tag (Plan 9.2) | offen |
+| S1 | Seriennamen-Zusatz beim Auto-Tag (Plan 9.2) | fertig (1245b0f). Offen: keine bUnit-Tests für das neue Dialogfeld; Kurzform mit Klammern gilt als Vorlage |
 | F1 | Formatprofile Comic Rack (2.0) / Comic Info XML (2.1), Formatauswahl, Tags-Spalte (Plan 9.3) | offen |
 | F2 | ComicBookLover lesen/schreiben (Plan 9.3) | offen |
 | D1 | Ordnerrollen Download/Ziel je Kategorie, Symbole (Plan 9.1) | offen |
@@ -170,3 +170,5 @@ Die Paketzahl ist eine Schätzung und wird nach dem Pilot (P1) angepasst.
 **Stand 17.10.2026 (Nach L1/L3):** Welle L1, L3 gemerged, 5016 Tests (5015 erfolgreich, 1 übersprungen), 3 Läufe grün, Build ohne Warnungen. Beim Merge behoben: KeyboardShortcuts löste die Bridge beim Dispose über den bereits entsorgten ServiceProvider auf (PagesRender-Fehler); Analyzer-Warnungen in LayoutTests bereinigt. Offen: L2, L4 und folgende.
 
 **Stand 17.10.2026 (Nach L2/L4):** Welle L2, L4 gemerged (ein Konflikt in FileList.razor aufgelöst: Mehr-Button aus L2, Thumbnail-Höhe aus L4), 5150 Tests (5149 erfolgreich, 1 übersprungen), 3 Läufe grün, Build ohne Warnungen.
+
+**Stand 17.10.2026 (Nach T1/S1):** Welle T1, S1 gemerged, 5336 Tests (5335 erfolgreich, 1 übersprungen), 3 Läufe grün, Build ohne Warnungen.
