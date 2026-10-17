@@ -59,6 +59,16 @@ public sealed class LayoutStateTests
     }
 
     [Fact]
+    public void RootsHeightIsClampedAndRoundTrips()
+    {
+        Assert.Equal(LayoutLimits.RootsMax, LayoutJson.Parse("""{"rootsHeight": 1e9}""").RootsHeight);
+        Assert.Equal(LayoutLimits.RootsMin, LayoutJson.Parse("""{"rootsHeight": -1}""").RootsHeight);
+        Assert.Equal(LayoutLimits.RootsDefault, LayoutJson.Parse("""{"rootsHeight": "tall"}""").RootsHeight);
+        var state = new LayoutState { RootsHeight = 321 };
+        Assert.Equal(321, LayoutJson.Parse(LayoutJson.Serialize(state)).RootsHeight);
+    }
+
+    [Fact]
     public void RoundTripKeepsEveryField()
     {
         var state = new LayoutState { LeftWidth = 333, RightWidth = 555, LeftCollapsed = true, RightCollapsed = true, RootsCollapsed = true, ProjectsCollapsed = true };
@@ -531,6 +541,19 @@ public sealed class WorkspaceFrameLayoutTests : ExplorerComponentTestBase
     }
 
     [Fact]
+    public void RootsSplitterAppearsOnlyWhileBothSectionsAreOpenAndDrivesTheHeight()
+    {
+        _controller.SetRootsHeight(333);
+        var cut = Frame();
+
+        Assert.NotNull(cut.Find("[data-testid='splitter-roots']"));
+        Assert.Contains("--cb-roots:333px", cut.Find("[data-cb-layout]").GetAttribute("style"));
+
+        cut.Find("[data-testid='toggle-projects']").Click();
+        Assert.Empty(cut.FindAll("[data-testid='splitter-roots']"));
+    }
+
+    [Fact]
     public void StoredWidthsDriveTheCssVariables()
     {
         _controller.SetLeftWidth(410);
@@ -626,11 +649,11 @@ public sealed class WorkspaceFrameLayoutTests : ExplorerComponentTestBase
         var nav = Services.GetRequiredService<Microsoft.AspNetCore.Components.NavigationManager>();
 
         cut.Find("[data-testid='rail-duplicates']").Click();
-        Assert.EndsWith("/dubletten", nav.Uri);
+        cut.WaitForAssertion(() => Assert.EndsWith("/dubletten", nav.Uri)); // location-changing handlers complete asynchronously
         cut.Find("[data-testid='rail-dashboard']").Click();
-        Assert.EndsWith("/qualitaet", nav.Uri);
+        cut.WaitForAssertion(() => Assert.EndsWith("/qualitaet", nav.Uri)); // location-changing handlers complete asynchronously
         cut.Find("[data-testid='rail-review']").Click();
-        Assert.EndsWith("/bildpruefung", nav.Uri);
+        cut.WaitForAssertion(() => Assert.EndsWith("/bildpruefung", nav.Uri)); // location-changing handlers complete asynchronously
     }
 
     [Fact]
