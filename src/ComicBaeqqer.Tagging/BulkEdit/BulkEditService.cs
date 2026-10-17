@@ -62,11 +62,17 @@ public sealed class BulkEditService(ITaggingService tagging, IFilenameParser fil
         var results = new List<FileResult>();
         var total = files.Count;
         var index = 0;
+        using var job = ComicBaeqqer.Core.Diagnostics.JobScope.Start("bulkedit", files.Count);
 
-        void Complete(FileResult result)
+        void Complete(FileResult result, bool recorded = false)
         {
             results.Add(result);
             index++;
+            if (!recorded)
+            {
+                job.RecordFile(result.Path, index, result.Status);
+            }
+
             progress?.Report(new BatchProgress { Index = index, Total = total, CurrentPath = result.Path, Completed = result });
         }
 
@@ -108,7 +114,14 @@ public sealed class BulkEditService(ITaggingService tagging, IFilenameParser fil
             }
 
             progress?.Report(new BatchProgress { Index = index, Total = total, CurrentPath = row.Path });
-            Complete(await WriteRowAsync(jobId, row, prepared.Versions[row.Path], context, cancellationToken).ConfigureAwait(false));
+            FileResult written;
+            using (var fileScope = job.StartFile(row.Path, index + 1))
+            {
+                written = await WriteRowAsync(jobId, row, prepared.Versions[row.Path], context, cancellationToken).ConfigureAwait(false);
+                fileScope.Complete(written.Status);
+            }
+
+            Complete(written, recorded: true);
             if (cancellationToken.IsCancellationRequested)
             {
                 cancelled = true;
@@ -118,6 +131,7 @@ public sealed class BulkEditService(ITaggingService tagging, IFilenameParser fil
         var outcome = cancelled
             ? BatchOutcome.Cancelled
             : results.Any(r => r.Status.IsFailure()) ? BatchOutcome.CompletedWithErrors : BatchOutcome.Succeeded;
+        job.Finish(outcome.ToString());
         return new BatchResult
         {
             Kind = BatchKind.BulkEdit,

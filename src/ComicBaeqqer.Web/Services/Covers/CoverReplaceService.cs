@@ -528,18 +528,21 @@ public sealed class CoverReplaceService(
         var imageOptions = options.Image ?? CoverImageOptions.FromSettings(settings.Current);
         var results = new List<FileResult>(items.Count);
         var cancelled = false;
+        using var job = ComicBaeqqer.Core.Diagnostics.JobScope.Start("replacecovers", items.Count);
         for (var i = 0; i < items.Count; i++)
         {
             var item = items[i];
             if (cancellationToken.IsCancellationRequested)
             {
                 results.Add(FileResult.Fail(item.Path, OperationStatus.Cancelled, "Cancelled"));
+                job.RecordFile(item.Path, i + 1, OperationStatus.Cancelled);
                 cancelled = true;
                 continue;
             }
 
             progress?.Report(new BatchProgress { Index = i + 1, Total = items.Count, CurrentPath = item.Path });
             FileResult result;
+            using var fileScope = job.StartFile(item.Path, i + 1);
             try
             {
                 result = await ApplyOneOnlineAsync(item, options, imageOptions, cancellationToken).ConfigureAwait(false);
@@ -554,15 +557,18 @@ public sealed class CoverReplaceService(
                 result = FileResult.Fail(item.Path, OperationStatus.WriteFailed, $"Changing the cover of '{item.Path}' failed: {ex.Message}");
             }
 
+            fileScope.Complete(result.Status);
             results.Add(result);
             progress?.Report(new BatchProgress { Index = i + 1, Total = items.Count, CurrentPath = item.Path, Completed = result });
         }
 
+        var coverOutcome = cancelled ? BatchOutcome.Cancelled : results.Any(r => r.Status.IsFailure()) ? BatchOutcome.CompletedWithErrors : BatchOutcome.Succeeded;
+        job.Finish(coverOutcome.ToString());
         return new BatchResult
         {
             Kind = BatchKind.ReplaceCovers,
             Files = results,
-            Outcome = cancelled ? BatchOutcome.Cancelled : results.Any(r => r.Status.IsFailure()) ? BatchOutcome.CompletedWithErrors : BatchOutcome.Succeeded,
+            Outcome = coverOutcome,
             StartedUtc = started,
             FinishedUtc = DateTimeOffset.UtcNow,
         };

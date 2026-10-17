@@ -1,3 +1,4 @@
+using ComicBaeqqer.Core.Diagnostics;
 using ComicBaeqqer.Core.Results;
 using ComicBaeqqer.Online.Models;
 using ComicBaeqqer.Tagging.Services;
@@ -21,6 +22,7 @@ internal static class OnlineBatchRunner
         var started = DateTimeOffset.UtcNow;
         var results = new List<FileResult>(paths.Count);
         var cancelled = false;
+        using var job = JobScope.Start(kind.ToString().ToLowerInvariant(), paths.Count);
         for (var i = 0; i < paths.Count; i++)
         {
             var path = paths[i];
@@ -44,6 +46,7 @@ internal static class OnlineBatchRunner
 
             progress?.Report(new BatchProgress { Index = index, Total = paths.Count, CurrentPath = path, LogLine = $"{verb} {index} of {paths.Count}: {path}" });
             FileResult result;
+            using var fileScope = job.StartFile(path, index);
             try
             {
                 result = await processFile(path, index, Map).ConfigureAwait(false);
@@ -56,9 +59,11 @@ internal static class OnlineBatchRunner
             catch (Exception ex)
             {
                 // KI-REQ-03: one broken file never aborts the batch.
+                fileScope.Fail(ex);
                 result = FileResult.Fail(path, OperationStatus.WriteFailed, $"Cannot process '{path}': {ex.Message}");
             }
 
+            fileScope.Complete(result.Status);
             results.Add(result);
             progress?.Report(new BatchProgress { Index = index, Total = paths.Count, CurrentPath = path, Completed = result });
         }
@@ -67,6 +72,7 @@ internal static class OnlineBatchRunner
         var outcome = cancelled
             ? BatchOutcome.Cancelled
             : results.All(r => r.Status is OperationStatus.Success or OperationStatus.Skipped) ? BatchOutcome.Succeeded : BatchOutcome.CompletedWithErrors;
+        job.Finish(outcome.ToString());
         return new BatchResult { Kind = kind, Files = results, Outcome = outcome, StartedUtc = started, FinishedUtc = DateTimeOffset.UtcNow };
     }
 

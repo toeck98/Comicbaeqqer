@@ -315,6 +315,9 @@ public sealed class UndoJournal : IUndoJournal
         }
     }
 
-    private static void Report(IProgress<BatchProgress>? progress, int done, int total, string path, FileResult result) =>
+    private static void Report(IProgress<BatchProgress>? progress, int done, int total, string path, FileResult result)
+    {
+        ComicBaeqqer.Core.Diagnostics.ComicTelemetry.FilesProcessed.Add(1, new KeyValuePair<string, object?>("action", "undo"), new KeyValuePair<string, object?>("status", result.Status.ToString()));
         progress?.Report(new BatchProgress { Index = done, Total = total, CurrentPath = path, Completed = result });
+    }
 }

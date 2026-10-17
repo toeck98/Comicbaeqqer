@@ -1,3 +1,5 @@
+using System.Diagnostics;
+using ComicBaeqqer.Core.Diagnostics;
 using ComicBaeqqer.Core.FileSystem;
 using ComicBaeqqer.Core.Metadata;
 using ComicBaeqqer.Core.Results;
@@ -181,6 +183,9 @@ public sealed partial class ComicArchive : IComicArchive
         }
 
         var name = names[index];
+        using var readSpan = ComicTelemetry.Start("archive read page");
+        readSpan?.SetTag("archive.format", Format.ToString());
+        readSpan?.SetTag("page.index", index);
         await _gate.WaitAsync(cancellationToken).ConfigureAwait(false);
         try
         {
@@ -235,6 +240,9 @@ public sealed partial class ComicArchive : IComicArchive
             return TagReadResult.Failed($"Unknown metadata format '{formatId}'");
         }
 
+        using var tagSpan = ComicTelemetry.Start("archive read tags");
+        tagSpan?.SetTag("archive.format", Format.ToString());
+        tagSpan?.SetTag("tags.format", formatId);
         byte[]? bytes;
         try
         {
@@ -833,10 +841,41 @@ public sealed partial class ComicArchive : IComicArchive
             }
 
             changes.PreserveLastWriteTime = preserveLastWriteTime;
+            using var writeSpan = ComicTelemetry.Start("archive write");
+            writeSpan?.SetTag("archive.format", Format.ToString());
+            ComicTelemetry.SetFile(writeSpan, Path);
+            var verifyInner = changes.Verify;
+            if (verifyInner is not null)
+            {
+                changes.Verify = archiver =>
+                {
+                    using var verifySpan = ComicTelemetry.Start("archive verify");
+                    var ok = false;
+                    try
+                    {
+                        ok = verifyInner(archiver);
+                        return ok;
+                    }
+                    finally
+                    {
+                        verifySpan?.SetTag("verify.ok", ok);
+                        if (!ok)
+                        {
+                            verifySpan?.SetStatus(ActivityStatusCode.Error, "verification failed");
+                        }
+                    }
+                };
+            }
+
             await _gate.WaitAsync(cancellationToken).ConfigureAwait(false);
             try
             {
                 await Task.Run(() => Archiver!.WriteChanges(changes, cancellationToken), cancellationToken).ConfigureAwait(false);
+            }
+            catch (Exception ex) when (ex is not OperationCanceledException)
+            {
+                ComicTelemetry.SetError(writeSpan, ex);
+                throw;
             }
             finally
             {
@@ -927,7 +966,10 @@ public sealed class ComicArchiveFactory : IComicArchiveFactory
     public IComicArchive Open(string path)
     {
         var full = Policy.EnsureAllowed(path, FileAccessKind.Read);
+        using var openSpan = ComicTelemetry.Start("archive open");
+        ComicTelemetry.SetFile(openSpan, full);
         var detection = Detector.Detect(full);
+        openSpan?.SetTag("archive.format", detection.Format.ToString());
         if (detection.Format == ArchiveFormat.Unknown && detection.Error == "file not found" && Locks.IsLocked(full))
         {
             // Another operation is rewriting this very file (File.Replace leaves a window in which the name does not resolve; under heavy
