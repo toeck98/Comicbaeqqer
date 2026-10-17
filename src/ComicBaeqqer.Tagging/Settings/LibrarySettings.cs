@@ -40,6 +40,50 @@ public sealed class LibrarySettings
 
     /// <summary>Target folders (library), at most one per category.</summary>
     public List<LibraryTargetSetting> Targets { get; set; } = [];
+
+    /// <summary>Filing template below the target folder (plan 09 9.1, same language as the rename template). Empty = the rename template.</summary>
+    public string FilingTemplate { get; set; } = "";
+
+    /// <summary>Fields a file needs before it counts as ready for filing (ids of <see cref="FilingFields"/>; default series and number).</summary>
+    public List<string> RequiredFields { get; set; } = [FilingFields.Series, FilingFields.Issue];
+
+    /// <summary>Remove download sub folders that are empty after filing (default on).</summary>
+    public bool RemoveEmptyFolders { get; set; } = true;
+
+    /// <summary>Also take companion files of the series folder (cover.jpg, series.json ...) along (default off).</summary>
+    public bool TakeCompanionFiles { get; set; }
+
+    /// <summary>Default of the auto-tag switch "Nach Auto-Tag in Bibliothek verschieben" (default off).</summary>
+    public bool MoveAfterAutoTag { get; set; }
+}
+
+/// <summary>Ids of the fields that can be required for filing (readiness check).</summary>
+public static class FilingFields
+{
+    /// <summary>Series name.</summary>
+    public const string Series = "series";
+
+    /// <summary>Issue number.</summary>
+    public const string Issue = "issue";
+
+    /// <summary>Comic Vine id (series or issue id).</summary>
+    public const string ComicVine = "comicvine";
+
+    /// <summary>Year.</summary>
+    public const string Year = "year";
+
+    /// <summary>Publisher.</summary>
+    public const string Publisher = "publisher";
+
+    /// <summary>All ids in display order.</summary>
+    public static IReadOnlyList<string> All { get; } = [Series, Issue, ComicVine, Year, Publisher];
+
+    /// <summary>Normalised id list: known ids only, de-duplicated, in display order.</summary>
+    public static List<string> Clean(IEnumerable<string?>? ids)
+    {
+        var wanted = new HashSet<string>((ids ?? []).Select(i => (i ?? "").Trim().ToLowerInvariant()), StringComparer.Ordinal);
+        return [.. All.Where(wanted.Contains)];
+    }
 }
 
 /// <summary>Library categories. Ids are stored lower-case; the set is open (any non-empty id is accepted by the settings).</summary>

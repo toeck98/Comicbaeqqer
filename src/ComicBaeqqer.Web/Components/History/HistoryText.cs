@@ -26,6 +26,7 @@ public static class HistoryText
         ChangeAction.AddImage => "Bild hinzufügen",
         ChangeAction.ReplaceImage => "Bild ersetzen",
         ChangeAction.MoveImage => "Bild verschieben",
+        ChangeAction.MoveToLibrary => "In Bibliothek verschoben",
         _ => "Sonstiges",
     };
 

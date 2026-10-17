@@ -44,6 +44,9 @@ public enum BatchKind
 
     /// <summary>Replace or add the cover of several files (plan 07 7.9).</summary>
     ReplaceCovers,
+
+    /// <summary>File into the library: move/copy to the target folder of the category (plan 09 9.1).</summary>
+    MoveToLibrary,
 }
 
 /// <summary>Overall outcome of a batch (spec 07 §6.2 "Port").</summary>

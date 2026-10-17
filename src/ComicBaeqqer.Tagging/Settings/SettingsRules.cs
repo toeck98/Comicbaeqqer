@@ -188,6 +188,8 @@ internal static class SettingsRules
         }
 
         library.Targets = targets;
+        library.FilingTemplate = (library.FilingTemplate ?? "").Trim();
+        library.RequiredFields = library.RequiredFields is null ? [FilingFields.Series, FilingFields.Issue] : FilingFields.Clean(library.RequiredFields);
     }
 
     private static string CleanRelativePath(string? path) =>

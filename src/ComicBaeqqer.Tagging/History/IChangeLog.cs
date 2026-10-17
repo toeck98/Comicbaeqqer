@@ -55,6 +55,9 @@ public enum ChangeAction
 
     /// <summary>An image was moved to another position (plan 07 7.2).</summary>
     MoveImage,
+
+    /// <summary>File filed into the library (plan 09 9.1); the change log can move it back.</summary>
+    MoveToLibrary,
 }
 
 /// <summary>Life cycle of an entry. An entry is created BEFORE the write (Pending).</summary>

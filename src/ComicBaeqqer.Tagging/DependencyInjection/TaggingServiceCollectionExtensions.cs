@@ -70,6 +70,8 @@ public static class TaggingServiceCollectionExtensions
         services.TryAddSingleton<IParseFilenamesOperation, ParseFilenamesOperation>();
         services.TryAddSingleton<IApplyCblOperation, ApplyCblOperation>();
         services.TryAddSingleton<IApplyMatchesOperation, ApplyMatchesOperation>();
+        services.TryAddSingleton<ComicBaeqqer.Tagging.Library.IFilingIo, ComicBaeqqer.Tagging.Library.FilingIo>();
+        services.TryAddSingleton<ComicBaeqqer.Tagging.Library.ILibraryFilingService, ComicBaeqqer.Tagging.Library.LibraryFilingService>();
 
         // Change log (module change-log, plan 07 7.1): IChangeLog + logging IArchiveConverter decorator (own helper, see docs/contract-changes/change-log.md)
         services.AddComicBaeqqerChangeLog();
