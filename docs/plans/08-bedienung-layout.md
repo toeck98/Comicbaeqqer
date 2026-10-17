@@ -110,9 +110,7 @@ Katalogs („Auto-Tag“ tippen, Enter), mit denselben Verfügbarkeitsregeln.
   wiederhergestellt. Es gibt keinen Speichern-Knopf.
 * **Zurücksetzen:** „Layout zurücksetzen“ im Benutzermenü bzw. in den Einstellungen.
 * **Vorlagen (Ausbaustufe 2, optional):** „Standard“, „Großer Editor“, „Nur Liste“ als Schnellwahl.
-* **Wo gespeichert wird:**
-  * mit Windows-Anmeldung **serverseitig pro Benutzer**, damit das Layout auf jedem Rechner gleich ist;
-  * ohne Anmeldung **im Browser** (lokaler Speicher), also je Rechner und Browser.
+* **Wo gespeichert wird:** **serverweit** in `comicbaeqqer.db` (Entscheidung 1), also auf jedem Rechner gleich.
   * Der gespeicherte Stand trägt eine Versionsnummer, wird tolerant geladen (unbekannte oder ungültige Werte werden
     durch Standardwerte ersetzt, Werte auf die Grenzen begrenzt) und kann nie dazu führen, dass die Seite nicht
     mehr bedienbar ist. Passt das gespeicherte Layout nicht in ein kleineres Fenster, wird es proportional verkleinert.
@@ -133,8 +131,8 @@ Katalogs („Auto-Tag“ tippen, Enter), mit denselben Verfügbarkeitsregeln.
   Mausbewegung) und erst beim Loslassen den Wert meldet.
 * **`IUserLayoutStore`:** `LayoutState`-Modell (Version, Spalten, Einklappzustände, Vorschauhöhe, Splitterpositionen,
   Dateiliste, Dialoggrößen), Laden/Speichern mit Entprellung (z. B. 500 ms); serverseitig in `comicbaeqqer.db`
-  (Tabelle `user_layouts`, Schlüssel = Benutzername) bei Anmeldung, sonst Browser-Speicher über JS-Interop
-  (mit Fehlerbehandlung, falls der Speicher blockiert ist).
+  (Tabelle `user_layouts` mit festem Schlüssel `server`; die Spalte ist so angelegt, dass später ein Benutzername
+  als Schlüssel möglich ist).
 * Die Vorschauhöhe wirkt auch auf die angefragte Bildgröße (`/api/thumb` mit passender Höhe), damit nicht
   unnötig große Bilder übertragen werden.
 
@@ -150,11 +148,10 @@ Katalogs („Auto-Tag“ tippen, Enter), mit denselben Verfügbarkeitsregeln.
 
 Runden mit zwei parallelen Agenten: L1 + L3, dann L2 + L4, dann R7.
 
-## Offene Fragen an dich
+## Entscheidungen (17.10.2026)
 
-1. **Wo soll das Layout gespeichert werden?** Vorschlag oben: mit Anmeldung pro Benutzer auf dem Server, ohne
-   Anmeldung pro Browser. Alternative: immer pro Browser (einfacher, aber auf jedem Rechner neu einzustellen).
-2. **Direktknöpfe:** Sind „Speichern“, „Auto-Tag“ und „Online suchen“ die richtigen drei? Oder soll die Auswahl der
-   Direktknöpfe gleich einstellbar sein?
-3. **Feste Vorschauhöhe oder Trennlinie?** Beides ist geplant und schließt sich nicht aus: feste Höhe als Standard,
-   Trennlinie zum Ziehen. Falls dir eins davon reicht, lassen wir das andere weg.
+1. **Layout wird serverweit gespeichert** (eine gemeinsame Einstellung für alle, Tabelle `user_layouts` mit einem festen
+   Schlüssel). Es gibt keinen Mehrbenutzerbetrieb; kommt er später, wird auf „pro Benutzer“ umgestellt. Die Speicherung
+   im Browser entfällt.
+2. **Direktknöpfe** sind fest Speichern, Auto-Tag und Online suchen.
+3. **Vorschau:** feste Höhe **und** Trennlinie zum Ziehen werden beide umgesetzt (feste Höhe als Standard).
