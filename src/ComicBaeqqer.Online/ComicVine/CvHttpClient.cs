@@ -1,7 +1,9 @@
+using System.Diagnostics;
 using System.Net;
 using System.Net.Http.Headers;
 using System.Net.Sockets;
 using System.Text.Json;
+using ComicBaeqqer.Core.Diagnostics;
 using ComicBaeqqer.Online.Models;
 using ComicBaeqqer.Online.RateLimiting;
 using ComicBaeqqer.Online.Settings;
@@ -154,6 +156,54 @@ internal sealed class CvHttpClient
     /// </summary>
     public async Task<JsonDocument> GetAsync(CvCall call, string relative, IReadOnlyList<KeyValuePair<string, string>> parameters, CancellationToken cancellationToken)
     {
+        // plan 10: one span and the request metrics per logical request (retries included); the URL carries no API key.
+        var endpoint = EndpointName(relative);
+        using var activity = ComicTelemetry.Start("comicvine " + endpoint, ActivityKind.Client);
+        activity?.SetTag("comicvine.endpoint", endpoint);
+        var started = Stopwatch.GetTimestamp();
+        var outcome = "ok";
+        try
+        {
+            return await GetCoreAsync(call, relative, parameters, cancellationToken).ConfigureAwait(false);
+        }
+        catch (MetadataSourceException ex)
+        {
+            outcome = ex.Kind.ToString();
+            ComicTelemetry.SetError(activity, ex);
+            throw;
+        }
+        catch (OperationCanceledException)
+        {
+            outcome = "Cancelled";
+            throw;
+        }
+        catch (Exception ex)
+        {
+            outcome = "Error";
+            ComicTelemetry.SetError(activity, ex);
+            throw;
+        }
+        finally
+        {
+            var tags = new[] { new KeyValuePair<string, object?>("endpoint", endpoint), new KeyValuePair<string, object?>("outcome", outcome) };
+            ComicTelemetry.ComicVineRequests.Add(1, tags);
+            ComicTelemetry.ComicVineLatency.Record(Stopwatch.GetElapsedTime(started).TotalSeconds, tags);
+            activity?.SetTag("comicvine.outcome", outcome);
+        }
+    }
+
+    /// <summary>First path segment of a relative endpoint ("volume/4050-1/" -> "volume"); never contains ids or keys.</summary>
+    internal static string EndpointName(string relative)
+    {
+        var trimmed = (relative ?? "").Trim('/');
+        var slash = trimmed.IndexOf('/', StringComparison.Ordinal);
+        var name = slash < 0 ? trimmed : trimmed[..slash];
+        var query = name.IndexOf('?', StringComparison.Ordinal);
+        return query < 0 ? name : name[..query];
+    }
+
+    private async Task<JsonDocument> GetCoreAsync(CvCall call, string relative, IReadOnlyList<KeyValuePair<string, string>> parameters, CancellationToken cancellationToken)
+    {
         var baseUrl = SourceUrls.Join(call.ApiUrl, relative);
         var url = baseUrl + "?" + BuildQuery(call, parameters);
         var bucket = RateLimitKey(baseUrl, call.ApiUrl, call.Settings.IsSharedKey);
@@ -225,6 +275,8 @@ internal sealed class CvHttpClient
                 }
 
                 call.Options.RateLimitProgress?.Report(new RateLimitWait(wait, wait, ComicVineConstants.SourceId));
+                ComicTelemetry.RecordRateLimitWait(wait);
+                Activity.Current?.AddEvent(new ActivityEvent("ratelimit.retry_after"));
                 await Task.Delay(wait, _time, cancellationToken).ConfigureAwait(false);
                 continue;
             }
@@ -283,12 +335,23 @@ internal sealed class CvHttpClient
         }
 
         var limiter = _limiters.GetLimiter(ComicVineConstants.SourceId, SourceUrls.KeyFingerprint(call.ApiKey), call.Rules);
-        await limiter.AcquireAsync(bucket, new RateLimitAcquireOptions
+        var started = Stopwatch.GetTimestamp();
+        using var activity = Activity.Current is null ? null : ComicTelemetry.Start("comicvine ratelimit wait");
+        try
         {
-            SourceId = ComicVineConstants.SourceId,
-            Progress = call.Options.RateLimitProgress,
-            MaxWait = maxWait,
-        }, cancellationToken).ConfigureAwait(false);
+            await limiter.AcquireAsync(bucket, new RateLimitAcquireOptions
+            {
+                SourceId = ComicVineConstants.SourceId,
+                Progress = call.Options.RateLimitProgress,
+                MaxWait = maxWait,
+            }, cancellationToken).ConfigureAwait(false);
+        }
+        finally
+        {
+            var waited = Stopwatch.GetElapsedTime(started);
+            ComicTelemetry.RecordRateLimitWait(waited);
+            activity?.SetTag("ratelimit.wait_seconds", waited.TotalSeconds);
+        }
     }
 
     /// <summary>

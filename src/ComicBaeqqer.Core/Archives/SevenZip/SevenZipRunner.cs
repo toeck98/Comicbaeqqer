@@ -1,3 +1,4 @@
+using ComicBaeqqer.Core.Diagnostics;
 using System.ComponentModel;
 using System.Diagnostics;
 using System.Text;
@@ -433,7 +434,47 @@ public sealed class SevenZipRunner : ISevenZipRunner
 
     private sealed record RawResult(int ExitCode, byte[] Stdout, string Stderr, bool Overflow);
 
+    /// <summary>One 7-Zip call with a span and metrics (command letter only, no arguments, no file contents; plan 10).</summary>
     private async Task<RawResult> ExecAsync(IReadOnlyList<string> args, string? workingDirectory, string archivePath, long maxStdoutBytes, CancellationToken cancellationToken, bool binary = false)
+    {
+        var command = args.Count > 0 ? args[0] : "";
+        using var activity = ComicTelemetry.Start("sevenzip " + command);
+        activity?.SetTag("sevenzip.command", command);
+        ComicTelemetry.SetFile(activity, archivePath);
+        var started = System.Diagnostics.Stopwatch.GetTimestamp();
+        var outcome = "error";
+        try
+        {
+            var raw = await ExecCoreAsync(args, workingDirectory, archivePath, maxStdoutBytes, cancellationToken, binary).ConfigureAwait(false);
+            outcome = raw.ExitCode == 0 ? "ok" : "exit_" + raw.ExitCode;
+            activity?.SetTag("sevenzip.exit_code", raw.ExitCode);
+            if (raw.ExitCode > 1)
+            {
+                activity?.SetStatus(System.Diagnostics.ActivityStatusCode.Error, "exit code " + raw.ExitCode);
+            }
+
+            return raw;
+        }
+        catch (Exception ex)
+        {
+            ComicTelemetry.SetError(activity, ex);
+            if (ex is SevenZipException { ExitCode: { } code })
+            {
+                activity?.SetTag("sevenzip.exit_code", code);
+            }
+
+            throw;
+        }
+        finally
+        {
+            var seconds = System.Diagnostics.Stopwatch.GetElapsedTime(started).TotalSeconds;
+            var tags = new[] { new KeyValuePair<string, object?>("command", command), new KeyValuePair<string, object?>("outcome", outcome) };
+            ComicTelemetry.SevenZipCalls.Add(1, tags);
+            ComicTelemetry.SevenZipDuration.Record(seconds, tags);
+        }
+    }
+
+    private async Task<RawResult> ExecCoreAsync(IReadOnlyList<string> args, string? workingDirectory, string archivePath, long maxStdoutBytes, CancellationToken cancellationToken, bool binary = false)
     {
         if (string.IsNullOrWhiteSpace(Options.Path))
         {

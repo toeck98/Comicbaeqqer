@@ -1,3 +1,4 @@
+using ComicBaeqqer.Core.Diagnostics;
 using ComicBaeqqer.Core.Configuration;
 using ComicBaeqqer.Core.Text;
 using ComicBaeqqer.Online.Settings;
@@ -113,7 +114,7 @@ public sealed class SqliteOnlineCache : IOnlineCache
     {
         var term = UnicodeText.CaseFold(searchKey ?? "");
         var cutoff = Cutoff(maxAge);
-        return _store.RunAsync<IReadOnlyList<CacheRecord>?>(
+        return Track(_store.RunAsync<IReadOnlyList<CacheRecord>?>(
             connection =>
             {
                 using var cmd = connection.CreateCommand();
@@ -148,7 +149,7 @@ public sealed class SqliteOnlineCache : IOnlineCache
 
                 return any ? list : null;
             },
-            cancellationToken);
+            cancellationToken), "search", r => r is not null);
     }
 
     /// <inheritdoc />
@@ -169,7 +170,7 @@ public sealed class SqliteOnlineCache : IOnlineCache
     public Task<CacheRecord?> GetSeriesAsync(string source, string seriesId, TimeSpan maxAge, CancellationToken cancellationToken)
     {
         var cutoff = Cutoff(maxAge);
-        return _store.RunAsync(
+        return Track(_store.RunAsync(
             connection =>
             {
                 using var cmd = connection.CreateCommand();
@@ -180,7 +181,15 @@ public sealed class SqliteOnlineCache : IOnlineCache
                 using var reader = cmd.ExecuteReader();
                 return reader.Read() ? new CacheRecord(reader.GetString(0), null, reader.IsDBNull(1) ? "" : reader.GetString(1), !reader.IsDBNull(2) && reader.GetInt64(2) != 0, FromMs(reader.GetInt64(3))) : null;
             },
-            cancellationToken);
+            cancellationToken), "series", r => r is not null);
+    }
+
+    /// <summary>Records the cache access (hit or miss) for telemetry (plan 10) and returns the result unchanged.</summary>
+    private static async Task<T> Track<T>(Task<T> task, string kind, Func<T, bool> isHit)
+    {
+        var result = await task.ConfigureAwait(false);
+        ComicTelemetry.RecordCache("online." + kind, isHit(result));
+        return result;
     }
 
     /// <inheritdoc />
@@ -213,7 +222,7 @@ public sealed class SqliteOnlineCache : IOnlineCache
     public Task<IReadOnlyList<CacheRecord>> GetSeriesIssuesAsync(string source, string seriesId, TimeSpan maxAge, CancellationToken cancellationToken)
     {
         var cutoff = Cutoff(maxAge);
-        return _store.RunAsync<IReadOnlyList<CacheRecord>>(
+        return Track(_store.RunAsync<IReadOnlyList<CacheRecord>>(
             connection =>
             {
                 using var cmd = connection.CreateCommand();
@@ -230,14 +239,14 @@ public sealed class SqliteOnlineCache : IOnlineCache
 
                 return list;
             },
-            cancellationToken);
+            cancellationToken), "issues", r => r.Count > 0);
     }
 
     /// <inheritdoc />
     public Task<CacheRecord?> GetIssueAsync(string source, string issueId, TimeSpan maxAge, CancellationToken cancellationToken)
     {
         var cutoff = Cutoff(maxAge);
-        return _store.RunAsync(
+        return Track(_store.RunAsync(
             connection =>
             {
                 using var cmd = connection.CreateCommand();
@@ -248,7 +257,7 @@ public sealed class SqliteOnlineCache : IOnlineCache
                 using var reader = cmd.ExecuteReader();
                 return reader.Read() ? ReadIssue(reader) : null;
             },
-            cancellationToken);
+            cancellationToken), "issue", r => r is not null);
     }
 
     /// <inheritdoc />
@@ -270,7 +279,7 @@ public sealed class SqliteOnlineCache : IOnlineCache
     public Task<bool> HasNegativeLookupAsync(string source, string key, TimeSpan maxAge, CancellationToken cancellationToken)
     {
         var cutoff = Cutoff(maxAge);
-        return _store.RunAsync(
+        return Track(_store.RunAsync(
             connection =>
             {
                 using var cmd = connection.CreateCommand();
@@ -280,7 +289,7 @@ public sealed class SqliteOnlineCache : IOnlineCache
                 cmd.Parameters.AddWithValue("$cutoff", cutoff);
                 return cmd.ExecuteScalar() is not null;
             },
-            cancellationToken);
+            cancellationToken), "negative", r => r);
     }
 
     /// <inheritdoc />
