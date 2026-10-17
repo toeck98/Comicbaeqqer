@@ -20,6 +20,12 @@ public enum ShortcutAction
 
     /// <summary>Show the shortcut help (?).</summary>
     Help,
+
+    /// <summary>Collapse or expand the left column with Freigaben and Projekte (Ctrl+B, plan 08).</summary>
+    ToggleExplorer,
+
+    /// <summary>Collapse or expand the right column with preview and editor (Ctrl+Shift+B, plan 08).</summary>
+    ToggleEditor,
 }
 
 /// <summary>
@@ -59,6 +65,8 @@ public static class Shortcuts
         ShortcutAction.PreviousFile => "Alt+↑",
         ShortcutAction.FieldJump => "Strg+K",
         ShortcutAction.Help => "?",
+        ShortcutAction.ToggleExplorer => "Strg+B",
+        ShortcutAction.ToggleEditor => "Strg+Umschalt+B",
         _ => "",
     };
 
@@ -88,6 +96,11 @@ public static class Shortcuts
                 case "k" or "K":
                     return ShortcutAction.FieldJump;
             }
+        }
+
+        if (ctrl && !alt && key is "b" or "B")
+        {
+            return shift ? ShortcutAction.ToggleEditor : ShortcutAction.ToggleExplorer;
         }
 
         if (alt && !ctrl && !shift && context != ShortcutContext.Popup)
@@ -135,6 +148,8 @@ public static class Shortcuts
         new("Editor", "Esc", "Änderung im aktuellen Feld verwerfen"),
         new("Editor", KeysOf(ShortcutAction.FieldJump), "Feldsprung: Feld oder Tab per Schnellsuche wählen"),
         new("Editor", "Tab / Umschalt+Tab", "Nächstes / voriges Feld"),
+        new("Allgemein", KeysOf(ShortcutAction.ToggleExplorer), "Freigaben und Projekte ein-/ausklappen"),
+        new("Allgemein", KeysOf(ShortcutAction.ToggleEditor), "Vorschau und Editor ein-/ausklappen"),
         new("Allgemein", KeysOf(ShortcutAction.Help), "Diese Hilfe anzeigen"),
     ];
 }
@@ -147,4 +162,10 @@ public sealed class ShortcutHub
 {
     /// <summary>Moves the list selection by the given number of files; set by FileList.</summary>
     public Func<int, Task>? MoveFile { get; set; }
+
+    /// <summary>Collapses/expands the left column; set by the WorkspaceFrame.</summary>
+    public Func<Task>? ToggleExplorer { get; set; }
+
+    /// <summary>Collapses/expands the right column; set by the WorkspaceFrame.</summary>
+    public Func<Task>? ToggleEditor { get; set; }
 }

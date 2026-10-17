@@ -1,0 +1,55 @@
+.cb-splitter {
+    position: relative;
+    touch-action: none;
+    user-select: none;
+    background: transparent;
+    border-radius: 3px;
+    outline: none;
+}
+
+.cb-splitter::after {
+    content: "";
+    position: absolute;
+    background: var(--mud-palette-lines-default, rgba(128, 128, 128, 0.35));
+    border-radius: 2px;
+    transition: background-color 120ms;
+}
+
+.cb-splitter-v {
+    cursor: col-resize;
+    width: 100%;
+    height: 100%;
+}
+
+.cb-splitter-v::after {
+    top: 0;
+    bottom: 0;
+    left: 3px;
+    width: 2px;
+}
+
+.cb-splitter-h {
+    cursor: row-resize;
+    width: 100%;
+    height: 8px;
+}
+
+.cb-splitter-h::after {
+    left: 0;
+    right: 0;
+    top: 3px;
+    height: 2px;
+}
+
+.cb-splitter:hover::after,
+.cb-splitter:focus-visible::after,
+.cb-splitter-active::after {
+    background: var(--mud-palette-primary);
+}
+
+.cb-splitter-v:hover::after,
+.cb-splitter-v:focus-visible::after,
+.cb-splitter-v.cb-splitter-active::after {
+    width: 4px;
+    left: 2px;
+}

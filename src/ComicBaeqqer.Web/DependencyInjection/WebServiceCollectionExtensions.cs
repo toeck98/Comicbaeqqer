@@ -3,6 +3,7 @@ using ComicBaeqqer.Tagging.Settings;
 using ComicBaeqqer.Web.Components.Shell;
 using ComicBaeqqer.Web.Services;
 using ComicBaeqqer.Web.Services.Hosting;
+using ComicBaeqqer.Web.Services.Layout;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 
@@ -37,6 +38,10 @@ public static class WebServiceCollectionExtensions
         services.TryAddScoped<IUiDialogService, UiDialogService>();
         services.TryAddScoped<IDialogLauncher, DialogLauncher>();
         services.TryAddScoped<IUserContext, UserContext>();
+
+        // workspace layout (plan 08): server-wide storage, per-circuit controller with debounced save
+        services.TryAddSingleton<IUserLayoutStore, UserLayoutStore>();
+        services.TryAddScoped<LayoutController>();
         return services;
     }
 }

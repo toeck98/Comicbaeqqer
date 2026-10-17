@@ -41,6 +41,10 @@ function isShortcut(e, context) {
         return true;
     }
 
+    if (mod && !e.altKey && (key === "b" || key === "B")) {
+        return true; // Ctrl+B / Ctrl+Shift+B: collapse the side columns (plan 08)
+    }
+
     if (e.altKey && !mod && !e.shiftKey && context !== "popup" && (key === "ArrowDown" || key === "ArrowUp")) {
         return true;
     }
