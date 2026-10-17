@@ -144,6 +144,16 @@ public static partial class TelemetryRedactor
     /// <summary>Replaces the values of secret-looking query parameters (api_key, token, password ...) in a URL or text.</summary>
     public static string RedactUrl(string? url) => string.IsNullOrEmpty(url) ? "" : SecretQueryValue().Replace(url, "$1" + Redacted);
 
+    [GeneratedRegex(@"(?i)([?&;](?:path|file|filename|rel)=)([^&#\s""']*)")]
+    private static partial Regex FileQueryValue();
+
+    /// <summary>
+    /// Replaces the values of file-name parameters (<c>path</c>, <c>file</c> ...) in a URL by a short hash, used when
+    /// <c>IncludeFileNames</c> is false (plan 10 "Datenschutz").
+    /// </summary>
+    public static string HashFileParameters(string? url) =>
+        string.IsNullOrEmpty(url) ? "" : FileQueryValue().Replace(url, m => m.Groups[1].Value + "file-" + ComicBaeqqer.Core.Diagnostics.ComicTelemetry.Hash(Uri.UnescapeDataString(m.Groups[2].Value)));
+
     /// <summary>"gesetzt" / "nicht gesetzt" instead of the secret itself.</summary>
     public static string SecretState(string? secret) => string.IsNullOrWhiteSpace(secret) ? "nicht gesetzt" : "gesetzt";
 

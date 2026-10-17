@@ -32,6 +32,7 @@ public static class TelemetryServiceCollectionExtensions
         services.TryAddScoped<TelemetryBannerState>();
         services.AddHostedService<TelemetryStartupLogger>();
         services.AddHostedService<TelemetryFlushService>();
+        services.AddHostedService<TelemetryInstrumentationService>();
 
         if (!plan.Active)
         {

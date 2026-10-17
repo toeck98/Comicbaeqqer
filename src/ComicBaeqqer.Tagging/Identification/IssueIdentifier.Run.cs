@@ -1,5 +1,6 @@
 using System.Globalization;
 using ComicBaeqqer.Core.Archives;
+using ComicBaeqqer.Core.Diagnostics;
 using ComicBaeqqer.Core.Metadata;
 using ComicBaeqqer.Core.Results;
 using ComicBaeqqer.Online.Images;
@@ -207,12 +208,14 @@ public sealed partial class IssueIdentifier
         /// Two round cover matching of spec 06 §3.9. <paramref name="keepFailedCandidates"/> keeps a candidate whose scoring
         /// threw with the "no match" score (volume path) instead of dropping it (classic path, KI-REQ-03).
         /// </summary>
-        public Task<CoverRounds> MatchAsync(
+        public async Task<CoverRounds> MatchAsync(
             IReadOnlyList<(ComicSeries Series, GenericMetadata Issue)> issues,
             LocalImageSet covers,
             bool keepFailedCandidates,
             CancellationToken ct)
         {
+            using var span = ComicTelemetry.Start("identify cover compare");
+            span?.SetTag("compare.candidates", issues.Count);
             var defaultKind = HashKind.AHash;
             foreach (var (_, issue) in issues)
             {
@@ -223,10 +226,10 @@ public sealed partial class IssueIdentifier
                 }
             }
 
-            return IdentifySupport.RunRoundsAsync(
+            return await IdentifySupport.RunRoundsAsync(
                 alternates => MatchCoversAsync(issues, covers, alternates, defaultKind, keepFailedCandidates, ct),
                 Options,
-                Log);
+                Log).ConfigureAwait(false);
         }
 
         private async Task<List<IssueResult>> MatchCoversAsync(

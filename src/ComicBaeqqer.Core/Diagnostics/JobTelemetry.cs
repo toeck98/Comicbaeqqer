@@ -128,12 +128,8 @@ public sealed class FileScope : IDisposable
         }
     }
 
-    /// <summary>Marks the file as failed by an exception and completes it with the status "Error".</summary>
-    public void Fail(Exception exception)
-    {
-        ComicTelemetry.SetError(_activity, exception);
-        Complete("Error", failed: true);
-    }
+    /// <summary>Marks the span as failed by an exception (type only); the status is set by <see cref="Complete(OperationStatus)"/>.</summary>
+    public void Fail(Exception exception) => ComicTelemetry.SetError(_activity, exception);
 
     /// <inheritdoc />
     public void Dispose()

@@ -70,7 +70,7 @@ public static class TelemetryPipeline
             builder.SetSampler(new ParentBasedSampler(new TraceIdRatioBasedSampler(plan.TraceSampling)));
         }
 
-        builder.AddProcessor(new UrlRedactionProcessor());
+        builder.AddProcessor(new UrlRedactionProcessor(plan.IncludeFileNames));
         if (plan.ServerTargets.TryGetValue(TelemetrySignal.Traces, out var target))
         {
             var exporter = new TrackingExporter<Activity>(new OtlpTraceExporter(CreateOtlpOptions(plan, target)), TelemetrySignal.Traces, tracker, Secrets(plan));
@@ -140,7 +140,7 @@ public static class TelemetryPipeline
 /// Removes secrets from URL tags of finished spans (for example the Comic Vine <c>api_key</c> in <c>url.full</c>) before
 /// they are exported (plan 10 "Datenschutz").
 /// </summary>
-public sealed class UrlRedactionProcessor : BaseProcessor<Activity>
+public sealed class UrlRedactionProcessor(bool includeFileNames = true) : BaseProcessor<Activity>
 {
     private static readonly string[] UrlTags = ["url.full", "url.query", "http.url", "http.target", "url.path"];
 
@@ -152,6 +152,10 @@ public sealed class UrlRedactionProcessor : BaseProcessor<Activity>
             if (data.GetTagItem(name) is string value)
             {
                 var redacted = name == "url.query" ? TelemetryRedactor.RedactUrl("?" + value)[1..] : TelemetryRedactor.RedactUrl(value);
+                if (!includeFileNames)
+                {
+                    redacted = name == "url.query" ? TelemetryRedactor.HashFileParameters("?" + redacted)[1..] : TelemetryRedactor.HashFileParameters(redacted);
+                }
 
                 if (!string.Equals(redacted, value, StringComparison.Ordinal))
                 {

@@ -17,6 +17,7 @@
 @inject IAppDatabase Database
 @inject IUiDialogService Ui
 @inject ILogger<StorageTab> Logger
+@inject IServiceProvider Services
 
 <div data-testid="storage-tab">
     <MudText Typo="Typo.subtitle2" Class="mb-1">Grenzen</MudText>
@@ -72,6 +73,10 @@
             </tr>
         }
     </table>
+    @if (TelemetryUsage() is { } telemetryUsage)
+    {
+        <MudText Typo="Typo.caption" Class="d-block mt-2" data-testid="telemetry-usage">@telemetryUsage</MudText>
+    }
     @if (_cacheMessage is not null)
     {
         <MudText Typo="Typo.caption" Color="@(_cacheFailed ? Color.Error : Color.Default)" Class="d-block mt-1" data-testid="cache-message">@_cacheMessage</MudText>
@@ -169,6 +174,27 @@
                 ClearIndexAsync,
                 "Soll der Datei-Index geleert werden? Er wird im Hintergrund neu aufgebaut; Projekte und das Änderungsprotokoll bleiben erhalten."),
         ];
+    }
+
+    /// <summary>Storage line of the local telemetry files (plan 10); null when telemetry is not set up in this host.</summary>
+    private string? TelemetryUsage()
+    {
+        try
+        {
+            if (Services.GetService(typeof(ComicBaeqqer.Web.Telemetry.TelemetryFileStore)) is not ComicBaeqqer.Web.Telemetry.TelemetryFileStore store)
+            {
+                return null;
+            }
+
+            var plan = Services.GetService(typeof(ComicBaeqqer.Web.Telemetry.TelemetryPlan)) as ComicBaeqqer.Web.Telemetry.TelemetryPlan;
+            var limit = plan?.LocalMaxBytes ?? 0;
+            return "Telemetrie (lokale Dateien): " + StorageText.Usage(store.GetTotalBytes(), limit) + (plan is { Enabled: false } ? " (Telemetrie ist ausgeschaltet)" : "");
+        }
+        catch (Exception ex)
+        {
+            Logger.LogDebug(ex, "Reading the telemetry storage usage failed");
+            return null;
+        }
     }
 
     private async Task<long?> CountIndexAsync()

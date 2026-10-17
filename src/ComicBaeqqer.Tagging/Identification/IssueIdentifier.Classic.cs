@@ -1,5 +1,6 @@
 using System.Globalization;
 using ComicBaeqqer.Core.Archives;
+using ComicBaeqqer.Core.Diagnostics;
 using ComicBaeqqer.Core.Metadata;
 using ComicBaeqqer.Core.Results;
 using ComicBaeqqer.Online.Models;
@@ -12,6 +13,34 @@ public sealed partial class IssueIdentifier
 {
     /// <inheritdoc />
     public async Task<IdentificationResult> IdentifyAsync(
+        IComicArchive archive,
+        GenericMetadata localMetadata,
+        IdentificationHints hints,
+        IdentifierOptions options,
+        IProgress<IdentifyProgress>? progress,
+        IProgress<RateLimitWait>? rateLimitProgress,
+        CancellationToken cancellationToken)
+    {
+        // plan 10: one span per identification (search and cover comparison are child spans)
+        using var span = ComicTelemetry.Start("identify");
+        span?.SetTag("identify.scope", options?.Scope.ToString());
+        ComicTelemetry.SetFile(span, archive?.Path);
+        try
+        {
+            var result = await IdentifyCoreAsync(archive!, localMetadata, hints, options!, progress, rateLimitProgress, cancellationToken).ConfigureAwait(false);
+            span?.SetTag("identify.outcome", result.Outcome.ToString());
+            span?.SetTag("identify.status", result.Status.ToString());
+            span?.SetTag("identify.candidates", result.Candidates.Count);
+            return result;
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            ComicTelemetry.SetError(span, ex);
+            throw;
+        }
+    }
+
+    private async Task<IdentificationResult> IdentifyCoreAsync(
         IComicArchive archive,
         GenericMetadata localMetadata,
         IdentificationHints hints,
@@ -83,11 +112,17 @@ public sealed partial class IssueIdentifier
         var requestOptions = new MetadataRequestOptions { RefreshCache = options.RefreshCache, RateLimitProgress = run.RateLimitProgress };
 
         // Series search + filter (ID-B4: errors are FetchFailed/RateLimited, not "no match").
-        var found = await source.SearchSeriesAsync(
-            new SeriesSearchRequest { SeriesName = terms.Series, SeriesMatchThreshold = options.SeriesMatchSearchThreshold },
-            new InlineProgress<SearchProgress>(p => run.Report(p.Current, p.Total, null)),
-            requestOptions,
-            ct).ConfigureAwait(false);
+        IReadOnlyList<ComicSeries> found;
+        using (var searchSpan = ComicTelemetry.Start("identify search"))
+        {
+            searchSpan?.SetTag("source", options.SourceId);
+            found = await source.SearchSeriesAsync(
+                new SeriesSearchRequest { SeriesName = terms.Series, SeriesMatchThreshold = options.SeriesMatchSearchThreshold },
+                new InlineProgress<SearchProgress>(p => run.Report(p.Current, p.Total, null)),
+                requestOptions,
+                ct).ConfigureAwait(false);
+            searchSpan?.SetTag("search.results", found.Count);
+        }
 
         var issues = new List<(ComicSeries Series, GenericMetadata Issue)>();
         var filtered = IdentifySupport.FilterSeries(terms.Series, terms.Year, found, options, line => _logger.LogDebug("{Line}", line));
