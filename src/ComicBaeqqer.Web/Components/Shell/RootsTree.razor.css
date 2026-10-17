@@ -34,3 +34,13 @@
     .cb-tree-name.disabled {
         color: var(--mud-palette-text-disabled);
     }
+
+/* download area (plan 09 section 9.1): subtle tint */
+.cb-tree-row.cb-download-area {
+    background: color-mix(in srgb, var(--mud-palette-info) 12%, transparent);
+    border-radius: 4px;
+}
+
+    .cb-tree-row.cb-download-area.current {
+        background: color-mix(in srgb, var(--mud-palette-primary) 22%, transparent);
+    }

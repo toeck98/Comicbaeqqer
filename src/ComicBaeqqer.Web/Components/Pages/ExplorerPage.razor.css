@@ -48,3 +48,9 @@
     border-radius: 4px;
     padding: 12px 16px;
 }
+
+/* download area (plan 09 section 9.1): subtle tint */
+.cb-breadcrumb.cb-download-area {
+    background: color-mix(in srgb, var(--mud-palette-info) 12%, transparent);
+    border-radius: 4px;
+}

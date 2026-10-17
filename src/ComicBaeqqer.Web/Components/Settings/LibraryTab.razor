@@ -1,0 +1,81 @@
+@inherits SettingsTabBase
+@* Settings tab "Ablage" (module web-dialogs-projects; docs/plans/09-ablage-serienzusatz-formate.md section 9.1): any number of download folders and
+   exactly one target folder (library) per category (Comics, Manga). Folders are chosen with the folder picker; the store validates on save
+   (share exists, target folders in writable shares). CONTRACT: parameters Settings (editable clone) and Validation. *@
+@inject IDialogLauncher Dialogs
+
+<div data-testid="library-tab">
+    <MudText Typo="Typo.subtitle2" Class="mb-1">Download-Ordner</MudText>
+    <MudText Typo="Typo.caption" Class="d-block mb-1">Hier landen neue Comics und werden bearbeitet. Es können beliebig viele Ordner festgelegt werden.</MudText>
+    @if (Settings.Library.DownloadFolders.Count == 0)
+    {
+        <MudText Typo="Typo.caption" Class="cb-placeholder d-block mb-1" data-testid="no-downloads">Keine Download-Ordner festgelegt.</MudText>
+    }
+
+    @for (var i = 0; i < Settings.Library.DownloadFolders.Count; i++)
+    {
+        var index = i;
+        var folder = Settings.Library.DownloadFolders[index];
+        <div class="d-flex align-center mb-1" style="gap:8px;" data-testid="download-row">
+            <span title="Download-Ordner"><MudIcon Icon="@LibraryText.DownloadIcon" Size="Size.Small" /></span>
+            <span data-testid="download-path">@folder.ToLocation()</span>
+            <MudIconButton Icon="@Icons.Material.Filled.Delete" Size="Size.Small" title="Entfernen" aria-label="Entfernen" OnClick="() => RemoveDownload(index)" data-testid="download-remove" />
+            @if (Err($"Library.DownloadFolders[{index}]") is { } error)
+            {
+                <span class="mud-error-text" data-testid="download-error">@error</span>
+            }
+        </div>
+    }
+
+    <MudButton Variant="Variant.Outlined" Size="Size.Small" StartIcon="@Icons.Material.Filled.Add" OnClick="AddDownloadAsync" data-testid="add-download">Download-Ordner hinzufügen …</MudButton>
+
+    <MudDivider Class="my-3" />
+    <MudText Typo="Typo.subtitle2" Class="mb-1">Zielordner (Bibliothek)</MudText>
+    <MudText Typo="Typo.caption" Class="d-block mb-1">Pro Kategorie genau ein Ordner. Die Kategorie einer Datei ergibt sich aus dem Feld „Manga“ („Ja“ oder „Ja und rechts-nach-links“ = Manga, sonst Comics). Zielordner müssen in einer beschreibbaren Freigabe liegen.</MudText>
+    @foreach (var category in LibraryCategories.Known)
+    {
+        var id = category;
+        var targetIndex = Settings.Library.Targets.FindIndex(t => LibraryCategories.Normalize(t.Category) == id);
+        var target = targetIndex >= 0 ? Settings.Library.Targets[targetIndex] : null;
+        <div class="d-flex align-center mb-1" style="gap:8px;" data-testid="@($"target-row-{id}")">
+            <span title="@($"Zielordner: {LibraryText.CategoryName(id)}")"><MudIcon Icon="@LibraryText.TargetIcon(id)" Size="Size.Small" /></span>
+            <span style="min-width:72px;">@LibraryText.CategoryName(id)</span>
+            <span data-testid="@($"target-path-{id}")">@(target is null ? "nicht festgelegt" : target.ToLocation().ToString())</span>
+            <MudButton Variant="Variant.Text" Size="Size.Small" OnClick="() => PickTargetAsync(id)" data-testid="@($"target-pick-{id}")">Wählen …</MudButton>
+            @if (target is not null)
+            {
+                <MudIconButton Icon="@Icons.Material.Filled.Delete" Size="Size.Small" title="Entfernen" aria-label="Entfernen" OnClick="() => RemoveTarget(id)" data-testid="@($"target-remove-{id}")" />
+            }
+
+            @if (targetIndex >= 0 && Err($"Library.Targets[{targetIndex}]") is { } error)
+            {
+                <span class="mud-error-text" data-testid="@($"target-error-{id}")">@error</span>
+            }
+        </div>
+    }
+</div>
+
+@code {
+    private async Task AddDownloadAsync()
+    {
+        var picked = await Dialogs.ShowFolderPickerAsync(new FolderPickerRequest("Download-Ordner wählen", null, false));
+        if (picked is not null)
+        {
+            LibrarySettingsEdit.AddDownload(Settings.Library, picked.Folder);
+        }
+    }
+
+    private void RemoveDownload(int index) => Settings.Library.DownloadFolders.RemoveAt(index);
+
+    private async Task PickTargetAsync(string category)
+    {
+        var current = Settings.Library.Targets.FirstOrDefault(t => LibraryCategories.Normalize(t.Category) == category)?.ToLocation();
+        var picked = await Dialogs.ShowFolderPickerAsync(new FolderPickerRequest($"Zielordner für {LibraryText.CategoryName(category)} wählen", current, true));
+        if (picked is not null)
+        {
+            LibrarySettingsEdit.SetTarget(Settings.Library, category, picked.Folder);
+        }
+    }
+
+    private void RemoveTarget(string category) => LibrarySettingsEdit.ClearTarget(Settings.Library, category);
+}

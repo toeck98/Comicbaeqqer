@@ -2,7 +2,7 @@
 @* Settings page (module web-dialogs-projects; spec 09 §11, §12): edits a CLONE of ISettingsStore.Current, validates everything
    (ISettingsStore.SaveAsync validates first), shows errors next to the fields, saves atomically, "Standardeinstellungen"
    resets only user-facing groups (GD-38/39), "Cache leeren" admin action (IOnlineCache/IImageCache ClearAsync, GD-40).
-   Tabs: Allgemein, Suche, Dateinamen-Parser, Metadatenquellen, Metadaten-Optionen, Umbenennen, Archive & 7-Zip, Explorer & Verlauf (plan 01; no RAR tool tab).
+   Tabs: Allgemein, Suche, Dateinamen-Parser, Metadatenquellen, Metadaten-Optionen, Umbenennen, Archive & 7-Zip, Explorer & Verlauf, Ablage (plan 09), Speicher & Verlauf (plan 01; no RAR tool tab).
    Deep link: /settings?tab=rename opens the rename tab (used by the rename dialog). *@
 @using ComicBaeqqer.Tagging.History
 @inject ISettingsStore Store
@@ -62,6 +62,9 @@
     <MudTabPanel Text="Explorer &amp; Verlauf" BadgeData="@Badge("Explorer", "BulkEdit")">
         <ExplorerTab @key="_version" Settings="_settings" Validation="_validation" />
     </MudTabPanel>
+    <MudTabPanel Text="Ablage" BadgeData="@Badge("Library")">
+        <LibraryTab @key="_version" Settings="_settings" Validation="_validation" />
+    </MudTabPanel>
     <MudTabPanel Text="Speicher &amp; Verlauf" BadgeData="@Badge("History")">
         <StorageTab @key="_version" Settings="_settings" Validation="_validation" />
     </MudTabPanel>
@@ -97,7 +100,8 @@
             "rename" => 5,
             "archives" => 6,
             "explorer" => 7,
-            "storage" or "history" => 8,
+            "library" or "ablage" => 8,
+            "storage" or "history" => 9,
             _ => _activeTab,
         };
     }

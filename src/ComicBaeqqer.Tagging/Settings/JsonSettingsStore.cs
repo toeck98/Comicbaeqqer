@@ -270,6 +270,7 @@ public sealed class JsonSettingsStore : ISettingsStore
         }
 
         SettingsRules.Normalize(settings, warnings.Add);
+        var invalidLibraryEntries = new HashSet<object>(ReferenceEqualityComparer.Instance);
         foreach (var (path, message) in Validate(settings).Errors)
         {
             if (path.Length == 0)
@@ -277,7 +278,21 @@ public sealed class JsonSettingsStore : ISettingsStore
                 continue;
             }
 
-            if (path.Contains('[', StringComparison.Ordinal))
+            if (path.StartsWith("Library.", StringComparison.Ordinal) && path.Contains('[', StringComparison.Ordinal))
+            {
+                // removed after the loop, by reference, so that the indexes of later errors stay valid
+                var index = ParseIndex(path, path.IndexOf('[', StringComparison.Ordinal) + 1);
+                var entry = path.StartsWith("Library.DownloadFolders[", StringComparison.Ordinal)
+                    ? (index is { } d && d < settings.Library.DownloadFolders.Count ? settings.Library.DownloadFolders[d] : null)
+                    : index is { } t && t < settings.Library.Targets.Count ? settings.Library.Targets[t] : (object?)null;
+                if (entry is not null)
+                {
+                    invalidLibraryEntries.Add(entry);
+                }
+
+                warnings.Add($"Setting '{path}' is invalid ({message}); the entry was removed.");
+            }
+            else if (path.Contains('[', StringComparison.Ordinal))
             {
                 RemoveIndexed(settings, path);
                 warnings.Add($"Setting '{path}' is invalid ({message}); the entry was removed.");
@@ -288,7 +303,19 @@ public sealed class JsonSettingsStore : ISettingsStore
             }
         }
 
+        if (invalidLibraryEntries.Count > 0)
+        {
+            settings.Library.DownloadFolders.RemoveAll(invalidLibraryEntries.Contains);
+            settings.Library.Targets.RemoveAll(invalidLibraryEntries.Contains);
+        }
+
         return settings;
+    }
+
+    private static int? ParseIndex(string path, int start)
+    {
+        var end = path.IndexOf(']', start);
+        return end > start && int.TryParse(path.AsSpan(start, end - start), NumberStyles.None, CultureInfo.InvariantCulture, out var index) ? index : null;
     }
 
     private static AppSettings Defaults()
@@ -486,6 +513,7 @@ public sealed class JsonSettingsStore : ISettingsStore
         }
 
         ValidateRenameDirectory(rename.Dir, errors);
+        ValidateLibrary(settings.Library, errors);
 
         var source = settings.Sources.Source?.Trim();
         if (string.IsNullOrEmpty(source))
@@ -513,6 +541,98 @@ public sealed class JsonSettingsStore : ISettingsStore
         {
             errors[key] = string.Join("; ", problems);
         }
+    }
+
+    /// <summary>Plan 09 9.1: folders must lie in configured shares, target folders in writable ones; one target per category.</summary>
+    private void ValidateLibrary(LibrarySettings? library, Dictionary<string, string> errors)
+    {
+        if (library is null)
+        {
+            return;
+        }
+
+        var downloads = library.DownloadFolders ?? [];
+        for (var i = 0; i < downloads.Count; i++)
+        {
+            var folder = downloads[i];
+            var key = $"Library.DownloadFolders[{i}]";
+            if (folder is null)
+            {
+                continue;
+            }
+
+            if (ValidateLibraryFolder(folder.Root, folder.Path, requireWritable: false) is { } problem)
+            {
+                errors[key] = problem;
+                continue;
+            }
+
+            if (downloads.Take(i).Any(o => o is not null && FileLocation.Comparer.Equals(o.ToLocation(), folder.ToLocation())))
+            {
+                errors[key] = "The folder is used twice.";
+            }
+        }
+
+        var targets = library.Targets ?? [];
+        for (var i = 0; i < targets.Count; i++)
+        {
+            var target = targets[i];
+            var key = $"Library.Targets[{i}]";
+            if (target is null)
+            {
+                continue;
+            }
+
+            if (string.IsNullOrWhiteSpace(target.Category))
+            {
+                errors[key] = "The category must not be empty.";
+                continue;
+            }
+
+            if (ValidateLibraryFolder(target.Root, target.Path, requireWritable: true) is { } problem)
+            {
+                errors[key] = problem;
+                continue;
+            }
+
+            var category = LibraryCategories.Normalize(target.Category);
+            if (targets.Take(i).Any(o => o is not null && LibraryCategories.Normalize(o.Category) == category))
+            {
+                errors[key] = $"The category '{category}' has more than one target folder.";
+                continue;
+            }
+
+            if (downloads.Any(d => d is not null && FileLocation.Comparer.Equals(d.ToLocation(), target.ToLocation())))
+            {
+                errors[key] = "A folder must not be both a download folder and a target folder.";
+            }
+        }
+    }
+
+    private string? ValidateLibraryFolder(string? root, string? path, bool requireWritable)
+    {
+        if (string.IsNullOrWhiteSpace(root))
+        {
+            return "A folder must be selected.";
+        }
+
+        if ((path ?? "").Split('/', '\\').Contains(".."))
+        {
+            return "The folder path must not contain '..'.";
+        }
+
+        if (_policy is null)
+        {
+            return null;
+        }
+
+        var share = _policy.Roots.FirstOrDefault(r => string.Equals(r.Name, root.Trim(), StringComparison.OrdinalIgnoreCase));
+        if (share is null)
+        {
+            return $"The share '{root.Trim()}' is not configured.";
+        }
+
+        return requireWritable && share.ReadOnly ? $"The share '{share.Name}' is read-only." : null;
     }
 
     private void ValidateRenameDirectory(string? directory, Dictionary<string, string> errors)

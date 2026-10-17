@@ -12,6 +12,7 @@
 @inject IFileBrowserService Browser
 @inject NavigationManager Nav
 @inject ILogger<ExplorerPage> Logger
+@inject IServiceProvider Services
 
 <PageTitle>@(_location is null ? "Explorer" : _location.Name) – ComicBäqqer</PageTitle>
 
@@ -57,7 +58,7 @@
                 <MudIconButton Icon="@Icons.Material.Filled.ArrowForward" Size="Size.Small" title="Vor" aria-label="Vor" Disabled="@(_historyPos >= _history.Count - 1)" OnClick="ForwardAsync" />
                 <MudIconButton Icon="@Icons.Material.Filled.ArrowUpward" Size="Size.Small" title="Übergeordneter Ordner" aria-label="Übergeordneter Ordner" Disabled="@(_location.Parent is null)" OnClick="UpAsync" />
                 <MudIconButton Icon="@Icons.Material.Filled.Refresh" Size="Size.Small" title="Aktualisieren" aria-label="Aktualisieren" OnClick="RefreshAsync" />
-                <nav class="cb-breadcrumb" aria-label="Pfad" data-testid="breadcrumb">
+                <nav class="cb-breadcrumb @(_libraryMap.IsInDownloadArea(_location) ? "cb-download-area" : "")" aria-label="Pfad" data-testid="breadcrumb">
                     @foreach (var (crumb, index) in ExplorerUrls.Breadcrumb(_location).Select((c, i) => (c, i)))
                     {
                         @if (index > 0)
@@ -68,10 +69,12 @@
                         @if (FileLocation.Comparer.Equals(crumb.Location, _location))
                         {
                             <span class="cb-crumb current" aria-current="page">@crumb.Text</span>
+                            <LibraryFolderIcon Location="crumb.Location" />
                         }
                         else
                         {
                             <a class="cb-crumb" href="@ExplorerUrls.For(crumb.Location)">@crumb.Text</a>
+                            <LibraryFolderIcon Location="crumb.Location" />
                         }
                     }
                     @if (_rootReadOnly)
@@ -107,6 +110,9 @@
     private int _historyPos = -1;
     private bool _navigatingHistory;
     private FileLocation? _location;
+
+    // folder roles of plan 09 section 9.1 (settings store optional); read on every render: a settings change shows with the next one
+    private LibraryFolderMap _libraryMap => LibraryText.MapOf(Services.GetService(typeof(ISettingsStore)) as ISettingsStore);
     private bool _rootReadOnly;
     private bool _recursive;
     private bool _includeAll;

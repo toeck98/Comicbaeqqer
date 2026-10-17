@@ -1,4 +1,5 @@
 using System.Reflection;
+using ComicBaeqqer.Core.FileSystem;
 
 namespace ComicBaeqqer.Tagging.Settings;
 
@@ -133,6 +134,8 @@ internal static class SettingsRules
         settings.Ui.LastOpenedFolder ??= "";
         settings.Ui.DontNotifyAboutThisVersion ??= "";
 
+        NormalizeLibrary(settings);
+
         settings.Sources.Source = (settings.Sources.Source ?? "").Trim();
         var key = settings.Sources.ComicVine.ApiKey?.Trim();
         settings.Sources.ComicVine.ApiKey = string.IsNullOrEmpty(key) ? null : key;
@@ -140,6 +143,55 @@ internal static class SettingsRules
         settings.QuickTag.Hash = [.. (settings.QuickTag.Hash ?? []).Distinct()];
         settings.Sources.Images.AllowedHosts = CleanIds(settings.Sources.Images.AllowedHosts);
     }
+
+    /// <summary>
+    /// Library folder clean-up (plan 09 9.1): null lists/entries dropped, share names trimmed, relative paths with '/' and without
+    /// leading/trailing separators, entries without a share dropped, duplicate download folders removed, category ids lower-case.
+    /// Duplicate target categories are kept (reported by validation).
+    /// </summary>
+    public static void NormalizeLibrary(AppSettings settings)
+    {
+        settings.Library ??= new LibrarySettings();
+        var library = settings.Library;
+        var downloads = new List<LibraryFolderSetting>();
+        foreach (var folder in library.DownloadFolders ?? [])
+        {
+            if (folder is null)
+            {
+                continue;
+            }
+
+            folder.Root = (folder.Root ?? "").Trim();
+            folder.Path = CleanRelativePath(folder.Path);
+            if (folder.Root.Length > 0 && !downloads.Any(d => FileLocation.Comparer.Equals(d.ToLocation(), folder.ToLocation())))
+            {
+                downloads.Add(folder);
+            }
+        }
+
+        library.DownloadFolders = downloads;
+        var targets = new List<LibraryTargetSetting>();
+        foreach (var target in library.Targets ?? [])
+        {
+            if (target is null)
+            {
+                continue;
+            }
+
+            target.Root = (target.Root ?? "").Trim();
+            target.Path = CleanRelativePath(target.Path);
+            target.Category = LibraryCategories.Normalize(target.Category);
+            if (target.Root.Length > 0 && target.Category.Length > 0)
+            {
+                targets.Add(target);
+            }
+        }
+
+        library.Targets = targets;
+    }
+
+    private static string CleanRelativePath(string? path) =>
+        string.Join('/', (path ?? "").Replace('\\', '/').Split('/', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries));
 
     /// <summary>Resolves a property path ("Group.Sub.Property") to its owner object and property.</summary>
     public static bool TryResolve(object root, string path, out object owner, out PropertyInfo property)
