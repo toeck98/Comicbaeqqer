@@ -106,6 +106,7 @@ public sealed class JsonSettingsStore : ISettingsStore
     {
         ArgumentNullException.ThrowIfNull(settings);
         var candidate = settings.Clone(); // the caller's object is never kept or mutated
+        SettingsRules.NormalizeLibrary(candidate); // folder paths are tidied before they are validated (entries without a share vanish)
         var validation = Validate(candidate);
         if (!validation.IsValid)
         {
