@@ -129,7 +129,7 @@
 
     private LayoutState Stored => Controller.State;
 
-    private string GridStyle => _effective.Variables() + "grid-template-columns:" + _effective.GridColumns() + ";";
+    private string GridStyle => _effective.Variables() + FormattableString.Invariant($"--cb-preview:{Stored.PreviewHeight}px;") + "grid-template-columns:" + _effective.GridColumns() + ";";
 
     private bool LeftOverlayOpen => _overlay is RailAreas.Roots or RailAreas.Projects;
 

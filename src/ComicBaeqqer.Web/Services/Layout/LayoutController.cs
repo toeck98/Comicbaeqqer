@@ -121,6 +121,54 @@ public sealed class LayoutController : IDisposable
     /// <summary>Collapses or expands the "Projekte" section.</summary>
     public void SetProjectsCollapsed(bool collapsed) => Update(s => s with { ProjectsCollapsed = collapsed });
 
+    /// <summary>True once the stored layout was loaded (or the controller was reset).</summary>
+    public bool IsLoaded
+    {
+        get
+        {
+            lock (_gate)
+            {
+                return _loaded;
+            }
+        }
+    }
+
+    /// <summary>Sets the fixed preview height (clamped, plan 08 8.3).</summary>
+    public void SetPreviewHeight(int height) => Update(s => s with { PreviewHeight = height });
+
+    /// <summary>Switches between the fixed preview height and "An Spalte anpassen".</summary>
+    public void SetPreviewFit(bool fit) => Update(s => s with { PreviewFit = fit });
+
+    /// <summary>Sets the tile size of the tile view (clamped).</summary>
+    public void SetTileSize(int size) => Update(s => s with { TileSize = size });
+
+    /// <summary>Sets the file list view (<see cref="LayoutLimits.ViewList"/> / <see cref="LayoutLimits.ViewTiles"/>).</summary>
+    public void SetListView(string view) => Update(s => s with { ListView = view });
+
+    /// <summary>Stores the file list sort.</summary>
+    public void SetSort(string? column, bool descending) => Update(s => s with { SortColumn = column, SortDescending = descending });
+
+    /// <summary>Stores the width of one file list column (clamped).</summary>
+    public void SetColumnWidth(string column, int width) => Update(s => s with
+    {
+        ColumnWidths = new Dictionary<string, int>(s.ColumnWidths, StringComparer.Ordinal) { [column] = width },
+    });
+
+    /// <summary>Removes the stored width of one column (back to the default).</summary>
+    public void ResetColumnWidth(string column) => Update(s => s with
+    {
+        ColumnWidths = s.ColumnWidths.Where(p => p.Key != column).ToDictionary(p => p.Key, p => p.Value, StringComparer.Ordinal),
+    });
+
+    /// <summary>Stores the order and visibility of the file list columns.</summary>
+    public void SetColumns(IReadOnlyList<string>? order, IReadOnlyList<string>? visible) => Update(s => s with { ColumnOrder = order, VisibleColumns = visible });
+
+    /// <summary>Stores the size of a resizable dialog (clamped).</summary>
+    public void SetDialogSize(string dialog, int width, int height) => Update(s => s with
+    {
+        DialogSizes = new Dictionary<string, DialogSize>(s.DialogSizes, StringComparer.Ordinal) { [dialog] = new DialogSize(width, height) },
+    });
+
     /// <summary>Applies <paramref name="change"/> to the state, notifies listeners and schedules the save.</summary>
     public void Update(Func<LayoutState, LayoutState> change)
     {

@@ -16,6 +16,7 @@
 
 <MudDialog>
     <DialogContent>
+        <ComicBaeqqer.Web.Components.Layout.DialogSizeMemory Key="autotag-review" />
         @if (Current is { } item)
         {
             <MudText Typo="Typo.subtitle1" data-testid="review-title">Passenden Treffer auswählen oder überspringen (@(_index + 1) von @Request.Items.Count): @FileName</MudText>
