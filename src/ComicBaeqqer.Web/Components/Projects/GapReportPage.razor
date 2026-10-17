@@ -171,6 +171,14 @@
     private const string SourceId = "comicvine";
 
     private readonly HashSet<string> _expanded = new(StringComparer.Ordinal);
+    /// <summary>Folder scope from the context menu (<c>?freigabe=</c>).</summary>
+    [SupplyParameterFromQuery(Name = "freigabe")]
+    public string? RootQuery { get; set; }
+
+    /// <summary>Folder scope from the context menu (<c>?ordner=</c>).</summary>
+    [SupplyParameterFromQuery(Name = "ordner")]
+    public string? FolderQuery { get; set; }
+
     private string _kind = ScopeAll;
     private string _root = string.Empty;
     private string _folder = string.Empty;
@@ -207,7 +215,17 @@
         _ => "Fehler",
     };
 
-    protected override void OnInitialized() => _root = RootNames.FirstOrDefault() ?? string.Empty;
+    protected override void OnInitialized()
+    {
+        _root = RootNames.FirstOrDefault() ?? string.Empty;
+        if (ExplorerUrls.FromQuery(RootQuery, FolderQuery) is { } scoped && RootNames.Any(r => string.Equals(r, scoped.RootName, StringComparison.OrdinalIgnoreCase)))
+        {
+            // opened from the folder context menu: the folder scope is pre-selected
+            _root = scoped.RootName;
+            _folder = scoped.RelativePath;
+            _kind = ScopeFolder;
+        }
+    }
 
     private void Toggle(string volumeId)
     {

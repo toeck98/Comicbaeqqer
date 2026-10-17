@@ -135,3 +135,47 @@
     font-size: 0.75rem;
     color: var(--mud-palette-text-secondary);
 }
+
+/* "⋮" button of a row / tile: shown on hover, focus and for the selected row; opens the context menu */
+.cb-row,
+.cb-tile {
+    position: relative;
+}
+
+.cb-rowmore {
+    position: absolute;
+    right: 2px;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 22px;
+    height: 24px;
+    padding: 0;
+    border: 0;
+    border-radius: 4px;
+    background: var(--mud-palette-surface);
+    color: var(--mud-palette-text-secondary);
+    cursor: pointer;
+    opacity: 0;
+    line-height: 1;
+}
+
+.cb-tile > .cb-rowmore {
+    right: 4px;
+    top: 4px;
+    transform: none;
+}
+
+.cb-row:hover > .cb-rowmore,
+.cb-row.selected > .cb-rowmore,
+.cb-row.focus > .cb-rowmore,
+.cb-tile:hover > .cb-rowmore,
+.cb-tile.selected > .cb-rowmore,
+.cb-rowmore:focus-visible {
+    opacity: 1;
+}
+
+@media (hover: none) {
+    .cb-rowmore {
+        opacity: 1;
+    }
+}

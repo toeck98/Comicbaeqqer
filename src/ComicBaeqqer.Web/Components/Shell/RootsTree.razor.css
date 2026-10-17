@@ -34,3 +34,34 @@
     .cb-tree-name.disabled {
         color: var(--mud-palette-text-disabled);
     }
+
+/* "⋮" button of a folder: shown on hover/focus, opens the folder context menu */
+.cb-tree-row {
+    position: relative;
+}
+
+.cb-rowmore {
+    margin-left: auto;
+    width: 22px;
+    height: 22px;
+    padding: 0;
+    border: 0;
+    border-radius: 4px;
+    background: transparent;
+    color: var(--mud-palette-text-secondary);
+    cursor: pointer;
+    opacity: 0;
+    line-height: 1;
+}
+
+.cb-tree-row:hover > .cb-rowmore,
+.cb-tree-row.current > .cb-rowmore,
+.cb-rowmore:focus-visible {
+    opacity: 1;
+}
+
+@media (hover: none) {
+    .cb-rowmore {
+        opacity: 1;
+    }
+}

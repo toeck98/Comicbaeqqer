@@ -14,8 +14,9 @@
 @inject NavigationManager Nav
 @inject IJSRuntime JS
 @inject ILogger<FileList> Logger
+@inject IServiceProvider Services
 
-<div class="cb-filelist" @ref="_root" tabindex="0" data-testid="filelist">
+<div class="cb-filelist" @ref="_root" tabindex="0" data-testid="filelist" data-cb-ctx-area>
     @if (_fileSet is null)
     {
         <MudText Class="cb-placeholder">Kein Ordner ausgewählt.</MudText>
@@ -89,7 +90,7 @@
 </div>
 
 @code {
-    private RenderFragment RowView(ListRow row) => @<div class="cb-row @(IsSelected(row) ? "selected" : "") @(IsFocus(row) ? "focus" : "")" role="row" data-key="@row.Key" aria-selected="@(IsSelected(row) ? "true" : "false")"
+    private RenderFragment RowView(ListRow row) => @<div class="cb-row @(IsSelected(row) ? "selected" : "") @(IsFocus(row) ? "focus" : "")" role="row" data-key="@row.Key" data-cb-ctx="@CtxOf(row)" aria-selected="@(IsSelected(row) ? "true" : "false")"
          style="grid-template-columns:@GridTemplate; height:32px" draggable="@(row.IsFolder ? "false" : "true")"
          @onclick="e => OnRowClickAsync(row, e)" @ondragstart="() => OnDragStartAsync(row)">
         <span class="cb-cell">
@@ -102,6 +103,7 @@
         {
             <span class="cb-cell" data-column="@column">@CellView(row, column)</span>
         }
+        @MoreButton(row)
     </div>;
 
     private RenderFragment CellView(ListRow row, FileListColumn column) => @<text>
@@ -176,7 +178,8 @@
         }
     </text>;
 
-    private RenderFragment TileView(ListRow row) => @<div class="cb-tile @(IsSelected(row) ? "selected" : "")" data-key="@row.Key" @onclick="e => OnRowClickAsync(row, e)">
+    private RenderFragment TileView(ListRow row) => @<div class="cb-tile @(IsSelected(row) ? "selected" : "")" data-key="@row.Key" data-cb-ctx="@CtxOf(row)" @onclick="e => OnRowClickAsync(row, e)">
+        @MoreButton(row)
         @if (row.Folder is { } folder)
         {
             <MudIcon Icon="@(folder.AccessDenied ? Icons.Material.Filled.Lock : Icons.Material.Filled.Folder)" Size="Size.Large" />
@@ -196,6 +199,10 @@
             <div class="cb-tile-meta">@FileListModel.FormatByExtension(file.Name) @FileListModel.FormatSize(file.Version?.Length)</div>
         }
     </div>;
+
+    // "⋮" button of a row/tile: opens the same menu as the right click (plan 08 8.2 "Auffindbarkeit")
+    private RenderFragment MoreButton(ListRow row) => @<button type="button" class="cb-rowmore" title="Weitere Aktionen" aria-label="Weitere Aktionen" data-testid="row-more" tabindex="-1"
+            @onclick="e => OpenMoreAsync(row, e)" @onclick:stopPropagation="true">⋮</button>;
 
     /// <summary>Width (pixels) requested for the cover thumbnails of the tiles.</summary>
     private const int TileThumbWidth = 200;
@@ -245,8 +252,71 @@
     [CascadingParameter]
     public ShortcutHub? Hub { get; set; }
 
+    private IContextMenuService? Menus => Services.GetService<IContextMenuService>();
+
+    private IActionCatalog Catalog => _catalog ??= Services.GetService<IActionCatalog>() ?? ActivatorUtilities.CreateInstance<ActionCatalog>(Services);
+
+    private FolderMenuActions FolderOps => _folderOps ??= Services.GetService<FolderMenuActions>() ?? ActivatorUtilities.CreateInstance<FolderMenuActions>(Services);
+
+    private IActionCatalog? _catalog;
+    private FolderMenuActions? _folderOps;
+    private readonly List<IDisposable> _menuRegistrations = [];
+
+    private static string CtxOf(ListRow row) => (row.IsFolder ? "folder-list:" : "file:") + row.Key;
+
+    private async Task OpenMoreAsync(ListRow row, MouseEventArgs e)
+    {
+        if (Menus is { } menus)
+        {
+            await menus.RequestAsync(new ContextMenuTrigger(row.IsFolder ? "folder-list" : "file", row.Key, e.ClientX, e.ClientY));
+        }
+    }
+
+    // Right click on a file: a file outside the selection becomes the (only) selection first, like the Windows explorer; a file inside the
+    // selection keeps it and the menu applies to the whole selection. Header names the target ("name.cbz" / "5 Dateien").
+    private async Task<ContextMenuRequest?> BuildFileMenuAsync(ContextMenuTrigger trigger)
+    {
+        if (!_filesByKey.ContainsKey(trigger.Key))
+        {
+            return null;
+        }
+
+        if (!_selection.IsSelected(trigger.Key))
+        {
+            await ApplySelectionAsync(() => _selection.Click(trigger.Key, ctrl: false, shift: false));
+            if (!_selection.IsSelected(trigger.Key))
+            {
+                return null; // the unsaved changes question was cancelled
+            }
+
+            StateHasChanged();
+        }
+
+        var selected = _selection.SelectedKeys.Select(k => _filesByKey.GetValueOrDefault(k)).OfType<FileEntry>().ToList();
+        var context = Catalog.CreateContext() with { Selection = selected };
+        return new ContextMenuRequest(trigger.X, trigger.Y, ContextMenuBuilder.FileHeader(selected), ContextMenuBuilder.FileItems(Catalog, context, FocusEditorAsync));
+    }
+
+    private Task<ContextMenuRequest?> BuildFolderMenuAsync(ContextMenuTrigger trigger)
+    {
+        var folder = _rows.FirstOrDefault(r => r.Key == trigger.Key)?.Folder;
+        if (folder is null || folder.AccessDenied)
+        {
+            return Task.FromResult<ContextMenuRequest?>(null);
+        }
+
+        var items = ContextMenuBuilder.FolderItems(FolderOps, folder.Location, Catalog.CreateContext());
+        return Task.FromResult<ContextMenuRequest?>(new ContextMenuRequest(trigger.X, trigger.Y, folder.Name, items));
+    }
+
     protected override void OnInitialized()
     {
+        if (Menus is { } menus)
+        {
+            _menuRegistrations.Add(menus.RegisterProvider("file", BuildFileMenuAsync));
+            _menuRegistrations.Add(menus.RegisterProvider("folder-list", BuildFolderMenuAsync));
+        }
+
         if (Hub is not null)
         {
             Hub.MoveFile = MoveFileAsync;
@@ -610,6 +680,11 @@
     public async ValueTask DisposeAsync()
     {
         _disposed = true;
+        foreach (var registration in _menuRegistrations)
+        {
+            registration.Dispose();
+        }
+
         if (Hub is not null && ReferenceEquals(Hub.MoveFile?.Target, this))
         {
             Hub.MoveFile = null;

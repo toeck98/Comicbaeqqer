@@ -145,6 +145,14 @@
     private CleanupProgress? _progress;
     private string? _error;
     private string? _message;
+    /// <summary>Folder scope from the context menu (<c>?freigabe=</c>).</summary>
+    [SupplyParameterFromQuery(Name = "freigabe")]
+    public string? RootQuery { get; set; }
+
+    /// <summary>Folder scope from the context menu (<c>?ordner=</c>).</summary>
+    [SupplyParameterFromQuery(Name = "ordner")]
+    public string? FolderQuery { get; set; }
+
     private CancellationTokenSource? _cts;
     private List<CleanupFileResult> _marked = [];
     private List<CleanupFileResult> _blocked = [];
@@ -153,6 +161,13 @@
     {
         _root = Policy.Roots.FirstOrDefault()?.Name ?? string.Empty;
         _scope = Workspace.Selection.Count > 0 ? ScopeKind.Selection : ScopeKind.Folder;
+        if (ExplorerUrls.FromQuery(RootQuery, FolderQuery) is { } scoped && Policy.Roots.Any(r => string.Equals(r.Name, scoped.RootName, StringComparison.OrdinalIgnoreCase)))
+        {
+            // opened from the folder context menu: the folder scope is pre-selected
+            _root = scoped.RootName;
+            _folder = scoped.RelativePath;
+            _scope = ScopeKind.Folder;
+        }
     }
 
     private async Task ChooseProjectAsync()

@@ -1,0 +1,41 @@
+@* "Volume-ID für den Ordner merken" (module web-explorer-editor; plan 08 8.2). Asks for Comic Vine volume ids or URLs (one or several, separated by
+   comma/space/line break), validates them with ComicVineIdParser and closes with the parsed list as a string (canonical "4050-n" forms).
+   Opened only by FolderMenuActions. *@
+<MudDialog>
+    <DialogContent>
+        <MudText Class="mb-2">Comic-Vine-Volume-ID(s) oder URL(s) für „@FolderName“. Sie gelten bei Auto-Tag für alle Dateien dieses Ordners.</MudText>
+        <MudTextField T="string" @bind-Value="_text" Immediate="true" Lines="3" Label="Volume-ID(s) oder URL(s)" Variant="Variant.Outlined" data-testid="volumeid-text" />
+        @if (_invalid.Count > 0)
+        {
+            <MudAlert Severity="Severity.Error" Dense="true" Class="mt-2" data-testid="volumeid-invalid">Ungültig: @string.Join(", ", _invalid)</MudAlert>
+        }
+    </DialogContent>
+    <DialogActions>
+        <MudButton OnClick="Cancel" data-testid="volumeid-cancel">Abbrechen</MudButton>
+        <MudButton Color="Color.Primary" Variant="Variant.Filled" OnClick="Ok" data-testid="volumeid-ok">Merken</MudButton>
+    </DialogActions>
+</MudDialog>
+
+@code {
+    [CascadingParameter]
+    private IMudDialogInstance MudDialog { get; set; } = default!;
+
+    /// <summary>Folder name shown in the text.</summary>
+    [Parameter]
+    public string FolderName { get; set; } = "";
+
+    private string _text = "";
+    private IReadOnlyList<string> _invalid = [];
+
+    private void Cancel() => MudDialog.Cancel();
+
+    private void Ok()
+    {
+        var (ids, invalid) = ComicBaeqqer.Core.Identifiers.ComicVineIdParser.ParseList(_text, ComicBaeqqer.Core.Identifiers.ComicVineIdKind.Volume);
+        _invalid = invalid;
+        if (invalid.Count == 0 && ids.Count > 0)
+        {
+            MudDialog.Close(DialogResult.Ok(string.Join(' ', ids.Select(i => i.ToString()))));
+        }
+    }
+}

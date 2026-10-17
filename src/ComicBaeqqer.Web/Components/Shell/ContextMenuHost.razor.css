@@ -1,0 +1,114 @@
+.cb-ctx-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 1990;
+    background: transparent;
+}
+
+.cb-ctx {
+    position: fixed;
+    z-index: 2000;
+    min-width: 14rem;
+    max-width: 22rem;
+    padding: 4px 0;
+    border-radius: 6px;
+    background: var(--mud-palette-surface);
+    color: var(--mud-palette-text-primary);
+    box-shadow: 0 6px 24px rgba(0, 0, 0, 0.3);
+    border: 1px solid var(--mud-palette-lines-default);
+    outline: none;
+    font-size: 0.875rem;
+}
+
+.cb-ctx-header {
+    padding: 4px 12px 6px;
+    font-size: 0.75rem;
+    color: var(--mud-palette-text-secondary);
+    border-bottom: 1px solid var(--mud-palette-lines-default);
+    margin-bottom: 4px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.cb-ctx-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+}
+
+.cb-ctx-sep {
+    height: 1px;
+    margin: 4px 0;
+    background: var(--mud-palette-lines-default);
+}
+
+.cb-ctx-item {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 5px 12px;
+    cursor: pointer;
+    user-select: none;
+}
+
+.cb-ctx-item.focused {
+    background: var(--mud-palette-action-default-hover);
+}
+
+.cb-ctx-item.bold > .cb-ctx-label {
+    font-weight: 700;
+}
+
+.cb-ctx-item.danger {
+    color: var(--mud-palette-error);
+}
+
+.cb-ctx-item.disabled {
+    color: var(--mud-palette-text-disabled);
+    cursor: default;
+}
+
+.cb-ctx-icon {
+    width: 20px;
+    display: inline-flex;
+    justify-content: center;
+}
+
+.cb-ctx-label {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+}
+
+.cb-ctx-reason {
+    font-size: 0.7rem;
+    opacity: 0.85;
+}
+
+.cb-ctx-shortcut,
+.cb-ctx-arrow {
+    margin-left: 16px;
+    font-size: 0.75rem;
+    color: var(--mud-palette-text-secondary);
+}
+
+.cb-ctx-sub {
+    position: absolute;
+    left: 100%;
+    top: -5px;
+    min-width: 14rem;
+    padding: 4px 0;
+    border-radius: 6px;
+    background: var(--mud-palette-surface);
+    box-shadow: 0 6px 24px rgba(0, 0, 0, 0.3);
+    border: 1px solid var(--mud-palette-lines-default);
+    z-index: 1;
+}
+
+.cb-ctx[data-flip-sub="left"] .cb-ctx-sub {
+    left: auto;
+    right: 100%;
+}

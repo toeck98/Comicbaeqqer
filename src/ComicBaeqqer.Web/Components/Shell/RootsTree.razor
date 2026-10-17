@@ -6,6 +6,7 @@
 @inject IFileBrowserService Browser
 @inject IWorkspace Workspace
 @inject ILogger<RootsTree> Logger
+@inject IServiceProvider Services
 
 @if (_roots.Count == 0)
 {
@@ -13,7 +14,7 @@
 }
 else
 {
-    <div class="cb-tree" role="tree">
+    <div class="cb-tree" role="tree" data-cb-ctx-area>
         @foreach (var root in _roots)
         {
             @NodeView(root, 0)
@@ -36,6 +37,53 @@ else
     }
 
     private readonly List<Node> _roots = [];
+    private readonly List<IDisposable> _menuRegistrations = [];
+    private IActionCatalog? _catalog;
+    private FolderMenuActions? _folderOps;
+
+    private IContextMenuService? Menus => Services.GetService<IContextMenuService>();
+
+    private IActionCatalog Catalog => _catalog ??= Services.GetService<IActionCatalog>() ?? ActivatorUtilities.CreateInstance<ActionCatalog>(Services);
+
+    private FolderMenuActions FolderOps => _folderOps ??= Services.GetService<FolderMenuActions>() ?? ActivatorUtilities.CreateInstance<FolderMenuActions>(Services);
+
+    private async Task OpenMoreAsync(Node node, MouseEventArgs e)
+    {
+        if (Menus is { } menus)
+        {
+            await menus.RequestAsync(new ContextMenuTrigger("folder-tree", node.Location.ToString(), e.ClientX, e.ClientY));
+        }
+    }
+
+    private static Node? FindNode(IEnumerable<Node> nodes, string key)
+    {
+        foreach (var node in nodes)
+        {
+            if (string.Equals(node.Location.ToString(), key, StringComparison.OrdinalIgnoreCase))
+            {
+                return node;
+            }
+
+            if (FindNode(node.Children, key) is { } found)
+            {
+                return found;
+            }
+        }
+
+        return null;
+    }
+
+    private Task<ContextMenuRequest?> BuildMenuAsync(ContextMenuTrigger trigger)
+    {
+        var node = FindNode(_roots, trigger.Key);
+        if (node is null || node.Unavailable || node.Locked)
+        {
+            return Task.FromResult<ContextMenuRequest?>(null);
+        }
+
+        var items = ContextMenuBuilder.FolderItems(FolderOps, node.Location, Catalog.CreateContext());
+        return Task.FromResult<ContextMenuRequest?>(new ContextMenuRequest(trigger.X, trigger.Y, node.Name, items));
+    }
     private FileLocation? _revealed;
     private bool _disposed;
 
@@ -47,12 +95,16 @@ else
         }
 
         Workspace.Changed += OnWorkspaceChanged;
+        if (Menus is { } menus)
+        {
+            _menuRegistrations.Add(menus.RegisterProvider("folder-tree", BuildMenuAsync));
+        }
     }
 
     protected override async Task OnParametersSetAsync() => await RevealCurrentAsync();
 
     private RenderFragment NodeView(Node node, int depth) => @<div role="treeitem" aria-expanded="@(node.Expanded ? "true" : "false")">
-        <div class="cb-tree-row @(IsCurrent(node) ? "current" : "")" style="padding-left:@(depth * 16)px">
+        <div class="cb-tree-row @(IsCurrent(node) ? "current" : "")" style="padding-left:@(depth * 16)px" data-cb-ctx="@(node.Unavailable || node.Locked ? null : "folder-tree:" + node.Location)">
             @if (node.Unavailable || node.Locked)
             {
                 <span class="cb-tree-toggle"></span>
@@ -78,6 +130,8 @@ else
                 <MudIcon Icon="@(node.Location.RelativePath.Length == 0 && node.ReadOnly ? Icons.Material.Filled.Lock : Icons.Material.Filled.Folder)" Size="Size.Small"
                          Title="@(node.ReadOnly && node.Location.RelativePath.Length == 0 ? "Schreibgeschützte Freigabe" : null)" />
                 <a class="cb-tree-name" href="@ExplorerUrls.For(node.Location)">@node.Name</a>
+                <button type="button" class="cb-rowmore" title="Weitere Aktionen" aria-label="Weitere Aktionen" data-testid="tree-more" tabindex="-1"
+                        @onclick="e => OpenMoreAsync(node, e)" @onclick:stopPropagation="true">⋮</button>
             }
         </div>
         @if (node.Expanded)
@@ -200,6 +254,11 @@ else
     public void Dispose()
     {
         _disposed = true;
+        foreach (var registration in _menuRegistrations)
+        {
+            registration.Dispose();
+        }
+
         Workspace.Changed -= OnWorkspaceChanged;
     }
 }

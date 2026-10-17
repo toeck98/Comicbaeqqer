@@ -34,6 +34,8 @@ public static class WebServiceCollectionExtensions
         services.TryAddScoped<IWorkspace, WorkspaceState>();
         services.TryAddScoped<IWorkspaceActions, WorkspaceActions>();
         services.TryAddScoped<IActionCatalog, ActionCatalog>();
+        services.TryAddScoped<IContextMenuService, ContextMenuService>();
+        services.TryAddScoped<FolderMenuActions>();
         services.TryAddScoped<EditorJumpBridge>();
         services.TryAddScoped<IUiDialogService, UiDialogService>();
         services.TryAddScoped<IDialogLauncher, DialogLauncher>();

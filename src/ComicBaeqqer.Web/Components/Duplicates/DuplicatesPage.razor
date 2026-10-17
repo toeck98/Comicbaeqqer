@@ -338,6 +338,14 @@
     private IReadOnlyList<Project> _projects = [];
     private IReadOnlyList<DuplicateIgnore> _ignoreList = [];
     private string _scope = ScopeAll;
+    /// <summary>Folder scope from the context menu (<c>?freigabe=</c>).</summary>
+    [SupplyParameterFromQuery(Name = "freigabe")]
+    public string? RootQuery { get; set; }
+
+    /// <summary>Folder scope from the context menu (<c>?ordner=</c>).</summary>
+    [SupplyParameterFromQuery(Name = "ordner")]
+    public string? FolderQuery { get; set; }
+
     private string _root = string.Empty;
     private string _folder = string.Empty;
     private string _projectId = string.Empty;
@@ -363,6 +371,13 @@
     protected override async Task OnInitializedAsync()
     {
         _root = Policy.Roots.FirstOrDefault()?.Name ?? string.Empty;
+        if (ExplorerUrls.FromQuery(RootQuery, FolderQuery) is { } scoped && Policy.Roots.Any(r => string.Equals(r.Name, scoped.RootName, StringComparison.OrdinalIgnoreCase)))
+        {
+            // opened from the folder context menu: the folder scope is pre-selected
+            _root = scoped.RootName;
+            _folder = scoped.RelativePath;
+            _scope = ScopeFolder;
+        }
         Search.Changed += OnSearchChanged;
         try
         {

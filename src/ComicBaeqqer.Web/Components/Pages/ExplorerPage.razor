@@ -9,6 +9,7 @@
 @implements IAsyncDisposable
 @inject IFileSetFactory Factory
 @inject IWorkspace Workspace
+@inject IWorkspaceActions Actions
 @inject IFileBrowserService Browser
 @inject NavigationManager Nav
 @inject ILogger<ExplorerPage> Logger
@@ -103,6 +104,16 @@
     [Parameter]
     public string? Path { get; set; }
 
+    /// <summary>Query switch <c>?unterordner=1</c> (context menu "Mit Unterordnern anzeigen"): opens the folder with "Unterordner einbeziehen".</summary>
+    [SupplyParameterFromQuery(Name = "unterordner")]
+    public string? SubfoldersQuery { get; set; }
+
+    /// <summary>Query <c>?aktion=autotag</c> (context menu "Auto-Tag für den Ordner"): selects all files of the opened folder and starts that action.</summary>
+    [SupplyParameterFromQuery(Name = "aktion")]
+    public string? IntentQuery { get; set; }
+
+    private string? _handledIntentUri;
+
     private readonly List<string> _history = [];
     private int _historyPos = -1;
     private bool _navigatingHistory;
@@ -124,16 +135,66 @@
             return;
         }
 
-        if (_location is not null && FileLocation.Comparer.Equals(_location, next))
+        var sameLocation = _location is not null && FileLocation.Comparer.Equals(_location, next);
+        var switchRecursive = SubfoldersQuery == "1" && !_recursive;
+        var runIntent = IntentQuery is not null && !string.Equals(_handledIntentUri, Nav.Uri, StringComparison.Ordinal);
+        if (sameLocation && !switchRecursive && !runIntent)
         {
             return;
         }
 
-        _location = next;
-        _filter = null;
-        _rootReadOnly = Browser.GetRoots().FirstOrDefault(r => string.Equals(r.Name, next.RootName, StringComparison.OrdinalIgnoreCase))?.ReadOnly ?? false;
-        TrackHistory(ExplorerUrls.For(next));
-        await OpenAsync();
+        if (!sameLocation)
+        {
+            _location = next;
+            _filter = null;
+            _rootReadOnly = Browser.GetRoots().FirstOrDefault(r => string.Equals(r.Name, next.RootName, StringComparison.OrdinalIgnoreCase))?.ReadOnly ?? false;
+            TrackHistory(ExplorerUrls.For(next));
+        }
+
+        if (switchRecursive)
+        {
+            _recursive = true;
+        }
+
+        if (!sameLocation || switchRecursive)
+        {
+            await OpenAsync();
+        }
+
+        if (runIntent)
+        {
+            _handledIntentUri = Nav.Uri;
+            var intent = IntentQuery;
+            _ = InvokeAsync(() => RunIntentAsync(intent!, next));
+        }
+    }
+
+    // Context menu "Auto-Tag für den Ordner": all files of the opened folder become the selection and the Auto-Tag dialog opens.
+    private async Task RunIntentAsync(string intent, FileLocation folder)
+    {
+        if (_disposed)
+        {
+            return;
+        }
+
+        try
+        {
+            if (string.Equals(intent, "autotag", StringComparison.OrdinalIgnoreCase) && Workspace.FileSet is { } set && FileLocation.Comparer.Equals(set.Folder, folder))
+            {
+                // drop the one-shot query first so a reload does not repeat the action
+                Nav.NavigateTo(ExplorerUrls.For(folder) + (_recursive ? "?" + ExplorerUrls.SubfoldersQuery : ""), replace: true);
+                var entries = set.Entries.Where(e => e.Location is not null).ToList();
+                if (entries.Count > 0)
+                {
+                    await Workspace.SetSelectionAsync(entries, CancellationToken.None);
+                    await Actions.AutoTagAsync();
+                }
+            }
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            Logger.LogWarning(ex, "Folder action {Intent} failed", intent);
+        }
     }
 
     private void TrackHistory(string url)

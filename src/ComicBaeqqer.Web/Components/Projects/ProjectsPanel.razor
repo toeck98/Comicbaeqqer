@@ -12,7 +12,7 @@
 
 @if (Store is not null)
 {
-<div class="cb-projects" data-testid="projects-panel">
+<div class="cb-projects" data-testid="projects-panel" data-cb-ctx-area>
     <div class="cb-projects-head">
         <MudText Typo="Typo.subtitle2">Projekte</MudText>
         <span>
@@ -56,7 +56,7 @@
         {
             var p = project;
             <li class="cb-project @(_dropTarget == p.Id ? "cb-drop" : "") @(Workspace.TargetProjectId == p.Id ? "cb-target" : "")"
-                data-testid="project-row" data-project-id="@p.Id"
+                data-testid="project-row" data-project-id="@p.Id" data-cb-ctx="@("project:" + p.Id)"
                 @ondragover:preventDefault @ondragover="() => { }"
                 @ondragenter="() => _dropTarget = p.Id" @ondragleave="() => LeaveDrop(p.Id)"
                 @ondrop="() => DropAsync(p)" @ondrop:preventDefault>
@@ -80,6 +80,7 @@
                     <MudIconButton Icon="@Icons.Material.Filled.Edit" Size="Size.Small" title="Umbenennen / Beschreibung" aria-label="Umbenennen" OnClick="() => StartEdit(p)" data-testid="project-rename" />
                     <MudIconButton Icon="@Icons.Material.Filled.ContentCopy" Size="Size.Small" title="Duplizieren" aria-label="Duplizieren" OnClick="() => StartDuplicate(p)" data-testid="project-duplicate" />
                     <MudIconButton Icon="@Icons.Material.Filled.Delete" Size="Size.Small" title="Löschen" aria-label="Löschen" OnClick="() => DeleteAsync(p)" data-testid="project-delete" />
+                    <MudIconButton Icon="@Icons.Material.Filled.MoreVert" Size="Size.Small" title="Weitere Aktionen" aria-label="Weitere Aktionen" OnClick="e => OpenMoreAsync(p, e)" data-testid="project-more" />
                 </span>
             </li>
         }
@@ -118,7 +119,85 @@
 
     private string FormOkText => _form switch { FormMode.New => "Anlegen", FormMode.Duplicate => "Duplizieren", _ => "Speichern" };
 
-    protected override void OnInitialized() => _store = Services.GetService<IProjectStore>();
+    private readonly List<IDisposable> _menuRegistrations = [];
+    private IJSObjectReference? _csvModule;
+
+    private IContextMenuService? Menus => Services.GetService<IContextMenuService>();
+
+    private Task OpenMoreAsync(Project project, MouseEventArgs e) =>
+        Menus is { } menus ? menus.RequestAsync(new ContextMenuTrigger("project", project.Id.ToString(), e.ClientX, e.ClientY)) : Task.CompletedTask;
+
+    // Right click / Menu key / long press on a project row (plan 08 8.2): open, rename, duplicate, convert (smart projects), CSV, delete.
+    private Task<ContextMenuRequest?> BuildMenuAsync(ContextMenuTrigger trigger)
+    {
+        var project = Guid.TryParse(trigger.Key, out var id) ? _projects.FirstOrDefault(p => p.Id == id) : null;
+        if (project is null)
+        {
+            return Task.FromResult<ContextMenuRequest?>(null);
+        }
+
+        var handlers = new ProjectMenuHandlers(
+            p => { Nav.NavigateTo("/projekt/" + p.Id); return Task.CompletedTask; },
+            p => { StartEdit(p); StateHasChanged(); return Task.CompletedTask; },
+            p => { StartDuplicate(p); StateHasChanged(); return Task.CompletedTask; },
+            ConvertToManualAsync,
+            ExportCsvAsync,
+            p => DeleteAsync(p, confirmed: true));
+        return Task.FromResult<ContextMenuRequest?>(new ContextMenuRequest(trigger.X, trigger.Y, project.Name, ContextMenuBuilder.ProjectItems(project, handlers)));
+    }
+
+    private async Task ConvertToManualAsync(Project project)
+    {
+        if (Services.GetService<ISmartProjectService>() is not { } smart)
+        {
+            return;
+        }
+
+        if (!await Ui.ConfirmAsync("In normales Projekt umwandeln", "Die aktuelle Trefferliste wird eingefroren. Danach aktualisiert sich das Projekt nicht mehr automatisch; Dateien lassen sich von Hand hinzufügen und entfernen.", "Umwandeln", "Abbrechen"))
+        {
+            return;
+        }
+
+        try
+        {
+            await smart.ConvertToManualAsync(project.Id, CancellationToken.None);
+            Ui.Notify("Das Projekt ist jetzt ein normales Projekt.", NotificationLevel.Success);
+            await RefreshAsync();
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            Logger.LogWarning(ex, "Converting smart project {ProjectId} failed", project.Id);
+            await Ui.ShowErrorAsync("In normales Projekt umwandeln", "Die Umwandlung ist fehlgeschlagen: " + ex.Message);
+        }
+    }
+
+    private async Task ExportCsvAsync(Project project)
+    {
+        try
+        {
+            var buffer = new MemoryStream();
+            await Store!.ExportCsvAsync(project.Id, buffer, CancellationToken.None);
+            buffer.Position = 0;
+            var js = Services.GetRequiredService<IJSRuntime>();
+            _csvModule ??= await js.InvokeAsync<IJSObjectReference>("import", "./Components/Projects/ProjectPage.razor.js");
+            using var reference = new DotNetStreamReference(buffer);
+            await _csvModule.InvokeVoidAsync("downloadFile", ProjectCsv.FileName(project.Name), reference);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            Logger.LogWarning(ex, "CSV export of project {ProjectId} failed", project.Id);
+            await Ui.ShowErrorAsync("CSV exportieren", "Der Export ist fehlgeschlagen: " + ex.Message);
+        }
+    }
+
+    protected override void OnInitialized()
+    {
+        _store = Services.GetService<IProjectStore>();
+        if (Menus is { } menus)
+        {
+            _menuRegistrations.Add(menus.RegisterProvider("project", BuildMenuAsync));
+        }
+    }
 
     protected override async Task OnInitializedAsync()
     {
@@ -253,9 +332,9 @@
         }
     }
 
-    private async Task DeleteAsync(Project project)
+    private async Task DeleteAsync(Project project, bool confirmed = false)
     {
-        var yes = await Ui.ConfirmAsync(
+        var yes = confirmed || await Ui.ConfirmAsync(
             "Projekt löschen",
             $"Das Projekt „{project.Name}“ mit {project.ItemCount} Einträgen wird gelöscht. Die Dateien selbst bleiben unverändert.",
             "Löschen",
@@ -333,6 +412,11 @@
     public void Dispose()
     {
         _disposed = true;
+        foreach (var registration in _menuRegistrations)
+        {
+            registration.Dispose();
+        }
+
         if (Store is { } store)
         {
             store.Changed -= OnStoreChanged;
