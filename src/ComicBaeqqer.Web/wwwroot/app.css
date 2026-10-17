@@ -7,12 +7,80 @@ h1:focus {
     outline: none;
 }
 
+/* Workspace frame (plan 08): five grid tracks left | splitter | center | splitter | right, widths from CSS variables that the
+   Splitter changes while dragging; collapsed columns shrink to a rail, hidden columns stay mounted. */
 .cb-workspace {
+    --cb-left: 300px;
+    --cb-right: 380px;
+    position: relative;
     display: grid;
-    grid-template-columns: minmax(280px, 1fr) minmax(420px, 2fr) minmax(240px, 1fr);
-    gap: 8px;
+    grid-template-columns: var(--cb-left) 8px minmax(0, 1fr) 8px var(--cb-right);
+    grid-template-rows: minmax(0, 1fr);
+    gap: 0;
     height: calc(100vh - 80px);
 }
+
+.cb-workspace > .cb-col-left { grid-column: 1; grid-row: 1; }
+.cb-workspace > .cb-split-left { grid-column: 2; grid-row: 1; }
+.cb-workspace > .cb-col-center { grid-column: 3; grid-row: 1; }
+.cb-workspace > .cb-split-right { grid-column: 4; grid-row: 1; }
+.cb-workspace > .cb-col-right { grid-column: 5; grid-row: 1; }
+
+.cb-hidden { display: none !important; }
+
+body.cb-resizing { cursor: col-resize; user-select: none; }
+
+.cb-rail {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    padding: 4px 0;
+    min-height: 0;
+    overflow-y: auto;
+    border-radius: 4px;
+    background: var(--mud-palette-surface);
+    box-shadow: var(--mud-elevation-1);
+}
+
+.cb-overlay {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    z-index: 20;
+    box-shadow: var(--mud-elevation-8);
+    background: var(--mud-palette-surface);
+}
+
+.cb-overlay-left { left: 48px; width: min(var(--cb-left), calc(100% - 64px)); }
+.cb-overlay-right { right: 48px; width: min(var(--cb-right), calc(100% - 64px)); }
+
+.cb-scrim {
+    position: absolute;
+    inset: 0;
+    z-index: 19;
+    background: rgba(0, 0, 0, 0.12);
+}
+
+.cb-panel-head { display: flex; justify-content: flex-end; margin: -4px -4px 0 0; }
+
+.cb-section-head {
+    display: flex;
+    align-items: center;
+    gap: 2px;
+    width: 100%;
+    padding: 2px 0;
+    border: 0;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    font-weight: 500;
+    cursor: pointer;
+    text-align: left;
+}
+
+/* the section bar already names "Projekte": hide the panel's own title, keep its buttons */
+.cb-section-projects .cb-projects-head > .mud-typography { display: none; }
 
 .cb-panel {
     overflow: auto;

@@ -1,0 +1,19 @@
+@* App bar menu "Ansicht" (plan 08 section 8.5): "Layout zurücksetzen" restores column widths and collapsed states of the workspace. *@
+@using ComicBaeqqer.Web.Services.Layout
+@inject IServiceProvider Services
+@inject ISnackbar Snackbar
+
+<MudMenu Icon="@Icons.Material.Filled.ViewQuilt" Color="Color.Inherit" AriaLabel="Ansicht" title="Ansicht" data-testid="nav-layout-menu">
+    <MudMenuItem OnClick="ResetAsync" data-testid="layout-reset">Layout zurücksetzen</MudMenuItem>
+</MudMenu>
+
+@code {
+    private async Task ResetAsync()
+    {
+        if (Services.GetService(typeof(LayoutController)) is LayoutController controller)
+        {
+            await controller.ResetAsync();
+            Snackbar.Add("Layout zurückgesetzt.", Severity.Info);
+        }
+    }
+}

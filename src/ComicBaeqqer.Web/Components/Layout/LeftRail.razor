@@ -1,0 +1,73 @@
+@* Rail of the collapsed left column (plan 08 section 8.4): expand button, "Freigaben" and "Projekte" (open the area as an overlay),
+   links to Dashboard, Dubletten and Bildprüfung (with the counter of open reviews). A missing or failing review store shows no number. *@
+@implements IDisposable
+@using ComicBaeqqer.Tagging.ImageCleanup
+@using ComicBaeqqer.Web.Components.ImageReview
+@inject IServiceProvider Services
+@inject NavigationManager Nav
+
+<nav class="cb-rail cb-col-left" aria-label="Seitenleiste" data-testid="left-rail">
+    <MudIconButton Icon="@Icons.Material.Filled.ChevronRight" Size="Size.Small" OnClick="@(() => OnExpand.InvokeAsync())" title="Ausklappen (Strg+B)" aria-label="Seitenleiste ausklappen" data-testid="rail-expand" />
+    <MudIconButton Icon="@Icons.Material.Filled.FolderOpen" Size="Size.Small" Color="@(Open == "roots" ? Color.Primary : Color.Default)" OnClick="() => OnOpenArea.InvokeAsync(RailAreas.Roots)" title="Freigaben" aria-label="Freigaben" data-testid="rail-roots" />
+    <MudIconButton Icon="@Icons.Material.Filled.Source" Size="Size.Small" Color="@(Open == "projects" ? Color.Primary : Color.Default)" OnClick="() => OnOpenArea.InvokeAsync(RailAreas.Projects)" title="Projekte" aria-label="Projekte" data-testid="rail-projects" />
+    <MudIconButton Icon="@Icons.Material.Filled.FactCheck" Size="Size.Small" OnClick="@(() => Nav.NavigateTo("/qualitaet"))" title="Qualitäts-Dashboard" aria-label="Qualitäts-Dashboard" data-testid="rail-dashboard" />
+    <MudIconButton Icon="@Icons.Material.Filled.ContentCopy" Size="Size.Small" OnClick="@(() => Nav.NavigateTo("/dubletten"))" title="Dubletten-Finder" aria-label="Dubletten-Finder" data-testid="rail-duplicates" />
+    <MudBadge Content="@_open" Visible="@(_open > 0)" Color="Color.Warning" Overlap="true" data-testid="rail-review-badge">
+        <MudIconButton Icon="@Icons.Material.Filled.ImageSearch" Size="Size.Small" OnClick="@(() => Nav.NavigateTo("/bildpruefung"))" title="@ReviewTitle" aria-label="Bildprüfung" data-testid="rail-review" />
+    </MudBadge>
+</nav>
+
+@code {
+    private int _open;
+    private bool _disposed;
+
+    /// <summary>Area currently shown as overlay (<see cref="RailAreas"/>), null for none.</summary>
+    [Parameter]
+    public string? Open { get; set; }
+
+    /// <summary>Permanently expands the column.</summary>
+    [Parameter]
+    public EventCallback OnExpand { get; set; }
+
+    /// <summary>A rail icon of an area (<see cref="RailAreas"/>) was clicked.</summary>
+    [Parameter]
+    public EventCallback<string> OnOpenArea { get; set; }
+
+    private string ReviewTitle => _open > 0 ? ImageReviewLogic.CounterText(_open) : "Bildprüfung";
+
+    protected override async Task OnInitializedAsync()
+    {
+        ImageReviewCounter.Changed += OnCounterChanged;
+        await RefreshAsync();
+    }
+
+    private void OnCounterChanged() => _ = InvokeAsync(async () =>
+    {
+        await RefreshAsync();
+        if (!_disposed)
+        {
+            StateHasChanged();
+        }
+    });
+
+    private async Task RefreshAsync()
+    {
+        try
+        {
+            if (Services.GetService(typeof(IImageListStore)) is IImageListStore store)
+            {
+                _open = await store.CountOpenAsync(CancellationToken.None);
+            }
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            _open = 0; // the counter is a convenience; never break the layout
+        }
+    }
+
+    public void Dispose()
+    {
+        _disposed = true;
+        ImageReviewCounter.Changed -= OnCounterChanged;
+    }
+}

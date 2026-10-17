@@ -71,6 +71,12 @@
                 case ShortcutAction.FieldJump when SingleFileOpen():
                     await OpenPaletteAsync();
                     break;
+                case ShortcutAction.ToggleExplorer when Hub?.ToggleExplorer is not null:
+                    await Hub.ToggleExplorer();
+                    break;
+                case ShortcutAction.ToggleEditor when Hub?.ToggleEditor is not null:
+                    await Hub.ToggleEditor();
+                    break;
                 case ShortcutAction.Help:
                     await ShowHelpAsync(Dialogs);
                     break;
