@@ -360,11 +360,7 @@ public sealed class LibraryFilingService(
             return OfflineBatchRunner.Skipped(path, $"'{path}' was not selected", "not-selected");
         }
 
-        if (!row.Ready)
-        {
-            return OfflineBatchRunner.Skipped(path, $"'{path}' is not ready: required fields are missing", "not-ready");
-        }
-
+        // A row that is not ready but was selected by the user is filed on purpose (not ready rows only start deselected).
         if (row.AlreadyInPlace)
         {
             return FileResult.Ok(path, $"'{path}' already is in the library") with { Detail = "unchanged", NewPath = row.Target };
@@ -825,7 +821,7 @@ public sealed class LibraryFilingService(
     // ------------------------------------------------------------------------------------------- after auto-tag
 
     /// <inheritdoc />
-    public async Task<FilingAfterTagResult> FileAfterTaggingAsync(BatchResult tagged, TaggingContext context, CancellationToken cancellationToken)
+    public async Task<FilingAfterTagResult> FileAfterTaggingAsync(BatchResult tagged, TaggingContext context, Guid? jobId, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(tagged);
         ArgumentNullException.ThrowIfNull(context);
@@ -839,11 +835,11 @@ public sealed class LibraryFilingService(
         // Only ready files without any conflict are filed; the rest stays where it is (the user sees why in the result).
         var approved = preview with { Rows = [.. preview.Rows.Select(r => r with { Selected = r.Selected && r.CanRun && r.Conflict == FilingConflict.None && r.Ready })] };
         var filedByCurrent = new Dictionary<string, FileResult>(StringComparer.Ordinal);
-        Guid? jobId = null;
+        Guid? filingJob = null;
         if (approved.Selected.Any())
         {
-            var run = await RunAsync(approved, new FilingRunOptions { Context = context }, null, cancellationToken).ConfigureAwait(false);
-            jobId = run.JobId;
+            var run = await RunAsync(approved, new FilingRunOptions { Context = context, JobId = jobId }, null, cancellationToken).ConfigureAwait(false);
+            filingJob = run.JobId;
             foreach (var file in run.Batch.Files)
             {
                 filedByCurrent.TryAdd(file.Path, file);
@@ -874,7 +870,7 @@ public sealed class LibraryFilingService(
             files.Add(file with { Warnings = [.. file.Warnings, $"Not filed into the library: {reason}"] });
         }
 
-        return new FilingAfterTagResult(tagged with { Files = files }, filed, notFiled, jobId);
+        return new FilingAfterTagResult(tagged with { Files = files }, filed, notFiled, filingJob);
     }
 
     private static string WhyNotFiled(FilingRow row)

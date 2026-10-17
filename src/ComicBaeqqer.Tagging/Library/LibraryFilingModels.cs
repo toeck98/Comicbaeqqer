@@ -170,7 +170,11 @@ public interface ILibraryFilingService
     Task<BatchResult> UndoAsync(Guid jobId, CancellationToken cancellationToken);
 
     /// <summary>Optional step after auto-tag: files every successfully tagged file that is ready and has no conflict.</summary>
-    Task<FilingAfterTagResult> FileAfterTaggingAsync(BatchResult tagged, TaggingContext context, CancellationToken cancellationToken);
+    /// <param name="tagged">Result of the tag run.</param>
+    /// <param name="context">Settings snapshot.</param>
+    /// <param name="jobId">Change log job id the moves are recorded under (the id of the tag job, so one undo covers both); null = a new id.</param>
+    /// <param name="cancellationToken">Cancellation.</param>
+    Task<FilingAfterTagResult> FileAfterTaggingAsync(BatchResult tagged, TaggingContext context, Guid? jobId, CancellationToken cancellationToken);
 
     /// <summary>All comic files below a folder (for the folder action "Serie fertig").</summary>
     Task<IReadOnlyList<string>> CollectComicFilesAsync(string folder, CancellationToken cancellationToken);

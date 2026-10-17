@@ -251,17 +251,23 @@ public sealed class LibraryFilingTests
         using var rig = new FilingRig();
         var ready = rig.Tagged("a.cbz", "Saga", "1");
         var deselected = rig.Tagged("b.cbz", "Saga", "2");
-        var notReady = rig.Untagged("c.cbz");
-        var preview = await rig.Service.PreviewAsync([ready, deselected, notReady], rig.Request(), CancellationToken.None);
-        preview = preview with { Rows = [preview.Rows[0], preview.Rows[1] with { Selected = false }, preview.Rows[2] with { Selected = true }] };
+        var notReady = rig.Tagged("c.cbz", "Saga", "3");
+        var preview = await rig.Service.PreviewAsync([ready, deselected, notReady], rig.Request(required: ["series"]), CancellationToken.None);
+        var needsYear = await rig.Service.PreviewAsync([notReady], rig.Request(required: ["year"]), CancellationToken.None);
+        preview = preview with { Rows = [preview.Rows[0], preview.Rows[1] with { Selected = false }, needsYear.Rows[0]] };
 
         var run = await rig.Service.RunAsync(preview, rig.Run(), null, CancellationToken.None);
 
         Assert.Equal(OperationStatus.Success, run.Batch.Files[0].Status);
         Assert.Equal("not-selected", run.Batch.Files[1].Detail);
-        Assert.Equal("not-ready", run.Batch.Files[2].Detail);
         Assert.True(File.Exists(deselected));
+        Assert.False(needsYear.Rows[0].Selected); // not ready rows start deselected ...
+        Assert.Equal(OperationStatus.Skipped, run.Batch.Files[2].Status); // ... and stay untouched while they are
         Assert.True(File.Exists(notReady));
+
+        var chosen = await rig.Service.RunAsync(needsYear with { Rows = [needsYear.Rows[0] with { Selected = true }] }, rig.Run(), null, CancellationToken.None);
+        Assert.Equal(OperationStatus.Success, chosen.Batch.Files[0].Status); // ... unless the user selects them on purpose
+        Assert.False(File.Exists(notReady));
     }
 
     [Fact]
@@ -797,7 +803,7 @@ public sealed class LibraryFilingTests
         var failed = rig.Tagged("failed.cbz", "Saga", "2");
         var tagged = Tagged(FileResult.Ok(ok, "tagged"), FileResult.Ok(notReady, "tagged"), FileResult.Fail(failed, OperationStatus.WriteFailed, "boom"));
 
-        var result = await rig.Service.FileAfterTaggingAsync(tagged, rig.Context(), CancellationToken.None);
+        var result = await rig.Service.FileAfterTaggingAsync(tagged, rig.Context(), null, CancellationToken.None);
 
         Assert.Equal(1, result.Filed);
         Assert.Equal(1, result.NotFiled);
@@ -820,7 +826,7 @@ public sealed class LibraryFilingTests
         Directory.CreateDirectory(Path.GetDirectoryName(target)!);
         File.WriteAllText(target, "other");
 
-        var result = await rig.Service.FileAfterTaggingAsync(Tagged(FileResult.Ok(source)), rig.Context(), CancellationToken.None);
+        var result = await rig.Service.FileAfterTaggingAsync(Tagged(FileResult.Ok(source)), rig.Context(), null, CancellationToken.None);
 
         Assert.Equal(0, result.Filed);
         Assert.Equal(1, result.NotFiled);
@@ -837,7 +843,7 @@ public sealed class LibraryFilingTests
         var renamed = Path.Combine(rig.Down, "renamed.cbz");
         File.Move(original, renamed);
 
-        var result = await rig.Service.FileAfterTaggingAsync(Tagged(FileResult.Ok(original) with { NewPath = renamed }), rig.Context(), CancellationToken.None);
+        var result = await rig.Service.FileAfterTaggingAsync(Tagged(FileResult.Ok(original) with { NewPath = renamed }), rig.Context(), null, CancellationToken.None);
 
         Assert.Equal(1, result.Filed);
         Assert.Equal(original, result.Result.Files[0].Path);
@@ -849,7 +855,7 @@ public sealed class LibraryFilingTests
     {
         using var rig = new FilingRig();
 
-        var result = await rig.Service.FileAfterTaggingAsync(Tagged(FileResult.Fail("x", OperationStatus.ReadFailed, "no")), rig.Context(), CancellationToken.None);
+        var result = await rig.Service.FileAfterTaggingAsync(Tagged(FileResult.Fail("x", OperationStatus.ReadFailed, "no")), rig.Context(), null, CancellationToken.None);
 
         Assert.Equal(0, result.Filed);
         Assert.Equal(0, result.NotFiled);
@@ -861,7 +867,7 @@ public sealed class LibraryFilingTests
         using var rig = new FilingRig();
         var a = rig.Tagged("a.cbz", "Saga", "1");
         var b = rig.Tagged("b.cbz", "Saga", "2");
-        var result = await rig.Service.FileAfterTaggingAsync(Tagged(FileResult.Ok(a), FileResult.Ok(b)), rig.Context(), CancellationToken.None);
+        var result = await rig.Service.FileAfterTaggingAsync(Tagged(FileResult.Ok(a), FileResult.Ok(b)), rig.Context(), null, CancellationToken.None);
 
         var undo = await rig.Service.UndoAsync(result.JobId!.Value, CancellationToken.None);
 
