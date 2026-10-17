@@ -154,6 +154,33 @@ public static partial class TelemetryRedactor
     public static string HashFileParameters(string? url) =>
         string.IsNullOrEmpty(url) ? "" : FileQueryValue().Replace(url, m => m.Groups[1].Value + "file-" + ComicBaeqqer.Core.Diagnostics.ComicTelemetry.Hash(Uri.UnescapeDataString(m.Groups[2].Value)));
 
+    [GeneratedRegex(@"(?i)\b((?:api[_\-]?key|apikey|access[_\-]?token|token|secret|password|passwd|pwd)\s*[=:]\s*)(?!REDACTED)[^\s&;,""'<>)]+")]
+    private static partial Regex SecretAssignment();
+
+    [GeneratedRegex(@"(?i)\b(Bearer|Basic|ApiKey)\s+(?!REDACTED)[A-Za-z0-9\-._~+/]{8,}=*")]
+    private static partial Regex AuthorizationValue();
+
+    [GeneratedRegex(@"(?<![\w])(?:[A-Za-z]:[\\/]|\\\\[^\s\\/""'<>|]+[\\/])[^\s""'<>|*?]*[^\s""'<>|*?.,;:)\]]|(?<![\w:/.\-])/(?:home|mnt|srv|data|var|media|opt|tmp|Users|volume\d*|share|shares|library|comics)/[^\s""'<>|*?]*[^\s""'<>|*?.,;:)\]]")]
+    private static partial Regex AbsolutePath();
+
+    /// <summary>
+    /// Removes what must never leave the machine from free text such as log messages and exception texts (plan 10
+    /// "Datenschutz"): secret query parameters and assignments, authorization values, and absolute paths (replaced by
+    /// "share:relative/path" or just the file name, or a hash with <c>IncludeFileNames = false</c>).
+    /// </summary>
+    public static string RedactText(string? text)
+    {
+        if (string.IsNullOrEmpty(text))
+        {
+            return text ?? "";
+        }
+
+        var result = RedactUrl(text);
+        result = SecretAssignment().Replace(result, "$1" + Redacted);
+        result = AuthorizationValue().Replace(result, "$1 " + Redacted);
+        return AbsolutePath().Replace(result, m => ComicBaeqqer.Core.Diagnostics.ComicTelemetry.DescribePath(m.Value));
+    }
+
     /// <summary>"gesetzt" / "nicht gesetzt" instead of the secret itself.</summary>
     public static string SecretState(string? secret) => string.IsNullOrWhiteSpace(secret) ? "nicht gesetzt" : "gesetzt";
 
