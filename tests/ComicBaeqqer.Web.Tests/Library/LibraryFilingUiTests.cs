@@ -116,6 +116,15 @@ public sealed class LibraryFilingLogicTests
     }
 
     [Fact]
+    public void ReasonsOfFilesThatStayAreGerman()
+    {
+        Assert.Equal("Pflichtfelder fehlen (series)", LibraryFilingLogic.GermanReason("required fields are missing (series)"));
+        Assert.Equal("Ziel existiert bereits", LibraryFilingLogic.GermanReason("the target already exists"));
+        Assert.Equal("Ziel existiert (gleiche Datei)", LibraryFilingLogic.GermanReason("the target exists and is the same file (duplicate)"));
+        Assert.Equal("unbekannt", LibraryFilingLogic.GermanReason("unbekannt"));
+    }
+
+    [Fact]
     public void ResultTextAndCategories()
     {
         Assert.Equal("In die Bibliothek verschoben: 3, 1 übersprungen, 2 fehlgeschlagen, 4 leere Ordner entfernt.", LibraryFilingLogic.ResultText(3, 1, 2, 4));

@@ -187,6 +187,16 @@ public sealed partial class WorkspaceActions
                 }
 
                 var text = $"In die Bibliothek verschoben: {result.Filed}" + (result.NotFiled > 0 ? $", nicht verschoben: {result.NotFiled}" : "") + ".";
+                // the reasons (not ready, target exists ...) of the files that stayed, so the summary says why
+                const string marker = "Not filed into the library: ";
+                var reasons = result.Result.Files
+                    .SelectMany(f => f.Warnings.Where(w => w.StartsWith(marker, StringComparison.Ordinal)).Select(w => $"{System.IO.Path.GetFileName(f.NewPath ?? f.Path)}: {LibraryFilingLogic.GermanReason(w[marker.Length..])}"))
+                    .Take(5)
+                    .ToList();
+                if (reasons.Count > 0)
+                {
+                    text += " " + string.Join("; ", reasons) + (result.NotFiled > reasons.Count ? "; ..." : "");
+                }
                 return result.Result with { Message = string.IsNullOrEmpty(result.Result.Message) ? text : result.Result.Message + " " + text };
             }
             catch (Exception ex) when (ex is not OperationCanceledException)

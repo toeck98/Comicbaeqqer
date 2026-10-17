@@ -251,6 +251,26 @@ public sealed class HistoryUiTests : HistoryHostBase
     }
 
     [Fact]
+    public async Task FilingJobOffersJobUndoEvenWithoutTagEntries()
+    {
+        // R8: a pure "In Bibliothek verschieben" job has no tag entries, but the change log still takes it back.
+        var path = Comic("filed.cbz");
+        var job = Guid.NewGuid();
+        using (Log.BeginScope(new ChangeLogScope { JobId = job, User = "tim" }))
+        {
+            var handle = await Log.BeginAsync(new ChangeLogRequest { Action = ChangeAction.MoveToLibrary, PathBefore = path }, Ct);
+            await Log.CompleteAsync(handle, new ChangeLogCompletion { PathAfter = path }, Ct);
+        }
+
+        Wire();
+        var cut = _ctx.Render<ChangeLogPage>();
+
+        var group = cut.FindAll("[data-testid=changelog-group]").First(g => g.GetAttribute("data-job") == job.ToString());
+        group.QuerySelector("[data-testid=cl-job-undo]")!.Click();
+        await _actions.Received(1).UndoJobAsync(job);
+    }
+
+    [Fact]
     public async Task PageFiltersByActionUserAndJob()
     {
         var a = Comic("a.cbz");

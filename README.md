@@ -15,6 +15,9 @@ Funktionen (Auswahl):
 - Seitenoperationen im Archiv (entfernen, hinzufügen, ersetzen, verschieben) mit Titelseiten- und Mindestseitenschutz
 - Intelligente Bildbereinigung: Kandidaten finden, in der Bildprüfung bewerten (Black-/Whitelist), Trockenlauf, Entfernen in den Papierkorb
 - Dubletten-Finder (Hash, Seiteninhalt, Heft, Cover) mit Empfehlung, Tag-Übernahme und Papierkorb statt Löschen
+- Ablage: Download-Ordner und je ein Zielordner für Comics und Manga (Einstellungen, „Ablage“), „In Bibliothek verschieben“ mit Vorschau (Bereitschaftsprüfung, Konflikte, Dubletten), prüfendes Kopieren über Laufwerksgrenzen, Rücknahme über das Änderungsprotokoll, optional nach dem Auto-Tag
+- Seriennamen-Zusatz beim Auto-Tag (Vorlage wie `{series} (DE)`, pro Ordner oder Projekt gemerkt; die Suche entfernt den Zusatz wieder)
+- Tag-Formate Comic Rack (ComicInfo 2.0), Comic Info XML (ComicInfo 2.1) und ComicBookLover (ZIP-Kommentar), Mehrfachauswahl mit Lese-Überlagerung, Spalte „Tags“, Kopierhinweise
 - Lücken-Report je Serie, Qualitäts-Dashboard, intelligente Projekte (Filter), Cover-Vergleich und -Austausch, Umbenennen beim Taggen, Tastaturkürzel (`?` zeigt die Hilfe)
 
 ## Voraussetzungen

@@ -141,6 +141,14 @@ public static class LibraryFilingLogic
         return text + ".";
     }
 
+    /// <summary>German text for the reasons the filing service reports in English ("not filed" after auto-tag).</summary>
+    public static string GermanReason(string reason) => reason
+        .Replace("required fields are missing (", "Pflichtfelder fehlen (", StringComparison.Ordinal)
+        .Replace("the file already is at its target", "liegt schon am Ziel", StringComparison.Ordinal)
+        .Replace("the target exists and is the same file (duplicate)", "Ziel existiert (gleiche Datei)", StringComparison.Ordinal)
+        .Replace("the target already exists", "Ziel existiert bereits", StringComparison.Ordinal)
+        .Replace("not selected", "nicht ausgewählt", StringComparison.Ordinal);
+
     /// <summary>Text of the result notification after a job.</summary>
     public static string ResultText(int filed, int skipped, int failed, int folders)
     {

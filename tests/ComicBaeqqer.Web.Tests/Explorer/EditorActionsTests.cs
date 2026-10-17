@@ -94,6 +94,38 @@ public sealed class EditorActionsTests : EditorWorkspaceTestBase
     }
 
     [Fact]
+    public async Task ForeignArchiveCommentIsReplacedOnlyAfterTheUserConfirms_R8()
+    {
+        var entry = await DirtyFileAsync();
+        Tagging.SaveMetadataAsync(Arg.Any<string>(), Arg.Any<GenericMetadata>(), Arg.Any<TaggingContext>(), Arg.Any<CancellationToken>(), Arg.Any<FileVersion?>())
+            .Returns(call => Task.FromResult(call.ArgAt<TaggingContext>(2).OverwriteForeignComment
+                ? FileResult.Ok(entry.FullPath!)
+                : FileResult.Fail(entry.FullPath!, OperationStatus.Skipped, "foreign comment") with { Detail = "foreign-comment" }));
+
+        await _actions.SaveAsync();
+
+        await _ui.Received(1).ConfirmAsync("Vorhandener Archivkommentar", Arg.Is<string>(m => m.Contains("a.cbz") && m.Contains("ComicBookLover")), Arg.Any<string>(), Arg.Any<string>(), Arg.Any<bool>());
+        await Tagging.Received(2).SaveMetadataAsync(entry.FullPath!, Arg.Any<GenericMetadata>(), Arg.Any<TaggingContext>(), Arg.Any<CancellationToken>(), Arg.Any<FileVersion?>());
+        await Tagging.Received(1).SaveMetadataAsync(entry.FullPath!, Arg.Any<GenericMetadata>(), Arg.Is<TaggingContext>(c => c.OverwriteForeignComment), Arg.Any<CancellationToken>(), Arg.Any<FileVersion?>());
+        Assert.False(Workspace.OverwriteForeignComment); // the confirmation never outlives the save
+        _ui.Received().Notify(Arg.Is<string>(s => s.StartsWith("Gespeichert")), NotificationLevel.Success);
+    }
+
+    [Fact]
+    public async Task DecliningTheForeignCommentQuestionLeavesTheFileAlone_R8()
+    {
+        var entry = await DirtyFileAsync();
+        SaveReturns(FileResult.Fail(entry.FullPath!, OperationStatus.Skipped, "foreign comment") with { Detail = "foreign-comment" });
+        _ui.ConfirmAsync(default!, default!).ReturnsForAnyArgs(Task.FromResult(false));
+
+        await _actions.SaveAsync();
+
+        await Tagging.Received(1).SaveMetadataAsync(entry.FullPath!, Arg.Any<GenericMetadata>(), Arg.Any<TaggingContext>(), Arg.Any<CancellationToken>(), Arg.Any<FileVersion?>());
+        Assert.False(Workspace.OverwriteForeignComment);
+        await _ui.DidNotReceiveWithAnyArgs().ShowErrorAsync(default!, default!, default);
+    }
+
+    [Fact]
     public async Task SaveWithoutASelectionToldsTheUserInsteadOfDoingNothing()
     {
         await _actions.SaveAsync();
