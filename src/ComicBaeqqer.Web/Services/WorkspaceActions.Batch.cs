@@ -32,7 +32,11 @@ public sealed partial class WorkspaceActions
         }
 
         var source = Workspace.ReadFormats.ToList(); // copies (GM-06): the user's lists are never modified
-        var destination = Workspace.WriteFormats.Where(f => !source.Contains(f, StringComparer.OrdinalIgnoreCase)).ToList();
+        var registry = Services.GetService<IMetadataFormatRegistry>();
+        var destination = Workspace.WriteFormats
+            .Where(f => !source.Contains(f, StringComparer.OrdinalIgnoreCase)
+                && (registry is null || !source.Any(s => FormatCopyHint.SharesEntry(registry, s, f)))) // Comic Rack / Comic Info XML share one file
+            .ToList();
         if (destination.Count == 0)
         {
             await Ui.ShowMessageAsync("Tags kopieren", "Die Tags können nicht auf sich selbst kopiert werden. Lese- und Schreibformat müssen sich unterscheiden.", Severity.Info).ConfigureAwait(false);
@@ -44,10 +48,9 @@ public sealed partial class WorkspaceActions
             return;
         }
 
-        var registry = Services.GetService<IMetadataFormatRegistry>();
         string Names(IEnumerable<string> ids) => string.Join(", ", ids.Select(id => registry?.Find(id)?.ShortName ?? id));
         if (!await Ui.ConfirmAsync("Tags kopieren",
-                $"Sollen die kombinierten (nach Überlagerungsreihenfolge) Tags von {Names(source)} wirklich nach {Names(destination)} in {paths.Count} Archiv(en) kopiert werden?").ConfigureAwait(false))
+                $"Sollen die kombinierten (nach Überlagerungsreihenfolge) Tags von {Names(source)} wirklich nach {Names(destination)} in {paths.Count} Archiv(en) kopiert werden?{(registry is null ? "" : FormatCopyHint.Sentence(registry, source, destination))}").ConfigureAwait(false))
         {
             return;
         }

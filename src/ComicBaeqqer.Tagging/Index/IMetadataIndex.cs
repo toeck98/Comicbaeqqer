@@ -25,6 +25,12 @@ public sealed record IndexEntry
     /// <summary>Any metadata format present.</summary>
     public bool HasTags { get; init; }
 
+    /// <summary>
+    /// Kinds of tag blocks present as bit flags (<see cref="IndexTagKinds"/>); 0 = unknown (rows indexed before plan 09 or
+    /// a format that is not classified). Stored in the same column as <see cref="HasTags"/> (any non-zero value = has tags).
+    /// </summary>
+    public int TagKinds { get; init; }
+
     /// <summary>Series.</summary>
     public string? Series { get; init; }
 
