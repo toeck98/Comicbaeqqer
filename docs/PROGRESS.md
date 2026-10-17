@@ -118,10 +118,10 @@ Zuständigkeiten, Verträge und Regeln: `docs/IMPLEMENTATION-PLAN.md`.
 | L4 | Vorschau mit fester Höhe + Trennlinie, Kachelgröße, Persistenz von Listenspalten/Dialoggrößen (Plan 8.3) | fertig (3257fb8) – JS-Module (Spaltenbreite, Dialoggröße, Splitter) nur mit Fake-JS getestet, nicht im echten Browser (R7); Duplikate-Seite ohne Größenspeicher (kein Dialog) |
 | R7 | Review Plan 8 mit Browsertest | offen |
 | T1 | OpenTelemetry Kern: Konfiguration, Presets, Anmeldung, TLS, OTLP + lokaler Datei-Exporter, Rückfall, Banner (Plan 10) | fertig (a3bd9cf). Abweichung: Code liegt in Web statt Core; offen für T2: Instrumentierung von Jobs/Archiv/7-Zip/Comic Vine, IncludeFileNames, Speicher-Übersicht |
-| T2 | OpenTelemetry Instrumentierung: Abläufe, Metriken, Datenschutz (Plan 10) | offen |
+| T2 | OpenTelemetry Instrumentierung: Abläufe, Metriken, Datenschutz (Plan 10) | fertig (adc53fc). Offen: Undo nur Metrik ohne Spans; keine Spans/Metriken für Duplikatsuche, Bildbereinigung, Bibliothek-Ablage |
 | R9 | Review Plan 10 | offen |
 | S1 | Seriennamen-Zusatz beim Auto-Tag (Plan 9.2) | fertig (1245b0f). Offen: keine bUnit-Tests für das neue Dialogfeld; Kurzform mit Klammern gilt als Vorlage |
-| F1 | Formatprofile Comic Rack (2.0) / Comic Info XML (2.1), Formatauswahl, Tags-Spalte (Plan 9.3) | offen |
+| F1 | Formatprofile Comic Rack (2.0) / Comic Info XML (2.1), Formatauswahl, Tags-Spalte (Plan 9.3) | fertig (c636784). Offen: Lese-Standard "cix + cbl" wartet auf F2 (cbl) |
 | F2 | ComicBookLover lesen/schreiben (Plan 9.3) | offen |
 | D1 | Ordnerrollen Download/Ziel je Kategorie, Symbole (Plan 9.1) | offen |
 | D2 | „In Bibliothek verschieben“, Schalter nach Auto-Tag (Plan 9.1) | offen |
@@ -174,3 +174,5 @@ Die Paketzahl ist eine Schätzung und wird nach dem Pilot (P1) angepasst.
 **Stand 17.10.2026 (Nach T1/S1):** Welle T1, S1 gemerged, 5336 Tests (5335 erfolgreich, 1 übersprungen), 3 Läufe grün, Build ohne Warnungen.
 
 **Stand 17.10.2026 (Pause auf Wunsch nach Runde 3 der Pläne 8–10):** gemerged sind L1–L4, T1 und S1 (Details und Hinweise in der Tabelle, 5336 Tests, 0 Warnungen, 3 Läufe grün). Offen: T2, F1, F2, D1, D2, R7, R8, R9. Weiter mit dem Autopiloten ab Runde 4: T2 + F1, D1 + F2, D2 + R7, R8 + R9 (Startindex 3 der Liste in `comicbaeqqer-autopilot.js`, `args.from = 3`).
+
+**Stand 17.10.2026 (Nach T2/F1):** Welle T2, F1 gemerged, 5378 Tests (5377 erfolgreich, 1 übersprungen), 3 Läufe grün, Build ohne Warnungen. Offen: D1, F2, D2, R7, R8, R9 (`args.from = 4`).
