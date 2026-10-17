@@ -34,6 +34,7 @@ public abstract class OtlpJsonFileExporter<T> : BaseExporter<T>
         }
         catch (Exception ex) when (ex is not OutOfMemoryException)
         {
+            _store.ReportError("Serializing telemetry failed: " + ex.GetType().Name + ": " + ex.Message);
             return ExportResult.Failure;
         }
     }
@@ -64,8 +65,7 @@ public sealed class OtlpJsonFileMetricExporter(TelemetryFileStore store) : OtlpJ
 }
 
 /// <summary>
-/// Wraps an exporter (the OTLP exporter) and reports success and failure to the <see cref="ExportFailureTracker"/>. Optionally
-/// drops log records below a minimum level (the Serilog bridge does not apply the logging filter rules of the provider).
+/// Wraps an exporter (the OTLP exporter) and reports success and failure to the <see cref="ExportFailureTracker"/>.
 /// </summary>
 public class TrackingExporter<T> : BaseExporter<T>
     where T : class
@@ -75,23 +75,23 @@ public class TrackingExporter<T> : BaseExporter<T>
     private readonly BaseExporter<T> _inner;
     private readonly TelemetrySignal _signal;
     private readonly ExportFailureTracker? _tracker;
-    private readonly Func<T, bool>? _accept;
     private readonly string[] _secrets;
+    private readonly Action<string>? _errorSink;
     private bool _providerPassed;
 
     /// <summary>Creates the wrapper.</summary>
     /// <param name="inner">Wrapped exporter (disposed with the wrapper).</param>
     /// <param name="signal">Signal for the tracker.</param>
     /// <param name="tracker">Tracker (null = no tracking).</param>
-    /// <param name="accept">Optional filter, false drops the item.</param>
     /// <param name="secrets">Secrets scrubbed from error messages.</param>
-    public TrackingExporter(BaseExporter<T> inner, TelemetrySignal signal, ExportFailureTracker? tracker, Func<T, bool>? accept = null, params string[] secrets)
+    /// <param name="errorSink">Receives the text of unexpected exceptions (for example the local store).</param>
+    public TrackingExporter(BaseExporter<T> inner, TelemetrySignal signal, ExportFailureTracker? tracker, string[]? secrets = null, Action<string>? errorSink = null)
     {
         _inner = inner;
         _signal = signal;
         _tracker = tracker;
-        _accept = accept;
-        _secrets = secrets;
+        _secrets = secrets ?? [];
+        _errorSink = errorSink;
     }
 
     /// <inheritdoc />
@@ -100,31 +100,7 @@ public class TrackingExporter<T> : BaseExporter<T>
         PassProvider();
         try
         {
-            ExportResult result;
-            if (_accept is null)
-            {
-                result = _inner.Export(in batch);
-            }
-            else
-            {
-                var items = new List<T>();
-                foreach (var item in batch)
-                {
-                    if (_accept(item))
-                    {
-                        items.Add(item);
-                    }
-                }
-
-                if (items.Count == 0)
-                {
-                    return ExportResult.Success;
-                }
-
-                var array = items.ToArray();
-                var filtered = new Batch<T>(array, array.Length);
-                result = _inner.Export(in filtered);
-            }
+            var result = _inner.Export(in batch);
 
             if (_tracker is not null)
             {
@@ -142,7 +118,9 @@ public class TrackingExporter<T> : BaseExporter<T>
         }
         catch (Exception ex) when (ex is not OutOfMemoryException)
         {
-            _tracker?.RecordFailure(_signal, TelemetryRedactor.Scrub(ex.GetType().Name + ": " + ex.Message, _secrets));
+            var text = TelemetryRedactor.Scrub(ex.GetType().Name + ": " + ex.Message, _secrets);
+            _tracker?.RecordFailure(_signal, text);
+            _errorSink?.Invoke("Exporting telemetry failed: " + text);
             return ExportResult.Failure;
         }
     }
@@ -180,6 +158,32 @@ public class TrackingExporter<T> : BaseExporter<T>
         catch (Exception ex) when (ex is TargetInvocationException or MethodAccessException or ArgumentException)
         {
             // Without the resource the data is still exported, only the resource attributes are missing.
+        }
+    }
+}
+
+/// <summary>
+/// Batch log processor that drops records below a minimum level before they are queued (the Serilog bridge does not apply the
+/// logging filter rules of the provider). Filtering happens here and not in an exporter because enumerating a batch consumes
+/// and recycles its pooled log records.
+/// </summary>
+public sealed class MinimumLevelLogProcessor : BatchLogRecordExportProcessor
+{
+    private readonly Microsoft.Extensions.Logging.LogLevel _minimum;
+
+    /// <summary>Creates the processor.</summary>
+    public MinimumLevelLogProcessor(BaseExporter<LogRecord> exporter, Microsoft.Extensions.Logging.LogLevel minimum)
+        : base(exporter)
+    {
+        _minimum = minimum;
+    }
+
+    /// <inheritdoc />
+    public override void OnEnd(LogRecord data)
+    {
+        if (data.LogLevel >= _minimum)
+        {
+            base.OnEnd(data);
         }
     }
 }

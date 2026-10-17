@@ -73,7 +73,7 @@ public static class TelemetryPipeline
         builder.AddProcessor(new UrlRedactionProcessor());
         if (plan.ServerTargets.TryGetValue(TelemetrySignal.Traces, out var target))
         {
-            var exporter = new TrackingExporter<Activity>(new OtlpTraceExporter(CreateOtlpOptions(plan, target)), TelemetrySignal.Traces, tracker, null, Secrets(plan));
+            var exporter = new TrackingExporter<Activity>(new OtlpTraceExporter(CreateOtlpOptions(plan, target)), TelemetrySignal.Traces, tracker, Secrets(plan));
             builder.AddProcessor(new BatchActivityExportProcessor(exporter));
         }
 
@@ -97,7 +97,7 @@ public static class TelemetryPipeline
         var interval = (int)MetricInterval.TotalMilliseconds;
         if (plan.ServerTargets.TryGetValue(TelemetrySignal.Metrics, out var target))
         {
-            var exporter = new TrackingExporter<Metric>(new OtlpMetricExporter(CreateOtlpOptions(plan, target)), TelemetrySignal.Metrics, tracker, null, Secrets(plan));
+            var exporter = new TrackingExporter<Metric>(new OtlpMetricExporter(CreateOtlpOptions(plan, target)), TelemetrySignal.Metrics, tracker, Secrets(plan));
             builder.AddReader(new PeriodicExportingMetricReader(exporter, interval));
         }
 
@@ -115,18 +115,17 @@ public static class TelemetryPipeline
         options.IncludeScopes = false;
         options.ParseStateValues = true;
         var minimum = plan.MinimumLogLevel;
-        Func<LogRecord, bool> accept = record => record.LogLevel >= minimum;
 
         if (plan.ServerTargets.TryGetValue(TelemetrySignal.Logs, out var target))
         {
-            var exporter = new TrackingExporter<LogRecord>(new OtlpLogExporter(CreateOtlpOptions(plan, target)), TelemetrySignal.Logs, tracker, accept, Secrets(plan));
-            options.AddProcessor(new BatchLogRecordExportProcessor(exporter));
+            var exporter = new TrackingExporter<LogRecord>(new OtlpLogExporter(CreateOtlpOptions(plan, target)), TelemetrySignal.Logs, tracker, Secrets(plan));
+            options.AddProcessor(new MinimumLevelLogProcessor(exporter, minimum));
         }
 
         if (plan.LocalSignals.Contains(TelemetrySignal.Logs) && store is not null)
         {
-            var exporter = new TrackingExporter<LogRecord>(new OtlpJsonFileLogExporter(store), TelemetrySignal.Logs, null, accept);
-            options.AddProcessor(new BatchLogRecordExportProcessor(exporter));
+            var exporter = new OtlpJsonFileLogExporter(store);
+            options.AddProcessor(new MinimumLevelLogProcessor(exporter, minimum));
         }
     }
 

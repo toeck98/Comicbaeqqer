@@ -35,8 +35,8 @@ builder.Services.AddSerilog((services, logger) => logger
         retainedFileCountLimit: 10,
         shared: true,
         outputTemplate: "{Timestamp:yyyy-MM-ddTHH:mm:ss.fff} | {SourceContext,-40} | {Level:u3} | {Message:lj}{NewLine}{Exception}")
-    .WriteTo.Sink(new InMemoryLogSink(logBuffer)),
-    writeToProviders: true); // plan 10: log events also flow to the OpenTelemetry logger provider
+    .WriteTo.Sink(new InMemoryLogSink(logBuffer))
+    .WriteTo.Sink(new OpenTelemetryLogSink(services))); // plan 10: log events additionally flow to OpenTelemetry
 
 // ---- Application services ----
 builder.Services

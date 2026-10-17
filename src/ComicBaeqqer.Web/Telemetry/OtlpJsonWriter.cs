@@ -78,7 +78,9 @@ public static class OtlpJsonWriter
             WriteResource(w, resource);
             w.WriteStartArray("scopeLogs");
 
-            var byScope = new Dictionary<string, List<LogRecord>>();
+            // Log records are pooled: the batch enumerator recycles a record as soon as it moves on, so every record is
+            // serialised while it is current and only the JSON fragments are grouped by scope.
+            var byScope = new Dictionary<string, List<string>>();
             foreach (var record in batch)
             {
                 var name = string.IsNullOrEmpty(record.CategoryName) ? "ComicBaeqqer" : record.CategoryName;
@@ -87,7 +89,7 @@ public static class OtlpJsonWriter
                     byScope[name] = list = [];
                 }
 
-                list.Add(record);
+                list.Add(LogRecordJson(record));
             }
 
             foreach (var (scope, records) in byScope)
@@ -95,9 +97,9 @@ public static class OtlpJsonWriter
                 w.WriteStartObject();
                 WriteScope(w, scope, null);
                 w.WriteStartArray("logRecords");
-                foreach (var record in records)
+                foreach (var fragment in records)
                 {
-                    WriteLogRecord(w, record);
+                    w.WriteRawValue(fragment, skipInputValidation: true);
                 }
 
                 w.WriteEndArray();
@@ -282,6 +284,17 @@ public static class OtlpJsonWriter
         });
         w.WriteEndObject();
         w.WriteEndObject();
+    }
+
+    private static string LogRecordJson(LogRecord record)
+    {
+        using var stream = new MemoryStream();
+        using (var w = new Utf8JsonWriter(stream))
+        {
+            WriteLogRecord(w, record);
+        }
+
+        return Encoding.UTF8.GetString(stream.GetBuffer(), 0, (int)stream.Length);
     }
 
     private static void WriteLogRecord(Utf8JsonWriter w, LogRecord record)

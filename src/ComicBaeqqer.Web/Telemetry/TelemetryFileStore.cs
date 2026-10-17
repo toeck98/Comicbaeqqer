@@ -256,6 +256,15 @@ public sealed partial class TelemetryFileStore
         }
     }
 
+    /// <summary>Records an error that happened before the record reached the store (for example while serialising).</summary>
+    public void ReportError(string message)
+    {
+        lock (_gate)
+        {
+            Fail(message);
+        }
+    }
+
     private void Fail(string message)
     {
         Interlocked.Increment(ref _dropped);

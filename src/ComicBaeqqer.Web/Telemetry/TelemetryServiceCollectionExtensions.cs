@@ -14,8 +14,8 @@ public static class TelemetryServiceCollectionExtensions
     /// Reads <c>ComicBaeqqer:Telemetry</c>, derives the effective plan (with fallback to local storage), registers
     /// <see cref="TelemetryPlan"/>, <see cref="TelemetryStatus"/>, <see cref="ExportFailureTracker"/>,
     /// <see cref="TelemetryFileStore"/> and configures OpenTelemetry for the enabled signals. Never throws.
-    /// Logging: the caller keeps Serilog as the logger and passes <c>writeToProviders: true</c> to <c>AddSerilog</c>
-    /// so that log events also reach the OpenTelemetry logger provider registered here.
+    /// Logging: Serilog stays the logger; the caller adds <see cref="OpenTelemetryLogSink"/> to the Serilog configuration so
+    /// that log events also reach the OpenTelemetry logger provider registered here.
     /// </summary>
     public static IServiceCollection AddComicBaeqqerTelemetry(this IServiceCollection services, IConfiguration configuration, IAppPaths paths, string? environmentName = null)
     {
@@ -31,6 +31,7 @@ public static class TelemetryServiceCollectionExtensions
         services.AddSingleton(sp => new TelemetryStatus(plan, tracker, store, sp.GetService<TimeProvider>()));
         services.TryAddScoped<TelemetryBannerState>();
         services.AddHostedService<TelemetryStartupLogger>();
+        services.AddHostedService<TelemetryFlushService>();
 
         if (!plan.Active)
         {
@@ -121,4 +122,33 @@ public sealed class TelemetryStartupLogger(TelemetryPlan plan, ILogger<Telemetry
 
     /// <inheritdoc />
     public Task StopAsync(CancellationToken cancellationToken) => Task.CompletedTask;
+}
+
+/// <summary>
+/// Flushes the logger, tracer and meter providers when the host stops, so that the last batch reaches the server or the local
+/// files (the batch processors only export every few seconds). Never throws.
+/// </summary>
+public sealed class TelemetryFlushService(IServiceProvider services, ILogger<TelemetryFlushService> logger) : IHostedService
+{
+    private const int FlushTimeoutMilliseconds = 5000;
+
+    /// <inheritdoc />
+    public Task StartAsync(CancellationToken cancellationToken) => Task.CompletedTask;
+
+    /// <inheritdoc />
+    public Task StopAsync(CancellationToken cancellationToken)
+    {
+        try
+        {
+            services.GetService<LoggerProvider>()?.ForceFlush(FlushTimeoutMilliseconds);
+            services.GetService<TracerProvider>()?.ForceFlush(FlushTimeoutMilliseconds);
+            services.GetService<MeterProvider>()?.ForceFlush(FlushTimeoutMilliseconds);
+        }
+        catch (Exception ex)
+        {
+            logger.LogDebug(ex, "Flushing telemetry at shutdown failed");
+        }
+
+        return Task.CompletedTask;
+    }
 }
