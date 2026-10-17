@@ -45,6 +45,20 @@ Die Einzelheiten je Paket stehen in `docs/PROGRESS.md`. Sortiert nach Wichtigkei
     Notizen unter `docs/contract-changes/` liegen. Bei Gelegenheit in die Verträge übernehmen und die Dateien freigeben.
 17. **Startindex:** Das Autopilot-Skript liegt nur unter `~/.claude/...`; für spätere Arbeit nicht mehr nötig.
 
+## Neu seit Plan 8–10 (Stand 17.10.2026)
+
+18. **Layout und Menüs:** Das JS (Rechtsklick, Long-Press, Splitter) wurde von R7 im echten Browser geprüft; Touch-Long-Press
+    bleibt ungetestet, da kein Touchgerät vorhanden war.
+19. **OpenTelemetry:** Keine Spans/Metriken für Duplikatsuche, Bildbereinigung und Bibliotheksablage; Undo hat nur eine Metrik
+    ohne Spans. Die Preset-Tabelle (Ports/Pfade je Produkt) wurde noch nie gegen ein echtes Produkt geprüft. Der Code liegt
+    in `Web` statt `Core`.
+20. **Formate:** ComicBookLover im RAR-Kommentar wird über eine Heuristik gelesen (kein echtes RAR-Testarchiv). Es fehlt der
+    Bestätigungsdialog beim Überschreiben fremder Archivkommentare (nur die Technik dafür ist da) und die Wiederherstellung
+    eines überschriebenen fremden Kommentars. Die Tags-Spalte zeigt CR/CIX und CBL erst vollständig nach neuer Indizierung.
+21. **Ablage:** Einfache Kopien von Begleitdateien werden nicht erkannt; nach dem Auto-Tag verschobene Dateien tauchen im
+    alten Ordner nicht mehr auf, bis die Liste neu geladen wird.
+22. **Seriennamen-Zusatz (S1):** Kurzform mit Klammern wird als Vorlage behandelt; Tests für das neue Dialogfeld sind dünn.
+
 ## Ideen (nicht geplant)
 
 - Zeitverlauf im Qualitäts-Dashboard (Probleme pro Woche)
