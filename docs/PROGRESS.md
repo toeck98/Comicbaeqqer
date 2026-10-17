@@ -119,13 +119,13 @@ Zuständigkeiten, Verträge und Regeln: `docs/IMPLEMENTATION-PLAN.md`.
 | R7 | Review Plan 8 mit Browsertest | fertig (7da9674) – Splitter Freigaben/Projekte ergänzt (RootsHeight), Toolbar-Umbruch behoben, flakiger Test stabilisiert; Touch-Long-Press und Dialoggrößen nur per Unit-Test geprüft |
 | T1 | OpenTelemetry Kern: Konfiguration, Presets, Anmeldung, TLS, OTLP + lokaler Datei-Exporter, Rückfall, Banner (Plan 10) | fertig (a3bd9cf). Abweichung: Code liegt in Web statt Core; offen für T2: Instrumentierung von Jobs/Archiv/7-Zip/Comic Vine, IncludeFileNames, Speicher-Übersicht |
 | T2 | OpenTelemetry Instrumentierung: Abläufe, Metriken, Datenschutz (Plan 10) | fertig (adc53fc). Offen: Undo nur Metrik ohne Spans; keine Spans/Metriken für Duplikatsuche, Bildbereinigung, Bibliothek-Ablage |
-| R9 | Review Plan 10 | offen |
+| R9 | Review Plan 10 | fertig (c6c0a0d) – Log-Texte/Exceptions wurden unmaskiert in Telemetrie geschrieben, jetzt LogRedactionProcessor (Secrets, Pfade); README-Tabelle, zwei flaky Tests behoben; offen: kein echter OTLP-Collector getestet, Undo/Duplikatsuche/Bildbereinigung/Bibliotheksablage ohne Spans, Banner im Browser nicht geprüft |
 | S1 | Seriennamen-Zusatz beim Auto-Tag (Plan 9.2) | fertig (1245b0f). Offen: keine bUnit-Tests für das neue Dialogfeld; Kurzform mit Klammern gilt als Vorlage |
 | F1 | Formatprofile Comic Rack (2.0) / Comic Info XML (2.1), Formatauswahl, Tags-Spalte (Plan 9.3) | fertig (c636784). Offen: Lese-Standard "cix + cbl" wartet auf F2 (cbl) |
 | F2 | ComicBookLover lesen/schreiben (Plan 9.3) | fertig (a86727f). Format-ID cbl (cbi migriert), ZIP-Kommentar lesen/schreiben, RAR nur lesen; fremde Kommentare bleiben erhalten (kein Bestätigungsdialog, nur Plumbing), Kommentar über 65535 Byte abgelehnt. Offen: Tags-Spalte je Format, Wiederherstellen eines überschriebenen Kommentars, RAR-Kommentar-Parsing ohne echte Fixture |
 | D1 | Ordnerrollen Download/Ziel je Kategorie, Symbole (Plan 9.1) | fertig (05142f2). Einstellungsgruppe Library, Tab „Ablage“ (Index 8, Speicher 9, Telemetrie 10), Rollen-Symbole, FolderPickerDialog voll umgesetzt. Offen: LibraryQuickJump ist noch nirgends eingebunden (Rail fehlt auf main) |
 | D2 | „In Bibliothek verschieben“, Schalter nach Auto-Tag (Plan 9.1) | fertig (3ef5f52) – Rename-Vorlage ist Standard; bewusst gewählte nicht-bereite Zeilen werden abgelegt; einfache Kopien von Begleitdateien nicht protokolliert/rückgängig; Undo nach Ersetzen/Papierkorb stellt nur die verschobene Datei wieder her; nicht im echten Browser getestet (R8) |
-| R8 | Review Plan 9 | offen |
+| R8 | Review Plan 9 | fertig (e80f0db) – Schnellsprung in LeftRail verdrahtet, Standard-Lesen cix+cbl, Zusammenfassung zählt Konflikte korrekt, Job-rückgängig-Button, Überschreiben fremder Kommentare beim CBL-Speichern; offen: Batch-Jobs überspringen Dateien mit fremdem Kommentar ohne Rückfrage, als Duplikat gelöschte Quelle wird nicht zurückgenommen, Seriensuffix-Suche ohne ID/Laufwerkswechsel/Manga/RAR nur per Unit-Test |
 
 Die Paketzahl ist eine Schätzung und wird nach dem Pilot (P1) angepasst.
 
@@ -180,3 +180,5 @@ Die Paketzahl ist eine Schätzung und wird nach dem Pilot (P1) angepasst.
 **Stand 17.10.2026 (Nach D1/F2):** Welle D1, F2 gemerged (Konflikte in RootsTree, SettingsPage, ComicArchive und DI aufgelöst), 5487 Tests (5486 erfolgreich, 1 übersprungen), 3 Läufe grün, Build ohne Warnungen. Offen: D2, R7, R8, R9 (`args.from = 5`).
 
 **Stand 17.10.2026 (Nach D2/R7):** Welle D2, R7 gemerged, 5595 Tests (5594 erfolgreich, 1 übersprungen), Build ohne Warnungen, 2 von 3 Läufen grün (1x sporadisch TelemetryHostTests, nicht im Scope). Offen: R8, R9 (`args.from = 6`).
+
+**Stand 17.10.2026 (Nach R8/R9):** Welle R8, R9 gemerged, 5607 Tests (5606 erfolgreich, 1 übersprungen), 3 Läufe grün, Build ohne Warnungen. Alle Pakete der Pläne 8–10 sind fertig.
