@@ -172,3 +172,5 @@ Die Paketzahl ist eine Schätzung und wird nach dem Pilot (P1) angepasst.
 **Stand 17.10.2026 (Nach L2/L4):** Welle L2, L4 gemerged (ein Konflikt in FileList.razor aufgelöst: Mehr-Button aus L2, Thumbnail-Höhe aus L4), 5150 Tests (5149 erfolgreich, 1 übersprungen), 3 Läufe grün, Build ohne Warnungen.
 
 **Stand 17.10.2026 (Nach T1/S1):** Welle T1, S1 gemerged, 5336 Tests (5335 erfolgreich, 1 übersprungen), 3 Läufe grün, Build ohne Warnungen.
+
+**Stand 17.10.2026 (Pause auf Wunsch nach Runde 3 der Pläne 8–10):** gemerged sind L1–L3, T1, S1 (jeweils mit den Hinweisen in der Tabelle). Offen: L4, R7, T2, F1, F2, D1, D2, R8, R9. Weiter mit dem Autopiloten ab Runde 2 (Index 1) der aktuellen Liste: L4 (mit L2 bereits fertig), danach T2 + F1, D1 + F2, D2 + R7, R8 + R9. Hinweis: L2 und L4 waren in der ersten Runde-Liste gepaart; L2 ist fertig, L4 steht noch aus.
