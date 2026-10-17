@@ -119,7 +119,7 @@ Bitte die Optionen wählen und mit „Starten“ den Auto-Tag beginnen.</MudText
         </div>
         <div class="d-flex align-center mt-2" style="gap:8px;" title="Text ohne Klammern wird angehängt (z. B. ' (DE)'), sonst Vorlage mit {series}, z. B. '{series} [{publisher}]'. Leer lässt den Namen von Comic Vine unverändert.">
             <span>Seriennamen-Zusatz:</span>
-            <input type="text" style="flex:1;padding:4px;" value="@_seriesTemplate" @oninput="e => _seriesTemplate = e.Value?.ToString() ?? string.Empty" aria-label="Seriennamen-Zusatz" data-testid="opt-series-template" />
+            <input type="text" style="flex:1;padding:4px;border:1px solid var(--mud-palette-lines-inputs, #888);border-radius:4px;" value="@_seriesTemplate" @oninput="e => _seriesTemplate = e.Value?.ToString() ?? string.Empty" aria-label="Seriennamen-Zusatz" data-testid="opt-series-template" />
         </div>
         @if (SeriesTemplateError is { } templateError)
         {

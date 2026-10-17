@@ -108,6 +108,12 @@ public interface IWorkspace
     /// sets AllowConversion, ConversionTarget and DeleteOriginalAfterConversion.
     /// </summary>
     TaggingContext CreateContext(bool dryRun = false, ConversionConfirmResult? conversion = null);
+
+    /// <summary>
+    /// The user confirmed replacing an archive comment that is not ComicBookInfo when <see cref="SaveCurrentAsync"/> writes "cbl"
+    /// (plan 09 9.3; result Detail "foreign-comment" otherwise). Applies to the saves of the editor only; the UI resets it after the save.
+    /// </summary>
+    bool OverwriteForeignComment { get => false; set { } }
 }
 
 /// <summary>Default <see cref="IWorkspace"/> (module web-explorer-editor). Constructor must not throw (pages render before any use).</summary>
@@ -120,6 +126,7 @@ public sealed class WorkspaceState : IWorkspace, IAsyncDisposable
     private readonly SemaphoreSlim _persistGate = new(1, 1);
     private readonly IServiceProvider? _services;
     private ITagAndRenameService? _tagAndRename;
+    private volatile bool _overwriteForeignComment;
     private CancellationTokenSource? _persistCts;
     private bool _persistPending;
     private CancellationTokenSource? _loadCts;
@@ -382,12 +389,12 @@ public sealed class WorkspaceState : IWorkspace, IAsyncDisposable
                 if (renameOptions.Enabled && ResolveTagAndRename() is { } tagAndRename)
                 {
                     // plan 07 §7.6: tags first (verified), then the rename; both steps are reported, the tag step stays when the rename fails
-                    var combined = await tagAndRename.SaveAndRenameAsync(path, edited, CreateContext(conversion: conversion), renameOptions, expected, cancellationToken).ConfigureAwait(false);
+                    var combined = await tagAndRename.SaveAndRenameAsync(path, edited, CreateContext(conversion: conversion) with { OverwriteForeignComment = _overwriteForeignComment }, renameOptions, expected, cancellationToken).ConfigureAwait(false);
                     result = combined.ToFileResult();
                 }
                 else
                 {
-                    result = await Tagging.SaveMetadataAsync(path, edited, CreateContext(conversion: conversion), cancellationToken, expected).ConfigureAwait(false);
+                    result = await Tagging.SaveMetadataAsync(path, edited, CreateContext(conversion: conversion) with { OverwriteForeignComment = _overwriteForeignComment }, cancellationToken, expected).ConfigureAwait(false);
                 }
             }
             catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
@@ -535,6 +542,13 @@ public sealed class WorkspaceState : IWorkspace, IAsyncDisposable
         {
             _logger?.LogWarning(ex, "The format choice could not be saved");
         }
+    }
+
+    /// <inheritdoc />
+    public bool OverwriteForeignComment
+    {
+        get => _overwriteForeignComment;
+        set => _overwriteForeignComment = value;
     }
 
     /// <inheritdoc />

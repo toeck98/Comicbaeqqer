@@ -3,6 +3,7 @@
 @implements IDisposable
 @using ComicBaeqqer.Tagging.ImageCleanup
 @using ComicBaeqqer.Web.Components.ImageReview
+@using ComicBaeqqer.Web.Components.Shell
 @inject IServiceProvider Services
 @inject NavigationManager Nav
 
@@ -10,6 +11,7 @@
     <MudIconButton Icon="@Icons.Material.Filled.ChevronRight" Size="Size.Small" OnClick="@(() => OnExpand.InvokeAsync())" title="Ausklappen (Strg+B)" aria-label="Seitenleiste ausklappen" data-testid="rail-expand" />
     <MudIconButton Icon="@Icons.Material.Filled.FolderOpen" Size="Size.Small" Color="@(Open == "roots" ? Color.Primary : Color.Default)" OnClick="() => OnOpenArea.InvokeAsync(RailAreas.Roots)" title="Freigaben" aria-label="Freigaben" data-testid="rail-roots" />
     <MudIconButton Icon="@Icons.Material.Filled.Source" Size="Size.Small" Color="@(Open == "projects" ? Color.Primary : Color.Default)" OnClick="() => OnOpenArea.InvokeAsync(RailAreas.Projects)" title="Projekte" aria-label="Projekte" data-testid="rail-projects" />
+    <LibraryQuickJump />
     <MudIconButton Icon="@Icons.Material.Filled.FactCheck" Size="Size.Small" OnClick="@(() => Nav.NavigateTo("/qualitaet"))" title="Qualitäts-Dashboard" aria-label="Qualitäts-Dashboard" data-testid="rail-dashboard" />
     <MudIconButton Icon="@Icons.Material.Filled.ContentCopy" Size="Size.Small" OnClick="@(() => Nav.NavigateTo("/dubletten"))" title="Dubletten-Finder" aria-label="Dubletten-Finder" data-testid="rail-duplicates" />
     <MudBadge Content="@_open" Visible="@(_open > 0)" Color="Color.Warning" Overlap="true" data-testid="rail-review-badge">

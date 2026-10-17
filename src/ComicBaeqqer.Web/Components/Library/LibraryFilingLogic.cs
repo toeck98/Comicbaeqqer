@@ -108,13 +108,16 @@ public static class LibraryFilingLogic
             ],
         };
 
-    /// <summary>One line below the table.</summary>
+    /// <summary>One line below the table: what really happens with the selected rows (a conflict row set to "skip" is not filed).</summary>
     public static string Summary(FilingPreview preview)
     {
         var selected = preview.Selected.ToList();
         var notReady = preview.Rows.Count(r => !r.Ready);
-        var conflicts = selected.Count(r => r.Conflict != FilingConflict.None);
-        var text = selected.Count == 1 ? "1 Datei wird in die Bibliothek verschoben" : $"{selected.Count} Dateien werden in die Bibliothek verschoben";
+        var skipped = selected.Count(r => r.Conflict != FilingConflict.None && r.Resolution == FilingResolution.Skip);
+        var trashed = selected.Count(r => r.Resolution == FilingResolution.TrashSource);
+        var filed = selected.Count - skipped - trashed;
+        var conflicts = selected.Count(r => r.Conflict != FilingConflict.None && r.Resolution is FilingResolution.KeepBoth or FilingResolution.Replace);
+        var text = filed == 1 ? "1 Datei wird in die Bibliothek verschoben" : $"{filed} Dateien werden in die Bibliothek verschoben";
         if (notReady > 0)
         {
             text += $", {notReady} nicht bereit";
@@ -123,6 +126,16 @@ public static class LibraryFilingLogic
         if (conflicts > 0)
         {
             text += $", {conflicts} mit vorhandenem Ziel";
+        }
+
+        if (skipped > 0)
+        {
+            text += $", {skipped} mit vorhandenem Ziel übersprungen";
+        }
+
+        if (trashed > 0)
+        {
+            text += $", {trashed} Quelle(n) in den Papierkorb";
         }
 
         return text + ".";

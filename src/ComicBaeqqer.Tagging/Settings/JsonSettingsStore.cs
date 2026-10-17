@@ -212,9 +212,9 @@ public sealed class JsonSettingsStore : ISettingsStore
         {
             if (!File.Exists(file))
             {
-                // New installation: write Comic Info XML (ComicInfo 2.1); existing settings keep their formats (plan 09 section 9.3).
+                // New installation: write Comic Info XML (ComicInfo 2.1), read it with the ComicBookLover overlay; existing settings keep their formats (plan 09 section 9.3).
                 var fresh = Defaults();
-                fresh.Ui.ReadTags = ["cix"];
+                fresh.Ui.ReadTags = ["cix", "cbl"];
                 fresh.Ui.WriteTags = ["cix"];
                 return fresh;
             }

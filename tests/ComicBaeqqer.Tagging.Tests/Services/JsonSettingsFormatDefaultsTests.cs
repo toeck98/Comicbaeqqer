@@ -11,7 +11,7 @@ public sealed class JsonSettingsFormatDefaultsTests
         using var dir = new SettingsDir();
         var store = dir.Store();
         await store.LoadAsync(CancellationToken.None);
-        Assert.Equal(["cix"], store.Current.Ui.ReadTags);
+        Assert.Equal(["cix", "cbl"], store.Current.Ui.ReadTags);
         Assert.Equal(["cix"], store.Current.Ui.WriteTags);
     }
 

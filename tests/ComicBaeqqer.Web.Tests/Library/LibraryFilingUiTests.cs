@@ -104,7 +104,14 @@ public sealed class LibraryFilingLogicTests
     {
         var preview = new FilingPreview([Row("/a"), Row("/b", conflict: FilingConflict.Different), Row("/c", ready: false, selected: false)], "t", null);
 
-        Assert.Equal("2 Dateien werden in die Bibliothek verschoben, 1 nicht bereit, 1 mit vorhandenem Ziel.", LibraryFilingLogic.Summary(preview));
+        Assert.Equal("1 Datei wird in die Bibliothek verschoben, 1 nicht bereit, 1 mit vorhandenem Ziel übersprungen.", LibraryFilingLogic.Summary(preview));
+
+        // R8: the summary counts what really happens, not what is merely selected.
+        var resolved = new FilingPreview(
+            [Row("/a"), Row("/b", conflict: FilingConflict.Different) with { Resolution = FilingResolution.KeepBoth }, Row("/c", conflict: FilingConflict.Duplicate) with { Resolution = FilingResolution.TrashSource }],
+            "t",
+            null);
+        Assert.Equal("2 Dateien werden in die Bibliothek verschoben, 1 mit vorhandenem Ziel, 1 Quelle(n) in den Papierkorb.", LibraryFilingLogic.Summary(resolved));
         Assert.Equal("1 Datei wird in die Bibliothek verschoben.", LibraryFilingLogic.Summary(new FilingPreview([Row("/a")], "t", null)));
     }
 

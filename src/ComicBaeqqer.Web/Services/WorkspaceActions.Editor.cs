@@ -158,6 +158,18 @@ public sealed partial class WorkspaceActions
     /// </summary>
     internal async Task<bool> SaveCoreAsync(bool askConfirmation)
     {
+        try
+        {
+            return await SaveCoreCoreAsync(askConfirmation).ConfigureAwait(false);
+        }
+        finally
+        {
+            Workspace.OverwriteForeignComment = false; // the confirmation of a foreign archive comment never outlives one save
+        }
+    }
+
+    private async Task<bool> SaveCoreCoreAsync(bool askConfirmation)
+    {
         var entry = Workspace.Current;
         if (entry is null)
         {
@@ -233,6 +245,20 @@ public sealed partial class WorkspaceActions
                     }
 
                     force = true;
+                    continue;
+
+                case "foreign-comment":
+                    if (Workspace.OverwriteForeignComment || !await Ui.ConfirmAsync(
+                            "Vorhandener Archivkommentar",
+                            $"'{entry.Name}' hat bereits einen Archivkommentar, der kein ComicBookLover-Tag ist. Beim Speichern im Format ComicBookLover würde er ersetzt. Trotzdem speichern?",
+                            "Kommentar ersetzen",
+                            "Abbrechen",
+                            destructive: true).ConfigureAwait(false))
+                    {
+                        return false;
+                    }
+
+                    Workspace.OverwriteForeignComment = true;
                     continue;
 
                 case "needs-conversion" when conversion is null:
