@@ -59,7 +59,7 @@ public sealed class SevenZipArchiver : IArchiver
     public bool IsHashable => true;
 
     /// <inheritdoc />
-    public bool SupportsComment => false;
+    public bool SupportsComment => Format == ArchiveFormat.Rar;
 
     /// <inheritdoc />
     public bool SupportsFiles => true;
@@ -157,7 +157,23 @@ public sealed class SevenZipArchiver : IArchiver
     }
 
     /// <inheritdoc />
-    public string GetComment() => "";
+    public string GetComment()
+    {
+        // RAR archive comment from the "Comment = ..." header line of the listing (read only; ComicBookInfo, plan 09 9.3).
+        if (Format != ArchiveFormat.Rar)
+        {
+            return "";
+        }
+
+        try
+        {
+            return EnsureListing().Comment;
+        }
+        catch (ArchiveReadException)
+        {
+            return "";
+        }
+    }
 
     /// <inheritdoc />
     public void WriteChanges(ArchiveChangeSet changes, CancellationToken cancellationToken = default)

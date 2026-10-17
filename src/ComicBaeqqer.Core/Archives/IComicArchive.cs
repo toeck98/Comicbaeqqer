@@ -82,6 +82,12 @@ public sealed record WriteTagsOptions
     /// </summary>
     public ComicBaeqqer.Core.FileSystem.FileVersion? ExpectedVersion { get; init; }
 
+    /// <summary>
+    /// Allows replacing an archive comment that is not ComicBookInfo when writing "cbl" (default false: such a write is
+    /// Skipped with Detail "foreign-comment" and the comment stays untouched; the UI asks before retrying with true).
+    /// </summary>
+    public bool OverwriteForeignComment { get; init; }
+
     /// <summary>Do not write, only validate and return what would be written (dry-run).</summary>
     public bool DryRun { get; init; }
 }

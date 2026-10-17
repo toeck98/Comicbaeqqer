@@ -40,7 +40,7 @@ public sealed class UndoJournal : IUndoJournal
         ArgumentNullException.ThrowIfNull(entry);
         cancellationToken.ThrowIfCancellationRequested();
         var blobs = entry.OriginalEntryBytes is { } bytes
-            ? new[] { new ChangeBlobInput(ChangeBlobKind.OriginalTags, entry.FormatId, entry.FormatId == "cr" ? "ComicInfo.xml" : entry.FormatId + ".bin", bytes) }
+            ? new[] { new ChangeBlobInput(ChangeBlobKind.OriginalTags, entry.FormatId, ChangeLogRecording.RawName(entry.FormatId), bytes) }
             : [];
         var handle = await ChangeLog.BeginAsync(new ChangeLogRequest
         {

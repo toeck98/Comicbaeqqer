@@ -50,6 +50,7 @@ public static class CoreServiceCollectionExtensions
         // Tag formats (core-comicinfo)
         services.AddSingleton<IMetadataFormat>(new ComicInfoFormat(ComicInfoProfile.V21));
         services.AddSingleton<IMetadataFormat>(new ComicInfoFormat(ComicInfoProfile.V20));
+        services.AddSingleton<IMetadataFormat, ComicBookInfoFormat>();
         services.TryAddSingleton<IMetadataFormatRegistry, MetadataFormatRegistry>();
 
         // File system (core-filesystem)

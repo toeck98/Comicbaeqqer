@@ -225,6 +225,17 @@ public sealed class JsonSettingsStoreTests
     }
 
     [Fact]
+    public async Task LegacyCbiIdsInTagListsBecomeCblWithoutDuplicates()
+    {
+        var (store, dir) = await LoadAsync("""{ "ui": { "readTags": ["cbi", "cr", "cbl"], "writeTags": ["cbi"] } }""");
+        using (dir)
+        {
+            Assert.Equal(["cbl", "cr"], store.Current.Ui.ReadTags);
+            Assert.Equal(["cbl"], store.Current.Ui.WriteTags);
+        }
+    }
+
+    [Fact]
     public async Task ProtofoliusForcesAllowLetterAndOnlyMoveForcesMove_GD41()
     {
         var (store, dir) = await LoadAsync("""{ "filenameParsing": { "protofoliusIssueNumberScheme": true }, "fileRename": { "onlyMove": true } }""");
@@ -236,8 +247,8 @@ public sealed class JsonSettingsStoreTests
     }
 
     [Theory]
-    [InlineData("""{ "ui": { "readTags": "cbi", "writeTags": 2 } }""", "cbi", "comet")]
-    [InlineData("""{ "ui": { "readTags": 0, "writeTags": 1 } }""", "cbi", "cr")]
+    [InlineData("""{ "ui": { "readTags": "cbi", "writeTags": 2 } }""", "cbl", "comet")]
+    [InlineData("""{ "ui": { "readTags": 0, "writeTags": 1 } }""", "cbl", "cr")]
     [InlineData("""{ "ui": { "readTags": true, "writeTags": 7 } }""", "cr", "cr")]
     public async Task LegacyTagSettingsAreMigrated(string json, string read, string write)
     {

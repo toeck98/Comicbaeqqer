@@ -26,6 +26,12 @@ public sealed record TaggingContext
     public bool DryRun { get; init; }
 
     /// <summary>
+    /// The user confirmed replacing an archive comment that is not ComicBookInfo when writing "cbl" (plan 09 9.3). False: such
+    /// files end as Skipped with Detail "foreign-comment" and the comment stays untouched.
+    /// </summary>
+    public bool OverwriteForeignComment { get; init; }
+
+    /// <summary>
     /// The user confirmed converting files that cannot be written in place (RAR/CBR) to
     /// <c>Settings.Archives.ConversionTargetFormat</c> before writing (plan 01). False: such files end as Unsupported with
     /// Detail "needs-conversion".

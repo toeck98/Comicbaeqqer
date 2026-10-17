@@ -52,6 +52,12 @@ public interface IMetadataFormat
     /// </summary>
     string EntryName { get; }
 
+    /// <summary>
+    /// True when the block is stored in the archive comment instead of an archive entry (ComicBookInfo, id "cbl"); then
+    /// <see cref="EntryName"/> is empty and the archive layer reads/writes the comment (ZIP write, ZIP/RAR read). Additive, default false.
+    /// </summary>
+    bool StoredInArchiveComment => false;
+
     /// <summary>Fields this format can store (drives editor enablement; spec 01 §6.2 with real field names + ComicInfo 2.1 additions).</summary>
     IReadOnlySet<MetadataField> SupportedFields { get; }
 
@@ -121,11 +127,13 @@ public sealed class MetadataFormatRegistry : IMetadataFormatRegistry
     public IReadOnlyList<IMetadataFormat> Enabled => [.. All.Where(f => f.Enabled)];
 
     /// <inheritdoc />
-    public IMetadataFormat? Find(string id) => _byId.GetValueOrDefault(id);
+    public IMetadataFormat? Find(string id) =>
+        _byId.TryGetValue(id, out var format) ? format
+        : string.Equals(id, ComicBookInfoFormat.LegacyFormatId, StringComparison.Ordinal) ? _byId.GetValueOrDefault(ComicBookInfoFormat.FormatId) : null;
 
     /// <inheritdoc />
     public IMetadataFormat Get(string id) =>
-        _byId.TryGetValue(id, out var format) ? format : throw new KeyNotFoundException($"Unknown metadata format '{id}'.");
+        Find(id) ?? throw new KeyNotFoundException($"Unknown metadata format '{id}'.");
 
     /// <inheritdoc />
     public IReadOnlySet<MetadataField> SupportedFieldsOf(IEnumerable<string> formatIds)

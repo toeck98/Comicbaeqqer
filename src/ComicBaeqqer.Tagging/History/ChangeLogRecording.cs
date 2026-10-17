@@ -265,5 +265,10 @@ public static class ChangeLogRecording
         }
     }
 
-    internal static string RawName(string formatId) => formatId == "cr" ? "ComicInfo.xml" : formatId + ".bin";
+    internal static string RawName(string formatId) => formatId switch
+    {
+        "cr" => "ComicInfo.xml",
+        "cbl" or "cbi" => "ComicBookInfo.json",
+        _ => formatId + ".bin",
+    };
 }

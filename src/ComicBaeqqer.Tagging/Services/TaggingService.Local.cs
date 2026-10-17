@@ -3,6 +3,7 @@ using ComicBaeqqer.Core.Cbl;
 using ComicBaeqqer.Core.FileSystem;
 using ComicBaeqqer.Core.Metadata;
 using ComicBaeqqer.Core.Results;
+using ComicBaeqqer.Core.Tags;
 using ComicBaeqqer.Tagging.History;
 using Microsoft.Extensions.Logging;
 
@@ -12,7 +13,7 @@ namespace ComicBaeqqer.Tagging.Services;
 public sealed partial class TaggingService
 {
     /// <summary>Format id of ComicBookLover tags; the only destination of the CBL transform on copy (spec 07 §6.8).</summary>
-    private const string CblFormatId = "cbi";
+    private const string CblFormatId = "cbl";
 
     /// <inheritdoc />
     public async Task<LocalMetadataResult> ReadLocalMetadataAsync(string path, TaggingContext context, ReadMetadataOptions options, CancellationToken cancellationToken)
@@ -248,8 +249,8 @@ public sealed partial class TaggingService
             }
 
             // The CBL transform applies to the ComicBookLover destination only (spec 07 §6.8).
-            var plain = options.ApplyCblTransform ? destinations.Where(d => d != CblFormatId).ToList() : destinations;
-            var cbl = options.ApplyCblTransform ? destinations.Where(d => d == CblFormatId).ToList() : [];
+            var plain = options.ApplyCblTransform ? destinations.Where(d => ComicBookInfoFormat.NormalizeId(d) != CblFormatId).ToList() : destinations;
+            var cbl = options.ApplyCblTransform ? destinations.Where(d => ComicBookInfoFormat.NormalizeId(d) == CblFormatId).ToList() : [];
             var groups = new List<(List<string> Formats, GenericMetadata Data)> { (plain, composed) };
             if (cbl.Count > 0)
             {
@@ -258,6 +259,15 @@ public sealed partial class TaggingService
 
             FileResult? last = null;
             var warnings = new List<string>();
+            foreach (var destination in destinations)
+            {
+                // Copy hint: values the destination format cannot store are lost in the copy (plan 09 9.3).
+                if (Formats?.Find(destination) is { } target && FormatCompatibility.FieldsNotStoredBy(target, composed) is { Count: > 0 } lost)
+                {
+                    warnings.Add($"{target.ShortName} cannot store: {string.Join(", ", lost)}");
+                }
+            }
+
             var current = path;
             foreach (var (formats, data) in groups)
             {
@@ -310,6 +320,7 @@ public sealed partial class TaggingService
             PreserveLastWriteTime = archiveSettings.PreserveLastWriteTime,
             ExpectedVersion = expectedVersion,
             DryRun = context.DryRun,
+            OverwriteForeignComment = context.OverwriteForeignComment,
         };
 
         ArchiveCapabilities caps;

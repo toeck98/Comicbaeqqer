@@ -17,7 +17,8 @@ public sealed record SevenZipListEntry(string Path, long? Size, bool IsDirectory
 /// <param name="Type">Archive type from the "Type = ..." header line ("Rar5", "7z", "tar", "zip" ...).</param>
 /// <param name="IsSolid">Solid archive ("Solid = +").</param>
 /// <param name="Entries">Entries in archive order.</param>
-public sealed record SevenZipListing(string ArchivePath, string? Type, bool IsSolid, IReadOnlyList<SevenZipListEntry> Entries)
+/// <param name="Comment">Archive comment from the header block ("Comment = ..." line plus continuation lines), "" if none.</param>
+public sealed record SevenZipListing(string ArchivePath, string? Type, bool IsSolid, IReadOnlyList<SevenZipListEntry> Entries, string Comment = "")
 {
     /// <summary>True if any entry is encrypted ("passwortgeschützt – nicht unterstützt").</summary>
     public bool IsEncrypted => Entries.Any(e => e.Encrypted);
@@ -48,11 +49,19 @@ public static class SevenZipListParser
         if (separatorIndex >= 0)
         {
             // Full output: everything before the dashes line is the archive header block (Type, Solid, ...).
+            string? commentKey = null;
             for (var i = 0; i < separatorIndex; i++)
             {
-                if (TrySplit(lines[i], out var key, out var value))
+                var headerLine = lines[i].TrimEnd('\r');
+                if (TrySplit(headerLine, out var key, out var value) && IsHeaderKey(key))
                 {
                     header[key] = value;
+                    commentKey = key == "Comment" ? key : null;
+                }
+                else if (commentKey is not null)
+                {
+                    // multi-line archive comment: continuation lines belong to the comment
+                    header[commentKey] += "\n" + headerLine;
                 }
             }
 
@@ -98,7 +107,8 @@ public static class SevenZipListParser
 
         header.TryGetValue("Type", out var type);
         var solid = header.TryGetValue("Solid", out var solidText) && solidText.Trim() == "+";
-        return new SevenZipListing(archivePath, string.IsNullOrWhiteSpace(type) ? null : type.Trim(), solid, entries);
+        header.TryGetValue("Comment", out var comment);
+        return new SevenZipListing(archivePath, string.IsNullOrWhiteSpace(type) ? null : type.Trim(), solid, entries, comment?.Trim() ?? "");
     }
 
     /// <summary>Maps the "Type = ..." value of a listing to the container format (<see cref="ArchiveFormat.Unknown"/> if it is none of ours).</summary>
@@ -142,6 +152,10 @@ public static class SevenZipListParser
 
         return false;
     }
+
+    // A header key is a short plain label ("Type", "Physical Size", "Comment"); keeps text like `"a" = "b"` of a comment out.
+    private static bool IsHeaderKey(string key) =>
+        key.Length is > 0 and <= 40 && char.IsAsciiLetter(key[0]) && key.All(c => char.IsAsciiLetterOrDigit(c) || c == ' ');
 
     private static bool IsSeparator(string line)
     {
