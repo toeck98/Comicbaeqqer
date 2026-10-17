@@ -236,8 +236,8 @@ public sealed class JsonSettingsStoreTests
     }
 
     [Theory]
-    [InlineData("""{ "ui": { "readTags": "cbi", "writeTags": 2 } }""", "cbi", "comet")]
-    [InlineData("""{ "ui": { "readTags": 0, "writeTags": 1 } }""", "cbi", "cr")]
+    [InlineData("""{ "ui": { "readTags": "cbi", "writeTags": 2 } }""", "cbl", "comet")]
+    [InlineData("""{ "ui": { "readTags": 0, "writeTags": 1 } }""", "cbl", "cr")]
     [InlineData("""{ "ui": { "readTags": true, "writeTags": 7 } }""", "cr", "cr")]
     public async Task LegacyTagSettingsAreMigrated(string json, string read, string write)
     {

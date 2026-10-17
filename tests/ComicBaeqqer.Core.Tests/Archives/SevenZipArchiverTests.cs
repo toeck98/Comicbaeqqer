@@ -59,7 +59,7 @@ public sealed class SevenZipArchiverLogicTests : IDisposable
         Assert.Contains("convert to CBZ or CB7", rar.ReadOnlyReason);
         Assert.True(rar.IsHashable);
         Assert.True(rar.SupportsFiles);
-        Assert.False(rar.SupportsComment);
+        Assert.True(rar.SupportsComment); // RAR comment is read through 7-Zip (ComicBookInfo, plan 09 9.3)
         Assert.Equal("", rar.GetComment());
         using var sevenZip = Open(ArchiveFormat.SevenZip);
         Assert.Equal("7Z", sevenZip.Name);

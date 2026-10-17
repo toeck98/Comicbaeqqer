@@ -3,6 +3,7 @@ using ComicBaeqqer.Core.FilenameParsing;
 using ComicBaeqqer.Core.FileSystem;
 using ComicBaeqqer.Core.Metadata;
 using ComicBaeqqer.Core.Results;
+using ComicBaeqqer.Core.Tags;
 using ComicBaeqqer.Online.Sources;
 using ComicBaeqqer.Tagging.Identification;
 using Microsoft.Extensions.Logging;
@@ -79,8 +80,10 @@ public sealed partial class TaggingService : ITaggingService
         IFileEventBus events,
         IFileAccessPolicy policy,
         ILogger<TaggingService> logger,
-        History.IChangeLog? changeLog = null)
+        History.IChangeLog? changeLog = null,
+        IMetadataFormatRegistry? formats = null)
     {
+        Formats = formats;
         ChangeLog = changeLog;
         Policy = policy;
         Converter = converter;
@@ -96,6 +99,9 @@ public sealed partial class TaggingService : ITaggingService
 
     /// <summary>Archive factory.</summary>
     public IComicArchiveFactory Archives { get; }
+
+    /// <summary>Tag formats (copy hints about fields a destination cannot store); null = no hints.</summary>
+    public IMetadataFormatRegistry? Formats { get; }
 
     /// <summary>Change log (plan 07 7.1); null = writes are not recorded (tests, tools).</summary>
     public History.IChangeLog? ChangeLog { get; }

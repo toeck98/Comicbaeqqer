@@ -1,3 +1,4 @@
+using System.Text;
 using ComicBaeqqer.Core.FileSystem;
 using ComicBaeqqer.Core.Metadata;
 using ComicBaeqqer.Core.Results;
@@ -206,7 +207,7 @@ public sealed partial class ComicArchive : IComicArchive
     {
         try
         {
-            return [.. Formats.Enabled.Where(f => FindEntryName(f) is not null).Select(f => f.Id)];
+            return [.. Formats.Enabled.Where(HasFormatBlock).Select(f => f.Id)];
         }
         catch (ArchiveReadException)
         {
@@ -219,7 +220,7 @@ public sealed partial class ComicArchive : IComicArchive
     {
         try
         {
-            return Formats.Find(formatId) is { Enabled: true } format && FindEntryName(format) is not null;
+            return Formats.Find(formatId) is { Enabled: true } format && HasFormatBlock(format);
         }
         catch (ArchiveReadException)
         {
@@ -296,6 +297,11 @@ public sealed partial class ComicArchive : IComicArchive
             () =>
             {
                 var changes = new ArchiveChangeSet();
+                if (format.StoredInArchiveComment)
+                {
+                    return Task.FromResult<(ArchiveChangeSet?, List<string>)>((BuildCommentChange(format, content, options.OverwriteForeignComment), []));
+                }
+
                 var existing = FindEntryName(format);
                 if (content is null && existing is null)
                 {
@@ -463,7 +469,10 @@ public sealed partial class ComicArchive : IComicArchive
                 return FileResult.Fail(Path, OperationStatus.WriteFailed, $"Cannot write tags to '{Path}': metadata format '{id}' is not enabled");
             }
 
-            formats.Add(format);
+            if (!formats.Contains(format))
+            {
+                formats.Add(format);
+            }
         }
 
         if (formats.Count == 0)
@@ -483,11 +492,20 @@ public sealed partial class ComicArchive : IComicArchive
                 var changes = new ArchiveChangeSet();
                 var warnings = new List<string>();
                 var written = new Dictionary<string, (IMetadataFormat Format, byte[] Data)>(StringComparer.OrdinalIgnoreCase);
+                (IMetadataFormat Format, byte[] Data)? commentBlock = null;
                 foreach (var format in formats)
                 {
                     var existing = await ReadEntryBytesAsync(format, cancellationToken).ConfigureAwait(false);
                     var result = format.Write(clone, existing ?? []);
                     warnings.AddRange(result.Warnings);
+                    if (format.StoredInArchiveComment)
+                    {
+                        var commentChange = BuildCommentChange(format, result.Data, options.OverwriteForeignComment);
+                        changes.NewComment = commentChange!.NewComment;
+                        commentBlock = (format, result.Data);
+                        continue;
+                    }
+
                     changes.Entries[format.EntryName] = result.Data;
                     written[format.EntryName] = (format, result.Data);
                 }
@@ -495,6 +513,11 @@ public sealed partial class ComicArchive : IComicArchive
                 // Re-read and re-parse every written entry in the temp result before it replaces the original (#810/#822).
                 changes.Verify = archiver =>
                 {
+                    if (commentBlock is { } block && !CommentMatches(archiver, block.Format, block.Data))
+                    {
+                        return false;
+                    }
+
                     foreach (var (entryName, (format, data)) in written)
                     {
                         var name = FindRootEntry(archiver, entryName);
@@ -541,6 +564,16 @@ public sealed partial class ComicArchive : IComicArchive
                 var changes = new ArchiveChangeSet();
                 foreach (var format in formats)
                 {
+                    if (format.StoredInArchiveComment)
+                    {
+                        if (HasFormatBlock(format))
+                        {
+                            changes.NewComment = "";
+                        }
+
+                        continue;
+                    }
+
                     // Removed whenever the entry exists, even if it cannot be parsed (B-08).
                     if (FindEntryName(format) is not null)
                     {
@@ -553,7 +586,9 @@ public sealed partial class ComicArchive : IComicArchive
                     return Task.FromResult<(ArchiveChangeSet?, List<string>)>((null, []));
                 }
 
-                changes.Verify = archiver => formats.All(f => FindRootEntry(archiver, f.EntryName) is null);
+                changes.Verify = archiver => formats.All(f => f.StoredInArchiveComment
+                    ? archiver.GetComment().Length == 0 || !f.IsValid(Encoding.UTF8.GetBytes(archiver.GetComment()))
+                    : FindRootEntry(archiver, f.EntryName) is null);
                 return Task.FromResult<(ArchiveChangeSet?, List<string>)>((changes, []));
             },
             false,
@@ -601,13 +636,112 @@ public sealed partial class ComicArchive : IComicArchive
     }
 
     private string? FindEntryName(IMetadataFormat format) =>
-        Archiver is { SupportsFiles: true } archiver ? FindRootEntry(archiver, format.EntryName) : null;
+        !format.StoredInArchiveComment && Archiver is { SupportsFiles: true } archiver ? FindRootEntry(archiver, format.EntryName) : null;
+
+    /// <summary>True if the format's block exists (entry present, or a valid ComicBookInfo archive comment).</summary>
+    private bool HasFormatBlock(IMetadataFormat format) =>
+        format.StoredInArchiveComment ? ReadCommentBlock(format) is not null : FindEntryName(format) is not null;
+
+    /// <summary>
+    /// UTF-8 bytes of the archive comment when it is a valid block of <paramref name="format"/> (ZIP and RAR only, comment
+    /// decoded tolerantly, SRC-09); null otherwise. A comment of another kind is NOT a block and is never touched.
+    /// </summary>
+    private byte[]? ReadCommentBlock(IMetadataFormat format)
+    {
+        if (Archiver is not { SupportsComment: true } archiver || Format is not (ArchiveFormat.Zip or ArchiveFormat.Rar))
+        {
+            return null;
+        }
+
+        string comment;
+        _gate.Wait();
+        try
+        {
+            comment = archiver.GetComment();
+        }
+        finally
+        {
+            _gate.Release();
+        }
+
+        if (comment.Length == 0)
+        {
+            return null;
+        }
+
+        var bytes = Encoding.UTF8.GetBytes(comment);
+        return bytes.Length <= MaxTagBytes && format.IsValid(bytes) ? bytes : null;
+    }
+
+    /// <summary>
+    /// Change set that stores <paramref name="content"/> as archive comment (null removes a block of the format). Only ZIP can
+    /// be written; a foreign comment is kept unless <paramref name="overwriteForeign"/>; a comment over 65535 bytes is refused
+    /// instead of being cut (the JSON would be broken). Returns null if nothing changes.
+    /// </summary>
+    private ArchiveChangeSet? BuildCommentChange(IMetadataFormat format, byte[]? content, bool overwriteForeign)
+    {
+        if (Archiver is null || Format != ArchiveFormat.Zip)
+        {
+            if (content is null)
+            {
+                return null;
+            }
+
+            throw new ArchiveWriteException(Path, $"{format.DisplayName} tags are stored in the archive comment and can only be written to ZIP/CBZ");
+        }
+
+        var current = ReadCommentBlock(format);
+        if (content is null)
+        {
+            return current is null ? null : new ArchiveChangeSet { NewComment = "", Verify = a => a.GetComment().Length == 0 };
+        }
+
+        if (content.Length > ComicBookInfoFormat.MaxCommentBytes)
+        {
+            throw new ArchiveWriteException(Path, $"{format.DisplayName} data is {content.Length} bytes; a ZIP comment holds at most {ComicBookInfoFormat.MaxCommentBytes}");
+        }
+
+        if (current is null && !overwriteForeign)
+        {
+            string existing;
+            _gate.Wait();
+            try
+            {
+                existing = Archiver.GetComment();
+            }
+            finally
+            {
+                _gate.Release();
+            }
+
+            if (existing.Length > 0)
+            {
+                throw new ForeignCommentException(Path);
+            }
+        }
+
+        return new ArchiveChangeSet { NewComment = Encoding.UTF8.GetString(content), Verify = a => CommentMatches(a, format, content) };
+    }
+
+    private static bool CommentMatches(IArchiver archiver, IMetadataFormat format, byte[] data)
+    {
+        var stored = Encoding.UTF8.GetBytes(archiver.GetComment());
+        return stored.AsSpan().SequenceEqual(data) && format.IsValid(stored) && format.Read(stored).Success;
+    }
+
+    /// <summary>The archive has a comment that is not a block of the requested format (never overwritten silently).</summary>
+    private sealed class ForeignCommentException(string path) : Exception($"'{path}' has an archive comment that is not ComicBookInfo; it was not overwritten");
 
     private async Task<byte[]?> ReadEntryBytesAsync(IMetadataFormat format, CancellationToken cancellationToken)
     {
         if (Archiver is null)
         {
             return null;
+        }
+
+        if (format.StoredInArchiveComment)
+        {
+            return await Task.Run(() => ReadCommentBlock(format), cancellationToken).ConfigureAwait(false);
         }
 
         await _gate.WaitAsync(cancellationToken).ConfigureAwait(false);
@@ -860,6 +994,10 @@ public sealed partial class ComicArchive : IComicArchive
         catch (PageOperationRejectedException ex)
         {
             return FileResult.Fail(Path, OperationStatus.Skipped, $"Cannot change pages of '{Path}': {ex.Message}") with { Detail = "rejected" };
+        }
+        catch (ForeignCommentException ex)
+        {
+            return FileResult.Fail(Path, OperationStatus.Skipped, ex.Message) with { Detail = "foreign-comment" };
         }
         catch (ArchiveWriteException ex)
         {

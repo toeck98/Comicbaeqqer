@@ -5,6 +5,7 @@ using System.Text.Json.Nodes;
 using ComicBaeqqer.Core.Configuration;
 using ComicBaeqqer.Core.FileSystem;
 using ComicBaeqqer.Core.Renaming;
+using ComicBaeqqer.Core.Tags;
 using ComicBaeqqer.Online.Sources;
 using Microsoft.Extensions.Logging;
 
@@ -17,7 +18,7 @@ namespace ComicBaeqqer.Tagging.Settings;
 /// </summary>
 public sealed class JsonSettingsStore : ISettingsStore
 {
-    private static readonly string[] LegacyTagIds = ["cbi", "cr", "comet"];
+    private static readonly string[] LegacyTagIds = ["cbl", "cr", "comet"];
 
     private readonly ILogger<JsonSettingsStore> _logger;
     private readonly IMetadataTemplateFormatter? _formatter;
@@ -440,6 +441,10 @@ public sealed class JsonSettingsStore : ISettingsStore
 
     private static void MigrateTags(AppSettings settings, JsonObject root)
     {
+        // Legacy id "cbi" (ComicBookInfo) is now "cbl" (plan 09 9.3); duplicates created by the mapping are dropped.
+        settings.Ui.ReadTags = [.. settings.Ui.ReadTags.Select(ComicBookInfoFormat.NormalizeId).Distinct(StringComparer.Ordinal)];
+        settings.Ui.WriteTags = [.. settings.Ui.WriteTags.Select(ComicBookInfoFormat.NormalizeId).Distinct(StringComparer.Ordinal)];
+
         // Ui.ReadTags/WriteTags that are present but empty after loading fall back to the default format.
         if (settings.Ui.ReadTags.Count == 0 && root.ContainsKey("ui"))
         {
