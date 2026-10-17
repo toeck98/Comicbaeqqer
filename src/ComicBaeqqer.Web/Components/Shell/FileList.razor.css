@@ -51,6 +51,34 @@
     gap: 4px;
 }
 
+.cb-headcell {
+    position: relative;
+    display: flex;
+    min-width: 0;
+}
+
+    .cb-headcell > ::deep .cb-header {
+        flex: 1;
+        min-width: 0;
+    }
+
+.cb-colresize {
+    position: absolute;
+    right: -3px;
+    top: 0;
+    bottom: 0;
+    width: 7px;
+    cursor: col-resize;
+    touch-action: none;
+    z-index: 1;
+}
+
+    .cb-colresize:hover,
+    .cb-colresize.active {
+        background: var(--mud-palette-primary);
+        opacity: 0.5;
+    }
+
 ::deep .cb-header {
     background: none;
     border: 0;
@@ -88,7 +116,7 @@
 
 .cb-tiles {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(calc(var(--cb-tile, 150px) * 0.87), 1fr));
     gap: 8px;
     overflow: auto;
     padding: 4px;
@@ -109,7 +137,7 @@
 
 .cb-tile-cover {
     position: relative;
-    height: 150px;
+    height: var(--cb-tile, 150px);
     display: flex;
     align-items: center;
     justify-content: center;

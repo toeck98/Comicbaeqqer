@@ -3,6 +3,7 @@ using System.Text;
 using ComicBaeqqer.Core.Archives;
 using ComicBaeqqer.Core.FileSystem;
 using ComicBaeqqer.Online.Images;
+using ComicBaeqqer.Web.Components.Editor;
 using Microsoft.Net.Http.Headers;
 
 namespace ComicBaeqqer.Web.Endpoints;
@@ -36,14 +37,16 @@ public static class ImageEndpoints
     }
 
     /// <summary>GET /api/thumb?root=&amp;path=&amp;w= – cover thumbnail.</summary>
-    public static async Task<IResult> GetThumbAsync(string root, string path, int? w, IFileAccessPolicy policy, IThumbnailService thumbnails, HttpContext context)
+    public static async Task<IResult> GetThumbAsync(string root, string path, int? w, IFileAccessPolicy policy, IThumbnailService thumbnails, HttpContext context, int? h = null)
     {
         if (!TryResolve(policy, root, path, out var fullPath))
         {
             return Results.NotFound();
         }
 
-        return await ServeAsync(context, fullPath, 0, cover: true, ClampWidth(w), thumbnails).ConfigureAwait(false);
+        // plan 08 8.3: "h" asks for a thumbnail that fits a display height; "w" wins when both are given
+        var width = w is > 0 ? w : h is > 0 ? PreviewSizing.ThumbWidth(h.Value) : null;
+        return await ServeAsync(context, fullPath, 0, cover: true, ClampWidth(width), thumbnails).ConfigureAwait(false);
     }
 
     /// <summary>GET /api/images/remote?url= – remote cover through the image cache.</summary>

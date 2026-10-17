@@ -2,6 +2,9 @@
    Shows the cover (IImageUrlBuilder.ThumbUrl) of IWorkspace.Current and lets the user browse pages (IImageUrlBuilder.PageUrl; wrap with >= / < 0 checks, GM-27),
    unreadable pages show a 'Seite nicht lesbar' marker (GM-28), zoom popup. Images are <img> tags pointing to the API endpoints. *@
 @implements IDisposable
+@using ComicBaeqqer.Web.Components.Layout
+@using ComicBaeqqer.Web.Services.Layout
+@inject IServiceProvider Services
 @inject IWorkspace Workspace
 @inject IImageUrlBuilder Urls
 @inject ComicBaeqqer.Tagging.Settings.ISettingsStore Settings
@@ -9,10 +12,27 @@
 @if (Workspace.Current?.Location is { } location && !Workspace.IsBulkMode)
 {
     <div class="cb-cover" data-testid="cover-viewer">
-        <div class="cb-cover-frame">
+        <div class="cb-cover-bar" data-testid="cover-bar">
+            @if (!Fit)
+            {
+                <input type="range" min="@LayoutLimits.PreviewMin" max="@LayoutLimits.PreviewMax" step="10" value="@Height" @onchange="OnSlider"
+                       aria-label="Höhe der Vorschau" title="Höhe der Vorschau" data-testid="cover-height-slider" />
+                <input type="number" min="@LayoutLimits.PreviewMin" max="@LayoutLimits.PreviewMax" step="10" value="@Height" @onchange="OnNumber"
+                       aria-label="Höhe der Vorschau in Pixeln" class="cb-cover-num" data-testid="cover-height-input" /> <span class="cb-cover-unit">px</span>
+            }
+            <label class="cb-cover-fit" title="Vorschau an die Spaltenbreite anpassen">
+                <input type="checkbox" checked="@Fit" @onchange="OnFit" data-testid="cover-fit" /> An Spalte anpassen
+            </label>
+        </div>
+        <div class="@FrameClass" style="@FrameStyle" tabindex="0" @onkeydown="OnKeyDown" title="Taste + / - ändert die Höhe" data-testid="cover-frame">
             <img src="@CurrentUrl(location)" alt="@Caption" class="cb-cover-img" style="@BlurStyle" loading="lazy" data-testid="cover-img"
                  @attributes="ErrorAttributes" @ondblclick="() => _zoom = true" title="Doppelklick zum Vergrößern" />
         </div>
+        @if (!Fit)
+        {
+            <Splitter Orientation="SplitterOrientation.Horizontal" Variable="--cb-preview" Value="Height" Min="LayoutLimits.PreviewMin" Max="LayoutLimits.PreviewMax"
+                      Default="LayoutLimits.PreviewDefault" Label="Höhe der Vorschau" TestId="splitter-preview" ValueChanged="SetHeight" />
+        }
         <div class="d-flex align-center justify-center">
             @if (PageCount > 1)
             {
@@ -41,6 +61,63 @@
 
     private static readonly Dictionary<string, object> ErrorAttributes = new() { ["onerror"] = OnError };
 
+    private LayoutController? _fallback;
+    private LayoutController? _controller;
+    private LayoutController Controller => _controller ??= LayoutAccess.Resolve(Services, ref _fallback);
+
+    private int Height => Controller.State.PreviewHeight;
+
+    private bool Fit => Controller.State.PreviewFit;
+
+    private string FrameClass => "cb-cover-frame" + (Fit ? "" : " cb-cover-fixed");
+
+    // the variable lives on the workspace element (the splitter changes it while dragging); the fallback keeps the frame usable outside of it
+    private string? FrameStyle => Fit ? null : FormattableString.Invariant($"height:var(--cb-preview,{Height}px)");
+
+    private void SetHeight(int height) => Controller.SetPreviewHeight(PreviewSizing.Clamp(height));
+
+    private void OnSlider(ChangeEventArgs e)
+    {
+        if (PreviewSizing.ParseHeight(e.Value?.ToString()) is { } height)
+        {
+            SetHeight(height);
+        }
+    }
+
+    private void OnNumber(ChangeEventArgs e)
+    {
+        if (PreviewSizing.ParseHeight(e.Value?.ToString()) is { } height)
+        {
+            SetHeight(height);
+        }
+        else
+        {
+            StateHasChanged(); // invalid text: show the stored value again
+        }
+    }
+
+    private void OnFit(ChangeEventArgs e) => Controller.SetPreviewFit(e.Value is true);
+
+    private void OnKeyDown(KeyboardEventArgs e)
+    {
+        if (Fit || e.CtrlKey || e.AltKey || e.MetaKey)
+        {
+            return;
+        }
+
+        switch (e.Key)
+        {
+            case "+":
+            case "=":
+                SetHeight(PreviewSizing.Step(Height, 1));
+                break;
+            case "-":
+            case "_":
+                SetHeight(PreviewSizing.Step(Height, -1));
+                break;
+        }
+    }
+
     private int _index = -1; // -1 = cover (thumbnail), else display index of the page
     private string? _key;
 
@@ -57,7 +134,11 @@
 
     private string? BlurStyle => Settings.Current.General.Blur ? "filter: blur(24px)" : null;
 
-    protected override void OnInitialized() => Workspace.Changed += OnChanged;
+    protected override void OnInitialized()
+    {
+        Workspace.Changed += OnChanged;
+        Controller.Changed += OnChanged;
+    }
 
     protected override void OnParametersSet() => Sync();
 
@@ -78,7 +159,14 @@
 
     private bool _zoom;
 
-    private string CurrentUrl(FileLocation location) => _index < 0 ? Urls.ThumbUrl(location, 400) : Urls.PageUrl(location, ArchiveIndexOf(_index), 800);
+    // fixed height: ask for an image that fits it (cover: /api/thumb with h, pages: a width that also serves double pages); "An Spalte anpassen": the former sizes
+    private string CurrentUrl(FileLocation location) => (Fit, _index < 0) switch
+    {
+        (true, true) => Urls.ThumbUrl(location, 400),
+        (true, false) => Urls.PageUrl(location, ArchiveIndexOf(_index), 800),
+        (false, true) => PreviewSizing.WithHeight(Urls.ThumbUrl(location), Height),
+        (false, false) => Urls.PageUrl(location, ArchiveIndexOf(_index), PreviewSizing.PageWidth(Height)),
+    };
 
     private string ZoomUrl(FileLocation location) => _index < 0 ? Urls.PageUrl(location, CoverArchiveIndex(), null) : Urls.PageUrl(location, ArchiveIndexOf(_index), null);
 
@@ -111,5 +199,10 @@
         }
     });
 
-    public void Dispose() => Workspace.Changed -= OnChanged;
+    public void Dispose()
+    {
+        Workspace.Changed -= OnChanged;
+        Controller.Changed -= OnChanged;
+        _fallback?.Dispose();
+    }
 }

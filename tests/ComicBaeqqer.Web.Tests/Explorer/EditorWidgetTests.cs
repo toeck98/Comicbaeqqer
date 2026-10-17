@@ -195,7 +195,7 @@ public sealed class CoverViewerComponentTests : EditorUiTestBase
     {
         var cut = await RenderWithPagesAsync(3);
 
-        Assert.Equal("/api/thumb?root=Test&path=a.cbz&w=400", Src(cut));
+        Assert.Equal("/api/thumb?root=Test&path=a.cbz&h=400", Src(cut));
         Assert.Equal("Cover", cut.Find("[data-testid='cover-caption']").TextContent.Trim());
     }
 
@@ -205,7 +205,7 @@ public sealed class CoverViewerComponentTests : EditorUiTestBase
         var cut = await RenderWithPagesAsync(3);
 
         cut.Find("[data-testid='cover-next']").Click();
-        Assert.Equal("/api/page?root=Test&path=a.cbz&index=0&w=800", Src(cut));
+        Assert.Equal("/api/page?root=Test&path=a.cbz&index=0&w=560", Src(cut));
         Assert.Equal("Seite 1 (von 3)", cut.Find("[data-testid='cover-caption']").TextContent.Trim());
 
         cut.Find("[data-testid='cover-next']").Click();
@@ -304,7 +304,7 @@ public sealed class CoverViewerComponentTests : EditorUiTestBase
         await Workspace.SetSelectionAsync([new FileEntry { Name = "x", Location = new FileLocation("Test", "Dir & Co/a#1.cbz"), FullPath = Path.Combine(Path.GetTempPath(), "none.cbz") }], Ct);
         var cut = Render<CoverViewer>();
 
-        Assert.Equal("/api/thumb?root=Test&path=Dir%20%26%20Co%2Fa%231.cbz&w=400", Src(cut));
+        Assert.Equal("/api/thumb?root=Test&path=Dir%20%26%20Co%2Fa%231.cbz&h=400", Src(cut));
     }
 }
 

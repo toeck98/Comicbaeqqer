@@ -1,0 +1,37 @@
+.cb-cover-bar {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 6px;
+    font-size: 0.8rem;
+    margin-bottom: 2px;
+}
+
+    .cb-cover-bar input[type="range"] {
+        flex: 1 1 80px;
+        min-width: 60px;
+    }
+
+.cb-cover-num {
+    width: 4.5em;
+}
+
+.cb-cover-fit {
+    margin-left: auto;
+    white-space: nowrap;
+}
+
+/* fixed height: the frame always takes the same space, so the editor below never moves (plan 08 8.3) */
+.cb-cover-frame.cb-cover-fixed {
+    max-height: none;
+    align-items: center;
+    overflow: hidden;
+    outline-offset: 2px;
+}
+
+    .cb-cover-frame.cb-cover-fixed .cb-cover-img {
+        max-width: 100%;
+        max-height: 100%;
+        width: auto;
+        height: auto;
+    }

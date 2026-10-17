@@ -28,8 +28,8 @@ public sealed class FileListTileThumbnailTests : ExplorerComponentTestBase
 
         var images = cut.FindAll("[data-testid='tile-img']");
         Assert.Equal(2, images.Count);
-        Assert.Equal("/api/thumb?root=Test&path=a.cbz&w=200", images[0].GetAttribute("src"));
-        Assert.Equal("/api/thumb?root=Test&path=b%20%231.cbz&w=200", images[1].GetAttribute("src"));
+        Assert.Equal("/api/thumb?root=Test&path=a.cbz&h=150", images[0].GetAttribute("src"));
+        Assert.Equal("/api/thumb?root=Test&path=b%20%231.cbz&h=150", images[1].GetAttribute("src"));
         Assert.Equal("lazy", images[0].GetAttribute("loading"));
         Assert.Contains("visibility", images[0].GetAttribute("onerror")); // an unreadable cover falls back to the icon below
         Assert.Equal(2, cut.FindAll("[data-testid='tile-cover'] .mud-icon-root").Count);

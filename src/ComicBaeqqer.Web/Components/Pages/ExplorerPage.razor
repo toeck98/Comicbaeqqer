@@ -7,6 +7,9 @@
    IWorkspace; breadcrumb, back/forward/up, refresh, filter, "Unterordner einbeziehen", "andere Dateien", list/tiles toggle.
    "/" and "/explorer" show the roots overview ("Freigaben"). Opening a folder always re-reads it (network drives). *@
 @implements IAsyncDisposable
+@using ComicBaeqqer.Web.Components.Layout
+@using ComicBaeqqer.Web.Services.Layout
+@inject IServiceProvider Services
 @inject IFileSetFactory Factory
 @inject IWorkspace Workspace
 @inject IWorkspaceActions Actions
@@ -87,8 +90,13 @@
                 <MudSwitch T="bool" Value="_recursive" ValueChanged="SetRecursiveAsync" Label="Unterordner einbeziehen" Color="Color.Primary" Size="Size.Small" />
                 <MudSwitch T="bool" Value="_includeAll" ValueChanged="SetIncludeAllAsync" Label="Andere Dateien einblenden" Color="Color.Primary" Size="Size.Small" />
                 <MudSpacer />
-                <MudIconButton Icon="@Icons.Material.Filled.ViewList" Size="Size.Small" title="Liste" aria-label="Liste" Color="@(_view == FileListView.List ? Color.Primary : Color.Default)" OnClick="() => _view = FileListView.List" />
-                <MudIconButton Icon="@Icons.Material.Filled.GridView" Size="Size.Small" title="Kacheln" aria-label="Kacheln" Color="@(_view == FileListView.Tiles ? Color.Primary : Color.Default)" OnClick="() => _view = FileListView.Tiles" />
+                @if (_view == FileListView.Tiles)
+                {
+                    <input type="range" min="@LayoutLimits.TileMin" max="@LayoutLimits.TileMax" step="10" value="@Controller.State.TileSize" @onchange="OnTileSize"
+                           class="cb-tile-slider" aria-label="Kachelgröße" title="Kachelgröße" data-testid="tile-size" />
+                }
+                <MudIconButton Icon="@Icons.Material.Filled.ViewList" Size="Size.Small" title="Liste" aria-label="Liste" Color="@(_view == FileListView.List ? Color.Primary : Color.Default)" OnClick="() => Controller.SetListView(LayoutLimits.ViewList)" />
+                <MudIconButton Icon="@Icons.Material.Filled.GridView" Size="Size.Small" title="Kacheln" aria-label="Kacheln" Color="@(_view == FileListView.Tiles ? Color.Primary : Color.Default)" OnClick="() => Controller.SetListView(LayoutLimits.ViewTiles)" />
             </div>
             <FileList Filter="@_filter" View="_view" />
         }
@@ -122,7 +130,21 @@
     private bool _recursive;
     private bool _includeAll;
     private string? _filter;
-    private FileListView _view = FileListView.List;
+    private LayoutController? _layout;
+    private LayoutController? _layoutFallback;
+
+    // list/tile view and tile size are part of the stored layout (plan 08 8.5)
+    private LayoutController Controller => _layout ??= LayoutAccess.Resolve(Services, ref _layoutFallback);
+
+    private FileListView _view => Controller.State.ListView == LayoutLimits.ViewTiles ? FileListView.Tiles : FileListView.List;
+
+    private void OnTileSize(ChangeEventArgs e)
+    {
+        if (int.TryParse(e.Value?.ToString(), System.Globalization.NumberStyles.Integer, System.Globalization.CultureInfo.InvariantCulture, out var size))
+        {
+            Controller.SetTileSize(size);
+        }
+    }
     private CancellationTokenSource? _cts;
     private bool _disposed;
 
@@ -323,6 +345,7 @@
         }
 
         _cts?.Dispose();
+        _layoutFallback?.Dispose();
         return ValueTask.CompletedTask;
     }
 }
