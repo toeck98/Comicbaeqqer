@@ -20,16 +20,35 @@ Seq oder Elastic). Konfiguriert wird alles in `appsettings.json`.
 
     "Local": {
       "Directory": "",                // leer = Standardort <DataDirectory>/telemetry
-      "MaxSizeMB": 500,               // ältere Dateien werden gelöscht
-      "RetentionDays": 14
+      "MaxSizeMB": 500,               // ältere Dateien werden gelöscht, 0 = keine Größengrenze
+      "MaxAgeDays": 14                // 0 = unbegrenzt aufbewahren
     },
 
     "Server": {
-      "Endpoint": "",                 // z. B. "192.168.1.20", "192.168.1.20:4317", "http://otel.local:4318"
-      "Protocol": "Grpc",             // "Grpc" (Port 4317) | "HttpProtobuf" (Port 4318)
-      "Headers": "",                  // z. B. "Authorization=Bearer abc" für Server mit Anmeldung
+      "Preset": "Generic",            // "Generic" | "Collector" | "Alloy" | "Jaeger" | "Tempo" | "Loki" | "Seq" | "Elastic"
+      "Endpoint": "",                 // z. B. "192.168.1.20", "192.168.1.20:4317", "https://otel.local:4318"
+      "Protocol": "",                 // leer = laut Preset; "Grpc" (Port 4317) | "HttpProtobuf" (Port 4318)
+      "SignalEndpoints": {            // optional: eigene Adresse je Signal (z. B. Logs an Loki, Traces an Tempo)
+        "Logs": "", "Traces": "", "Metrics": ""
+      },
+      "Authentication": {
+        "Type": "None",               // "None" | "Bearer" | "ApiKeyHeader" | "Basic" | "Headers"
+        "Token": "",                  // für Bearer bzw. ApiKeyHeader
+        "HeaderName": "",             // für ApiKeyHeader, z. B. "X-Seq-ApiKey"
+        "Username": "", "Password": "", // für Basic
+        "Headers": ""                 // freie Header "Name=Wert,Name2=Wert2"
+      },
+      "Tls": {
+        "CaCertificateFile": "",      // eigene Zertifizierungsstelle (selbst signierter Server)
+        "ClientCertificateFile": "",  // optional für mTLS
+        "ClientKeyFile": ""
+      },
       "TimeoutSeconds": 10,
-      "AlsoWriteLocal": false         // zusätzlich lokal speichern (Ersatz bei Ausfall des Servers)
+      "WarnAfterFailureMinutes": 5,
+      "AlsoWriteLocal": {
+        "Enabled": false,             // zusätzlich lokal speichern, ein-/ausschaltbar
+        "MaxAgeDays": 14              // 0 = unbegrenzt aufbewahren
+      }
     },
 
     "TraceSampling": 1.0,             // Anteil der aufgezeichneten Abläufe (1.0 = alle)
@@ -44,7 +63,8 @@ Seq oder Elastic). Konfiguriert wird alles in `appsettings.json`.
 * `Mode = "Server"` mit gültigem `Endpoint`: Senden an den Server.
   * Eine reine IP-Adresse oder ein Hostname ergänzt Schema und Standardport passend zum Protokoll: 4317 für gRPC,
     4318 für HTTP.
-  * Mit `AlsoWriteLocal` wird zusätzlich lokal geschrieben.
+  * Mit `AlsoWriteLocal:Enabled` wird zusätzlich lokal geschrieben (gleicher Ordner und Format wie im lokalen Modus),
+    aufbewahrt bis `AlsoWriteLocal:MaxAgeDays` (0 = unbegrenzt), zusätzlich begrenzt durch `Local:MaxSizeMB`.
 * **`Mode = "Server"` ohne oder mit ungültigem `Endpoint`:** ComicBäqqer **fällt auf lokales Speichern zurück**,
   schreibt eine Warnung ins Log und zeigt in der Oberfläche einen **Warnhinweis**. Der Hinweis ist ein Banner oben:
   „Telemetrie: Kein Server konfiguriert (ComicBaeqqer:Telemetry:Server:Endpoint) – es wird lokal unter … gespeichert.“
@@ -52,12 +72,50 @@ Seq oder Elastic). Konfiguriert wird alles in `appsettings.json`.
   Einstellungsseite zeigt ihn dauerhaft.
 * **Server konfiguriert, aber nicht erreichbar:** Der Versand wird wie von OpenTelemetry vorgesehen wiederholt. Halten
   die Fehler länger als einstellbar an (Standard 5 Minuten), erscheint ebenfalls ein Warnhinweis „Telemetrie-Server
-  nicht erreichbar“. Mit `AlsoWriteLocal` geht dabei nichts verloren; ohne diesen Schalter gehen die Daten der
+  nicht erreichbar“. Mit `AlsoWriteLocal:Enabled` geht dabei nichts verloren; ohne diesen Schalter gehen die Daten der
   Ausfallzeit verloren, sobald der Puffer voll ist. Das steht im Hinweistext.
 * Fehlerhafte Konfiguration (unbekannter Modus, negative Werte) führt nie zum Absturz. Es gelten dann die
   Standardwerte, und ein Warnhinweis erscheint (wie KI-REQ-13).
 * Änderungen an `appsettings.json` werden beim nächsten Start übernommen. Ein Neuladen im laufenden Betrieb ist
   nicht geplant.
+
+## Vorbereitung auf verschiedene Telemetrie-Server
+
+Da der Server noch nicht feststeht, spricht ComicBäqqer **OTLP** (gRPC und HTTP), das alle gängigen Systeme verstehen.
+Ein **Preset** setzt nur passende Standardwerte; jeder Wert lässt sich überschreiben. Was ein System nicht annimmt, wird
+für dieses System abgeschaltet, und die Einstellungsseite zeigt einen Hinweis („Jaeger nimmt nur Traces an – Logs und
+Metriken werden lokal gespeichert bzw. verworfen“).
+
+| Preset | Protokoll / Port (Standard) | Pfade bei HTTP | nimmt an | Typische Anmeldung |
+|---|---|---|---|---|
+| Generic / Collector | gRPC 4317 oder HTTP 4318 | `/v1/logs`, `/v1/traces`, `/v1/metrics` | alles | keine oder Header |
+| Grafana Alloy | wie Collector | wie Collector | alles (leitet an Loki/Tempo/Mimir weiter) | keine oder Basic |
+| Jaeger | gRPC 4317 / HTTP 4318 | `/v1/traces` | nur Traces | keine |
+| Tempo | gRPC 4317 / HTTP 4318 | `/v1/traces` | nur Traces | keine oder Basic/Bearer |
+| Loki (OTLP) | HTTP 3100 | `/otlp/v1/logs` | nur Logs | keine oder Basic |
+| Seq | HTTP 5341 (bzw. 80/443) | `/ingest/otlp/v1/logs`, `/ingest/otlp/v1/traces` | Logs, Traces | API-Key-Header `X-Seq-ApiKey` |
+| Elastic (APM/OTLP) | gRPC 8200 bzw. HTTP 8200 | `/v1/…` | alles | Bearer (Secret Token) oder `ApiKey` |
+
+Mit `SignalEndpoints` lassen sich die Signale auf verschiedene Systeme verteilen, z. B. Logs an Loki und Traces an Tempo.
+Die Preset-Tabelle wird im Code als Daten gepflegt und mit Tests abgesichert. Dass die Angaben zu Ports und Pfaden für
+das jeweils eingesetzte Produkt stimmen, wird beim ersten echten Einsatz geprüft; die Werte lassen sich ohnehin
+überschreiben.
+
+## Anmeldung am Server
+
+Unterstützt werden **ohne Anmeldung** und **mit Anmeldung** in allen gängigen Formen:
+* `None`: keine Anmeldung.
+* `Bearer`: Header `Authorization: Bearer <Token>`.
+* `ApiKeyHeader`: eigener Headername mit Schlüssel, z. B. `X-Seq-ApiKey: <Token>` oder Elastic `Authorization: ApiKey <Token>`.
+* `Basic`: Benutzername/Passwort (Grafana, Loki, Tempo hinter Proxy).
+* `Headers`: beliebige Header-Liste für Sonderfälle.
+* **TLS:** HTTPS/gRPC mit TLS über `https://` im Endpunkt; eigene Zertifizierungsstelle und Client-Zertifikat (mTLS)
+  über `Tls`. Ein Abschalten der Zertifikatsprüfung ist bewusst nicht vorgesehen.
+* **Geheimnisse:** Token und Passwort werden nie protokolliert oder in der Oberfläche angezeigt (nur „gesetzt“). Sie
+  können statt in `appsettings.json` auch über Umgebungsvariablen oder .NET User Secrets gesetzt werden, z. B.
+  `ComicBaeqqer__Telemetry__Server__Authentication__Token`. Die README beschreibt das.
+* Ist eine Anmeldung gewählt, aber unvollständig (z. B. `Basic` ohne Passwort), gilt das wie ein fehlender Endpunkt:
+  Rückfall auf lokal mit Warnhinweis.
 
 ## Inhalt der Telemetrie
 
@@ -129,13 +187,14 @@ angegeben.
 
 | Paket | Inhalt | benötigt |
 |---|---|---|
-| T1 | Konfiguration, Validierung und Endpunkt-Auflösung, OTLP-Versand, lokaler OTLP-JSON-Datei-Exporter, Rückfall, `TelemetryStatus`, Warn-Banner, Tab „Telemetrie“ | – |
+| T1 | Konfiguration (Presets, Signal-Endpunkte, Anmeldung, TLS), Validierung und Endpunkt-Auflösung, OTLP-Versand gRPC/HTTP, lokaler OTLP-JSON-Datei-Exporter mit Größen- und Altersgrenze (0 = unbegrenzt), „Zusätzlich lokal“, Rückfall, `TelemetryStatus`, Warn-Banner, Tab „Telemetrie“ | – |
 | T2 | Instrumentierung: Abläufe und Metriken in Jobs, Archiv, 7-Zip, Comic Vine, Cache, Index; Schwärzung; Datenschutzschalter; Speicherübersicht | T1 |
 | R9 | Review und Test mit lokalem Speichern und einem echten OTLP-Empfänger (z. B. Collector in einem Test-Container, falls verfügbar, sonst Test-Empfänger) | T1, T2 |
 
-## Offene Fragen an dich
+## Entscheidungen (17.10.2026)
 
-1. **Welcher Telemetrie-Server** kommt zum Einsatz (OpenTelemetry Collector, Grafana Alloy/Tempo/Loki, Jaeger, Seq,
-   Elastic …)? Für die Konfiguration genügt OTLP, aber der Standard-Port und das Protokoll (gRPC oder HTTP) hängen davon ab.
-2. **Braucht der Server eine Anmeldung** (Token/Header)? Dann ist `Headers` vorgesehen.
-3. **Bei Ausfall des Servers** zusätzlich lokal speichern: soll `AlsoWriteLocal` standardmäßig an sein?
+1. Der Telemetrie-Server steht noch nicht fest: Vorbereitung auf alle gängigen OTLP-Systeme über Presets und
+   Signal-Endpunkte (siehe Tabelle).
+2. Anmeldung: **ohne und mit** Anmeldung (Bearer, API-Key-Header, Basic, freie Header) samt TLS.
+3. **„Zusätzlich lokal speichern“** ist ein Schalter (Standard aus) mit einstellbarem Höchstalter, 0 = unbegrenzt.
+   Das Höchstalter gibt es ebenso für den lokalen Modus.
