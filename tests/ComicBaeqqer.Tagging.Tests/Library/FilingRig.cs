@@ -1,0 +1,213 @@
+using System.IO.Compression;
+using ComicBaeqqer.Core.Archives;
+using ComicBaeqqer.Core.Configuration;
+using ComicBaeqqer.Core.FileSystem;
+using ComicBaeqqer.Core.FilenameParsing;
+using ComicBaeqqer.Core.Renaming;
+using ComicBaeqqer.Core.Tags;
+using ComicBaeqqer.Online.Sources;
+using ComicBaeqqer.Tagging.Data;
+using ComicBaeqqer.Tagging.History;
+using ComicBaeqqer.Tagging.Identification;
+using ComicBaeqqer.Tagging.Library;
+using ComicBaeqqer.Tagging.Services;
+using ComicBaeqqer.Tagging.Settings;
+using ComicBaeqqer.Tagging.Tests.Services;
+using Microsoft.Extensions.Logging.Abstractions;
+using NSubstitute;
+
+namespace ComicBaeqqer.Tagging.Tests.Library;
+
+/// <summary>Two shares (Down = download area, Lib = library) with the real ZIP stack, a SQLite change log and the filing service.</summary>
+internal sealed class FilingRig : IDisposable
+{
+    public FilingRig(IFilingIo? io = null, bool readOnlyLibrary = false, bool withChangeLog = true)
+    {
+        Base = Path.GetFullPath(Path.Combine(Path.GetTempPath(), "cbq-fil-" + Guid.NewGuid().ToString("N")));
+        Down = Path.Combine(Base, "down");
+        Lib = Path.Combine(Base, "lib");
+        Directory.CreateDirectory(Down);
+        Directory.CreateDirectory(Lib);
+        Policy = new FileAccessPolicy(
+            Microsoft.Extensions.Options.Options.Create(new FileAccessOptions
+            {
+                Roots =
+                [
+                    new FileRootOptions { Name = "Down", Path = Down },
+                    new FileRootOptions { Name = "Lib", Path = Lib, ReadOnly = readOnlyLibrary },
+                ],
+            }),
+            NullLogger<FileAccessPolicy>.Instance);
+        Events = new FileEventBus();
+        Events.Subscribe(Seen.Add);
+        Locks = new PathLockProvider();
+        Ops = new SafeFileOperations(Policy);
+        var formats = new MetadataFormatRegistry([new FakeTagFormat("cr", "ComicInfo.xml")]);
+        Factory = new ComicArchiveFactory(new ArchiveDetector(), [new ZipArchiverFactory(Ops), new FolderArchiverFactory()], formats, Policy, Locks, Ops, Events);
+        Settings = new AppSettings();
+        Settings.Library.DownloadFolders = [new LibraryFolderSetting { Root = "Down", Path = "" }];
+        Settings.Library.Targets =
+        [
+            new LibraryTargetSetting { Category = "comic", Root = "Lib", Path = "Comics" },
+            new LibraryTargetSetting { Category = "manga", Root = "Lib", Path = "Manga" },
+        ];
+        Settings.FileRename.Template = "{series}/{series} #{issue}";
+        Settings.FileRename.IssueNumberPadding = 3;
+        var store = Substitute.For<ISettingsStore>();
+        store.Current.Returns(_ => Settings);
+        if (withChangeLog)
+        {
+            var paths = new AppPaths(Base, Base);
+            paths.EnsureCreated();
+            Log = new ChangeLog(new AppDatabase(paths, NullLogger<AppDatabase>.Instance), paths, Policy, store, Events, TimeProvider.System, NullLogger<ChangeLog>.Instance);
+        }
+
+        Tagging = new TaggingService(
+            Factory,
+            Substitute.For<IFilenameParser>(),
+            Substitute.For<IMetadataSourceRegistry>(),
+            Substitute.For<IIssueIdentifier>(),
+            Substitute.For<IQuickTagService>(),
+            Substitute.For<IMetadataPreparer>(),
+            Substitute.For<IArchiveConverter>(),
+            Events,
+            Policy,
+            NullLogger<TaggingService>.Instance,
+            Log);
+        Service = new LibraryFilingService(
+            Tagging,
+            new FileRenamer(new MetadataTemplateFormatter(), Policy),
+            Policy,
+            Ops,
+            Locks,
+            Events,
+            new ComicFileScanner(Policy),
+            io,
+            Log);
+    }
+
+    public string Base { get; }
+
+    public string Down { get; }
+
+    public string Lib { get; }
+
+    public FileAccessPolicy Policy { get; }
+
+    public FileEventBus Events { get; }
+
+    public List<FileEvent> Seen { get; } = [];
+
+    public PathLockProvider Locks { get; }
+
+    public SafeFileOperations Ops { get; }
+
+    public ComicArchiveFactory Factory { get; }
+
+    public AppSettings Settings { get; }
+
+    public ChangeLog? Log { get; }
+
+    public TaggingService Tagging { get; }
+
+    public LibraryFilingService Service { get; }
+
+    public TaggingContext Context() => new() { Settings = Settings, ReadFormats = ["cr"], WriteFormats = ["cr"] };
+
+    public FilingRequest Request(string? template = null, IReadOnlyList<string>? required = null, IReadOnlyDictionary<string, string>? categories = null) =>
+        new() { Context = Context(), Template = template, RequiredFields = required, CategoryOverrides = categories };
+
+    public FilingRunOptions Run() => new() { Context = Context() };
+
+    /// <summary>A tagged CBZ below the download share (relative path with '/').</summary>
+    public string Tagged(string relative, string series = "Saga", string? number = "1", int pages = 2, string? extraText = null)
+    {
+        var path = Path.Combine(Down, relative.Replace('/', Path.DirectorySeparatorChar));
+        Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+        using var stream = new FileStream(path, FileMode.Create);
+        using var zip = new ZipArchive(stream, ZipArchiveMode.Create);
+        for (var i = 1; i <= pages; i++)
+        {
+            using var s = zip.CreateEntry($"{i:000}.png").Open();
+            s.Write(TaggingHarness.Png(100 + i, 150 + i));
+        }
+
+        using (var s = zip.CreateEntry("ComicInfo.xml").Open())
+        {
+            s.Write(System.Text.Encoding.UTF8.GetBytes(TaggingHarness.Xml(series, null, number)));
+        }
+
+        if (extraText is not null)
+        {
+            using var s = zip.CreateEntry("note.txt").Open();
+            s.Write(System.Text.Encoding.UTF8.GetBytes(extraText));
+        }
+
+        return path;
+    }
+
+    /// <summary>A CBZ without any tags.</summary>
+    public string Untagged(string relative)
+    {
+        var path = Path.Combine(Down, relative.Replace('/', Path.DirectorySeparatorChar));
+        Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+        using var stream = new FileStream(path, FileMode.Create);
+        using var zip = new ZipArchive(stream, ZipArchiveMode.Create);
+        using var s = zip.CreateEntry("001.png").Open();
+        s.Write(TaggingHarness.Png(120, 170));
+        return path;
+    }
+
+    public string InLib(string relative) => Path.Combine(Lib, relative.Replace('/', Path.DirectorySeparatorChar));
+
+    public async Task<IReadOnlyList<ChangeLogEntry>> EntriesAsync(Guid? jobId = null) =>
+        Log is null ? [] : await Log.QueryAsync(new ChangeLogQuery { JobId = jobId, Limit = 1000, OldestFirst = true }, CancellationToken.None);
+
+    public void Dispose()
+    {
+        Log?.Dispose();
+        try
+        {
+            Directory.Delete(Base, recursive: true);
+        }
+        catch (IOException)
+        {
+            // best effort
+        }
+    }
+}
+
+/// <summary>Filing IO of the tests: forces the cross-volume route and can corrupt or abort the copy.</summary>
+internal sealed class FakeFilingIo : IFilingIo
+{
+    public bool SameVolume { get; set; }
+
+    /// <summary>"none" (copy correctly), "truncate" (copy is shorter), "flip" (same size, different content), "throw" (aborts after a partial copy).</summary>
+    public string Fault { get; set; } = "none";
+
+    public int Copies { get; private set; }
+
+    public bool IsSameVolume(string source, string destination) => SameVolume;
+
+    public async Task CopyFileAsync(string source, string destination, CancellationToken cancellationToken)
+    {
+        Copies++;
+        var bytes = await File.ReadAllBytesAsync(source, cancellationToken);
+        switch (Fault)
+        {
+            case "truncate":
+                await File.WriteAllBytesAsync(destination, bytes.AsSpan(0, bytes.Length / 2).ToArray(), cancellationToken);
+                break;
+            case "flip":
+                bytes[^1] ^= 0xFF;
+                await File.WriteAllBytesAsync(destination, bytes, cancellationToken);
+                break;
+            case "throw":
+                await File.WriteAllBytesAsync(destination, bytes.AsSpan(0, Math.Max(1, bytes.Length / 3)).ToArray(), cancellationToken);
+                throw new IOException("The network connection was lost");
+            default:
+                await File.WriteAllBytesAsync(destination, bytes, cancellationToken);
+                break;
+        }
+    }
+}

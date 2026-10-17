@@ -187,6 +187,11 @@ public sealed class LibraryFilingService(
             return (Row($"Cannot build the target name: {ex.Message}"), null);
         }
 
+        if (name.RelativePath.Split('/').Any(IsNearComponentLimit))
+        {
+            warnings.Add(new FilingWarning(FilingWarnings.NameTooLong, "A name was too long and has been shortened."));
+        }
+
         var target = renamer.ResolveTarget(path, name, resolved.FullPath, move: true);
         if (target.TargetPath is not null && target.Error is null && ExceedsPathBudget(target.TargetPath))
         {
@@ -196,7 +201,7 @@ public sealed class LibraryFilingService(
         if (target.Error is not null || target.TargetPath is null)
         {
             var error = target.Error ?? "The target cannot be determined";
-            if (error.Contains("too long", StringComparison.OrdinalIgnoreCase))
+            if (error.Contains("too long", StringComparison.OrdinalIgnoreCase) && !warnings.Any(w => w.Code == FilingWarnings.NameTooLong))
             {
                 warnings.Add(new FilingWarning(FilingWarnings.NameTooLong, "The target name is too long."));
             }
@@ -276,6 +281,10 @@ public sealed class LibraryFilingService(
 
     private static bool HasInvalidCharacters(GenericMetadata metadata) =>
         new[] { metadata.Series, metadata.Title, metadata.Publisher }.Any(v => v is not null && v.IndexOfAny(InvalidNameChars) >= 0);
+
+    /// <summary>True when a name component fills (almost) the whole 255 budget, i.e. the renamer had to cut it.</summary>
+    private static bool IsNearComponentLimit(string component) =>
+        (OperatingSystem.IsWindows() ? component.Length : System.Text.Encoding.UTF8.GetByteCount(component)) >= 240;
 
     private static bool ExceedsPathBudget(string fullPath) =>
         OperatingSystem.IsWindows()
@@ -861,7 +870,7 @@ public sealed class LibraryFilingService(
             }
 
             notFiled++;
-            var reason = step is not null ? step.Message : rowsByPath.TryGetValue(current, out var row) ? WhyNotFiled(row) : "not part of the filing preview";
+            var reason = rowsByPath.TryGetValue(current, out var row) && !row.Selected ? WhyNotFiled(row) : step?.Message ?? "not part of the filing preview";
             files.Add(file with { Warnings = [.. file.Warnings, $"Not filed into the library: {reason}"] });
         }
 
@@ -900,7 +909,7 @@ public sealed class LibraryFilingService(
     {
         ArgumentException.ThrowIfNullOrEmpty(folder);
         var files = new List<string>();
-        await foreach (var item in scanner.ScanAsync([folder], new ScanOptions { Recursive = true, DirectoriesAsComics = true }, cancellationToken).ConfigureAwait(false))
+        await foreach (var item in scanner.ScanAsync([folder], new ScanOptions { Recursive = true }, cancellationToken).ConfigureAwait(false))
         {
             if (item.Error is null)
             {
