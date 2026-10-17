@@ -322,6 +322,12 @@ public sealed class AutoTagSettings
     /// <summary>Enable the publisher filter.</summary>
     public bool UsePublisherFilter { get; set; }
 
+    /// <summary>
+    /// Series name template (plan 09 section 9.2): text without braces is appended (" (DE)"), otherwise a template with {series},
+    /// e.g. "{series} [{publisher}]". Empty = the name stays as the source delivers it.
+    /// </summary>
+    public string SeriesNameTemplate { get; set; } = "";
+
     /// <summary>Auto imprint (fix_publisher) when applying online data.</summary>
     public bool AutoImprint { get; set; }
 

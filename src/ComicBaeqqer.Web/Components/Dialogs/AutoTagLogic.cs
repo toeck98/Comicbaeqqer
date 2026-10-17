@@ -52,6 +52,15 @@ public sealed record AutoTagDialogValues
     /// <summary>Volumes for the whole selection (scope FixedVolumes).</summary>
     public IReadOnlyList<ComicVineId> VolumeIds { get; init; } = [];
 
+    /// <summary>Series name template (plan 09 section 9.2); null = settings value, empty = unchanged name.</summary>
+    public string? SeriesNameTemplate { get; init; }
+
+    /// <summary>Remembered per-folder series name templates (keyed by the folder location text).</summary>
+    public IReadOnlyDictionary<string, string> FolderSeriesNameTemplates { get; init; } = new Dictionary<string, string>();
+
+    /// <summary>Templates whose addition is stripped from series names before searching.</summary>
+    public IReadOnlyList<string> SeriesNameStripTemplates { get; init; } = [];
+
     /// <summary>Volumes per folder (scope FixedVolumes), keyed by the folder location text.</summary>
     public IReadOnlyDictionary<string, IReadOnlyList<ComicVineId>> FolderVolumeIds { get; init; } = new Dictionary<string, IReadOnlyList<ComicVineId>>();
 }
@@ -86,6 +95,9 @@ public static class AutoTagOptionsBuilder
             FolderVolumeIds = fixedScope
                 ? values.FolderVolumeIds.Where(p => p.Value.Count > 0).ToDictionary(p => p.Key, p => (IReadOnlyList<string>)[.. p.Value.Select(v => v.Id)])
                 : new Dictionary<string, IReadOnlyList<string>>(),
+            SeriesNameTemplate = values.SeriesNameTemplate,
+            FolderSeriesNameTemplates = values.FolderSeriesNameTemplates,
+            SeriesNameStripTemplates = values.SeriesNameStripTemplates,
             RequireCoverConfirmation = !values.NumberSuffices,
             CompareAllCoversWhenNoNumber = values.CompareAllCovers,
         };
@@ -114,6 +126,23 @@ public static class VolumeScopeKeys
 
     /// <summary>Project key.</summary>
     public static string Project(Guid projectId) => projectId.ToString("D");
+}
+
+/// <summary>Scope keys of the remembered series name templates are the same as <see cref="VolumeScopeKeys"/>.</summary>
+public static class SeriesTemplatePersistence
+{
+    /// <summary>Stores the template of this run for the project (project view) or the current folder (explorer); blank deletes it.</summary>
+    public static Task RememberAsync(Tagging.Services.ISeriesTemplateStore store, AutoTagOptions options, Core.FileSystem.FileLocation? currentFolder, Guid? projectId, CancellationToken cancellationToken)
+    {
+        if (projectId is { } project)
+        {
+            return store.SetAsync(Tagging.Volumes.VolumeAssignmentScope.Project, VolumeScopeKeys.Project(project), options.SeriesNameTemplate, cancellationToken);
+        }
+
+        return currentFolder is null
+            ? Task.CompletedTask
+            : store.SetAsync(Tagging.Volumes.VolumeAssignmentScope.Folder, VolumeScopeKeys.Folder(currentFolder), options.SeriesNameTemplate, cancellationToken);
+    }
 }
 
 /// <summary>Counts of a finished auto-tag batch (spec 09 §5.6; GD-13, GD-14, GD-15).</summary>

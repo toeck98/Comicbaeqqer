@@ -47,7 +47,7 @@
                                         var publisher = string.IsNullOrEmpty(candidate.Series.Publisher) ? "Unbekannt" : candidate.Series.Publisher;
                                         <tr @key="index" style="cursor:pointer;@(index == _selected ? "background:var(--mud-palette-action-default-hover);" : "")"
                                             data-testid="review-row" @onclick="() => _selected = index" @ondblclick="() => AcceptAsync(index)">
-                                            <td>@candidate.Series.Name</td><td>@publisher</td><td>@date</td><td>@candidate.Metadata.Title</td>
+                                            <td>@candidate.Series.Name@if (FinalName(item, candidate) is { } final){<span class="mud-text-secondary" data-testid="review-final-name"> → @final</span>}</td><td>@publisher</td><td>@date</td><td>@candidate.Metadata.Title</td>
                                         </tr>
                                     }
                                 </tbody>
@@ -115,6 +115,14 @@
     [Parameter]
     public AutoTagReviewRequest Request { get; set; } = default!;
 
+    /// <summary>Final series name when the series name template changes it (plan 09 section 9.2), else null.</summary>
+    private string? FinalName(AutoTagFileResult? item, IssueResult candidate)
+    {
+        var template = item?.SeriesNameTemplate ?? SettingsStore.Current.AutoTag.SeriesNameTemplate;
+        var final = SeriesNameTemplate.Apply(template, candidate.Series.Name, candidate.Metadata, candidate.Series.StartYear);
+        return string.Equals(final, candidate.Series.Name, StringComparison.Ordinal) ? null : final;
+    }
+
     private AutoTagFileResult? Current => _index >= 0 && _index < Request.Items.Count ? Request.Items[_index] : null;
 
     private bool IsLast => _index >= Request.Items.Count - 1;
@@ -162,6 +170,7 @@
             {
                 ClearExisting = _clear,
                 AutoImprint = _imprint,
+                SeriesNameTemplate = item.SeriesNameTemplate,
                 RateLimitProgress = new CallbackProgress<RateLimitWait>(w => _ = InvokeAsync(() =>
                 {
                     _rateLimit = w;

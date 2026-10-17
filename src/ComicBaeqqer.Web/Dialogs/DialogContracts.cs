@@ -69,7 +69,8 @@ public sealed record AutoTagStartRequest(int FileCount, string WriteFormatNames,
 /// <summary>Auto-tag start dialog result.</summary>
 /// <param name="Options">Per-file options incl. scope and volume ids.</param>
 /// <param name="RememberVolumes">Store the volume ids for the folder/project (IVolumeAssignmentStore).</param>
-public sealed record AutoTagStartResult(AutoTagOptions Options, bool RememberVolumes);
+/// <param name="RememberSeriesTemplate">Store the series name template (<c>Options.SeriesNameTemplate</c>) for the folder/project (ISeriesTemplateStore).</param>
+public sealed record AutoTagStartResult(AutoTagOptions Options, bool RememberVolumes, bool RememberSeriesTemplate = false);
 
 /// <summary>Auto-tag review request (spec 09 §9): results with LowConfidence / MultipleMatches.</summary>
 /// <param name="Items">Results to review (path kept in each result).</param>

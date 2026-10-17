@@ -44,6 +44,7 @@ public static class TaggingServiceCollectionExtensions
         services.AddComicBaeqqerSmartProjects();
         services.TryAddSingleton<IReadingListMatcher, ReadingListMatcher>();
         services.TryAddSingleton<IVolumeAssignmentStore, VolumeAssignmentStore>();
+        services.TryAddSingleton<ISeriesTemplateStore, SeriesTemplateStore>();
 
         // Identification (tagging-identify)
         services.AddHttpClient(QuickTagService.HttpClientName, client => client.Timeout = TimeSpan.FromSeconds(30));
