@@ -29,6 +29,10 @@
             var id = format.Id;
             <MudCheckBox T="bool" Value="@Workspace.WriteFormats.Contains(id)" ValueChanged="@(v => SetWrite(id, v))" Label="@format.DisplayName" Dense="true" data-testid="@("write-" + id)" />
         }
+        @if (Workspace.WriteFormats.Contains("cr") && Workspace.WriteFormats.Contains("cix"))
+        {
+            <MudText Typo="Typo.caption" data-testid="format-shared-entry-hint">Comic Rack und Comic Info XML teilen sich ComicInfo.xml, es wird nach 2.1 geschrieben.</MudText>
+        }
         @if (Workspace.WriteFormats.Count == 0)
         {
             <MudText Typo="Typo.caption" Color="Color.Warning">Bitte mindestens ein Schreibformat wählen.</MudText>

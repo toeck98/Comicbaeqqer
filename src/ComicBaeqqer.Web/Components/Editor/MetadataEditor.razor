@@ -97,6 +97,10 @@
             {
                 <MudAlert Severity="Severity.Info" Dense="true" Class="mb-1" data-testid="editor-no-write-format">Bitte mindestens ein Schreibformat wählen.</MudAlert>
             }
+            @if (Workspace.WriteFormats.Contains("cr") && Workspace.WriteFormats.Contains("cix"))
+            {
+                <MudAlert Severity="Severity.Info" Dense="true" Class="mb-1" data-testid="editor-shared-entry">Comic Rack und Comic Info XML teilen sich ComicInfo.xml, es wird nach 2.1 geschrieben.</MudAlert>
+            }
             @if (ReadOnlyReason is { } readOnly)
             {
                 <MudAlert Severity="Severity.Info" Dense="true" Class="mb-1" data-testid="editor-read-only">@readOnly Speichern ist nicht möglich.</MudAlert>

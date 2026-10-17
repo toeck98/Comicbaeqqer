@@ -210,7 +210,11 @@ public sealed class JsonSettingsStore : ISettingsStore
         {
             if (!File.Exists(file))
             {
-                return Defaults();
+                // New installation: write Comic Info XML (ComicInfo 2.1); existing settings keep their formats (plan 09 section 9.3).
+                var fresh = Defaults();
+                fresh.Ui.ReadTags = ["cix"];
+                fresh.Ui.WriteTags = ["cix"];
+                return fresh;
             }
 
             bytes = File.ReadAllBytes(file);

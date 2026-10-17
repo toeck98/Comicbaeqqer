@@ -353,6 +353,7 @@ public sealed class MetadataIndex : IMetadataIndex, IIndexChangeNotifier, IDispo
             Format = Enum.TryParse<ArchiveFormat>(r.GetString(4), out var format) ? format : ArchiveFormat.Unknown,
             ExtensionMismatch = r.GetInt64(5) != 0,
             HasTags = r.GetInt64(6) != 0,
+            TagKinds = (int)Math.Max(0, r.GetInt64(6)),
             Series = Str(7),
             Issue = Str(8),
             Year = Int(9),
@@ -464,7 +465,7 @@ public sealed class MetadataIndex : IMetadataIndex, IIndexChangeNotifier, IDispo
         p.AddWithValue("$mtime", FormatUtc(entry.Version.LastWriteUtc));
         p.AddWithValue("$format", entry.Format.ToString());
         p.AddWithValue("$mismatch", entry.ExtensionMismatch ? 1 : 0);
-        p.AddWithValue("$tags", entry.HasTags ? 1 : 0);
+        p.AddWithValue("$tags", !entry.HasTags ? 0 : Math.Max(1, entry.TagKinds));
         p.AddWithValue("$series", DbValue(entry.Series));
         p.AddWithValue("$seriesNorm", DbValue(string.IsNullOrWhiteSpace(entry.Series) ? null : UnicodeText.NormalizeForSearch(entry.Series)));
         p.AddWithValue("$issue", DbValue(entry.Issue));
@@ -604,6 +605,7 @@ public sealed class MetadataIndex : IMetadataIndex, IIndexChangeNotifier, IDispo
                 Format = archive.Format,
                 ExtensionMismatch = archive.ExtensionMismatch,
                 HasTags = archive.GetPresentFormats().Count > 0,
+                TagKinds = IndexTagKinds.Of(archive.GetPresentFormats()),
                 Series = series,
                 Issue = issue,
                 Year = year,

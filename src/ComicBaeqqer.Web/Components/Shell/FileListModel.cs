@@ -262,8 +262,9 @@ public static class FileListModel
             : "Der Ordner konnte nicht gelesen werden.";
     }
 
-    /// <summary>Tags column: ✔ / – / empty while not indexed.</summary>
-    public static string TagsText(FileEntry entry) => entry.Index is null ? "" : entry.Index.HasTags ? "✔" : "–";
+    /// <summary>Tags column: the formats found ("CR/CIX", "CBL"), ✔ if present but unclassified, – if none, empty while not indexed.</summary>
+    public static string TagsText(FileEntry entry) =>
+        entry.Index is null ? "" : !entry.Index.HasTags ? "–" : entry.Index.TagKinds == 0 ? "✔" : ComicBaeqqer.Tagging.Index.IndexTagKinds.Label(entry.Index.TagKinds);
 
     private static int TagRank(FileEntry e) => e.Index is null ? 0 : e.Index.HasTags ? 2 : 1;
 

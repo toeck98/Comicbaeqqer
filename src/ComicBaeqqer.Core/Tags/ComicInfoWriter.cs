@@ -27,8 +27,13 @@ internal sealed class ComicInfoWriter
     private XElement _root = null!;
     private XNamespace _ns = XNamespace.None;
 
-    public static TagWriteResult Write(GenericMetadata metadata, ReadOnlySpan<byte> existing) =>
-        new ComicInfoWriter().WriteCore(metadata, existing);
+    private bool _v21 = true;
+
+    /// <summary>Elements that only exist in ComicInfo 2.1 (not written, but also never removed, by the 2.0 profile).</summary>
+    internal static readonly IReadOnlySet<string> Only21Elements = new HashSet<string>(["Translator", "Tags", "GTIN", "StoryArcNumber"], StringComparer.Ordinal);
+
+    public static TagWriteResult Write(GenericMetadata metadata, ReadOnlySpan<byte> existing, ComicInfoProfile profile = ComicInfoProfile.V21) =>
+        new ComicInfoWriter { _v21 = profile == ComicInfoProfile.V21 }.WriteCore(metadata, existing);
 
     /// <summary>Credit element names a role maps to (case-folded, trimmed; may be several, e.g. artist -> Penciller + Inker).</summary>
     public static IEnumerable<string> ElementsForRole(string role)
@@ -107,7 +112,15 @@ internal sealed class ComicInfoWriter
         Text("AlternateNumber", md.AlternateNumber);
         Number("AlternateCount", md.AlternateCount);
         List("StoryArc", md.StoryArcs);
-        StoryArcNumbers(md.StoryArcNumbers);
+        if (_v21)
+        {
+            StoryArcNumbers(md.StoryArcNumbers);
+        }
+        else if (md.StoryArcNumbers.Any(n => !string.IsNullOrWhiteSpace(n)))
+        {
+            _warnings.Add("StoryArcNumber is not part of the Comic Rack schema (ComicInfo 2.0) and was not written.");
+        }
+
         List("SeriesGroup", md.SeriesGroups);
         Text("Publisher", md.Publisher);
         Text("Imprint", md.Imprint);
@@ -127,8 +140,24 @@ internal sealed class ComicInfoWriter
         List("Teams", md.Teams);
         List("Locations", md.Locations);
         Credits(md.Credits);
-        List("Tags", md.Tags);
-        Text("GTIN", md.Gtin);
+        if (_v21)
+        {
+            List("Tags", md.Tags);
+            Text("GTIN", md.Gtin);
+        }
+        else
+        {
+            if (md.Tags.Any(t => !string.IsNullOrWhiteSpace(t)))
+            {
+                _warnings.Add("Tags are not part of the Comic Rack schema (ComicInfo 2.0) and were not written.");
+            }
+
+            if (!string.IsNullOrWhiteSpace(md.Gtin))
+            {
+                _warnings.Add("GTIN is not part of the Comic Rack schema (ComicInfo 2.0) and was not written.");
+            }
+        }
+
         Text("Review", md.Review);
         Text("MainCharacterOrTeam", md.MainCharacterOrTeam);
         Pages(md.Pages);
@@ -237,7 +266,7 @@ internal sealed class ComicInfoWriter
                 continue;
             }
 
-            var targets = ElementsForRole(credit.Role).ToList();
+            var targets = ElementsForRole(credit.Role).Where(e => _v21 || !Only21Elements.Contains(e)).ToList();
             if (targets.Count == 0)
             {
                 _warnings.Add($"Credit role '{credit.Role}' ({person}) cannot be stored in ComicInfo and was skipped.");
@@ -271,6 +300,11 @@ internal sealed class ComicInfoWriter
 
         foreach (var element in new[] { "Writer", "Penciller", "Inker", "Colorist", "Letterer", "CoverArtist", "Editor", "Translator" })
         {
+            if (!_v21 && Only21Elements.Contains(element))
+            {
+                continue;
+            }
+
             Assign(element, byElement.TryGetValue(element, out var names) ? Clean(string.Join(", ", names), element) : null);
         }
     }
