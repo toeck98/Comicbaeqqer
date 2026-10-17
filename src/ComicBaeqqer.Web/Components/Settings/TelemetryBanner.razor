@@ -1,0 +1,72 @@
+@implements IDisposable
+@* Telemetry warning banner (plan 10). Shown above the page content when server mode fell back to local storage, the
+   configuration was invalid, or the telemetry server has been unreachable longer than WarnAfterFailureMinutes.
+   Dismissable for the session (scoped TelemetryBannerState); with Permanent="true" (settings page) it can not be dismissed.
+   Renders nothing when the telemetry module is not registered (component tests). *@
+@using ComicBaeqqer.Web.Telemetry
+@inject IServiceProvider Services
+@inject NavigationManager Navigation
+
+@foreach (var notice in Visible())
+{
+    <MudAlert Severity="Severity.Warning" Dense="true" Class="mt-1" data-testid="telemetry-banner" data-notice="@notice.Key"
+              ShowCloseIcon="@(!Permanent)" CloseIconClicked="() => Dismiss(notice.Key)">
+        @notice.Text
+    </MudAlert>
+}
+
+@code {
+    private TelemetryStatus? _status;
+    private TelemetryBannerState? _state;
+
+    /// <summary>true = always shown, no close button (settings page).</summary>
+    [Parameter]
+    public bool Permanent { get; set; }
+
+    /// <inheritdoc />
+    protected override void OnInitialized()
+    {
+        _status = Services.GetService(typeof(TelemetryStatus)) as TelemetryStatus;
+        _state = Services.GetService(typeof(TelemetryBannerState)) as TelemetryBannerState;
+        if (_status is not null)
+        {
+            _status.Failures.Changed += OnChanged;
+        }
+    }
+
+    private IEnumerable<TelemetryNotice> Visible()
+    {
+        // The settings page shows its own permanent banner.
+        if (_status is null || (!Permanent && Navigation.ToBaseRelativePath(Navigation.Uri).StartsWith("settings", StringComparison.OrdinalIgnoreCase)))
+        {
+            return [];
+        }
+
+        try
+        {
+            return _status.GetNotices().Where(n => Permanent || _state is null || !_state.IsDismissed(n.Key)).ToList();
+        }
+        catch (Exception)
+        {
+            // The banner must never break the page.
+            return [];
+        }
+    }
+
+    private void Dismiss(string key)
+    {
+        _state?.Dismiss(key);
+        StateHasChanged();
+    }
+
+    private void OnChanged() => _ = InvokeAsync(StateHasChanged);
+
+    /// <inheritdoc />
+    public void Dispose()
+    {
+        if (_status is not null)
+        {
+            _status.Failures.Changed -= OnChanged;
+        }
+    }
+}
