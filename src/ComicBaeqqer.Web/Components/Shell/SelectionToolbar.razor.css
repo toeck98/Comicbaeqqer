@@ -24,3 +24,8 @@
 .cb-toolbar-selection {
     white-space: nowrap;
 }
+
+.cb-selection-toolbar ::deep [data-cb-fixed] {
+    flex: 0 0 auto;
+    white-space: nowrap;
+}

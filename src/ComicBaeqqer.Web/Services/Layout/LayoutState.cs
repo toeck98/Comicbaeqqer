@@ -27,6 +27,15 @@ public static class LayoutLimits
     /// <summary>Default width of the right column.</summary>
     public const int RightDefault = 380;
 
+    /// <summary>Minimum height of the "Freigaben" section when it is resizable (splitter towards "Projekte").</summary>
+    public const int RootsMin = 80;
+
+    /// <summary>Maximum height of the "Freigaben" section.</summary>
+    public const int RootsMax = 800;
+
+    /// <summary>Default height of the "Freigaben" section.</summary>
+    public const int RootsDefault = 240;
+
     /// <summary>Width of a collapsed column (rail with icons).</summary>
     public const int RailWidth = 44;
 
@@ -121,6 +130,9 @@ public sealed record LayoutState : IEquatable<LayoutState>
     /// <summary>The "Projekte" section of the left column is collapsed.</summary>
     public bool ProjectsCollapsed { get; init; }
 
+    /// <summary>Height of the "Freigaben" section in pixels (splitter between "Freigaben" and "Projekte").</summary>
+    public int RootsHeight { get; init; } = LayoutLimits.RootsDefault;
+
     /// <summary>Fixed height of the page preview in pixels (plan 08 8.3, also moved by the splitter below it).</summary>
     public int PreviewHeight { get; init; } = LayoutLimits.PreviewDefault;
 
@@ -171,6 +183,7 @@ public sealed record LayoutState : IEquatable<LayoutState>
         Version = LayoutLimits.CurrentVersion,
         LeftWidth = LayoutLimits.Clamp(LeftWidth, LayoutLimits.LeftMin, LayoutLimits.LeftMax),
         RightWidth = LayoutLimits.Clamp(RightWidth, LayoutLimits.RightMin, LayoutLimits.RightMax),
+        RootsHeight = LayoutLimits.Clamp(RootsHeight, LayoutLimits.RootsMin, LayoutLimits.RootsMax),
         PreviewHeight = LayoutLimits.Clamp(PreviewHeight, LayoutLimits.PreviewMin, LayoutLimits.PreviewMax),
         TileSize = LayoutLimits.Clamp(TileSize, LayoutLimits.TileMin, LayoutLimits.TileMax),
         ListView = ListView == LayoutLimits.ViewTiles ? LayoutLimits.ViewTiles : LayoutLimits.ViewList,
@@ -215,6 +228,7 @@ public static class LayoutJson
             ["rightCollapsed"] = s.RightCollapsed,
             ["rootsCollapsed"] = s.RootsCollapsed,
             ["projectsCollapsed"] = s.ProjectsCollapsed,
+            ["rootsHeight"] = s.RootsHeight,
             ["previewHeight"] = s.PreviewHeight,
             ["previewFit"] = s.PreviewFit,
             ["tileSize"] = s.TileSize,
@@ -270,6 +284,7 @@ public static class LayoutJson
                 RightCollapsed = ReadBool(root, "rightCollapsed", d.RightCollapsed),
                 RootsCollapsed = ReadBool(root, "rootsCollapsed", d.RootsCollapsed),
                 ProjectsCollapsed = ReadBool(root, "projectsCollapsed", d.ProjectsCollapsed),
+                RootsHeight = ReadInt(root, "rootsHeight", d.RootsHeight),
                 PreviewHeight = ReadInt(root, "previewHeight", d.PreviewHeight),
                 PreviewFit = ReadBool(root, "previewFit", d.PreviewFit),
                 TileSize = ReadInt(root, "tileSize", d.TileSize),

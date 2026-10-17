@@ -62,6 +62,9 @@ body.cb-resizing { cursor: col-resize; user-select: none; }
     background: rgba(0, 0, 0, 0.12);
 }
 
+/* "Freigaben" section with a fixed height (splitter towards "Projekte") scrolls on its own */
+.cb-roots-body { height: var(--cb-roots, 240px); overflow: auto; }
+
 .cb-panel-head { display: flex; justify-content: flex-end; margin: -4px -4px 0 0; }
 
 .cb-section-head {

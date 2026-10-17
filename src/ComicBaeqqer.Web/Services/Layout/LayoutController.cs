@@ -121,6 +121,9 @@ public sealed class LayoutController : IDisposable
     /// <summary>Collapses or expands the "Projekte" section.</summary>
     public void SetProjectsCollapsed(bool collapsed) => Update(s => s with { ProjectsCollapsed = collapsed });
 
+    /// <summary>Changes the height of the "Freigaben" section (clamped).</summary>
+    public void SetRootsHeight(int height) => Update(s => s with { RootsHeight = height });
+
     /// <summary>True once the stored layout was loaded (or the controller was reset).</summary>
     public bool IsLoaded
     {

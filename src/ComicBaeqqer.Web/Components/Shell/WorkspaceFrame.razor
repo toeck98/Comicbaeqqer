@@ -35,9 +35,17 @@
                 <MudIcon Icon="@(Stored.RootsCollapsed ? Icons.Material.Filled.ChevronRight : Icons.Material.Filled.ExpandMore)" Size="Size.Small" />
                 <span>Freigaben</span>
             </button>
-            <div class="@(Stored.RootsCollapsed ? "cb-hidden" : null)"><RootsTree /></div>
+            <div class="@(Stored.RootsCollapsed ? "cb-hidden" : (SplitSections ? "cb-roots-body" : null))"><RootsTree /></div>
         </div>
-        <MudDivider Class="my-2" />
+        @if (SplitSections)
+        {
+            <Splitter Orientation="SplitterOrientation.Horizontal" Variable="--cb-roots" Value="Stored.RootsHeight" Min="LayoutLimits.RootsMin" Max="LayoutLimits.RootsMax"
+                      Default="LayoutLimits.RootsDefault" Label="Höhe von Freigaben und Projekten" TestId="splitter-roots" ValueChanged="Controller.SetRootsHeight" />
+        }
+        else
+        {
+            <MudDivider Class="my-2" />
+        }
         <div class="@SectionClass(RailAreas.Projects) cb-section-projects" data-testid="section-projects">
             <button type="button" class="cb-section-head" aria-expanded="@(Stored.ProjectsCollapsed ? "false" : "true")" @onclick="() => Controller.SetProjectsCollapsed(!Stored.ProjectsCollapsed)" data-testid="toggle-projects">
                 <MudIcon Icon="@(Stored.ProjectsCollapsed ? Icons.Material.Filled.ChevronRight : Icons.Material.Filled.ExpandMore)" Size="Size.Small" />
@@ -130,7 +138,10 @@
 
     private LayoutState Stored => Controller.State;
 
-    private string GridStyle => _effective.Variables() + FormattableString.Invariant($"--cb-preview:{Stored.PreviewHeight}px;") + "grid-template-columns:" + _effective.GridColumns() + ";";
+    private string GridStyle => _effective.Variables() + FormattableString.Invariant($"--cb-preview:{Stored.PreviewHeight}px;--cb-roots:{Stored.RootsHeight}px;") + "grid-template-columns:" + _effective.GridColumns() + ";";
+
+    // both sections open in the fixed column: a splitter sets the height of the first one
+    private bool SplitSections => !Stored.RootsCollapsed && !Stored.ProjectsCollapsed && !_effective.LeftCollapsed;
 
     private bool LeftOverlayOpen => _overlay is RailAreas.Roots or RailAreas.Projects;
 
