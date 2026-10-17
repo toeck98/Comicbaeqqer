@@ -122,8 +122,8 @@ Zuständigkeiten, Verträge und Regeln: `docs/IMPLEMENTATION-PLAN.md`.
 | R9 | Review Plan 10 | offen |
 | S1 | Seriennamen-Zusatz beim Auto-Tag (Plan 9.2) | fertig (1245b0f). Offen: keine bUnit-Tests für das neue Dialogfeld; Kurzform mit Klammern gilt als Vorlage |
 | F1 | Formatprofile Comic Rack (2.0) / Comic Info XML (2.1), Formatauswahl, Tags-Spalte (Plan 9.3) | fertig (c636784). Offen: Lese-Standard "cix + cbl" wartet auf F2 (cbl) |
-| F2 | ComicBookLover lesen/schreiben (Plan 9.3) | offen |
-| D1 | Ordnerrollen Download/Ziel je Kategorie, Symbole (Plan 9.1) | offen |
+| F2 | ComicBookLover lesen/schreiben (Plan 9.3) | fertig (a86727f). Format-ID cbl (cbi migriert), ZIP-Kommentar lesen/schreiben, RAR nur lesen; fremde Kommentare bleiben erhalten (kein Bestätigungsdialog, nur Plumbing), Kommentar über 65535 Byte abgelehnt. Offen: Tags-Spalte je Format, Wiederherstellen eines überschriebenen Kommentars, RAR-Kommentar-Parsing ohne echte Fixture |
+| D1 | Ordnerrollen Download/Ziel je Kategorie, Symbole (Plan 9.1) | fertig (05142f2). Einstellungsgruppe Library, Tab „Ablage“ (Index 8, Speicher 9, Telemetrie 10), Rollen-Symbole, FolderPickerDialog voll umgesetzt. Offen: LibraryQuickJump ist noch nirgends eingebunden (Rail fehlt auf main) |
 | D2 | „In Bibliothek verschieben“, Schalter nach Auto-Tag (Plan 9.1) | offen |
 | R8 | Review Plan 9 | offen |
 
@@ -176,3 +176,5 @@ Die Paketzahl ist eine Schätzung und wird nach dem Pilot (P1) angepasst.
 **Stand 17.10.2026 (Pause auf Wunsch nach Runde 3 der Pläne 8–10):** gemerged sind L1–L4, T1 und S1 (Details und Hinweise in der Tabelle, 5336 Tests, 0 Warnungen, 3 Läufe grün). Offen: T2, F1, F2, D1, D2, R7, R8, R9. Weiter mit dem Autopiloten ab Runde 4: T2 + F1, D1 + F2, D2 + R7, R8 + R9 (Startindex 3 der Liste in `comicbaeqqer-autopilot.js`, `args.from = 3`).
 
 **Stand 17.10.2026 (Nach T2/F1):** Welle T2, F1 gemerged, 5378 Tests (5377 erfolgreich, 1 übersprungen), 3 Läufe grün, Build ohne Warnungen. Offen: D1, F2, D2, R7, R8, R9 (`args.from = 4`).
+
+**Stand 17.10.2026 (Nach D1/F2):** Welle D1, F2 gemerged (Konflikte in RootsTree, SettingsPage, ComicArchive und DI aufgelöst), 5487 Tests (5486 erfolgreich, 1 übersprungen), 3 Läufe grün, Build ohne Warnungen. Offen: D2, R7, R8, R9 (`args.from = 5`).
