@@ -32,6 +32,7 @@ public sealed class ExplorerPageTests : ExplorerComponentTestBase
             return set;
         });
         Services.AddSingleton(factory);
+        Services.AddSingleton<ComicBaeqqer.Web.Services.Layout.LayoutController>();
         Browser.GetRoots().Returns(_root.Browser.GetRoots());
         Browser.ListAsync(default!, default, default).ReturnsForAnyArgs(call => _root.Browser.ListAsync(call.ArgAt<FileLocation>(0), call.ArgAt<bool>(1), call.ArgAt<CancellationToken>(2)));
     }
@@ -167,6 +168,50 @@ public sealed class ExplorerPageTests : ExplorerComponentTestBase
 
         await cut.StableClickAsync("button[aria-label='Liste']");
         await Eventually(() => Assert.NotEmpty(Rows(cut)));
+    }
+
+    [Fact]
+    public async Task ViewAndTileSizeArePersistedInTheLayout()
+    {
+        var layout = Services.GetRequiredService<ComicBaeqqer.Web.Services.Layout.LayoutController>();
+        _root.Touch("a.cbz");
+        var cut = Open("Test");
+        await Eventually(() => Assert.NotEmpty(Rows(cut)));
+        Assert.Empty(cut.FindAll("[data-testid='tile-size']")); // the slider only exists in the tile view
+
+        await cut.StableClickAsync("button[aria-label='Kacheln']");
+        Assert.Equal("tiles", layout.State.ListView);
+        await Eventually(() => Assert.NotEmpty(cut.FindAll("[data-testid='tile-size']")));
+
+        cut.Find("[data-testid='tile-size']").Change("260");
+        Assert.Equal(260, layout.State.TileSize);
+        await Eventually(() =>
+        {
+            var list = cut.FindComponent<FileList>();
+            list.Render();
+            Assert.Contains("--cb-tile:260px", list.Find("[data-testid='tiles']").GetAttribute("style"));
+        });
+
+        await cut.StableClickAsync("button[aria-label='Liste']");
+        Assert.Equal("list", layout.State.ListView);
+        Assert.Empty(cut.FindAll("[data-testid='tile-size']"));
+    }
+
+    [Fact]
+    public async Task AStoredTileViewIsRestoredWhenThePageOpens()
+    {
+        var layout = Services.GetRequiredService<ComicBaeqqer.Web.Services.Layout.LayoutController>();
+        layout.SetListView("tiles");
+        _root.Touch("a.cbz");
+
+        var cut = Open("Test");
+
+        await Eventually(() =>
+        {
+            var list = cut.FindComponent<FileList>();
+            list.Render();
+            Assert.NotEmpty(list.FindAll(".cb-tile"));
+        });
     }
 
     [Fact]
