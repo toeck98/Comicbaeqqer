@@ -116,7 +116,7 @@ Zuständigkeiten, Verträge und Regeln: `docs/IMPLEMENTATION-PLAN.md`.
 | L2 | Kontextmenüs für Dateien, Ordner, Projekte (Plan 8.2) | fertig (9acd155) – JS-Modul (Rechtsklick, Menü-Taste, Long-Press, Positionierung) nicht im echten Browser getestet (R7); Ordneraktionen auf Nur-Lesen-Freigaben ausgegraut |
 | L3 | Layout-Gerüst: Splitter, einklappbare Spalten, serverweit gespeichertes Layout (Plan 8.4/8.5) | fertig (6de048c) – Splitter Vorschau/Editor und Freigaben/Projekte folgen mit L4; nicht im echten Browser getestet (R7) |
 | L4 | Vorschau mit fester Höhe + Trennlinie, Kachelgröße, Persistenz von Listenspalten/Dialoggrößen (Plan 8.3) | fertig (3257fb8) – JS-Module (Spaltenbreite, Dialoggröße, Splitter) nur mit Fake-JS getestet, nicht im echten Browser (R7); Duplikate-Seite ohne Größenspeicher (kein Dialog) |
-| R7 | Review Plan 8 mit Browsertest | offen |
+| R7 | Review Plan 8 mit Browsertest | fertig (7da9674) – Splitter Freigaben/Projekte ergänzt (RootsHeight), Toolbar-Umbruch behoben, flakiger Test stabilisiert; Touch-Long-Press und Dialoggrößen nur per Unit-Test geprüft |
 | T1 | OpenTelemetry Kern: Konfiguration, Presets, Anmeldung, TLS, OTLP + lokaler Datei-Exporter, Rückfall, Banner (Plan 10) | fertig (a3bd9cf). Abweichung: Code liegt in Web statt Core; offen für T2: Instrumentierung von Jobs/Archiv/7-Zip/Comic Vine, IncludeFileNames, Speicher-Übersicht |
 | T2 | OpenTelemetry Instrumentierung: Abläufe, Metriken, Datenschutz (Plan 10) | fertig (adc53fc). Offen: Undo nur Metrik ohne Spans; keine Spans/Metriken für Duplikatsuche, Bildbereinigung, Bibliothek-Ablage |
 | R9 | Review Plan 10 | offen |
@@ -124,7 +124,7 @@ Zuständigkeiten, Verträge und Regeln: `docs/IMPLEMENTATION-PLAN.md`.
 | F1 | Formatprofile Comic Rack (2.0) / Comic Info XML (2.1), Formatauswahl, Tags-Spalte (Plan 9.3) | fertig (c636784). Offen: Lese-Standard "cix + cbl" wartet auf F2 (cbl) |
 | F2 | ComicBookLover lesen/schreiben (Plan 9.3) | fertig (a86727f). Format-ID cbl (cbi migriert), ZIP-Kommentar lesen/schreiben, RAR nur lesen; fremde Kommentare bleiben erhalten (kein Bestätigungsdialog, nur Plumbing), Kommentar über 65535 Byte abgelehnt. Offen: Tags-Spalte je Format, Wiederherstellen eines überschriebenen Kommentars, RAR-Kommentar-Parsing ohne echte Fixture |
 | D1 | Ordnerrollen Download/Ziel je Kategorie, Symbole (Plan 9.1) | fertig (05142f2). Einstellungsgruppe Library, Tab „Ablage“ (Index 8, Speicher 9, Telemetrie 10), Rollen-Symbole, FolderPickerDialog voll umgesetzt. Offen: LibraryQuickJump ist noch nirgends eingebunden (Rail fehlt auf main) |
-| D2 | „In Bibliothek verschieben“, Schalter nach Auto-Tag (Plan 9.1) | offen |
+| D2 | „In Bibliothek verschieben“, Schalter nach Auto-Tag (Plan 9.1) | fertig (3ef5f52) – Rename-Vorlage ist Standard; bewusst gewählte nicht-bereite Zeilen werden abgelegt; einfache Kopien von Begleitdateien nicht protokolliert/rückgängig; Undo nach Ersetzen/Papierkorb stellt nur die verschobene Datei wieder her; nicht im echten Browser getestet (R8) |
 | R8 | Review Plan 9 | offen |
 
 Die Paketzahl ist eine Schätzung und wird nach dem Pilot (P1) angepasst.
@@ -178,3 +178,5 @@ Die Paketzahl ist eine Schätzung und wird nach dem Pilot (P1) angepasst.
 **Stand 17.10.2026 (Nach T2/F1):** Welle T2, F1 gemerged, 5378 Tests (5377 erfolgreich, 1 übersprungen), 3 Läufe grün, Build ohne Warnungen. Offen: D1, F2, D2, R7, R8, R9 (`args.from = 4`).
 
 **Stand 17.10.2026 (Nach D1/F2):** Welle D1, F2 gemerged (Konflikte in RootsTree, SettingsPage, ComicArchive und DI aufgelöst), 5487 Tests (5486 erfolgreich, 1 übersprungen), 3 Läufe grün, Build ohne Warnungen. Offen: D2, R7, R8, R9 (`args.from = 5`).
+
+**Stand 17.10.2026 (Nach D2/R7):** Welle D2, R7 gemerged, 5595 Tests (5594 erfolgreich, 1 übersprungen), Build ohne Warnungen, 2 von 3 Läufen grün (1x sporadisch TelemetryHostTests, nicht im Scope). Offen: R8, R9 (`args.from = 6`).
