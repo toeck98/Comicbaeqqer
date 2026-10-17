@@ -108,6 +108,25 @@ Zuständigkeiten, Verträge und Regeln: `docs/IMPLEMENTATION-PLAN.md`.
 | E14 | Einstellungen „Speicher & Verlauf“ mit Verbrauchsanzeige | fertig (e739ef2). Tab StorageTab (/settings?tab=storage), Footer-Anzeige StorageIndicator, Bereinigung mit Rückfrage |
 | R6 | Review M6 | fertig (8f9ed1c). Browsertest M6 bestanden; behoben: veraltetes Prüf-Badge, Seitenoperationen im Änderungsprotokoll als „Sonstiges“, überlappende Dublettengruppen, Cover-Schutz bei Entfernen. Offen: Papierkorb-Wiederherstellung eines Bildes legt es in „(Papierkorb)“-Ordner statt Seite einzufügen, keine Gesamt-Rücknahme für Bild-Entfernen, Versions-Restore mit force kann veraltete Seitenliste bringen, Index behält Einträge fehlender Dateien; Smart-Filter, Lückenbericht und Einzelfeld-Restore nur per Unit-Tests geprüft |
 
+## M7 – Pläne 8, 9, 10 (Bedienung/Layout, Ablage/Formate, OpenTelemetry)
+
+| Paket | Inhalt | Status |
+|---|---|---|
+| L1 | Aktionskatalog, gruppierte Werkzeugleiste mit „Mehr“-Menü, Befehlspalette mit Aktionen (Plan 8.1) | offen |
+| L2 | Kontextmenüs für Dateien, Ordner, Projekte (Plan 8.2) | offen |
+| L3 | Layout-Gerüst: Splitter, einklappbare Spalten, serverweit gespeichertes Layout (Plan 8.4/8.5) | offen |
+| L4 | Vorschau mit fester Höhe + Trennlinie, Kachelgröße, Persistenz von Listenspalten/Dialoggrößen (Plan 8.3) | offen |
+| R7 | Review Plan 8 mit Browsertest | offen |
+| T1 | OpenTelemetry Kern: Konfiguration, Presets, Anmeldung, TLS, OTLP + lokaler Datei-Exporter, Rückfall, Banner (Plan 10) | offen |
+| T2 | OpenTelemetry Instrumentierung: Abläufe, Metriken, Datenschutz (Plan 10) | offen |
+| R9 | Review Plan 10 | offen |
+| S1 | Seriennamen-Zusatz beim Auto-Tag (Plan 9.2) | offen |
+| F1 | Formatprofile Comic Rack (2.0) / Comic Info XML (2.1), Formatauswahl, Tags-Spalte (Plan 9.3) | offen |
+| F2 | ComicBookLover lesen/schreiben (Plan 9.3) | offen |
+| D1 | Ordnerrollen Download/Ziel je Kategorie, Symbole (Plan 9.1) | offen |
+| D2 | „In Bibliothek verschieben“, Schalter nach Auto-Tag (Plan 9.1) | offen |
+| R8 | Review Plan 9 | offen |
+
 Die Paketzahl ist eine Schätzung und wird nach dem Pilot (P1) angepasst.
 
 **Stand 15.10.2026 (Nach P10/P11):** P10 und P11 sind gemerged, 1723 Tests (5 übersprungen), 3 Läufe stabil, Build ohne Warnungen. Nächster Schritt: Teil 2 von tagging-identify (IssueIdentifier/QuickTag).
