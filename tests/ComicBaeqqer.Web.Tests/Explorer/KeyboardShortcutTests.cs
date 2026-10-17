@@ -327,14 +327,17 @@ public sealed class KeyboardShortcutHostTests : EditorUiTestBase
     }
 
     [Fact]
-    public async Task FieldJumpNeedsASingleOpenFile()
+    public async Task PaletteWithoutAnOpenFileOffersNoFields()
     {
         var provider = Render<MudDialogProvider>();
         var cut = RenderHost();
 
-        await Press(cut, "k", ctrl: true);
+        var pending = Press(cut, "k", ctrl: true);
 
-        Assert.Empty(provider.FindAll("[data-testid='jump-query']"));
+        provider.WaitForAssertion(() => Assert.NotEmpty(provider.FindAll("[data-testid='jump-query']")));
+        Assert.Empty(provider.FindAll("[data-testid='jump-item']"));
+        provider.Find("input[data-testid='jump-query']").KeyDown(new KeyboardEventArgs { Key = "Escape" });
+        _ = pending;
     }
 
     [Fact]

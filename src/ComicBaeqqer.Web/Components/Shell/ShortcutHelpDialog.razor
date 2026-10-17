@@ -1,5 +1,7 @@
 @* Shortcut help (module web-explorer-editor, plan 07 7.7): lists all shortcuts grouped by area. Opened with "?" or the app bar button. *@
 
+@inject IServiceProvider Services
+
 <MudDialog>
     <DialogContent>
         @foreach (var group in Shortcuts.All.GroupBy(s => s.Scope))
@@ -17,6 +19,24 @@
                 </tbody>
             </MudSimpleTable>
         }
+        @if (_catalog is not null)
+        {
+            <MudText Typo="Typo.subtitle2" Class="mt-2" data-testid="shortcut-scope">Aktionen (Strg+K: Befehlspalette)</MudText>
+            <MudSimpleTable Dense="true" Hover="true" Elevation="0" data-testid="action-table">
+                <tbody>
+                    @foreach (var group in ActionGroups.Ordered)
+                    {
+                        foreach (var action in _catalog.InGroup(group))
+                        {
+                            <tr data-action-id="@action.Id">
+                                <td style="white-space: nowrap; width: 11rem">@if (action.Shortcut is not null) { <kbd>@action.Shortcut</kbd> } else { <span>–</span> }</td>
+                                <td>@action.Name <span class="mud-typography-caption">(@ActionGroups.NameOf(group))</span></td>
+                            </tr>
+                        }
+                    }
+                </tbody>
+            </MudSimpleTable>
+        }
         <MudText Typo="Typo.caption" Class="mt-2">Kürzel sind in Eingabefeldern nur aktiv, wenn sie dort nichts anderes bedeuten.</MudText>
     </DialogContent>
     <DialogActions>
@@ -25,6 +45,10 @@
 </MudDialog>
 
 @code {
+    private IActionCatalog? _catalog;
+
+    protected override void OnInitialized() => _catalog = Services.GetService<IActionCatalog>();
+
     [CascadingParameter]
     private IMudDialogInstance MudDialog { get; set; } = default!;
 }

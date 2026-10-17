@@ -62,21 +62,24 @@ public static class FieldJumpTargets
     /// Filters and ranks the targets for a query: prefix of the label first, then prefix of a word / alias, then substring.
     /// Case and umlaut insensitive. An empty query returns everything in tab order.
     /// </summary>
-    public static IReadOnlyList<FieldJumpTarget> Filter(string? query)
+    public static IReadOnlyList<FieldJumpTarget> Filter(string? query) => Filter(All, query);
+
+    /// <summary>The same ranking over any list of targets (the command palette also ranks catalogue actions with it).</summary>
+    public static IReadOnlyList<FieldJumpTarget> Filter(IReadOnlyList<FieldJumpTarget> source, string? query)
     {
         var q = Normalize(query, false);
         if (q.Length == 0)
         {
-            return All;
+            return source;
         }
 
         var ranked = new List<(int Rank, int Index, FieldJumpTarget Target)>();
-        for (var i = 0; i < All.Count; i++)
+        for (var i = 0; i < source.Count; i++)
         {
-            var rank = Math.Min(RankOf(All[i], q, false), RankOf(All[i], Normalize(query, true), true));
+            var rank = Math.Min(RankOf(source[i], q, false), RankOf(source[i], Normalize(query, true), true));
             if (rank < int.MaxValue)
             {
-                ranked.Add((rank, i, All[i]));
+                ranked.Add((rank, i, source[i]));
             }
         }
 

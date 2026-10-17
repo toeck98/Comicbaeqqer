@@ -1,5 +1,6 @@
 using ComicBaeqqer.Core.Configuration;
 using ComicBaeqqer.Tagging.Settings;
+using ComicBaeqqer.Web.Components.Shell;
 using ComicBaeqqer.Web.Services;
 using ComicBaeqqer.Web.Services.Hosting;
 using Microsoft.AspNetCore.DataProtection;
@@ -31,6 +32,8 @@ public static class WebServiceCollectionExtensions
         services.TryAddScoped<IFileSetFactory, FileSetFactory>();
         services.TryAddScoped<IWorkspace, WorkspaceState>();
         services.TryAddScoped<IWorkspaceActions, WorkspaceActions>();
+        services.TryAddScoped<IActionCatalog, ActionCatalog>();
+        services.TryAddScoped<EditorJumpBridge>();
         services.TryAddScoped<IUiDialogService, UiDialogService>();
         services.TryAddScoped<IDialogLauncher, DialogLauncher>();
         services.TryAddScoped<IUserContext, UserContext>();

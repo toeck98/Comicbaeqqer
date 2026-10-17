@@ -1,0 +1,26 @@
+.cb-selection-toolbar {
+    display: flex;
+    flex-wrap: nowrap;
+    align-items: center;
+    gap: 0.25rem;
+    min-width: 0;
+    overflow: hidden;
+}
+
+.cb-toolbar-direct,
+.cb-toolbar-group,
+.cb-toolbar-more {
+    display: flex;
+    flex: 0 0 auto;
+    align-items: center;
+    gap: 0.25rem;
+}
+
+.cb-toolbar-spacer {
+    flex: 1 1 0;
+    min-width: 0;
+}
+
+.cb-toolbar-selection {
+    white-space: nowrap;
+}

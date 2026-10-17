@@ -1,21 +1,38 @@
-@* Field jump palette (Strg+K, module web-explorer-editor, plan 07 7.7): quick search over the editor fields and tabs. Typing filters,
-   Up/Down moves, Enter jumps (the result is the chosen FieldJumpTarget), Esc closes. *@
+@* Command palette (Strg+K, module web-explorer-editor, plan 07 7.7 + plan 08 8.1): quick search over the editor fields and tabs (only when one
+   file is open) and over all actions of the catalogue (same availability rules as the toolbar; unavailable actions stay listed, greyed, with
+   the reason). Typing filters, Up/Down moves, Enter chooses, Esc closes. The result is a FieldJumpTarget or an ActionDescriptor. *@
+@inject IServiceProvider Services
 
 <MudDialog>
     <DialogContent>
-        <MudTextField T="string" @bind-Value="_query" Immediate="true" AutoFocus="true" Placeholder="Feld suchen (z. B. Verlag, Genre) ..."
+        <MudTextField T="string" @bind-Value="_query" Immediate="true" AutoFocus="true" Placeholder="Feld oder Aktion suchen (z. B. Verlag, Auto-Tag) ..."
                       Variant="Variant.Outlined" Margin="Margin.Dense" OnKeyDown="OnKeyDownAsync" data-testid="jump-query" />
         <div role="listbox" class="mt-2" style="max-height: 320px; overflow: auto" data-testid="jump-list">
             @for (var i = 0; i < Matches.Count; i++)
             {
                 var index = i;
                 var target = Matches[i];
-                <div role="option" aria-selected="@(index == _index ? "true" : "false")" class="pa-1 px-2 @(index == _index ? "mud-theme-primary" : "")"
-                     style="cursor: pointer; border-radius: 4px" @onclick="() => Choose(target)" data-testid="jump-item">@target.Label</div>
+                var action = ActionOf(target);
+                var availability = action is null ? null : _availability[action.Id];
+                var disabled = availability is { Enabled: false };
+                <div role="option" aria-selected="@(index == _index ? "true" : "false")" aria-disabled="@(disabled ? "true" : null)" title="@(disabled ? availability!.Reason : null)"
+                     class="pa-1 px-2 d-flex @(index == _index ? "mud-theme-primary" : "")"
+                     style="cursor: @(disabled ? "not-allowed" : "pointer"); border-radius: 4px; @(disabled ? "opacity: .5" : "")" @onclick="() => Choose(target)"
+                     data-testid="@(action is null ? "jump-item" : "jump-action")" data-action-id="@action?.Id">
+                    @if (action is not null)
+                    {
+                        <MudIcon Icon="@action.Icon" Size="Size.Small" Class="mr-2" />
+                    }
+                    <span style="flex: 1">@target.Label</span>
+                    @if (action is not null)
+                    {
+                        <span class="mud-typography-caption ml-2">@ActionGroups.NameOf(action.Group)@(action.Shortcut is null ? "" : " · " + action.Shortcut)</span>
+                    }
+                </div>
             }
             @if (Matches.Count == 0)
             {
-                <MudText Typo="Typo.caption" data-testid="jump-empty">Kein passendes Feld.</MudText>
+                <MudText Typo="Typo.caption" data-testid="jump-empty">Kein passendes Feld oder keine passende Aktion.</MudText>
             }
         </div>
     </DialogContent>
@@ -24,13 +41,55 @@
 @code {
     private string _query = "";
     private int _index;
+    private List<FieldJumpTarget> _items = [];
+    private readonly Dictionary<FieldJumpTarget, ActionDescriptor> _actions = new(ReferenceEqualityComparer.Instance);
+    private readonly Dictionary<string, ActionAvailability> _availability = [];
 
     [CascadingParameter]
     private IMudDialogInstance MudDialog { get; set; } = default!;
 
-    private IReadOnlyList<FieldJumpTarget> Matches => FieldJumpTargets.Filter(_query);
+    /// <summary>True when the editor fields are offered (one file open).</summary>
+    [Parameter]
+    public bool IncludeFields { get; set; } = true;
 
-    private void Choose(FieldJumpTarget target) => MudDialog.Close(DialogResult.Ok(target));
+    protected override void OnInitialized()
+    {
+        if (IncludeFields)
+        {
+            _items.AddRange(FieldJumpTargets.All);
+        }
+
+        if (Services.GetService<IActionCatalog>() is { } catalog)
+        {
+            var context = catalog.CreateContext();
+            foreach (var action in catalog.All)
+            {
+                var item = new FieldJumpTarget(action.Name, null, ActionGroups.NameOf(action.Group), action.Aliases);
+                _items.Add(item);
+                _actions[item] = action;
+                _availability[action.Id] = action.Availability(context);
+            }
+        }
+    }
+
+    private IReadOnlyList<FieldJumpTarget> Matches => FieldJumpTargets.Filter(_items, _query);
+
+    private ActionDescriptor? ActionOf(FieldJumpTarget target) => _actions.GetValueOrDefault(target);
+
+    private void Choose(FieldJumpTarget target)
+    {
+        if (ActionOf(target) is { } action)
+        {
+            if (_availability[action.Id].Enabled)
+            {
+                MudDialog.Close(DialogResult.Ok(action));
+            }
+
+            return;
+        }
+
+        MudDialog.Close(DialogResult.Ok(target));
+    }
 
     private void OnKeyDownAsync(KeyboardEventArgs e)
     {

@@ -1,38 +1,65 @@
-@* Actions on the selection (module web-explorer-editor; docs/plans/02-dateiexplorer.md "Aktionen", docs/ARCHITECTURE.md "Toolbar /
-   context menu"). German labels. Every handler goes through RunAsync so a failing action never kills the circuit. Actions whose
-   backend is still a stub are shown DISABLED with the tooltip "Noch nicht implementiert" (explorer part); write actions are
-   additionally disabled when the selection's capabilities forbid them (read-only roots show a hint). Read/write format
+@* Grouped action toolbar (module web-explorer-editor; docs/plans/08-bedienung-layout.md 8.1). Everything comes from the action catalogue:
+   three direct buttons (Speichern, Auto-Tag, Online suchen), one drop-down button per group (icon, name and shortcut of each action),
+   the selection indicator on the right and a "Mehr" menu that takes over the groups that no longer fit (width measured by the JS module,
+   which reports how many group buttons fit). Unavailable actions stay visible, greyed, with the reason as tooltip. Read/write format
    selection lives in FormatSelector. *@
-@implements IDisposable
+@implements IAsyncDisposable
 @inject IWorkspace Workspace
-@inject IWorkspaceActions Actions
-@inject IUiDialogService Ui
+@inject IServiceProvider Services
+@inject IJSRuntime JS
 @inject ILogger<SelectionToolbar> Logger
 
-<div class="cb-selection-toolbar">
-    <MudText Typo="Typo.caption" Class="mr-2" data-testid="selection-count">@SelectionText</MudText>
-    <MudToolBar Dense="true" WrapContent="true" Class="pa-0">
-        @Button("Speichern", Icons.Material.Filled.Save, Actions.SaveAsync, implemented: true)
-        @Button("Online suchen", Icons.Material.Filled.Search, () => Actions.SearchOnlineAsync(false), implemented: true)
-        @Button("Wörtliche Suche", Icons.Material.Filled.ManageSearch, () => Actions.SearchOnlineAsync(true), implemented: true)
-        @Button("Automatisch identifizieren", Icons.Material.Filled.FindInPage, Actions.AutoIdentifyAsync, implemented: true)
-        @Button("Auto-Tag",Icons.Material.Filled.AutoFixHigh, Actions.AutoTagAsync, implemented: true)
-        @Button("Umbenennen", Icons.Material.Filled.DriveFileRenameOutline, Actions.RenameAsync, implemented: true)
-        @Button("Cover austauschen", Icons.Material.Filled.Image, Actions.ReplaceCoverAsync, implemented: true)
-        @Button("Cover von Comic Vine einsetzen", Icons.Material.Filled.CloudDownload, Actions.SetCoversOnlineAsync, implemented: true)
-        @Button("Als CBZ exportieren/konvertieren", Icons.Material.Filled.Archive, Actions.ConvertAsync, implemented: true)
-        @Button("Tags löschen", Icons.Material.Filled.DeleteSweep, Actions.RemoveTagsAsync, implemented: true)
-        @Button("Tags kopieren", Icons.Material.Filled.ContentCopy, Actions.CopyTagsAsync, implemented: true)
-        @Button("Dateiname parsen", Icons.Material.Filled.TextFields, () => Actions.ParseFilenameAsync(false), implemented: true)
-        @Button("CBL-Transformation", Icons.Material.Filled.Transform, Actions.ApplyCblTransformAsync, implemented: true)
-        @Button("Zu Projekt hinzufügen", Icons.Material.Filled.PlaylistAdd, () => Actions.AddToProjectAsync(false), implemented: true)
-        @Button("Pfad kopieren", Icons.Material.Filled.Link, Actions.CopyPathAsync, implemented: true)
-        <FormatSelector />
-    </MudToolBar>
+<div class="cb-selection-toolbar" @ref="_root" data-testid="action-toolbar" data-cb-groups="@string.Join(',', ActionGroups.Ordered.Select(g => (int)g))">
+    <div class="cb-toolbar-direct" data-cb-fixed>
+        @foreach (var id in DirectIds)
+        {
+            var action = Catalog.Find(id)!;
+            var availability = action.Availability(_context);
+            <span title="@TipOf(action, availability)" class="cb-toolbtn" data-testid="@("direct-" + action.Id)">
+                <MudButton Variant="Variant.Text" Size="Size.Small" StartIcon="@action.Icon" Disabled="@(!availability.Enabled)"
+                           OnClick="@(() => Catalog.ExecuteAsync(action.Id))">@action.Name</MudButton>
+            </span>
+        }
+    </div>
+    @foreach (var group in VisibleGroups)
+    {
+        <div class="cb-toolbar-group" data-cb-group="@((int)group)" data-testid="@("group-" + (int)group)">
+            <MudMenu Label="@ActionGroups.NameOf(group)" StartIcon="@ActionGroups.IconOf(group)" EndIcon="@Icons.Material.Filled.ArrowDropDown"
+                     Variant="Variant.Text" Size="Size.Small" Dense="true">
+                @GroupItems(group)
+            </MudMenu>
+        </div>
+    }
+    @if (OverflowGroups.Count > 0)
+    {
+        <div class="cb-toolbar-more" data-cb-more data-testid="toolbar-more">
+            <MudMenu Label="Mehr" StartIcon="@Icons.Material.Filled.MoreHoriz" Variant="Variant.Text" Size="Size.Small" Dense="true">
+                @foreach (var group in OverflowGroups)
+                {
+                    <div class="cb-menu-header mud-typography-caption px-4 pt-2" data-testid="@("more-group-" + (int)group)">@ActionGroups.NameOf(group)</div>
+                    @GroupItems(group)
+                }
+            </MudMenu>
+        </div>
+    }
+    <span class="cb-toolbar-spacer"></span>
+    <MudText Typo="Typo.caption" Class="mr-2 cb-toolbar-selection" data-cb-fixed data-testid="selection-count">@SelectionText</MudText>
+    <span data-cb-fixed><FormatSelector /></span>
 </div>
 
 @code {
-    private const string NotImplementedText = "Noch nicht implementiert";
+    private static readonly string[] DirectIds = ["save", "auto-tag", "search-online"];
+
+    // registered in DI by the host; hosts that render the toolbar without the registration (tests) get a private instance
+    private IActionCatalog Catalog => _catalog ??= Services.GetService<IActionCatalog>() ?? ActivatorUtilities.CreateInstance<ActionCatalog>(Services);
+
+    private IActionCatalog? _catalog;
+    private ElementReference _root;
+    private DotNetObjectReference<SelectionToolbar>? _self;
+    private IJSObjectReference? _module;
+    private IJSObjectReference? _handle;
+    private ActionContext _context = default!;
+    private int _fit = int.MaxValue;
 
     private string SelectionText => Workspace.Selection.Count switch
     {
@@ -41,17 +68,75 @@
         var n => $"Auswahl: {n} Dateien",
     };
 
-    private RenderFragment Button(string label, string icon, Func<Task> action, bool implemented) =>
-        @<span title="@(implemented ? null : NotImplementedText)" class="cb-toolbtn">
-            <MudButton Variant="Variant.Text" StartIcon="@icon" Disabled="@(!implemented || Workspace.Selection.Count == 0)" OnClick="@(() => RunAsync(action))">@label</MudButton>
-        </span>;
+    private IEnumerable<ActionGroup> VisibleGroups => ActionGroups.Ordered.Take(_fit);
 
-    protected override void OnInitialized() => Workspace.Changed += OnChanged;
+    private IReadOnlyList<ActionGroup> OverflowGroups => [.. ActionGroups.Ordered.Skip(_fit)];
+
+    private static string? TipOf(ActionDescriptor action, ActionAvailability availability) =>
+        !availability.Enabled ? availability.Reason
+        : action.Shortcut is null ? null : $"{action.Name} ({action.Shortcut})";
+
+    private RenderFragment GroupItems(ActionGroup group) => @<text>
+        @foreach (var action in Catalog.InGroup(group))
+        {
+            var availability = action.Availability(_context);
+            <MudMenuItem Icon="@action.Icon" Disabled="@(!availability.Enabled)" OnClick="@(() => Catalog.ExecuteAsync(action.Id))">
+                <span class="cb-menu-item d-flex" style="pointer-events: auto; min-width: 12rem" title="@(availability.Enabled ? null : availability.Reason)"
+                      data-testid="@("menu-" + action.Id)" data-enabled="@(availability.Enabled ? "true" : "false")">
+                    <span style="flex: 1">@action.Name</span>
+                    @if (action.Shortcut is not null)
+                    {
+                        <span class="mud-typography-caption ml-4">@action.Shortcut</span>
+                    }
+                </span>
+            </MudMenuItem>
+        }
+    </text>;
+
+    protected override void OnInitialized()
+    {
+        _context = Catalog.CreateContext();
+        Workspace.Changed += OnChanged;
+    }
+
+    protected override void OnParametersSet() => _context = Catalog.CreateContext();
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender)
+        {
+            return;
+        }
+
+        try
+        {
+            _self = DotNetObjectReference.Create(this);
+            _module = await JS.InvokeAsync<IJSObjectReference>("import", "./Components/Shell/SelectionToolbar.razor.js");
+            _handle = await _module.InvokeAsync<IJSObjectReference>("attach", _root, _self);
+        }
+        catch (Exception ex) when (ex is JSException or InvalidOperationException or JSDisconnectedException or TaskCanceledException)
+        {
+            Logger.LogDebug(ex, "Toolbar width measurement not attached");
+        }
+    }
+
+    /// <summary>Called by the JS module: number of group buttons that fit next to the fixed parts (the rest moves into "Mehr").</summary>
+    [JSInvokable]
+    public Task OnFitAsync(int visibleGroups) => InvokeAsync(() =>
+    {
+        var fit = Math.Clamp(visibleGroups, 0, ActionGroups.Ordered.Count);
+        if (fit != _fit)
+        {
+            _fit = fit;
+            StateHasChanged();
+        }
+    });
 
     private void OnChanged() => _ = InvokeAsync(() =>
     {
         try
         {
+            _context = Catalog.CreateContext();
             StateHasChanged();
         }
         catch (ObjectDisposedException)
@@ -60,18 +145,27 @@
         }
     });
 
-    private async Task RunAsync(Func<Task> action)
+    public async ValueTask DisposeAsync()
     {
+        Workspace.Changed -= OnChanged;
         try
         {
-            await action();
-        }
-        catch (Exception ex)
-        {
-            Logger.LogError(ex, "Selection action failed");
-            Ui.Notify("Fehler: " + ex.Message, NotificationLevel.Error);
-        }
-    }
+            if (_handle is not null)
+            {
+                await _handle.InvokeVoidAsync("dispose");
+                await _handle.DisposeAsync();
+            }
 
-    public void Dispose() => Workspace.Changed -= OnChanged;
+            if (_module is not null)
+            {
+                await _module.DisposeAsync();
+            }
+        }
+        catch (Exception ex) when (ex is JSDisconnectedException or JSException or InvalidOperationException or TaskCanceledException)
+        {
+            // circuit already gone
+        }
+
+        _self?.Dispose();
+    }
 }

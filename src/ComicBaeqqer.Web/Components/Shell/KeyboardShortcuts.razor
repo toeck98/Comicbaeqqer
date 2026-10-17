@@ -9,12 +9,14 @@
 @inject IUiDialogService Ui
 @inject IDialogService Dialogs
 @inject IJSRuntime JS
+@inject IServiceProvider Services
 @inject ILogger<KeyboardShortcuts> Logger
 
 @code {
     private DotNetObjectReference<KeyboardShortcuts>? _self;
     private IJSObjectReference? _module;
     private IJSObjectReference? _handle;
+    private Func<string?, string, Task>? _jump;
 
     /// <summary>Link to the file list (optional: without it Alt+Down/Up do nothing).</summary>
     [CascadingParameter]
@@ -32,6 +34,11 @@
             _self = DotNetObjectReference.Create(this);
             _module = await JS.InvokeAsync<IJSObjectReference>("import", "./Components/Shell/KeyboardShortcuts.razor.js");
             _handle = await _module.InvokeAsync<IJSObjectReference>("attach", _self);
+            if (Services.GetService<EditorJumpBridge>() is { } bridge)
+            {
+                _jump = (testId, tab) => JumpAsync(testId, tab);
+                bridge.Jump = _jump;
+            }
         }
         catch (Exception ex) when (ex is JSException or InvalidOperationException or JSDisconnectedException or TaskCanceledException)
         {
@@ -68,7 +75,7 @@
                 case ShortcutAction.PreviousFile when CanMove():
                     await Hub!.MoveFile!(-1);
                     break;
-                case ShortcutAction.FieldJump when SingleFileOpen():
+                case ShortcutAction.FieldJump:
                     await OpenPaletteAsync();
                     break;
                 case ShortcutAction.Help:
@@ -96,16 +103,35 @@
 
     private async Task OpenPaletteAsync()
     {
-        var dialog = await Dialogs.ShowAsync<FieldJumpDialog>("Feldsprung", new DialogOptions { MaxWidth = MaxWidth.Small, FullWidth = true, CloseOnEscapeKey = true });
+        var parameters = new DialogParameters<FieldJumpDialog> { { x => x.IncludeFields, SingleFileOpen() } };
+        var dialog = await Dialogs.ShowAsync<FieldJumpDialog>("Befehlspalette", parameters, new DialogOptions { MaxWidth = MaxWidth.Small, FullWidth = true, CloseOnEscapeKey = true });
         var result = await dialog.Result;
-        if (result is { Canceled: false, Data: FieldJumpTarget target } && _module is not null)
+        switch (result)
         {
-            await _module.InvokeAsync<bool>("jumpToField", target.TestId, target.Tab);
+            case { Canceled: false, Data: FieldJumpTarget target }:
+                await JumpAsync(target.TestId, target.Tab);
+                break;
+            case { Canceled: false, Data: ActionDescriptor action } when Services.GetService<IActionCatalog>() is { } catalog:
+                await catalog.ExecuteAsync(action.Id);
+                break;
+        }
+    }
+
+    private async Task JumpAsync(string? testId, string tab)
+    {
+        if (_module is not null)
+        {
+            await _module.InvokeAsync<bool>("jumpToField", testId, tab);
         }
     }
 
     public async ValueTask DisposeAsync()
     {
+        if (Services.GetService<EditorJumpBridge>() is { } bridge && ReferenceEquals(bridge.Jump, _jump))
+        {
+            bridge.Jump = null;
+        }
+
         try
         {
             if (_handle is not null)
