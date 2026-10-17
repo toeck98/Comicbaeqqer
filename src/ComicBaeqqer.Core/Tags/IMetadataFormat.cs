@@ -41,6 +41,12 @@ public interface IMetadataFormat
     bool Enabled { get; }
 
     /// <summary>
+    /// Rank among formats that share one <see cref="EntryName"/>: when several are written together only the highest rank is
+    /// written (ComicInfo: 2.1 wins over 2.0). Default 0.
+    /// </summary>
+    int SchemaRank => 0;
+
+    /// <summary>
     /// Archive entry name at the archive root (e.g. "ComicInfo.xml"). The archive layer matches it CASE-INSENSITIVELY at the
     /// root only, replaces all case variants/duplicates on write (B-07, B-29, SRC-08).
     /// </summary>

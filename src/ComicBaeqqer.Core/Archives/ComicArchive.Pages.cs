@@ -153,6 +153,11 @@ public sealed partial class ComicArchive
                         continue;
                     }
 
+                    if (tagFormats.Any(t => string.Equals(t.Format.EntryName, format.EntryName, StringComparison.OrdinalIgnoreCase)))
+                    {
+                        continue; // formats sharing one entry (Comic Rack / Comic Info XML) are handled once
+                    }
+
                     if (await ReadEntryBytesAsync(format, cancellationToken).ConfigureAwait(false) is { } bytes)
                     {
                         tagFormats.Add((format, bytes));

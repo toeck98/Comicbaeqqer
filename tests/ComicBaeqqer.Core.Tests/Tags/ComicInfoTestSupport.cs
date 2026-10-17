@@ -13,7 +13,7 @@ namespace ComicBaeqqer.Core.Tests.Tags;
 /// <summary>Helpers shared by the core-comicinfo tests.</summary>
 internal static class ComicInfoTestSupport
 {
-    public static readonly ComicInfoFormat Format = new();
+    public static readonly ComicInfoFormat Format = new(ComicInfoProfile.V21);
 
     public static byte[] Utf8(string xml) => new UTF8Encoding(false).GetBytes(xml);
 

@@ -485,6 +485,14 @@ public sealed partial class ComicArchive : IComicArchive
                 var written = new Dictionary<string, (IMetadataFormat Format, byte[] Data)>(StringComparer.OrdinalIgnoreCase);
                 foreach (var format in formats)
                 {
+                    // Formats sharing one entry (Comic Rack + Comic Info XML): only the highest schema is written.
+                    if (formats.Any(o => !ReferenceEquals(o, format)
+                        && string.Equals(o.EntryName, format.EntryName, StringComparison.OrdinalIgnoreCase)
+                        && (o.SchemaRank > format.SchemaRank || (o.SchemaRank == format.SchemaRank && formats.IndexOf(o) < formats.IndexOf(format)))))
+                    {
+                        continue;
+                    }
+
                     var existing = await ReadEntryBytesAsync(format, cancellationToken).ConfigureAwait(false);
                     var result = format.Write(clone, existing ?? []);
                     warnings.AddRange(result.Warnings);

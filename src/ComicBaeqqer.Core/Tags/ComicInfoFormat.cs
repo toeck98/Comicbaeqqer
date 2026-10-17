@@ -2,8 +2,20 @@ using ComicBaeqqer.Core.Metadata;
 
 namespace ComicBaeqqer.Core.Tags;
 
+/// <summary>Schema profile of <c>ComicInfo.xml</c> (plan 09 section 9.3).</summary>
+public enum ComicInfoProfile
+{
+    /// <summary>Classic ComicRack schema (ComicInfo 2.0), format id "cr", display name "Comic Rack".</summary>
+    V20,
+
+    /// <summary>Anansi schema ComicInfo 2.1, format id "cix", display name "Comic Info XML".</summary>
+    V21,
+}
+
 /// <summary>
-/// ComicInfo.xml (ComicRack / Anansi ComicInfo 2.1) format, id <c>"cr"</c> – docs/spec/01-metadata-and-tags.md §6
+/// ComicInfo.xml format in two profiles: Comic Rack (id <c>"cr"</c>, ComicInfo 2.0, writes only 2.0 elements, keeps foreign
+/// elements) and Comic Info XML (id <c>"cix"</c>, ComicInfo 2.1). Both read identically and share the entry
+/// <c>ComicInfo.xml</c>; when both are selected for writing the archive layer writes 2.1 once. Original description: – docs/spec/01-metadata-and-tags.md §6
 /// ("Port notes" §6.10 are binding). Summary of the required behaviour:
 /// <list type="bullet">
 /// <item>Reader: XmlReader with DtdProcessing.Ignore and no resolver, encoding from BOM/declaration, root by local name "ComicInfo" (namespace accepted with warning), child elements by local name; per-field tolerant parsing (StrictNumbers; -1 = unset; rating with ',' ; Yes/No/Unknown tri-state) – never discard the document for one bad field (SRC-14, B-16, B-18..B-23). Reads Tags, GTIN, Translator, StoryArcNumber, MainCharacterOrTeam, Review (#805/#761/#261/#621). Credits from all repeated elements; CoverArtist -> role "Cover". Pages: <c>Image</c> = archive index (B-22), Key preserved.</item>
@@ -14,20 +26,49 @@ namespace ComicBaeqqer.Core.Tags;
 /// </summary>
 public sealed class ComicInfoFormat : IMetadataFormat
 {
-    /// <summary>Format id.</summary>
+    /// <summary>Format id of the Comic Rack profile (ComicInfo 2.0).</summary>
     public const string FormatId = "cr";
+
+    /// <summary>Format id of the Comic Info XML profile (ComicInfo 2.1).</summary>
+    public const string ComicInfoXmlId = "cix";
+
+    private readonly ComicInfoProfile _profile;
+
+    /// <summary>Creates the Comic Rack (2.0) profile.</summary>
+    public ComicInfoFormat()
+        : this(ComicInfoProfile.V20)
+    {
+    }
+
+    /// <summary>Creates the given profile.</summary>
+    public ComicInfoFormat(ComicInfoProfile profile)
+    {
+        _profile = profile;
+        SupportedFields = profile == ComicInfoProfile.V21
+            ? Fields21
+            : new HashSet<MetadataField>(Fields21.Except(Only21Fields));
+    }
+
+    /// <summary>The profile of this instance.</summary>
+    public ComicInfoProfile Profile => _profile;
+
+    /// <summary>Fields only ComicInfo 2.1 can store.</summary>
+    internal static readonly IReadOnlySet<MetadataField> Only21Fields = new HashSet<MetadataField> { MetadataField.Tags, MetadataField.Gtin, MetadataField.StoryArcNumbers };
 
     /// <summary>Archive entry name.</summary>
     public const string FileName = "ComicInfo.xml";
 
     /// <inheritdoc />
-    public string Id => FormatId;
+    public string Id => _profile == ComicInfoProfile.V21 ? ComicInfoXmlId : FormatId;
 
     /// <inheritdoc />
-    public string DisplayName => "ComicInfo (ComicRack)";
+    public string DisplayName => _profile == ComicInfoProfile.V21 ? "Comic Info XML" : "Comic Rack";
 
     /// <inheritdoc />
-    public string ShortName => "CR";
+    public string ShortName => _profile == ComicInfoProfile.V21 ? "CIX" : "CR";
+
+    /// <inheritdoc />
+    public int SchemaRank => _profile == ComicInfoProfile.V21 ? 21 : 20;
 
     /// <inheritdoc />
     public bool Enabled => true;
@@ -36,7 +77,9 @@ public sealed class ComicInfoFormat : IMetadataFormat
     public string EntryName => FileName;
 
     /// <inheritdoc />
-    public IReadOnlySet<MetadataField> SupportedFields { get; } = new HashSet<MetadataField>
+    public IReadOnlySet<MetadataField> SupportedFields { get; }
+
+    private static readonly HashSet<MetadataField> Fields21 = new()
     {
         MetadataField.OriginalHash, MetadataField.Series, MetadataField.Issue, MetadataField.IssueCount, MetadataField.Title,
         MetadataField.Volume, MetadataField.Genres, MetadataField.Description, MetadataField.Notes, MetadataField.AlternateSeries,
@@ -52,7 +95,8 @@ public sealed class ComicInfoFormat : IMetadataFormat
     };
 
     /// <inheritdoc />
-    public bool SupportsCreditRole(string role) => role is not null && ComicInfoWriter.ElementsForRole(role).Any();
+    public bool SupportsCreditRole(string role) =>
+        role is not null && ComicInfoWriter.ElementsForRole(role).Any(e => _profile == ComicInfoProfile.V21 || !ComicInfoWriter.Only21Elements.Contains(e));
 
     /// <inheritdoc />
     public bool IsValid(ReadOnlySpan<byte> data) => ComicInfoDocument.TryLoad(data, out _) is not null;
@@ -61,7 +105,7 @@ public sealed class ComicInfoFormat : IMetadataFormat
     public TagReadResult Read(ReadOnlySpan<byte> data) => ComicInfoReader.Read(data);
 
     /// <inheritdoc />
-    public TagWriteResult Write(GenericMetadata metadata, ReadOnlySpan<byte> existing) => ComicInfoWriter.Write(metadata, existing);
+    public TagWriteResult Write(GenericMetadata metadata, ReadOnlySpan<byte> existing) => ComicInfoWriter.Write(metadata, existing, _profile);
 
     /// <inheritdoc />
     public string ReadRaw(ReadOnlySpan<byte> data) => data.IsEmpty ? "" : ComicInfoDocument.DecodeText(data.ToArray());
