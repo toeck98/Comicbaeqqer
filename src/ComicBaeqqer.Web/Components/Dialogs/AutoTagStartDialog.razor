@@ -9,6 +9,7 @@
 @using ComicBaeqqer.Online.Sources
 @using ComicBaeqqer.Tagging.Identification
 @using ComicBaeqqer.Tagging.Volumes
+@using ComicBaeqqer.Tagging.Services
 @implements IDisposable
 @inject ISettingsStore SettingsStore
 @inject IMetadataSourceRegistry Sources
@@ -17,6 +18,7 @@
 @inject IImageUrlBuilder Images
 @inject IUiDialogService Ui
 @inject ILogger<AutoTagStartDialog> Logger
+@inject IServiceProvider Services
 
 <MudDialog>
     <DialogContent>
@@ -114,6 +116,18 @@ Bitte die Optionen wählen und mit „Starten“ den Auto-Tag beginnen.</MudText
             <label class="d-flex align-center" title="Der Serien-Suchbegriff gilt für alle ausgewählten Archive. Alle Archive sollten zur selben Serie gehören."><input type="checkbox" checked="@_specifySearch" @onchange="e => _specifySearch = e.Value is true" data-testid="opt-specify" /> &nbsp;Seriensuche für alle festlegen:</label>
             <input type="text" style="flex:1;padding:4px;" disabled="@(!_specifySearch)" value="@_searchString" @oninput="e => _searchString = e.Value?.ToString() ?? string.Empty" aria-label="Seriensuche" data-testid="opt-search-string" />
         </div>
+        <div class="d-flex align-center mt-2" style="gap:8px;" title="Text ohne Klammern wird angehängt (z. B. ' (DE)'), sonst Vorlage mit {series}, z. B. '{series} [{publisher}]'. Leer lässt den Namen von Comic Vine unverändert.">
+            <span>Seriennamen-Zusatz:</span>
+            <input type="text" style="flex:1;padding:4px;" value="@_seriesTemplate" @oninput="e => _seriesTemplate = e.Value?.ToString() ?? string.Empty" aria-label="Seriennamen-Zusatz" data-testid="opt-series-template" />
+        </div>
+        @if (SeriesTemplateError is { } templateError)
+        {
+            <MudText Color="Color.Error" Typo="Typo.caption" data-testid="series-template-invalid">Ungültige Vorlage: @templateError</MudText>
+        }
+        @if (RememberLabel is not null)
+        {
+            <label class="d-block"><input type="checkbox" checked="@_rememberTemplate" @onchange="e => _rememberTemplate = e.Value is true" data-testid="remember-series-template" /> Seriennamen-Zusatz @(Request.ProjectId is not null ? "für dieses Projekt" : "für diesen Ordner") merken</label>
+        }
         <div class="d-flex align-center mt-2" style="gap:8px;" title="Je niedriger der Wert, desto eher gibt es einen Treffer, aber jede Suche dauert länger und braucht mehr Bandbreite. Zu hoch, und nur die engsten Treffer werden geprüft.">
             <span>Namensübereinstimmung (Schwellwert) Auto-Identify:</span>
             <input type="number" min="1" max="100" style="width:70px;padding:4px;" value="@_threshold" @onchange="e => _threshold = ParseThreshold(e.Value)" aria-label="Schwellwert" data-testid="opt-threshold" /> %
@@ -168,6 +182,11 @@ Bitte die Optionen wählen und mit „Starten“ den Auto-Tag beginnen.</MudText
     private bool _specifySearch;
     private string _searchString = "";
     private int _threshold = 91;
+    private string _seriesTemplate = "";
+    private string _seriesTemplateInitial = "";
+    private bool _rememberTemplate;
+    private Dictionary<string, string> _folderTemplates = new(StringComparer.Ordinal);
+    private List<string> _rememberedTemplates = [];
     private RateLimitWait? _rateLimit;
 
     /// <summary>Dialog instance (cascaded by MudBlazor).</summary>
@@ -180,10 +199,17 @@ Bitte die Optionen wählen und mit „Starten“ den Auto-Tag beginnen.</MudText
 
     private string? RememberLabel => Request.ProjectId is not null ? "Für dieses Projekt merken" : Request.CurrentFolder is not null ? "Für diesen Ordner merken" : null;
 
+    private string? SeriesTemplateError => SeriesNameTemplate.Validate(_seriesTemplate);
+
     private bool CanStart
     {
         get
         {
+            if (SeriesTemplateError is not null)
+            {
+                return false;
+            }
+
             if (_specifySearch && string.IsNullOrWhiteSpace(_searchString))
             {
                 return false; // GD-21
@@ -214,8 +240,51 @@ Bitte die Optionen wählen und mit „Starten“ den Auto-Tag beginnen.</MudText
         _numberSuffices = !s.AutoTag.RequireCoverConfirmation;
         _compareAll = s.AutoTag.CompareAllCoversWhenNoNumber;
         _threshold = Math.Clamp(s.IssueIdentifier.SeriesMatchIdentifyThreshold, 1, 100);
+        _seriesTemplate = _seriesTemplateInitial = s.AutoTag.SeriesNameTemplate ?? "";
         _folderRows = [.. Request.Folders.DistinctBy(f => f.ToString(), StringComparer.Ordinal).Select(f => new FolderRow { Folder = f })];
+        await LoadRememberedTemplatesAsync();
         await LoadRememberedAsync();
+    }
+
+    /// <summary>Remembered series name templates (plan 09 section 9.2): pre-fills the field and collects the templates to strip before searching.</summary>
+    private async Task LoadRememberedTemplatesAsync()
+    {
+        try
+        {
+            if (Services.GetService(typeof(ISeriesTemplateStore)) is not ISeriesTemplateStore store)
+            {
+                return;
+            }
+
+            string? own = null;
+            if (Request.ProjectId is { } projectId)
+            {
+                own = await store.GetAsync(VolumeAssignmentScope.Project, VolumeScopeKeys.Project(projectId), CancellationToken.None);
+            }
+            else if (Request.CurrentFolder is { } folder)
+            {
+                own = await store.GetAsync(VolumeAssignmentScope.Folder, VolumeScopeKeys.Folder(folder), CancellationToken.None);
+            }
+
+            var keys = _folderRows.Select(r => VolumeScopeKeys.Folder(r.Folder)).ToList();
+            var many = keys.Count == 0 ? new Dictionary<string, string>() : (await store.GetManyAsync(VolumeAssignmentScope.Folder, keys, CancellationToken.None)).ToDictionary(p => p.Key, p => p.Value);
+            if (own is not null)
+            {
+                _seriesTemplate = _seriesTemplateInitial = own;
+                _rememberTemplate = true;
+            }
+            else if (Request.ProjectId is null && many.Count > 0 && _folderRows.Count > 1)
+            {
+                _folderTemplates = many; // per-folder additions apply until the field is edited
+                _rememberTemplate = true;
+            }
+
+            _rememberedTemplates = [.. many.Values.Append(own ?? "").Where(t => t.Length > 0).Distinct(StringComparer.Ordinal)];
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            Logger.LogWarning(ex, "Remembered series name templates could not be loaded");
+        }
     }
 
     /// <summary>Pre-selects the volumes remembered for the project / folder and fills the per-folder table.</summary>
@@ -426,9 +495,12 @@ Bitte die Optionen wählen und mit „Starten“ den Auto-Tag beginnen.</MudText
             CompareAllCovers = _compareAll,
             VolumeIds = ids.Where(i => i.Kind == ComicVineIdKind.Volume).ToList(),
             FolderVolumeIds = perFolder,
+            SeriesNameTemplate = _seriesTemplate,
+            FolderSeriesNameTemplates = string.Equals(_seriesTemplate, _seriesTemplateInitial, StringComparison.Ordinal) ? _folderTemplates : new Dictionary<string, string>(),
+            SeriesNameStripTemplates = [.. _rememberedTemplates.Append(_seriesTemplateInitial).Where(t => t.Length > 0).Distinct(StringComparer.Ordinal)],
         };
         var options = AutoTagOptionsBuilder.Build(SettingsStore.Current, values);
-        MudDialog.Close(DialogResult.Ok(new AutoTagStartResult(options, _remember && _scope == IdentificationScope.FixedVolumes && RememberLabel is not null)));
+        MudDialog.Close(DialogResult.Ok(new AutoTagStartResult(options, _remember && _scope == IdentificationScope.FixedVolumes && RememberLabel is not null, _rememberTemplate && RememberLabel is not null)));
     }
 
     private void Cancel() => MudDialog.Cancel();

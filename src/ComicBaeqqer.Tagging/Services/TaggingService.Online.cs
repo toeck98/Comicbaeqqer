@@ -28,6 +28,7 @@ public sealed partial class TaggingService
         try
         {
             var merged = Preparer.Prepare(current, fetched.Metadata, context.Settings, options);
+            merged = await ApplySeriesNameAsync(merged, fetched, context.Settings, options, cancellationToken).ConfigureAwait(false);
             return new OnlineMergeResult(OperationStatus.Success, merged, null, fetched.Source?.AttributionHtml);
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
@@ -83,7 +84,7 @@ public sealed partial class TaggingService
         }
 
         var result = await RunAutoIsolatedAsync(path, "auto-tag", rethrowCancel: true, () => AutoTagCoreAsync(path, context, options, progress, Log, log, cancellationToken), cancellationToken).ConfigureAwait(false);
-        return result with { Log = [.. log] };
+        return result with { Log = [.. log], SeriesNameTemplate = ResolveSeriesTemplate(path, options, context.Settings) };
     }
 
     private async Task<AutoTagFileResult> AutoTagCoreAsync(string path, TaggingContext context, AutoTagOptions options, IProgress<AutoTagFileProgress>? progress, Action<string> log, List<string> logLines, CancellationToken cancellationToken)
@@ -135,8 +136,10 @@ public sealed partial class TaggingService
         }
 
         var volumeIds = ResolveVolumeIds(path, options);
+        var seriesTemplate = ResolveSeriesTemplate(path, options, settings);
         var applyOptions = new ApplyMatchOptions
         {
+            SeriesNameTemplate = seriesTemplate,
             ClearExisting = options.ClearExistingTags,
             AutoImprint = options.AutoImprint,
             UserEdits = options.UserEdits,
@@ -169,6 +172,17 @@ public sealed partial class TaggingService
 
         // 2. Search terms: a COPY of the local metadata (SRC-01); the written metadata is never the search terms (GD-26).
         var terms = local.Metadata.Clone();
+        if (!string.IsNullOrWhiteSpace(terms.Series))
+        {
+            // Plan 09 section 9.2: the addition of an earlier run must not disturb the search ("Spider-Man (DE)" -> "Spider-Man").
+            var stripped = SeriesNameTemplate.StripAny([seriesTemplate, .. options.SeriesNameStripTemplates, settings.AutoTag.SeriesNameTemplate], terms.Series);
+            if (!string.Equals(stripped, terms.Series, StringComparison.Ordinal))
+            {
+                log($"Searching for series '{stripped}' (addition removed from '{terms.Series}')");
+                terms.Series = stripped;
+            }
+        }
+
         if (!HasContent(terms))
         {
             const string none = "No metadata given to search online with";
@@ -287,6 +301,67 @@ public sealed partial class TaggingService
         _ => $"Identification of '{path}' failed",
     };
 
+    /// <summary>Series name template for a file: per-folder remembered template first, then the dialog/option value, then the settings (plan 09 section 9.2).</summary>
+    private string? ResolveSeriesTemplate(string path, AutoTagOptions options, Settings.AppSettings settings)
+    {
+        if (options.FolderSeriesNameTemplates.Count > 0)
+        {
+            var folder = Path.GetDirectoryName(path);
+            var location = folder is null ? null : Policy.ToLocation(folder);
+            if (location is not null)
+            {
+                foreach (var (key, template) in options.FolderSeriesNameTemplates)
+                {
+                    var separator = key.IndexOf(":/", StringComparison.Ordinal);
+                    if (separator > 0 && FileLocation.Comparer.Equals(new FileLocation(key[..separator], key[(separator + 2)..]), location))
+                    {
+                        return template;
+                    }
+                }
+            }
+        }
+
+        return options.SeriesNameTemplate ?? settings.AutoTag.SeriesNameTemplate;
+    }
+
+    /// <summary>Replaces the series name of the merged metadata by the template result (plan 09 section 9.2); user edits of the series win.</summary>
+    private async Task<GenericMetadata> ApplySeriesNameAsync(GenericMetadata merged, FetchOutcome fetched, Settings.AppSettings settings, ApplyMatchOptions options, CancellationToken cancellationToken)
+    {
+        var template = options.SeriesNameTemplate ?? settings.AutoTag.SeriesNameTemplate;
+        if (SeriesNameTemplate.Normalize(template) is null || fetched.Metadata is null || string.IsNullOrWhiteSpace(fetched.Metadata.Series))
+        {
+            return merged;
+        }
+
+        if (options.UserEdits is { } edits && (edits.FieldsToSet.Contains(MetadataField.Series) || edits.FieldsToClear.Contains(MetadataField.Series)))
+        {
+            return merged;
+        }
+
+        if (SeriesNameTemplate.Validate(template) is { } problem)
+        {
+            _logger.LogWarning("Series name template ignored: {Problem}", problem);
+            return merged;
+        }
+
+        int? startYear = null;
+        if (SeriesNameTemplate.UsesStartYear(template) && fetched.Source is not null && !string.IsNullOrEmpty(fetched.Metadata.SeriesId))
+        {
+            try
+            {
+                startYear = (await fetched.Source.FetchSeriesAsync(fetched.Metadata.SeriesId, new MetadataRequestOptions(), cancellationToken).ConfigureAwait(false))?.StartYear;
+            }
+            catch (Exception ex) when (ex is not OperationCanceledException)
+            {
+                _logger.LogWarning(ex, "Series start year could not be fetched for the series name template");
+            }
+        }
+
+        var result = merged.Clone();
+        result.Series = SeriesNameTemplate.Apply(template, fetched.Metadata.Series, merged, startYear);
+        return result;
+    }
+
     /// <summary>Volume ids for a file: per-folder assignment first, then the global list (plan 05); empty = no restriction.</summary>
     private IReadOnlyList<string> ResolveVolumeIds(string path, AutoTagOptions options)
     {
@@ -332,6 +407,7 @@ public sealed partial class TaggingService
         try
         {
             merged = Preparer.Prepare(local, fetched.Metadata, context.Settings, options);
+            merged = await ApplySeriesNameAsync(merged, fetched, context.Settings, options, cancellationToken).ConfigureAwait(false);
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {

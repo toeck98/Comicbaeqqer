@@ -199,6 +199,19 @@ public sealed partial class WorkspaceActions
             Log?.LogWarning(ex, "Could not store the auto-tag defaults");
         }
 
+        if (start.RememberSeriesTemplate && Services.GetService<Tagging.Services.ISeriesTemplateStore>() is { } templates)
+        {
+            try
+            {
+                await SeriesTemplatePersistence.RememberAsync(templates, start.Options, currentFolder, projectId, CancellationToken.None).ConfigureAwait(false);
+            }
+            catch (Exception ex)
+            {
+                Log?.LogWarning(ex, "Could not remember the series name template");
+                Ui.Notify("Der Seriennamen-Zusatz konnte nicht gemerkt werden.", NotificationLevel.Warning);
+            }
+        }
+
         if (!start.RememberVolumes || Services.GetService<IVolumeAssignmentStore>() is not { } store)
         {
             return;

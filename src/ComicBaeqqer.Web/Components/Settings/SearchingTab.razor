@@ -31,6 +31,11 @@
                    Help="Schließt automatische Treffer bestimmter Verlage aus, etwa internationale Nachdrucke mit gleichen Covern oder Serientiteln. Einen Verlag pro Zeile eintragen; ein angehängtes „-“ entfernt den Eintrag wieder.">
         <textarea rows="6" value="@_filterText" @oninput="OnFilterInput" @onchange="OnFilterCommit" data-testid="publisher-filter-input"></textarea>
     </SettingsField>
+
+    <SettingsField Label="Seriennamen-Zusatz beim Auto-Tag" TestId="series-name-template"
+                   Help="Text ohne Klammern wird an den Seriennamen angehängt, z. B. ' (DE)'. Mit Klammern ist es eine Vorlage, in der {series} der Name von Comic Vine ist, z. B. '{series} [{publisher}]' oder '{series} ({volume_start_year})'. Leer lässt den Namen unverändert. Im Auto-Tag-Dialog überschreibbar.">
+        <input type="text" value="@Settings.AutoTag.SeriesNameTemplate" @oninput="e => Settings.AutoTag.SeriesNameTemplate = e.Value?.ToString() ?? string.Empty" data-testid="series-name-template-input" />
+    </SettingsField>
 </div>
 
 @code {

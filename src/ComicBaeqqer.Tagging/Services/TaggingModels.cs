@@ -139,6 +139,12 @@ public sealed record ApplyMatchOptions
     /// <summary>Explicit user edits applied after the online data (always win).</summary>
     public MetadataPatch? UserEdits { get; init; }
 
+    /// <summary>
+    /// Series name template (plan 09 section 9.2, "append text" short form or full template with {series}); null = settings value,
+    /// empty = leave the name unchanged.
+    /// </summary>
+    public string? SeriesNameTemplate { get; init; }
+
     /// <summary>Rate-limit wait reports.</summary>
     public IProgress<RateLimitWait>? RateLimitProgress { get; init; }
 
@@ -214,6 +220,18 @@ public sealed record AutoTagOptions
     /// </summary>
     public IReadOnlyDictionary<string, IReadOnlyList<string>> FolderVolumeIds { get; init; } = new Dictionary<string, IReadOnlyList<string>>();
 
+    /// <summary>Series name template override (plan 09 section 9.2); null = settings value, empty = unchanged name.</summary>
+    public string? SeriesNameTemplate { get; init; }
+
+    /// <summary>
+    /// Remembered per-folder series name templates (key = <c>FileLocation.ToString()</c> of the folder like <see cref="FolderVolumeIds"/>),
+    /// overriding <see cref="SeriesNameTemplate"/>.
+    /// </summary>
+    public IReadOnlyDictionary<string, string> FolderSeriesNameTemplates { get; init; } = new Dictionary<string, string>();
+
+    /// <summary>Further templates (e.g. remembered from earlier runs) whose addition is stripped from series names before searching.</summary>
+    public IReadOnlyList<string> SeriesNameStripTemplates { get; init; } = [];
+
     /// <summary>Confirm number matches by cover (default from settings).</summary>
     public bool RequireCoverConfirmation { get; init; } = true;
 
@@ -244,6 +262,9 @@ public sealed record AutoTagFileResult(string Path, OperationStatus Status, stri
 
     /// <summary>Formats written.</summary>
     public IReadOnlyList<string> FormatsWritten { get; init; } = [];
+
+    /// <summary>Series name template in effect for this file (plan 09 section 9.2), so a later review applies the same addition; null = none.</summary>
+    public string? SeriesNameTemplate { get; init; }
 
     /// <summary>Per-file log lines (identification output).</summary>
     public IReadOnlyList<string> Log { get; init; } = [];
