@@ -9,7 +9,7 @@ namespace ComicBaeqqer.Core.Tests.Tags;
 /// <summary>Behaviour, regression (B-16, B-18..B-27, SRC-14, SRC-15, KI-REQ-08/11) and XSD tests of <see cref="ComicInfoFormat"/>.</summary>
 public sealed class ComicInfoFormatTests
 {
-    private static GenericMetadata FullMetadata()
+    internal static GenericMetadata FullMetadata()
     {
         var md = new GenericMetadata
         {
