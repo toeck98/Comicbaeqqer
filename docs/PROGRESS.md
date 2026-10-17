@@ -112,9 +112,9 @@ Zuständigkeiten, Verträge und Regeln: `docs/IMPLEMENTATION-PLAN.md`.
 
 | Paket | Inhalt | Status |
 |---|---|---|
-| L1 | Aktionskatalog, gruppierte Werkzeugleiste mit „Mehr“-Menü, Befehlspalette mit Aktionen (Plan 8.1) | offen |
+| L1 | Aktionskatalog, gruppierte Werkzeugleiste mit „Mehr“-Menü, Befehlspalette mit Aktionen (Plan 8.1) | fertig (3c96c07) – 24 Aktionen in 6 Gruppen; Ctrl+K öffnet Palette auch ohne Datei; Breitenanpassung der Leiste (ResizeObserver) nicht im echten Browser getestet |
 | L2 | Kontextmenüs für Dateien, Ordner, Projekte (Plan 8.2) | offen |
-| L3 | Layout-Gerüst: Splitter, einklappbare Spalten, serverweit gespeichertes Layout (Plan 8.4/8.5) | offen |
+| L3 | Layout-Gerüst: Splitter, einklappbare Spalten, serverweit gespeichertes Layout (Plan 8.4/8.5) | fertig (6de048c) – Splitter Vorschau/Editor und Freigaben/Projekte folgen mit L4; nicht im echten Browser getestet (R7) |
 | L4 | Vorschau mit fester Höhe + Trennlinie, Kachelgröße, Persistenz von Listenspalten/Dialoggrößen (Plan 8.3) | offen |
 | R7 | Review Plan 8 mit Browsertest | offen |
 | T1 | OpenTelemetry Kern: Konfiguration, Presets, Anmeldung, TLS, OTLP + lokaler Datei-Exporter, Rückfall, Banner (Plan 10) | offen |
@@ -166,3 +166,5 @@ Die Paketzahl ist eine Schätzung und wird nach dem Pilot (P1) angepasst.
 **Stand 16.10.2026 (Nach E6/E13):** Welle E6, E13 gemerged, 4911 Tests (4910 erfolgreich, 1 übersprungen), 3 Läufe grün, Build ohne Warnungen. Browsertest beider Oberflächen bleibt für R6.
 
 **Stand 16.10.2026 (Nach R6):** Welle R6 gemerged (M6 reviewed), 4915 Tests (4914 erfolgreich, 1 übersprungen), 3 Läufe (2 grün, 1 sporadischer Einzelfehler unter Last), Build ohne Warnungen.
+
+**Stand 17.10.2026 (Nach L1/L3):** Welle L1, L3 gemerged, 5016 Tests (5015 erfolgreich, 1 übersprungen), 3 Läufe grün, Build ohne Warnungen. Beim Merge behoben: KeyboardShortcuts löste die Bridge beim Dispose über den bereits entsorgten ServiceProvider auf (PagesRender-Fehler); Analyzer-Warnungen in LayoutTests bereinigt. Offen: L2, L4 und folgende.
