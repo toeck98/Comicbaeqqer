@@ -491,6 +491,104 @@ public sealed class AutoTagStartDialogTests : DialogTestBase
         El("start-ok").Click();
         Assert.False((await task)!.MoveToLibrary);
     }
+
+    // ---- plan 14 14.3: "Nach Auto-Tag in Ordner einsortieren" ----
+
+    [Fact]
+    public async Task SortSwitchIsOffByDefaultAndTheResultSaysSo()
+    {
+        var task = Open();
+
+        Assert.False(El("opt-sort-folders").HasAttribute("checked"));
+        Assert.False(Has("sort-library-hint"));
+        El("start-ok").Click();
+
+        Assert.False((await task)!.SortIntoFolders);
+    }
+
+    [Fact]
+    public async Task SortSwitchStartsWithTheSettingAndCanBeChangedPerRun()
+    {
+        Settings.FolderSort.SortAfterAutoTag = true;
+        var task = Open();
+        Assert.True(El("opt-sort-folders").HasAttribute("checked"));
+
+        El("opt-sort-folders").Change(false);
+        El("start-ok").Click();
+        Assert.False((await task)!.SortIntoFolders);
+
+        var second = Open();
+        El("opt-sort-folders").Change(true);
+        El("start-ok").Click();
+        Assert.True((await second)!.SortIntoFolders);
+    }
+
+    [Fact]
+    public async Task SortSwitchWorksWithoutALibraryTarget()
+    {
+        Settings.FolderSort.SortAfterAutoTag = true;
+        var task = Open();
+
+        Assert.False(El("opt-sort-folders").HasAttribute("disabled"));
+        Assert.False(Has("sort-library-hint")); // the library switch is off without a target folder
+        El("start-ok").Click();
+
+        var result = (await task)!;
+        Assert.True(result.SortIntoFolders);
+        Assert.False(result.MoveToLibrary);
+    }
+
+    [Fact]
+    public async Task HintAppearsOnlyWhenBothSwitchesAreOn()
+    {
+        LibraryConfigured();
+        var task = Open();
+        Assert.False(Has("sort-library-hint"));
+
+        El("opt-sort-folders").Change(true);
+        Assert.False(Has("sort-library-hint"));
+
+        El("opt-move-library").Change(true);
+        Assert.Equal("Dateien, die in die Bibliothek verschoben werden, werden nicht einsortiert. Die übrigen werden im Download-Ordner nach Tags einsortiert.", El("sort-library-hint").TextContent.Trim());
+
+        El("opt-sort-folders").Change(false);
+        Assert.False(Has("sort-library-hint"));
+        El("start-ok").Click();
+
+        var result = (await task)!;
+        Assert.True(result.MoveToLibrary);
+        Assert.False(result.SortIntoFolders);
+    }
+
+    [Fact]
+    public async Task DoubleFolderWarningAppearsWithTheSortSwitchWhenTheRenameAfterTaggingMovesIntoFolders()
+    {
+        Settings.FileRename.RenameAfterTagging = true;
+        Settings.FileRename.Move = true;
+        Settings.FileRename.RenameAfterTaggingTemplate = "{series}/{series} #{issue}";
+        var task = Open();
+        Assert.False(Has("sort-rename-warning"));
+
+        El("opt-sort-folders").Change(true);
+
+        Assert.Contains("Umbenennen nach dem Taggen", El("sort-rename-warning").TextContent, StringComparison.Ordinal);
+        El("start-ok").Click();
+        Assert.True((await task)!.SortIntoFolders); // a warning only, the run may start
+    }
+
+    [Fact]
+    public async Task NoDoubleFolderWarningWhenTheRenameTemplateHasNoFolders()
+    {
+        Settings.FolderSort.SortAfterAutoTag = true;
+        Settings.FileRename.RenameAfterTagging = true;
+        Settings.FileRename.Move = true;
+        Settings.FileRename.RenameAfterTaggingTemplate = "{series} #{issue}";
+        var task = Open();
+
+        Assert.False(Has("sort-rename-warning"));
+        El("start-cancel").Click();
+        Assert.Null(await task);
+    }
 }
 
 /// <summary>Option mapping, summary texts and remembering (pure logic behind the auto-tag dialogs).</summary>
