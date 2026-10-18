@@ -399,7 +399,7 @@ public sealed class ContextMenuTests : ProjectComponentTestBase
 
         Assert.Equal("Sub", _menu.Current!.Header);
         Assert.Equal(
-            ["folder-open", "folder-open-sub", "-", "folder-add-project", "folder-add-project-sub", "-", "folder-auto-tag", "folder-clean-images", "folder-duplicates", "folder-quality", "folder-gaps", "-", "folder-remember-volume", "folder-copy-path"],
+            ["folder-open", "folder-open-sub", "-", "folder-add-project", "folder-add-project-sub", "-", "folder-sort", "folder-auto-tag", "folder-clean-images", "folder-duplicates", "folder-quality", "folder-gaps", "-", "folder-remember-volume", "folder-copy-path"],
             _menu.Current.Items.Select(i => i.Id));
         Assert.True(_menu.Current.Items[0].Bold);
         await host.WaitForAssertionAsync(() => host.Find("[data-testid='ctx-folder-open']"));
