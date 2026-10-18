@@ -114,8 +114,26 @@ internal sealed class FilingRig : IDisposable
 
     public TaggingContext Context() => new() { Settings = Settings, ReadFormats = ["cr"], WriteFormats = ["cr"] };
 
-    public FilingRequest Request(string? template = null, IReadOnlyList<string>? required = null, IReadOnlyDictionary<string, string>? categories = null, string general = GeneralLibraryChoices.ByField) =>
-        new() { Context = Context(), Template = template, RequiredFields = required, CategoryOverrides = categories, GeneralChoice = general };
+    public FilingRequest Request(string? template = null, IReadOnlyList<string>? required = null, IReadOnlyDictionary<string, string>? categories = null, string general = GeneralLibraryChoices.ByField, LibraryFilingOptions? options = null) =>
+        new() { Context = Context(), Template = template, RequiredFields = required, CategoryOverrides = categories, GeneralChoice = general, Options = options ?? new LibraryFilingOptions() };
+
+    /// <summary>A plain (non-comic) file below the download share.</summary>
+    public string Plain(string relative, string content = "x")
+    {
+        var path = Path.Combine(Down, relative.Replace('/', Path.DirectorySeparatorChar));
+        Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+        File.WriteAllText(path, content);
+        return path;
+    }
+
+    /// <summary>A plain file below the library share.</summary>
+    public string PlainInLib(string relative, string content = "x")
+    {
+        var path = InLib(relative);
+        Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+        File.WriteAllText(path, content);
+        return path;
+    }
 
     /// <summary>Download folders of plan 11: the share root as general plus "Comics" (comic) and "Mangas" (manga) below it.</summary>
     public void UseCategoryFolders(string rootCategory = "general")
@@ -204,11 +222,40 @@ internal sealed class FakeFilingIo : IFilingIo
 
     public int Copies { get; private set; }
 
+    /// <summary>Paths (full) that count as symbolic links.</summary>
+    public HashSet<string> Links { get; } = new(StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>Folders (full) whose listing is refused (access denied).</summary>
+    public HashSet<string> Unreadable { get; } = new(StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>Delay of every copy (a slow network share).</summary>
+    public TimeSpan Delay { get; set; }
+
+    /// <summary>Called after every copy (e.g. to cancel the run).</summary>
+    public Action<int>? AfterCopy { get; set; }
+
     public bool IsSameVolume(string source, string destination) => SameVolume;
+
+    public bool IsLink(string path) => Links.Contains(Path.GetFullPath(path));
+
+    public IReadOnlyList<string> ListEntries(string directory)
+    {
+        if (Unreadable.Contains(Path.GetFullPath(directory)))
+        {
+            throw new UnauthorizedAccessException($"Access to '{directory}' is denied");
+        }
+
+        return Directory.GetFileSystemEntries(directory);
+    }
 
     public async Task CopyFileAsync(string source, string destination, CancellationToken cancellationToken)
     {
         Copies++;
+        if (Delay > TimeSpan.Zero)
+        {
+            await Task.Delay(Delay, cancellationToken);
+        }
+
         var bytes = await File.ReadAllBytesAsync(source, cancellationToken);
         switch (Fault)
         {
@@ -226,5 +273,7 @@ internal sealed class FakeFilingIo : IFilingIo
                 await File.WriteAllBytesAsync(destination, bytes, cancellationToken);
                 break;
         }
+
+        AfterCopy?.Invoke(Copies);
     }
 }
