@@ -375,7 +375,10 @@ public static class LayoutJson
             : fallback;
 }
 
-/// <summary>The layout that is really applied for a viewport width (stored values stay untouched).</summary>
+/// <summary>
+/// The layout that is really applied for a viewport width (stored values stay untouched). Only expanded columns of a wide window
+/// shrink to fit; collapsed columns and the narrow mode keep the stored widths, which the overlays use (plan 13 section 13.1).
+/// </summary>
 /// <param name="LeftWidth">Width of the expanded left column.</param>
 /// <param name="RightWidth">Width of the expanded right column.</param>
 /// <param name="LeftCollapsed">Left column shown as rail (stored flag or narrow window).</param>
@@ -400,10 +403,10 @@ public sealed record EffectiveLayout(int LeftWidth, int RightWidth, bool LeftCol
             var wanted = (leftCollapsed ? 0 : left) + (rightCollapsed ? 0 : right);
             if (wanted > available && wanted > 0)
             {
-                // proportional shrink, never below the minimum widths
+                // proportional shrink, never below the minimum widths; a collapsed column keeps its stored width for the overlay
                 var factor = Math.Max(available, 0) / (double)wanted;
-                left = LayoutLimits.Clamp((int)Math.Floor(left * factor), LayoutLimits.LeftMin, left);
-                right = LayoutLimits.Clamp((int)Math.Floor(right * factor), LayoutLimits.RightMin, right);
+                left = leftCollapsed ? left : LayoutLimits.Clamp((int)Math.Floor(left * factor), LayoutLimits.LeftMin, left);
+                right = rightCollapsed ? right : LayoutLimits.Clamp((int)Math.Floor(right * factor), LayoutLimits.RightMin, right);
             }
         }
 

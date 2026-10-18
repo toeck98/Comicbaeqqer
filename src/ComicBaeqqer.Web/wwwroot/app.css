@@ -52,8 +52,28 @@ body.cb-resizing { cursor: col-resize; user-select: none; }
     background: var(--mud-palette-surface);
 }
 
+/* Overlays (plan 13 section 13.1). An absolutely positioned grid child with a definite grid-column uses only that grid area as its
+   containing block (CSS Grid, "Absolute Positioning"): with the column classes cb-col-left/right the overlay was measured against
+   the 44px rail track and 100% - 64px became 0. The overlay state therefore carries no cb-col-* class (WorkspaceFrame) and spans
+   all tracks explicitly, so 100% is the whole workspace width; this does not depend on rule order or specificity. The width is the
+   stored column width (>= LayoutLimits.LeftMin/RightMin), at most the workspace minus the rail and a margin. */
+.cb-workspace > .cb-overlay,
+.cb-workspace > .cb-overlay-handle { grid-column: 1 / -1; grid-row: 1; }
+
 .cb-overlay-left { left: 48px; width: min(var(--cb-left), calc(100% - 64px)); }
 .cb-overlay-right { right: 48px; width: min(var(--cb-right), calc(100% - 64px)); }
+
+/* drag handle on the inner edge of an overlay: a Splitter centered on the edge, moved by the same CSS variable while dragging */
+.cb-overlay-handle {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    width: 8px;
+    z-index: 21;
+}
+
+.cb-overlay-handle-left { left: calc(48px + min(var(--cb-left), calc(100% - 64px)) - 4px); }
+.cb-overlay-handle-right { right: calc(48px + min(var(--cb-right), calc(100% - 64px)) - 4px); }
 
 .cb-scrim {
     position: absolute;

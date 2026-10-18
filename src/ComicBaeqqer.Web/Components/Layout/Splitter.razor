@@ -1,6 +1,8 @@
 @* Draggable separator between two layout areas (plan 08 section 8.5). While dragging only the CSS variable named by Variable changes
    (set by the JS module on the nearest [data-cb-layout] element: no Blazor render per mouse move); the value is reported once on
-   release through ValueChanged. Double click restores Default, arrow keys (+/- 16 px), Home/End jump to the limits. *@
+   release through ValueChanged. Double click restores Default, arrow keys (+/- 16 px), Home/End jump to the limits.
+   With OverlayMargin set the bar resizes an overlay (plan 13 section 13.2): the upper limit also follows the width of the layout
+   element and the click that ends a drag is swallowed, so releasing the mouse over the scrim does not close the overlay. *@
 @implements IAsyncDisposable
 @inject IJSRuntime JS
 
@@ -59,6 +61,14 @@
     [Parameter]
     public string? TestId { get; set; }
 
+    /// <summary>
+    /// The bar resizes an overlay instead of a grid column: while dragging the value additionally stays below the width of the
+    /// nearest <c>[data-cb-layout]</c> element minus this margin (pixels), and the click ending a drag is swallowed. Null (default)
+    /// keeps the plain splitter behaviour.
+    /// </summary>
+    [Parameter]
+    public int? OverlayMargin { get; set; }
+
     /// <summary>Reports the final (clamped) value after a drag, key press or reset.</summary>
     [Parameter]
     public EventCallback<int> ValueChanged { get; set; }
@@ -82,6 +92,7 @@
                 @default = Default,
                 invert = Invert,
                 horizontal = Orientation == SplitterOrientation.Horizontal,
+                overlayMargin = OverlayMargin,
             });
         }
         catch (Exception ex) when (ex is JSException or InvalidOperationException or JSDisconnectedException or TaskCanceledException)
