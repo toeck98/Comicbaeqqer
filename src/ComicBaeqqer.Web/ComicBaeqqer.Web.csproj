@@ -25,4 +25,8 @@
   <ItemGroup>
     <InternalsVisibleTo Include="ComicBaeqqer.Web.Tests" />
   </ItemGroup>
+  <ItemGroup>
+    <!-- Personal settings are never copied to the build output or published: the program reads them from where the user put them. -->
+    <Content Update="appsettings.Local.json" CopyToOutputDirectory="Never" CopyToPublishDirectory="Never" />
+  </ItemGroup>
 </Project>

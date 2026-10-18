@@ -1,4 +1,4 @@
-// FROZEN shared file (owned by nobody, see docs/IMPLEMENTATION-PLAN.md). Changes only via docs/contract-changes/<module>.md.
+// Shared startup file. Configuration layering: see Configuration/ConfigurationLayers.cs.
 using ComicBaeqqer.Core.Archives.SevenZip;
 using ComicBaeqqer.Core.Configuration;
 using ComicBaeqqer.Core.DependencyInjection;
@@ -6,6 +6,7 @@ using ComicBaeqqer.Online.DependencyInjection;
 using ComicBaeqqer.Tagging.DependencyInjection;
 using ComicBaeqqer.Tagging.Settings;
 using ComicBaeqqer.Web.Components;
+using ComicBaeqqer.Web.Configuration;
 using ComicBaeqqer.Web.DependencyInjection;
 using ComicBaeqqer.Web.Endpoints;
 using ComicBaeqqer.Web.Logging;
@@ -14,13 +15,24 @@ using Microsoft.AspNetCore.Authentication.Negotiate;
 using MudBlazor.Services;
 using Serilog;
 
-var builder = WebApplication.CreateBuilder(args);
+// Content root = working directory if it holds the configuration, otherwise the folder of the executable (see ConfigurationLayers).
+var workingDirectory = Directory.GetCurrentDirectory();
+var contentRoot = ConfigurationLayers.ResolveContentRoot(workingDirectory, AppContext.BaseDirectory);
+var builder = WebApplication.CreateBuilder(new WebApplicationOptions { Args = args, ContentRootPath = contentRoot });
+
+// Personal settings (appsettings.Local.json next to the program / in the content root, file named by COMICBAEQQER_CONFIG) sit above
+// appsettings(.Environment).json and below environment variables and the command line; they are git-ignored.
+var configurationReport = ConfigurationLayers.Apply(
+    builder.Configuration, builder.Environment.ContentRootPath, workingDirectory, AppContext.BaseDirectory,
+    Environment.GetEnvironmentVariable(ConfigurationLayers.ConfigEnvironmentVariable), builder.Environment.EnvironmentName);
+builder.Services.AddSingleton(configurationReport);
 
 // ---- Admin configuration (appsettings.json section "ComicBaeqqer", docs/ARCHITECTURE.md "Configuration") ----
 var comicbaeqqerOptions = builder.Configuration.GetSection(ComicBaeqqerOptions.SectionName).Get<ComicBaeqqerOptions>() ?? new ComicBaeqqerOptions();
 var appPaths = new AppPaths(comicbaeqqerOptions.DataDirectory, builder.Environment.ContentRootPath, comicbaeqqerOptions.Tools.SevenZip.ExtractCacheDirectory);
 appPaths.EnsureCreated();
 builder.Services.AddSingleton<IAppPaths>(appPaths);
+configurationReport.ShareCount = comicbaeqqerOptions.FileAccess.Roots.Count;
 
 // ---- Logging: Microsoft.Extensions.Logging -> Serilog (console, rolling shared file, in-app ring buffer) ----
 var logBuffer = new InMemoryLogBuffer(10_000);
@@ -110,6 +122,27 @@ app.MapStaticAssets();
 app.MapComicBaeqqerEndpoints();
 app.MapRazorComponents<App>()
     .AddInteractiveServerRenderMode();
+
+foreach (var file in configurationReport.Files)
+{
+    if (file.Error is not null)
+    {
+        app.Logger.LogWarning("Configuration file ({Role}) {Path} is invalid and was skipped: {Error}", file.Role, file.Path, file.Error);
+        continue;
+    }
+
+    app.Logger.LogInformation("Configuration file ({Role}): {Path} [{State}]", file.Role, file.Path, file.Exists ? "loaded" : "not found");
+}
+
+if (configurationReport.ContentRootFallback)
+{
+    app.Logger.LogInformation("Working directory {WorkingDirectory} has no configuration; using the program folder {ContentRoot}", configurationReport.WorkingDirectory, configurationReport.ContentRoot);
+}
+
+if (configurationReport.ShareCount == 0)
+{
+    app.Logger.LogWarning("No file shares are configured (ComicBaeqqer:FileAccess:Roots). Create {File} to add them", configurationReport.SuggestedLocalFile);
+}
 
 app.Logger.LogInformation("ComicBaeqqer started. Data directory: {DataDirectory}; file roots configured: {RootCount}", appPaths.DataDirectory, comicbaeqqerOptions.FileAccess.Roots.Count);
 await app.RunAsync();

@@ -13,3 +13,4 @@ src/ComicBaeqqer.Web/logs/
 tools/
 out/
 /data/
+appsettings.Local.json

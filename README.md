@@ -35,10 +35,29 @@ dotnet build ComicBaeqqer.slnx
 
 Das Projekt baut ohne Warnungen (Warnungen gelten als Fehler).
 
-## Konfiguration (`src/ComicBaeqqer.Web/appsettings.json`)
+## Konfiguration
 
-Alles liegt im Abschnitt `ComicBaeqqer`. Einstellungen können auch über Umgebungsvariablen gesetzt werden
-(`ComicBaeqqer__DataDirectory`, `ComicBaeqqer__FileAccess__Roots__0__Path` usw.).
+Alles liegt im Abschnitt `ComicBaeqqer`. Die Standardwerte stehen in `src/ComicBaeqqer.Web/appsettings.json` und gehören ins Repository.
+**Persönliche Einstellungen (Freigaben, 7-Zip-Pfad, Telemetrie-Server, Token) gehören nicht dorthin**, sondern in eine eigene Datei:
+
+1. Kopiere `src/ComicBaeqqer.Web/appsettings.Local.example.json` nach **`appsettings.Local.json`** und trage deine Werte ein.
+   Es genügt, nur die Werte einzutragen, die von den Standardwerten abweichen.
+2. Lege die Datei **neben die `ComicBaeqqer.Web.exe`** (bzw. beim Entwickeln mit `dotnet run` in den Projektordner `src/ComicBaeqqer.Web`).
+   Sie ist von Git ausgeschlossen und wird von keinem Build überschrieben oder kopiert.
+3. Optional kannst du eine Datei an beliebiger Stelle über die Umgebungsvariable **`COMICBAEQQER_CONFIG`** (voller Pfad) angeben,
+   z. B. `C:\ProgramData\ComicBaeqqer\appsettings.json`. Praktisch für den Betrieb als Dienst.
+
+Reihenfolge (spätere gewinnen): `appsettings.json` → `appsettings.<Umgebung>.json` → `appsettings.Local.json` neben dem Programm →
+`appsettings.Local.json` im Arbeitsordner → `COMICBAEQQER_CONFIG` → Umgebungsvariablen (`ComicBaeqqer__DataDirectory`,
+`ComicBaeqqer__FileAccess__Roots__0__Path` usw.) → Kommandozeile. Geheimnisse wie ein Telemetrie-Token setzt du am besten über
+Umgebungsvariablen (`ComicBaeqqer__Telemetry__Server__Authentication__Token`).
+
+**Arbeitsordner:** Enthält der Ordner, aus dem das Programm gestartet wird, keine Konfiguration, verwendet es automatisch den Ordner der
+Programmdatei. Es läuft also auch aus Verknüpfungen, Terminals in anderen Ordnern oder als Dienst mit der richtigen Konfiguration; der
+Datenordner (`DataDirectory`, Standard `data`) liegt dann ebenfalls neben dem Programm. Welche Dateien geladen wurden, steht im Start-Log
+und unter *Einstellungen → Konfigurationsdateien*. Sind keine Freigaben konfiguriert, erscheint oben ein Hinweis mit dem Pfad, an dem die
+persönliche Datei erwartet wird. Eine fehlerhafte `appsettings.Local.json` (ungültiges JSON) wird übersprungen und dort mit der
+Fehlermeldung angezeigt; das Programm startet trotzdem.
 
 ```json
 {
