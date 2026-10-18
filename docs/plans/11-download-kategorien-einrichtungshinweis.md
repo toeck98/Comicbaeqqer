@@ -55,11 +55,30 @@
   `Downloads/Manga` als Manga-Ordner haben.
 
 **Darstellung im Explorer:**
-* Hinter dem Namen steht weiterhin das **Download-Symbol**. Bei Comic- und Manga-Ordnern kommt das kleine **Kategorie-Symbol** der
-  Bibliothek dazu (Bücherregal für Comic, aufgeschlagenes Buch für Manga). Bei Allgemein steht nur das Download-Symbol.
-* Der Tooltip nennt die Kategorie: „Download-Ordner (Comic)“, „Download-Ordner (Manga)“, „Download-Ordner (Allgemein, es wird beim
-  Verschieben gefragt)“.
-* Die Farbe des Download-Bereichs bleibt einheitlich.
+* **Das Symbol ersetzt das Ordnersymbol.** Es steht nicht mehr hinter dem Namen (so war es in Plan 9), sondern **an der Stelle des
+  gelben Ordners vor dem Namen**. Das gilt für Download-Ordner und für Zielordner und überall dort, wo Ordner mit Symbol erscheinen:
+  Freigaben-Baum, Ordnerliste, Breadcrumb und Ordner-Dialog. Vorschlag für die Symbole (die Umsetzung wählt passende MudBlazor-Symbole):
+
+  | Ordnerrolle | Symbol (Vorschlag) | Farbe |
+  |---|---|---|
+  | Download-Ordner, **Allgemein** | Eingangskorb mit Pfeil (Inbox) | neutral grau-blau |
+  | Download-Ordner, **Comic** | Eingangskorb mit Comic-Akzent (z. B. Download-Symbol in der Comic-Farbe) | blau |
+  | Download-Ordner, **Manga** | wie Comic, in der Manga-Farbe | orange |
+  | Zielordner **Comic** | Bücherregal (Library Books) | blau |
+  | Zielordner **Manga** | aufgeschlagenes Buch (Menu Book) | orange |
+
+  Die Kategorien unterscheiden sich also durch **Form und Farbe**, nicht nur durch die Farbe (auch für Menschen mit Farbsehschwäche
+  erkennbar). Download- und Zielordner derselben Kategorie teilen die Farbe, damit man die Zugehörigkeit sieht.
+* **Normale Ordner** behalten das gewohnte Ordnersymbol, auch **Unterordner** eines Download- oder Zielordners. Das Sondersymbol steht
+  nur am Ordner, dem die Rolle zugewiesen ist.
+* **Geöffnet/geschlossen:** Beim normalen Ordnersymbol zeigt der Wechsel zwischen geschlossenem und offenem Ordner den Zustand an. Beim
+  Sondersymbol bleibt das Symbol gleich; der Zustand ist am Pfeil des Baums erkennbar. Auch die Auswahl (Hervorhebung der Zeile) bleibt
+  wie bei jedem Ordner.
+* **Tooltip und Screenreader-Text** nennen die Rolle: „Download-Ordner (Comic)“, „Download-Ordner (Manga)“, „Download-Ordner
+  (Allgemein, es wird beim Verschieben gefragt)“, „Zielordner Comic“, „Zielordner Manga“. Da das Symbol allein keinen Text trägt, steht
+  der Hinweis zusätzlich als `aria-label`.
+* Der Download-Bereich behält den leichten **Hintergrundton** aus Plan 9, damit man auch die Unterordner dem Bereich zuordnen kann.
+* **Eingeklappter Explorer:** Die Schnellsprung-Symbole „Downloads“ und „Bibliothek“ verwenden dieselben Symbole.
 
 ## 11.2 Hinweis im Explorer, wenn die Ablage nicht eingerichtet ist
 
@@ -103,7 +122,7 @@
 
 | Paket | Inhalt | benötigt |
 |---|---|---|
-| K1 | Kategorie je Download-Ordner (Modell, Migration, Prüfung, Tab „Ablage“, Symbole und Tooltips), Einrichtungshinweis (Banner im Explorer und in der Projektansicht, Zeile im Baum, „Nicht mehr anzeigen“) | – |
+| K1 | Kategorie je Download-Ordner (Modell, Migration, Prüfung, Tab „Ablage“), **Rollensymbole statt Ordnersymbol** (Baum, Liste, Breadcrumb, Ordner-Dialog, Tooltips, `aria-label`; ersetzt die Symbole hinter dem Namen aus Plan 9), Einrichtungshinweis (Banner im Explorer und in der Projektansicht, Zeile im Baum, „Nicht mehr anzeigen“) | – |
 | K2 | Zuordnung der Bibliothek beim Verschieben (Kategorie des Ordners, Rückfrage bei Allgemein, gemischte Auswahl, Warnung bei Abweichung zum Feld „Manga“), Pflichtauswahl im Auto-Tag-Dialog, Auto-Verschieben aus Comic/Manga-Ordnern | K1 |
 | R10 | Review und Browsertest (Comic-/Manga-/Allgemein-Ordner, gemischte Auswahl, Hinweiszustände, Auto-Tag mit Verschieben) | K1, K2 |
 
