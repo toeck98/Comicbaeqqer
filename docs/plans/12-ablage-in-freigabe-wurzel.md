@@ -91,3 +91,54 @@ Ein Agent für W1, danach ein Review-Agent. Unabhängig von Plan 13, kann parall
 1. Die Wurzel einer Freigabe ist ein vollwertiger Zielordner für alle Funktionen (Ablage, Kopie, Konvertieren, Umbenennen).
 2. Die Wurzel selbst bleibt unantastbar (nicht löschen, umbenennen, verschieben, ersetzen).
 3. Schreibgeschützte Freigaben bleiben komplett schreibgeschützt.
+
+## Ergebnis
+
+Umgesetzt in Paket W1. Neue Prüfung `IFileAccessPolicy.CheckWritableDirectory(string)` und
+`ResolveWritableDirectory(FileLocation)`: Lese-/Auflistungsprüfungen (`..`, Gerätepfade, ADS, Symlinks nach außen) plus
+„root is read-only“ und Symlink-Ziel in schreibgeschützter Freigabe; die Wurzel selbst ist erlaubt. `CheckCore` ist unverändert,
+`Check(wurzel, Write|Create|Delete)` bleibt abgelehnt (Regressionstest).
+
+Durchgesehene Fundstellen von `git grep -n "FileAccessKind\.\(Create\|Write\|Delete\)" -- src`:
+
+| Stelle | Geprüfter Pfad | Entscheidung |
+|---|---|---|
+| `Tagging/Library/LibraryFilingService.cs` (Zielordner, ~Z. 255) | Zielordner der Ablage | **umgestellt** auf `ResolveWritableDirectory` |
+| `Tagging/Library/LibraryFilingService.Folders.cs` (Zielordner, ~Z. 539) | Zielordner ganzer Ordner | **umgestellt** auf `ResolveWritableDirectory` |
+| `Web/Components/Dialogs/ConvertDialog.razor` (~Z. 105) | gewählter Zielordner | **umgestellt** auf `ResolveWritableDirectory` |
+| `Tagging/Settings/JsonSettingsStore.cs` `ValidateRenameDirectory` | Umbenennungs-Zielordner | **umgestellt** auf `CheckWritableDirectory` |
+| `Core/Archives/ComicArchive.cs` (3×, `Write`) | das Archiv selbst | unverändert (Objekt wird verändert) |
+| `Core/FileSystem/FileAccessPolicy.cs` `GetWriteBlockReason` (`Write` auf Datei, `Create` auf Probe-Datei) | Datei bzw. Probe-Datei im Ordner | unverändert (Objekte, liegen unterhalb der Wurzel) |
+| `Core/FileSystem/FileAccessPolicy.cs` `CheckCore` / `CheckLinks` | Regeldefinition | unverändert (laut Plan) |
+| `Core/FileSystem/SafeFileOperations.cs` (8×) | Ziel-, Quell- und Temp-Dateien | unverändert (Objekte) |
+| `Core/Renaming/FileRenamer.cs` (`ResolveBelow(..., Create)`) | Zieldatei; der Zielordner wird darin nur mit `List` geprüft | unverändert (Wurzel funktioniert bereits) |
+| `Tagging/Duplicates/DuplicateFinder.cs`, `DuplicateFinder.Actions.cs` (`Delete`) | die Duplikat-Datei (Papierkorb) | unverändert (Objekt) |
+| `Tagging/History/ChangeLoggingArchiveConverter.cs` (`Delete`) | Original nach Konvertierung | unverändert (Objekt) |
+| `Tagging/Library/LibraryFilingService.Folders.cs` (`ResolveBelow` Ordnerziel und Einträge, `TryCreateDirectory`) | Zielordner unterhalb des Ablageordners, Einträge, leere Unterordner | unverändert (immer unterhalb des Zielordners, nie die Wurzel) |
+| `Tagging/Library/LibraryFilingService.cs` (Quelle `Delete`, Ziel-/Temp-Datei `Create`, Konfliktnamen, Begleitdateien) | Dateien | unverändert (Objekte) |
+| `Tagging/Services/TagAndRenameService.cs` (`Write` Datei, `Create` Zieldatei) | Dateien | unverändert (Objekte) |
+| `Web/Services/WorkspaceActions.Batch.cs` (`Write`) | ausgewählte Datei (schreibgeschützt?) | unverändert (Objekt) |
+
+Weitere Stellen aus 12.2 ohne `FileAccessKind`-Treffer:
+
+* Explorer „Neuer Ordner“, Upload, Verschieben/Kopieren per Ordnerauswahl: gibt es im Code nicht. Die Ordnerauswahl in den
+  Bibliothekseinstellungen läuft über `ValidateLibraryFolder`, das die Wurzel schon erlaubte.
+* Konvertieren (`ArchiveConverter`): `TargetDirectory` wird nicht separat geprüft, die Zieldatei über `SafeFileOperations` (`Create`
+  unterhalb) – funktioniert in der Wurzel.
+* Bildbereinigung (`CleanupScope`): nur `Read`-Prüfungen, unverändert.
+* `HistoryRestoreService.WriteDenied` (Wiederherstellen aus dem Papierkorb): eigene Prüfung über die Freigaben, erlaubt die Wurzel
+  bereits; unverändert.
+
+12.3 Rückgängig/Papierkorb (im Code geprüft):
+
+* `LibraryFilingService.UndoAsync` verschiebt über `SafeFileOperations.MoveAsync` zurück (`Create` auf die Datei, auch in der Wurzel
+  erlaubt); Kopien gehen in den Papierkorb der App (Verlauf im Datenordner, nicht in der Freigabe).
+* Leere Ordner werden nur auf der Download-Seite entfernt (`RemoveEmptyFoldersAsync`, `RemoveEmptyTreeAsync`): Abbruch beim
+  Verlassen des Download-Bereichs und an konfigurierten Ordnern; gelöscht wird über `SafeFileOperations.DeleteAsync`, dessen
+  `Check(..., Delete)` die Wurzel ohnehin ablehnt. Die Wurzel wird also nie entfernt (Tests mit Download- und Bibliothekswurzel).
+* Hinweis: Das Rückgängigmachen einer Ablage entfernt auf der **Bibliotheksseite** angelegte Serienordner nicht (das war auch vorher
+  so); in W1 nicht geändert.
+
+Tests: `WritableDirectoryCheckTests` (Core), `LibraryFilingRootTargetTests` (Dateien, Serienordner, Kopie über Laufwerksgrenze,
+ganzer Ordner verschieben/kopieren, Rückgängig, schreibgeschützte Wurzel), `JsonSettingsStoreTests.RenameDirectoryMayBeTheRootOfAShare_Plan12`,
+`ConvertDialogTests` (bUnit).
