@@ -193,3 +193,13 @@ Die Paketzahl ist eine Schätzung und wird nach dem Pilot (P1) angepasst.
 | R10 | Review Plan 11 mit Browsertest | fertig (125cc70). Fehler behoben: Änderungsprotokoll bot für Ganzordner-Kopien kein „Job rückgängig“ (jetzt „In Bibliothek kopiert“, Undo-Texte nennen Papierkorb), Singular-Grammatik, Schalter „Leere Download-Unterordner entfernen“ bei Kopien ausgeblendet. Offen: Auto-Tag mit Verschieben-Schalter nur bis zum Dialog geprüft (kein Comic-Vine-Zugang); Undo lässt leere Serienordner zurück; Lesefehler in der Vorschau zeigen absoluten Serverpfad. |
 
 **Stand 18.10.2026 (Nach R10):** Welle R10 gemerged (Plan 11 reviewed, K1–K3 fertig), 5875 Tests (5874 erfolgreich, 1 übersprungen), 3 Läufe grün, Build ohne Warnungen. Alle Pakete fertig.
+
+## M9 – Plan 12 (Ablage in die Wurzel einer Freigabe) und Plan 13 (Editor-Overlay)
+
+| Paket | Inhalt | Status |
+|---|---|---|
+| W1 | `IFileAccessPolicy.CheckWritableDirectory`/`ResolveWritableDirectory`, Wurzel als Zielordner für Ablage (Dateien, ganze Ordner), Konvertieren, Umbenennungsziel; Durchsicht aller Create/Write/Delete-Aufrufe (Ergebnis in Plan 12) | fertig (4be204b, f7635e9) |
+| L1 | Overlays links/rechts spannen das ganze Workspace-Grid (keine `cb-col-*`-Klasse im Overlay-Zustand), Zieh-Griff am inneren Rand (`Splitter.OverlayMargin`), eingeklappte Spalte behält gespeicherte Breite, Viewport-Breite über `documentElement.clientWidth` (Handys schalten jetzt in den schmalen Modus) | fertig (5fe02c9, 8499573) |
+| R11a/b | Review und Browsertest | fertig: Verschieben einer Datei direkt nach `Comics:/`, ganzen Ordner in die Wurzel kopieren, beide rückgängig gemacht (Wurzel bleibt stehen); Editor-Overlay bei 900 px 380 px breit, Griff zieht auf 497 px, Overlay bleibt offen. L1 hat zusätzlich 375 px und 1280 px (eingeklappt) sowie Tastatur und Neuladen geprüft. Offen: Rückgängig lässt in der Bibliothek angelegte (leere) Serien-/Kopieordner zurück (bekannt seit R10); echte Touch-Eingabe nicht getestet. |
+
+**Stand 18.10.2026 (Nach W1/L1):** Pläne 12 und 13 gemerged, 5910 Tests (5909 erfolgreich, 1 übersprungen), 2 Läufe grün, Build ohne Warnungen.
