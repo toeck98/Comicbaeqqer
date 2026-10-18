@@ -303,6 +303,8 @@ public sealed class LibraryFilingActionsTests : EditorWorkspaceTestBase
         services.AddSingleton(_log);
         _actions = new WorkspaceActions(Workspace, _jobs, Substitute.For<IDialogLauncher>(), _ui, services.BuildServiceProvider());
         _ui.ConfirmAsync(default!, default!).ReturnsForAnyArgs(Task.FromResult(true));
+        // plan 11: files outside every download folder are general, so the question "In welche Bibliothek?" comes first
+        _actions.LibraryChoiceDialogOverride = _ => Task.FromResult<LibraryChoiceResult?>(new LibraryChoiceResult(GeneralLibraryChoices.ByField, false));
         _jobs.Enqueue(Arg.Any<JobRequest>()).Returns(call =>
         {
             _enqueued = call.Arg<JobRequest>();
@@ -450,6 +452,193 @@ public sealed class LibraryFilingActionsTests : EditorWorkspaceTestBase
         await _ui.Received(1).ShowMessageAsync("In Bibliothek verschieben", Arg.Is<string>(s => s.Contains("Projektansicht")), Arg.Any<Severity>());
     }
 
+    // ---- plan 11 11.1: which library ---------------------------------------------------------------------------------------
+
+    // Files are named by their folder: c-* in the comic download folder, m-* in the manga one, g-* in the general one, o-* outside.
+    private void UseCategoryFolders()
+    {
+        _settings.Library.DownloadFolders =
+        [
+            new LibraryFolderSetting { Root = "Down", Path = "", Category = "general" },
+            new LibraryFolderSetting { Root = "Down", Path = "Comics", Category = "comic" },
+            new LibraryFolderSetting { Root = "Down", Path = "Mangas", Category = "manga" },
+        ];
+        _policy.ToLocation(Arg.Any<string>()).Returns(call =>
+        {
+            var name = Path.GetFileName(call.Arg<string>());
+            return name switch
+            {
+                _ when name.StartsWith("c-", StringComparison.Ordinal) => new FileLocation("Down", "Comics/" + name),
+                _ when name.StartsWith("m-", StringComparison.Ordinal) => new FileLocation("Down", "Mangas/" + name),
+                _ when name.StartsWith("g-", StringComparison.Ordinal) => new FileLocation("Down", "x/" + name),
+                _ => null,
+            };
+        });
+    }
+
+    private (List<LibraryChoiceRequest> Questions, List<LibraryFilingRequest> Previews) Spy(string answer = GeneralLibraryChoices.Manga, bool remember = false)
+    {
+        var questions = new List<LibraryChoiceRequest>();
+        var previews = new List<LibraryFilingRequest>();
+        _actions.LibraryChoiceDialogOverride = request =>
+        {
+            questions.Add(request);
+            return Task.FromResult<LibraryChoiceResult?>(new LibraryChoiceResult(answer, remember));
+        };
+        _actions.LibraryFilingDialogOverride = request =>
+        {
+            previews.Add(request);
+            return Task.FromResult<LibraryFilingResult?>(null);
+        };
+        return (questions, previews);
+    }
+
+    [Fact]
+    public async Task OnlyCategoryFoldersMeansNoQuestion()
+    {
+        UseCategoryFolders();
+        var (questions, previews) = Spy();
+        await SelectManyAsync("c-1.cbz", "m-1.cbz");
+
+        await _actions.MoveToLibraryAsync();
+
+        Assert.Empty(questions);
+        Assert.Single(previews);
+    }
+
+    [Fact]
+    public async Task GeneralFilesAskOnceAndThePreviewGetsTheAnswer()
+    {
+        UseCategoryFolders();
+        var (questions, previews) = Spy(GeneralLibraryChoices.Manga);
+        await SelectManyAsync("g-1.cbz", "g-2.cbz");
+
+        await _actions.MoveToLibraryAsync();
+
+        var question = Assert.Single(questions);
+        Assert.Equal(2, question.GeneralCount);
+        Assert.Equal(2, question.TotalCount);
+        Assert.Equal(GeneralLibraryChoices.Manga, Assert.Single(previews).GeneralChoice);
+    }
+
+    [Fact]
+    public async Task FilesOutsideEveryDownloadFolderCountAsGeneral()
+    {
+        UseCategoryFolders();
+        var (questions, _) = Spy();
+        await SelectManyAsync("o-1.cbz");
+
+        await _actions.MoveToLibraryAsync();
+
+        Assert.Equal(1, Assert.Single(questions).GeneralCount);
+    }
+
+    [Fact]
+    public async Task MixedSelectionAsksOnceForTheGeneralFilesOnly()
+    {
+        UseCategoryFolders();
+        var (questions, previews) = Spy(GeneralLibraryChoices.Comic);
+        await SelectManyAsync("c-1.cbz", "m-1.cbz", "g-1.cbz", "g-2.cbz", "o-1.cbz");
+
+        await _actions.MoveToLibraryAsync();
+
+        var question = Assert.Single(questions);
+        Assert.Equal(3, question.GeneralCount);
+        Assert.Equal(5, question.TotalCount);
+        Assert.Equal(5, Assert.Single(previews).Paths.Count);
+    }
+
+    [Fact]
+    public async Task CancellingTheQuestionStopsBeforeThePreview()
+    {
+        UseCategoryFolders();
+        var (_, previews) = Spy();
+        _actions.LibraryChoiceDialogOverride = _ => Task.FromResult<LibraryChoiceResult?>(null);
+        await SelectManyAsync("g-1.cbz");
+
+        await _actions.MoveToLibraryAsync();
+
+        Assert.Empty(previews);
+        _jobs.DidNotReceiveWithAnyArgs().Enqueue(default!);
+    }
+
+    [Fact]
+    public async Task RememberStoresTheChoiceForTheGeneralFolderOnly()
+    {
+        UseCategoryFolders();
+        Spy(GeneralLibraryChoices.ByField, remember: true);
+        AppSettings? saved = null;
+        Settings.SaveAsync(Arg.Do<AppSettings>(s => saved = s), Arg.Any<CancellationToken>()).Returns(Task.FromResult(new SettingsValidationResult(new Dictionary<string, string>())));
+        await SelectManyAsync("c-1.cbz", "g-1.cbz");
+
+        await _actions.MoveToLibraryAsync();
+
+        Assert.NotNull(saved);
+        Assert.Equal(["field", "", ""], saved.Library.DownloadFolders.Select(f => f.RememberedGeneralChoice));
+    }
+
+    [Fact]
+    public async Task WithoutRememberTheStoredChoiceIsCleared()
+    {
+        UseCategoryFolders();
+        _settings.Library.DownloadFolders[0].RememberedGeneralChoice = "manga";
+        Spy(GeneralLibraryChoices.Comic, remember: false);
+        AppSettings? saved = null;
+        Settings.SaveAsync(Arg.Do<AppSettings>(s => saved = s), Arg.Any<CancellationToken>()).Returns(Task.FromResult(new SettingsValidationResult(new Dictionary<string, string>())));
+        await SelectManyAsync("g-1.cbz");
+
+        await _actions.MoveToLibraryAsync();
+
+        Assert.Equal("", saved!.Library.DownloadFolders[0].RememberedGeneralChoice);
+    }
+
+    [Fact]
+    public async Task RememberedChoiceOnlyPreselectsTheQuestionWhichStillAppears()
+    {
+        UseCategoryFolders();
+        _settings.Library.DownloadFolders[0].RememberedGeneralChoice = "manga";
+        var (questions, _) = Spy();
+        await SelectManyAsync("g-1.cbz");
+
+        await _actions.MoveToLibraryAsync();
+
+        var question = Assert.Single(questions);
+        Assert.Equal("manga", question.Preselected);
+        Assert.True(question.RememberPreselected);
+    }
+
+    [Fact]
+    public async Task NothingRememberedMeansNoPreselection()
+    {
+        UseCategoryFolders();
+        var (questions, _) = Spy();
+        await SelectManyAsync("g-1.cbz");
+
+        await _actions.MoveToLibraryAsync();
+
+        var question = Assert.Single(questions);
+        Assert.Equal("", question.Preselected);
+        Assert.False(question.RememberPreselected);
+    }
+
+    [Fact]
+    public void LibraryChoiceLogic_PicksTheFirstRememberedChoiceOfTheGeneralFolders()
+    {
+        var library = new LibrarySettings
+        {
+            DownloadFolders =
+            [
+                new LibraryFolderSetting { Root = "Down", Path = "a", Category = "general", RememberedGeneralChoice = "" },
+                new LibraryFolderSetting { Root = "Down", Path = "b", Category = "general", RememberedGeneralChoice = "comic" },
+                new LibraryFolderSetting { Root = "Down", Path = "c", Category = "comic", RememberedGeneralChoice = "manga" },
+            ],
+        };
+        _policy.ToLocation(Arg.Any<string>()).Returns(call => new FileLocation("Down", Path.GetFileName(Path.GetDirectoryName(call.Arg<string>()))!));
+
+        Assert.Equal("comic", LibraryChoiceLogic.Remembered(["/x/a/1.cbz", "/x/b/2.cbz", "/x/c/3.cbz"], library, _policy));
+        Assert.Equal("", LibraryChoiceLogic.Remembered(["/x/c/3.cbz"], library, _policy)); // comic folder: never asked, nothing remembered
+    }
+
     // ---- after auto-tag --------------------------------------------------------------------------------------------------
 
     private static BatchResult Tagged() => new()
@@ -479,7 +668,7 @@ public sealed class LibraryFilingActionsTests : EditorWorkspaceTestBase
         var tagged = Tagged();
         var jobId = Guid.NewGuid();
         var filed = tagged with { Files = [FileResult.Ok("/d/a.cbz") with { NewPath = "/lib/a.cbz" }] };
-        _filing.FileAfterTaggingAsync(tagged, Arg.Any<TaggingContext>(), jobId, Arg.Any<CancellationToken>()).Returns(Task.FromResult(new FilingAfterTagResult(filed, 1, 2, jobId)));
+        _filing.FileAfterTaggingAsync(tagged, Arg.Any<TaggingContext>(), jobId, Arg.Any<CancellationToken>(), "").Returns(Task.FromResult(new FilingAfterTagResult(filed, 1, 2, jobId)));
         var run = _actions.WithLibraryStep((_, _, _) => Task.FromResult(tagged), Workspace.CreateContext(), jobId, enabled: true);
 
         var result = await run(["/d/a.cbz"], new Progress<BatchProgress>(), Ct);

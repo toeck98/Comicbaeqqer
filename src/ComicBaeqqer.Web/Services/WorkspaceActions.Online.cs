@@ -5,6 +5,7 @@ using ComicBaeqqer.Core.Results;
 using ComicBaeqqer.Core.Tags;
 using ComicBaeqqer.Online.Models;
 using ComicBaeqqer.Tagging.Batch;
+using ComicBaeqqer.Tagging.Library;
 using ComicBaeqqer.Tagging.Services;
 using ComicBaeqqer.Tagging.Settings;
 using ComicBaeqqer.Tagging.Volumes;
@@ -141,7 +142,8 @@ public sealed partial class WorkspaceActions
         var fileSet = Workspace.FileSet;
         var projectId = fileSet?.Kind == FileSetKind.Project ? fileSet.ProjectId : null;
         var currentFolder = fileSet?.Kind == FileSetKind.Folder ? fileSet.Folder : null;
-        var start = await Dialogs.ShowAutoTagStartAsync(new AutoTagStartRequest(paths.Count, formatNames, folders, currentFolder, projectId)).ConfigureAwait(false);
+        var hasGeneral = HasGeneralFiles(paths);
+        var start = await Dialogs.ShowAutoTagStartAsync(new AutoTagStartRequest(paths.Count, formatNames, folders, currentFolder, projectId, hasGeneral)).ConfigureAwait(false);
         if (start is null)
         {
             return;
@@ -171,7 +173,7 @@ public sealed partial class WorkspaceActions
             Title = $"Auto-Tag ({paths.Count} {(paths.Count == 1 ? "Datei" : "Dateien")})",
             Kind = BatchKind.AutoTag,
             Paths = paths,
-            Run = (list, progress, ct) => WithLibraryStep(WithRenameStep(WithCoverStep((l, p, c) => operation.RunAsync(l, batch, p, c), coverOptions), batch.Context, renameOptions), batch.Context, jobId, start.MoveToLibrary)(list, progress, ct),
+            Run = (list, progress, ct) => WithLibraryStep(WithRenameStep(WithCoverStep((l, p, c) => operation.RunAsync(l, batch, p, c), coverOptions), batch.Context, renameOptions), batch.Context, jobId, start.MoveToLibrary, hasGeneral ? start.GeneralChoice : GeneralLibraryChoices.Undecided)(list, progress, ct),
             Owner = owner,
             ProjectId = projectId,
         });
@@ -184,6 +186,18 @@ public sealed partial class WorkspaceActions
         }
 
         await ShowAutoTagSummaryAsync(finished, formatNames).ConfigureAwait(false);
+    }
+
+    // True if any file is general (plan 11 11.1): in a general download folder or outside every download folder.
+    private bool HasGeneralFiles(IReadOnlyList<string> paths)
+    {
+        if (Services.GetService<ISettingsStore>() is not { } settings || Services.GetService<IFileAccessPolicy>() is not { } policy)
+        {
+            return paths.Count > 0;
+        }
+
+        var map = new LibraryFolderMap(settings.Current.Library);
+        return paths.Any(p => LibraryFilingScope.IsGeneral(p, map, policy));
     }
 
     /// <summary>Stores the four defaults of the next run and the volume assignments the user asked to remember (failures never stop the batch).</summary>

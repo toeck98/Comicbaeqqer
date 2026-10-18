@@ -113,6 +113,16 @@ Bitte die Optionen wählen und mit „Starten“ den Auto-Tag beginnen.</MudText
         <label class="d-block"><input type="checkbox" checked="@_numberSuffices" @onchange="e => _numberSuffices = e.Value is true" data-testid="opt-number-suffices" /> Nummer genügt: keine Cover-Kontrolle bei eindeutiger Heftnummer</label>
         <label class="d-block"><input type="checkbox" checked="@_compareAll" @onchange="e => _compareAll = e.Value is true" data-testid="opt-compare-all" /> Ohne Heftnummer: Cover mit allen Heften des Volumes vergleichen (langsamer)</label>
         <label class="d-block" title="@(_libraryConfigured ? "Dateien mit Status Erfolg, die alle Pflichtfelder haben und deren Ziel frei ist, werden nach dem Taggen in den Zielordner der Bibliothek verschoben." : "Zuerst unter Einstellungen › Ablage einen Zielordner festlegen.")"><input type="checkbox" checked="@(_moveToLibrary && _libraryConfigured)" disabled="@(!_libraryConfigured)" @onchange="e => _moveToLibrary = e.Value is true" data-testid="opt-move-library" /> Nach Auto-Tag in Bibliothek verschieben</label>
+        @if (_moveToLibrary && _libraryConfigured && Request.HasGeneralFiles)
+        {
+            <fieldset style="border:1px solid var(--mud-palette-lines-default);padding:6px;margin:4px 0;" data-testid="general-choice" title="Dateien aus Allgemein-Ordnern können mitten im Lauf nicht nachfragen. Die Auswahl gilt nur für diesen Lauf.">
+                <legend>Bibliothek für allgemeine Dateien</legend>
+                <label class="mr-3"><input type="radio" name="general-library" checked="@(_generalChoice == ComicBaeqqer.Tagging.Library.GeneralLibraryChoices.Comic)" @onchange="() => SetGeneral(ComicBaeqqer.Tagging.Library.GeneralLibraryChoices.Comic)" data-testid="general-comic" /> Comic</label>
+                <label class="mr-3"><input type="radio" name="general-library" checked="@(_generalChoice == ComicBaeqqer.Tagging.Library.GeneralLibraryChoices.Manga)" @onchange="() => SetGeneral(ComicBaeqqer.Tagging.Library.GeneralLibraryChoices.Manga)" data-testid="general-manga" /> Manga</label>
+                <label class="mr-3"><input type="radio" name="general-library" checked="@(_generalChoice == ComicBaeqqer.Tagging.Library.GeneralLibraryChoices.ByField)" @onchange="() => SetGeneral(ComicBaeqqer.Tagging.Library.GeneralLibraryChoices.ByField)" data-testid="general-field" /> Nach Feld „Manga“</label>
+                <label class="mr-3"><input type="radio" name="general-library" checked="@(_generalChoice.Length == 0)" @onchange="() => SetGeneral(ComicBaeqqer.Tagging.Library.GeneralLibraryChoices.Undecided)" data-testid="general-none" /> Nicht verschieben</label>
+            </fieldset>
+        }
         <div class="d-flex align-center mt-1" style="gap:8px;">
             <label class="d-flex align-center" title="Der Serien-Suchbegriff gilt für alle ausgewählten Archive. Alle Archive sollten zur selben Serie gehören."><input type="checkbox" checked="@_specifySearch" @onchange="e => _specifySearch = e.Value is true" data-testid="opt-specify" /> &nbsp;Seriensuche für alle festlegen:</label>
             <input type="text" style="flex:1;padding:4px;" disabled="@(!_specifySearch)" value="@_searchString" @oninput="e => _searchString = e.Value?.ToString() ?? string.Empty" aria-label="Seriensuche" data-testid="opt-search-string" />
@@ -181,6 +191,9 @@ Bitte die Optionen wählen und mit „Starten“ den Auto-Tag beginnen.</MudText
     private bool _numberSuffices;
     private bool _compareAll;
     private bool _moveToLibrary;
+    private void SetGeneral(string choice) => _generalChoice = choice;
+
+    private string _generalChoice = ""; // "" = do not move general files (default), see GeneralLibraryChoices
     private bool _libraryConfigured;
     private bool _specifySearch;
     private string _searchString = "";
@@ -505,7 +518,7 @@ Bitte die Optionen wählen und mit „Starten“ den Auto-Tag beginnen.</MudText
             SeriesNameStripTemplates = [.. _rememberedTemplates.Append(_seriesTemplateInitial).Where(t => t.Length > 0).Distinct(StringComparer.Ordinal)],
         };
         var options = AutoTagOptionsBuilder.Build(SettingsStore.Current, values);
-        MudDialog.Close(DialogResult.Ok(new AutoTagStartResult(options, _remember && _scope == IdentificationScope.FixedVolumes && RememberLabel is not null, _rememberTemplate && RememberLabel is not null, _moveToLibrary && _libraryConfigured)));
+        MudDialog.Close(DialogResult.Ok(new AutoTagStartResult(options, _remember && _scope == IdentificationScope.FixedVolumes && RememberLabel is not null, _rememberTemplate && RememberLabel is not null, _moveToLibrary && _libraryConfigured, _moveToLibrary && _libraryConfigured && Request.HasGeneralFiles ? _generalChoice : "")));
     }
 
     private void Cancel() => MudDialog.Cancel();

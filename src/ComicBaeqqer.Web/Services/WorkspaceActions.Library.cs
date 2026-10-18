@@ -4,6 +4,7 @@ using ComicBaeqqer.Tagging.Batch;
 using ComicBaeqqer.Tagging.History;
 using ComicBaeqqer.Tagging.Library;
 using ComicBaeqqer.Tagging.Services;
+using ComicBaeqqer.Tagging.Settings;
 using ComicBaeqqer.Web.Components.Library;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
@@ -91,7 +92,26 @@ public sealed partial class WorkspaceActions
             return;
         }
 
-        var approved = await ShowFilingDialogAsync(new LibraryFilingRequest(paths, what)).ConfigureAwait(false);
+        // Plan 11 11.1: files of comic/manga download folders go to their library; ONE question for all general files.
+        var generalChoice = GeneralLibraryChoices.ByField;
+        var policy = Services.GetService<IFileAccessPolicy>();
+        var map = new LibraryFolderMap(settings.Library);
+        var general = policy is null ? [.. paths] : paths.Where(p => LibraryFilingScope.IsGeneral(p, map, policy)).ToList();
+        if (general.Count > 0)
+        {
+            var generalFolders = policy is null ? [] : LibraryFilingScope.GeneralFolders(general, map, policy);
+            var remembered = policy is null ? "" : LibraryChoiceLogic.Remembered(general, settings.Library, policy);
+            var answer = await ShowLibraryChoiceDialogAsync(new LibraryChoiceRequest(general.Count, paths.Count, remembered, remembered.Length > 0)).ConfigureAwait(false);
+            if (answer is null)
+            {
+                return;
+            }
+
+            generalChoice = answer.Choice;
+            await RememberGeneralChoiceAsync(settings, generalFolders, answer).ConfigureAwait(false);
+        }
+
+        var approved = await ShowFilingDialogAsync(new LibraryFilingRequest(paths, what, generalChoice)).ConfigureAwait(false);
         if (approved is null)
         {
             return;
@@ -139,6 +159,48 @@ public sealed partial class WorkspaceActions
         WatchJob(job.Id, FilingTitle, pathsChange: true);
     }
 
+    /// <summary>Test hook: replaces the question "In welche Bibliothek?" (null result = cancelled).</summary>
+    internal Func<LibraryChoiceRequest, Task<LibraryChoiceResult?>>? LibraryChoiceDialogOverride { get; set; }
+
+    private async Task<LibraryChoiceResult?> ShowLibraryChoiceDialogAsync(LibraryChoiceRequest request)
+    {
+        if (LibraryChoiceDialogOverride is { } over)
+        {
+            return await over(request).ConfigureAwait(false);
+        }
+
+        var dialogs = Services.GetService<IDialogService>();
+        if (dialogs is null)
+        {
+            return null;
+        }
+
+        var parameters = new DialogParameters { ["Request"] = request };
+        var options = new DialogOptions { MaxWidth = MaxWidth.Small, FullWidth = true, CloseButton = true, CloseOnEscapeKey = true, BackdropClick = false };
+        var reference = await dialogs.ShowAsync<LibraryChoiceDialog>("In welche Bibliothek?", parameters, options).ConfigureAwait(false);
+        var result = await reference.Result.ConfigureAwait(false);
+        return result is { Canceled: false, Data: LibraryChoiceResult data } ? data : null;
+    }
+
+    // Stores (or clears) the remembered choice of the general download folders involved; failures never stop the filing.
+    private async Task RememberGeneralChoiceAsync(AppSettings current, IReadOnlyList<DownloadFolderInfo> folders, LibraryChoiceResult answer)
+    {
+        if (folders.Count == 0 || Services.GetService<ISettingsStore>() is not { } store)
+        {
+            return;
+        }
+
+        try
+        {
+            var updated = LibraryChoiceLogic.WithRemembered(current, folders, answer.Choice, answer.Remember);
+            await store.SaveAsync(updated, CancellationToken.None).ConfigureAwait(false);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            Log?.LogWarning(ex, "Could not store the remembered library choice");
+        }
+    }
+
     private async Task<LibraryFilingResult?> ShowFilingDialogAsync(LibraryFilingRequest request)
     {
         if (LibraryFilingDialogOverride is { } over)
@@ -167,7 +229,8 @@ public sealed partial class WorkspaceActions
         Func<IReadOnlyList<string>, IProgress<BatchProgress>, CancellationToken, Task<BatchResult>> run,
         TaggingContext context,
         Guid jobId,
-        bool enabled)
+        bool enabled,
+        string generalChoice = GeneralLibraryChoices.Undecided)
     {
         if (!enabled)
         {
@@ -180,7 +243,7 @@ public sealed partial class WorkspaceActions
             try
             {
                 var filing = Services.GetRequiredService<ILibraryFilingService>();
-                var result = await filing.FileAfterTaggingAsync(tagged, context, jobId, ct).ConfigureAwait(false);
+                var result = await filing.FileAfterTaggingAsync(tagged, context, jobId, ct, generalChoice).ConfigureAwait(false);
                 if (result.Filed == 0 && result.NotFiled == 0)
                 {
                     return result.Result;

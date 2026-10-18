@@ -64,14 +64,16 @@ public sealed record MatchSelectionRequest(string? ArchivePath, IReadOnlyList<Is
 /// <param name="Folders">Distinct folders of the selection (per-folder volume table, plan 05).</param>
 /// <param name="CurrentFolder">Explorer folder ("Für diesen Ordner merken"), null in projects.</param>
 /// <param name="ProjectId">Project ("Für dieses Projekt merken"), null in the explorer.</param>
-public sealed record AutoTagStartRequest(int FileCount, string WriteFormatNames, IReadOnlyList<FileLocation> Folders, FileLocation? CurrentFolder, Guid? ProjectId);
+/// <param name="HasGeneralFiles">True if the selection holds files of general download folders or outside every download folder (plan 11 11.1): with the library switch on, the dialog then asks "Bibliothek für allgemeine Dateien".</param>
+public sealed record AutoTagStartRequest(int FileCount, string WriteFormatNames, IReadOnlyList<FileLocation> Folders, FileLocation? CurrentFolder, Guid? ProjectId, bool HasGeneralFiles = false);
 
 /// <summary>Auto-tag start dialog result.</summary>
 /// <param name="Options">Per-file options incl. scope and volume ids.</param>
 /// <param name="RememberVolumes">Store the volume ids for the folder/project (IVolumeAssignmentStore).</param>
 /// <param name="RememberSeriesTemplate">Store the series name template (<c>Options.SeriesNameTemplate</c>) for the folder/project (ISeriesTemplateStore).</param>
 /// <param name="MoveToLibrary">Switch "Nach Auto-Tag in Bibliothek verschieben" (plan 09 9.1): file the successfully tagged, ready files into the library.</param>
-public sealed record AutoTagStartResult(AutoTagOptions Options, bool RememberVolumes, bool RememberSeriesTemplate = false, bool MoveToLibrary = false);
+/// <param name="GeneralChoice">Choice for general files for this run only (plan 11 11.1; "comic", "manga", "field" or "" = do not move them).</param>
+public sealed record AutoTagStartResult(AutoTagOptions Options, bool RememberVolumes, bool RememberSeriesTemplate = false, bool MoveToLibrary = false, string GeneralChoice = "");
 
 /// <summary>Auto-tag review request (spec 09 §9): results with LowConfidence / MultipleMatches.</summary>
 /// <param name="Items">Results to review (path kept in each result).</param>

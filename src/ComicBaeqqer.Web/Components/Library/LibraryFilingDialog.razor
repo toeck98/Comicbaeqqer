@@ -55,6 +55,10 @@
                             <strong data-testid="filing-group-title">@group.Title</strong>
                             <span class="mud-text-secondary" style="font-size:0.8rem;">@group.SelectedCount von @group.Rows.Count</span>
                             <select aria-label="Kategorie der Serie" value="@group.Rows[0].Category" @onchange="e => SetCategory(group, e.Value?.ToString() ?? string.Empty)" data-testid="filing-group-category">
+                                @if (group.Rows.Any(r => r.Undecided))
+                                {
+                                    <option value="" selected="@(group.Rows[0].Category.Length == 0)">@LibraryFilingLogic.ChooseLibraryText</option>
+                                }
                                 @foreach (var category in LibraryFilingLogic.Categories(group.Rows[0].Category))
                                 {
                                     <option value="@category" selected="@(category == group.Rows[0].Category)">@LibraryFilingLogic.CategoryName(category)</option>
@@ -72,6 +76,18 @@
                                         <td title="@Display(row.Source)" style="max-width:260px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;" data-testid="filing-source">@Display(row.Source)</td>
                                         <td style="width:20px;">→</td>
                                         <td title="@(row.Target is null ? "" : Display(row.Target))" style="max-width:320px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;" data-testid="filing-target">@(row.Target is null ? "–" : Display(row.Target))</td>
+                                        <td data-testid="filing-library" style="width:130px;">
+                                            <select aria-label="Bibliothek dieser Datei" value="@row.Category" @onchange="e => SetRowCategory(row.Source, e.Value?.ToString() ?? string.Empty)" data-testid="filing-row-category" data-undecided="@row.Undecided">
+                                                @if (row.Undecided)
+                                                {
+                                                    <option value="" selected="true">@LibraryFilingLogic.ChooseLibraryText</option>
+                                                }
+                                                @foreach (var category in LibraryFilingLogic.Categories(row.Category))
+                                                {
+                                                    <option value="@category" selected="@(category == row.Category)">@LibraryFilingLogic.CategoryName(category)</option>
+                                                }
+                                            </select>
+                                        </td>
                                         <td data-testid="filing-status">
                                             @if (row.Error is not null)
                                             {
@@ -175,6 +191,7 @@
                 Template = _template,
                 RequiredFields = [.. FilingFields.All.Where(_required.Contains)],
                 CategoryOverrides = _categories.Count == 0 ? null : new Dictionary<string, string>(_categories),
+                GeneralChoice = Request.GeneralChoice,
             };
             var fresh = await Filing.PreviewAsync(Request.Paths, request, token);
             _preview = LibraryFilingLogic.Carry(fresh, _selection, _resolutions);
@@ -230,6 +247,22 @@
             _categories[row.Source] = category;
         }
 
+        await LoadAsync();
+    }
+
+    private async Task SetRowCategory(string source, string category)
+    {
+        if (category.Length == 0)
+        {
+            _categories.Remove(source);
+        }
+        else
+        {
+            _categories[source] = category;
+        }
+
+        // The library decides the target, readiness and conflicts: rebuild; an explicit choice makes an undecided row selectable.
+        _selection.Remove(source);
         await LoadAsync();
     }
 

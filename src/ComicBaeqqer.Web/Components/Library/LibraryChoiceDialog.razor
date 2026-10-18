@@ -1,0 +1,52 @@
+@* "In welche Bibliothek?" (package K2; docs/plans/11-download-kategorien-einrichtungshinweis.md section 11.1).
+   Opened through WorkspaceActions (IDialogService) only when general files are involved; parameter Request (LibraryChoiceRequest);
+   closes with MudDialog.Close(DialogResult.Ok<LibraryChoiceResult>(...)) or MudDialog.Cancel().
+   The question appears every time; "merken" only preselects it the next time. *@
+@using ComicBaeqqer.Tagging.Library
+
+<MudDialog>
+    <DialogContent>
+        <MudText Typo="Typo.body2" Class="mb-2" data-testid="choice-header">@LibraryChoiceLogic.Header(Request)</MudText>
+        <fieldset style="border:0;padding:0;margin:0;" data-testid="choice-options">
+            <legend class="mud-typography-subtitle2">In welche Bibliothek?</legend>
+            <label class="d-block"><input type="radio" name="library-choice" checked="@(_choice == GeneralLibraryChoices.Comic)" @onchange="() => _choice = GeneralLibraryChoices.Comic" data-testid="choice-comic" /> Comic-Bibliothek (alle Dateien dieser Gruppe)</label>
+            <label class="d-block"><input type="radio" name="library-choice" checked="@(_choice == GeneralLibraryChoices.Manga)" @onchange="() => _choice = GeneralLibraryChoices.Manga" data-testid="choice-manga" /> Manga-Bibliothek (alle Dateien dieser Gruppe)</label>
+            <label class="d-block"><input type="radio" name="library-choice" checked="@(_choice == GeneralLibraryChoices.ByField)" @onchange="() => _choice = GeneralLibraryChoices.ByField" data-testid="choice-field" /> Nach Feld „Manga“ automatisch zuordnen (ohne Angabe: Comic)</label>
+        </fieldset>
+        <label class="d-block mt-2"><input type="checkbox" checked="@_remember" @onchange="e => _remember = e.Value is true" data-testid="choice-remember" /> Auswahl für diesen Download-Ordner merken</label>
+        <MudText Typo="Typo.caption" Class="d-block mt-1">Das Merken wählt die Antwort nur vor; gefragt wird trotzdem jedes Mal.</MudText>
+    </DialogContent>
+    <DialogActions>
+        <MudButton OnClick="Cancel" data-testid="choice-cancel">Abbrechen</MudButton>
+        <MudButton Color="Color.Primary" Variant="Variant.Filled" Disabled="@(_choice.Length == 0)" OnClick="Ok" data-testid="choice-ok">Weiter</MudButton>
+    </DialogActions>
+</MudDialog>
+
+@code {
+    private string _choice = "";
+    private bool _remember;
+
+    /// <summary>Dialog instance (cascaded by MudBlazor).</summary>
+    [CascadingParameter]
+    private IMudDialogInstance MudDialog { get; set; } = default!;
+
+    /// <summary>Request (set by the opener).</summary>
+    [Parameter]
+    public LibraryChoiceRequest Request { get; set; } = default!;
+
+    protected override void OnInitialized()
+    {
+        _choice = GeneralLibraryChoices.Normalize(Request.Preselected);
+        _remember = Request.RememberPreselected;
+    }
+
+    private void Ok()
+    {
+        if (_choice.Length > 0)
+        {
+            MudDialog.Close(DialogResult.Ok(new LibraryChoiceResult(_choice, _remember)));
+        }
+    }
+
+    private void Cancel() => MudDialog.Cancel();
+}

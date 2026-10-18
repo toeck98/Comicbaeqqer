@@ -7,7 +7,8 @@ namespace ComicBaeqqer.Web.Components.Library;
 /// <summary>Request of the filing preview dialog ("In Bibliothek verschieben").</summary>
 /// <param name="Paths">Files to file (absolute paths).</param>
 /// <param name="Title">What is filed ("3 Dateien", "Serie Saga", "Projekt X").</param>
-public sealed record LibraryFilingRequest(IReadOnlyList<string> Paths, string Title);
+/// <param name="GeneralChoice">Answer of "In welche Bibliothek?" for general files (see <c>GeneralLibraryChoices</c>); default: by the Manga field.</param>
+public sealed record LibraryFilingRequest(IReadOnlyList<string> Paths, string Title, string GeneralChoice = GeneralLibraryChoices.ByField);
 
 /// <summary>Result of the filing preview dialog: exactly the approved rows plus the two switches.</summary>
 /// <param name="Preview">The approved preview (selection and conflict resolutions applied).</param>
@@ -49,6 +50,10 @@ public static class LibraryFilingLogic
         FilingWarnings.ReadOnlyTarget => "Ziel liegt in einer Nur-Lesen-Freigabe",
         FilingWarnings.NoTargetFolder => "Für diese Kategorie ist kein Zielordner festgelegt",
         FilingWarnings.AlreadyInPlace => "Liegt schon am Ziel",
+        FilingWarnings.LibraryUndecided => "Bibliothek wählen, sonst wird die Datei nicht verschoben",
+        FilingWarnings.FieldContradictsFolder => warning.Message.Contains("say manga", StringComparison.Ordinal)
+            ? "Metadaten sagen Manga, Ordner ist Comic"
+            : "Metadaten sagen Comic, Ordner ist Manga",
         _ => warning.Message,
     };
 
@@ -113,6 +118,7 @@ public static class LibraryFilingLogic
     {
         var selected = preview.Selected.ToList();
         var notReady = preview.Rows.Count(r => !r.Ready);
+        var undecided = preview.Rows.Count(r => r.Undecided);
         var skipped = selected.Count(r => r.Conflict != FilingConflict.None && r.Resolution == FilingResolution.Skip);
         var trashed = selected.Count(r => r.Resolution == FilingResolution.TrashSource);
         var filed = selected.Count - skipped - trashed;
@@ -121,6 +127,11 @@ public static class LibraryFilingLogic
         if (notReady > 0)
         {
             text += $", {notReady} nicht bereit";
+        }
+
+        if (undecided > 0)
+        {
+            text += $", {undecided} ohne Bibliothek (bitte wählen)";
         }
 
         if (conflicts > 0)
@@ -170,6 +181,9 @@ public static class LibraryFilingLogic
 
         return text + ".";
     }
+
+    /// <summary>Label of the empty option of an undecided row.</summary>
+    public const string ChooseLibraryText = "Bitte wählen";
 
     /// <summary>Category options of a row: every known category plus the row's own.</summary>
     public static IReadOnlyList<string> Categories(string? current) =>
