@@ -677,6 +677,21 @@ public sealed class LibraryFilingActionsTests : EditorWorkspaceTestBase
         Assert.Equal("In die Bibliothek verschoben: 1, nicht verschoben: 2.", result.Message);
     }
 
+    [Theory]
+    [InlineData("comic")]
+    [InlineData("manga")]
+    [InlineData("field")]
+    public async Task LibraryStepPassesTheChoiceForGeneralFilesToTheService(string choice)
+    {
+        var tagged = Tagged();
+        _filing.FileAfterTaggingAsync(default!, default!, default, default, default!).ReturnsForAnyArgs(Task.FromResult(new FilingAfterTagResult(tagged, 0, 0, null)));
+        var run = _actions.WithLibraryStep((_, _, _) => Task.FromResult(tagged), Workspace.CreateContext(), Guid.NewGuid(), enabled: true, generalChoice: choice);
+
+        await run(["/d/a.cbz"], new Progress<BatchProgress>(), Ct);
+
+        await _filing.Received(1).FileAfterTaggingAsync(tagged, Arg.Any<TaggingContext>(), Arg.Any<Guid?>(), Arg.Any<CancellationToken>(), choice);
+    }
+
     [Fact]
     public async Task LibraryStepKeepsTheTagResultWhenFilingFails()
     {

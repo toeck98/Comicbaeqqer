@@ -382,6 +382,104 @@ public sealed class AutoTagStartDialogTests : DialogTestBase
         Assert.True((await second)!.MoveToLibrary);
     }
 
+    // ---- plan 11 11.1: "Bibliothek für allgemeine Dateien" ----
+
+    private Task<AutoTagStartResult?> OpenWithGeneral(bool hasGeneralFiles)
+    {
+        var task = RealLauncher.ShowAutoTagStartAsync(new AutoTagStartRequest(3, "ComicRack", [FolderA], null, null, hasGeneralFiles));
+        WaitUntil(() => Assert.True(Has("start-ok")));
+        return task;
+    }
+
+    [Fact]
+    public async Task GeneralChoiceIsHiddenWithoutGeneralFilesEvenWithTheSwitchOn()
+    {
+        LibraryConfigured();
+        Settings.Library.MoveAfterAutoTag = true;
+        var task = OpenWithGeneral(hasGeneralFiles: false);
+
+        Assert.False(Has("general-choice"));
+        El("start-ok").Click();
+        Assert.Equal("", (await task)!.GeneralChoice);
+    }
+
+    [Fact]
+    public async Task GeneralChoiceIsHiddenWhileTheSwitchIsOff()
+    {
+        LibraryConfigured();
+        var task = OpenWithGeneral(hasGeneralFiles: true);
+
+        Assert.False(Has("general-choice"));
+        El("start-ok").Click();
+        Assert.Equal("", (await task)!.GeneralChoice);
+    }
+
+    [Fact]
+    public async Task GeneralChoiceAppearsWithTheSwitchAndGeneralFilesAndDefaultsToNotMoving()
+    {
+        LibraryConfigured();
+        var task = OpenWithGeneral(hasGeneralFiles: true);
+
+        El("opt-move-library").Change(true);
+
+        Assert.True(Has("general-choice"));
+        Assert.True(El("general-none").HasAttribute("checked"));
+        Assert.False(El("general-comic").HasAttribute("checked"));
+        El("start-ok").Click();
+        var result = (await task)!;
+        Assert.True(result.MoveToLibrary);
+        Assert.Equal("", result.GeneralChoice);
+    }
+
+    [Theory]
+    [InlineData("general-comic", "comic")]
+    [InlineData("general-manga", "manga")]
+    [InlineData("general-field", "field")]
+    public async Task GeneralChoiceIsReturnedForThisRun(string testId, string expected)
+    {
+        LibraryConfigured();
+        Settings.Library.MoveAfterAutoTag = true;
+        var task = OpenWithGeneral(hasGeneralFiles: true);
+
+        El(testId).Change(true);
+        El("start-ok").Click();
+
+        Assert.Equal(expected, (await task)!.GeneralChoice);
+    }
+
+    [Fact]
+    public async Task GeneralChoiceIsNotKeptForTheNextRun()
+    {
+        LibraryConfigured();
+        Settings.Library.MoveAfterAutoTag = true;
+        var first = OpenWithGeneral(hasGeneralFiles: true);
+        El("general-manga").Change(true);
+        El("start-ok").Click();
+        Assert.Equal("manga", (await first)!.GeneralChoice);
+
+        var second = OpenWithGeneral(hasGeneralFiles: true);
+
+        Assert.True(El("general-none").HasAttribute("checked"));
+        El("start-ok").Click();
+        Assert.Equal("", (await second)!.GeneralChoice);
+    }
+
+    [Fact]
+    public async Task SwitchingTheLibraryStepOffDropsTheGeneralChoice()
+    {
+        LibraryConfigured();
+        Settings.Library.MoveAfterAutoTag = true;
+        var task = OpenWithGeneral(hasGeneralFiles: true);
+        El("general-comic").Change(true);
+
+        El("opt-move-library").Change(false);
+        El("start-ok").Click();
+
+        var result = (await task)!;
+        Assert.False(result.MoveToLibrary);
+        Assert.Equal("", result.GeneralChoice);
+    }
+
     [Fact]
     public async Task MoveToLibrarySwitchIsDisabledAndOffWithoutATargetFolder()
     {
