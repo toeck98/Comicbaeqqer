@@ -101,6 +101,63 @@
   „Ablage nicht eingerichtet“ mit demselben Link. Das ist unaufdringlicher als das Banner und bleibt auch nach „Später“ sichtbar.
 * Die Aktionen „In Bibliothek verschieben“ zeigen weiterhin den Grund im Tooltip, jetzt mit Link-Hinweis „Einstellungen › Ablage“.
 
+## 11.3 Ablage-Art: Serienordner anlegen oder den ganzen Ordner mitnehmen
+
+**Heute:** Das Ziel ergibt sich nur aus der Ablage-Vorlage; Unterordner entstehen dabei zufällig, wenn die Vorlage einen Ordnerteil hat.
+Begleitdateien (nur Cover-Bilder und ähnliche) kann man optional mitnehmen. Ein **ganzer Ordner mit seinem gesamten Inhalt** lässt sich
+nicht ablegen.
+
+**Neu: Die Vorschau von „In Bibliothek verschieben“ fragt die Ablage-Art ab** (oben im Dialog, mit sofort aktualisierter Vorschau):
+
+| Ablage-Art | Wirkung |
+|---|---|
+| **Dateien einzeln ablegen** (Vorgabe bei Auswahl von Dateien) | Jede Datei wird nach der Ablage-Vorlage einsortiert. Dazu ein Schalter **„Serienordner im Zielordner anlegen“** (Vorgabe: an). |
+| **Ganzen Ordner mitnehmen** (Vorgabe bei „Serie fertig: Ordner in Bibliothek verschieben“) | Der komplette Quellordner mit **allem Inhalt** (Comics, Cover, `series.json`, Unterordner, sonstige Dateien) kommt als Ordner in die Bibliothek. |
+
+**Serienordner anlegen (Schalter an):**
+* Der Serienordner wird im Zielordner **bei Bedarf angelegt**; existiert er schon, wird **in den vorhandenen Ordner einsortiert**
+  (Zusammenführen, Vergleich ohne Beachtung der Groß-/Kleinschreibung).
+* Der Name kommt aus einer **Serienordner-Vorlage** (Einstellung, Standard `{series}`; Beispiele `{series} ({volume_start_year})` oder
+  `{publisher}/{series}`), mit denselben Variablen wie beim Umbenennen. Ungültige Zeichen und zu lange Namen werden wie beim Umbenennen
+  bereinigt bzw. gemeldet.
+* **Ähnliche vorhandene Ordner werden vorgeschlagen, nie automatisch benutzt:** Gibt es im Zielordner keinen Ordner gleichen Namens, aber
+  einen ähnlichen (z. B. „X-Men (1991)“ für „X-Men“, verglichen nach Normalisierung ohne Jahr, Sonderzeichen und Artikel), zeigt die
+  Vorschau „Ähnlicher Ordner vorhanden: …“ mit der Wahl *neu anlegen* oder *in den vorhandenen Ordner*.
+* Ist der Schalter **aus**, werden Dateien ohne eigenen Serienordner direkt im Zielordner (bzw. in dem Ordnerteil der Ablage-Vorlage)
+  abgelegt.
+
+**Ganzen Ordner mitnehmen:**
+* Welcher Ordner: bei „Serie fertig: Ordner …“ der gewählte Ordner. Bei einer Auswahl von Dateien, die alle im **selben Ordner** liegen,
+  wird der Ordner angeboten. Liegen sie in mehreren Ordnern, gilt es **je Ordner**. Ist nur ein Teil der Comics des Ordners ausgewählt,
+  fragt die Vorschau: *„Nur die ausgewählten Dateien“* oder *„Ganzen Ordner mitnehmen (n weitere Dateien, x MB)“*.
+* **Verschieben oder Kopieren:** Wahl im Dialog (*Verschieben* ist Vorgabe, *Kopieren* lässt die Quelle unverändert). Kopieren gleicht
+  Größe und Prüfsumme ab.
+* **Name des Ordners im Ziel:** *Unverändert übernehmen* (Vorgabe) oder *nach Serienordner-Vorlage umbenennen*.
+* **Inhalt wird zusammengefasst angezeigt:** Anzahl Comics, Anzahl sonstiger Dateien nach Typ (Bilder, Textdateien, Sonstiges), Unterordner,
+  Gesamtgröße. Optional lassen sich **Dateimuster ausschließen** (Einstellung, z. B. `*.nfo`, `Thumbs.db`, `*.url`); die Vorgabe schließt
+  nichts aus. Die Liste ist ausklappbar, einzelne Einträge sind abwählbar.
+* **Zusammenführen mit einem vorhandenen Ordner:** Existiert der Zielordner schon, wird zusammengeführt. Für jede Datei gilt die
+  Konfliktbehandlung aus Plan 9 (gleiche Datei = Dublette, andere Datei = überspringen, mit Zusatz „(1)“ behalten oder vorhandene in den
+  Papierkorb legen und ersetzen; Vorgabe überspringen).
+* **Comics im Ordner werden geprüft wie sonst:** Bereitschaft (Pflichtfelder) und Warnungen gelten für die enthaltenen Comics. Nicht
+  bereite Comics sind abwählbar; der Ordner wird dann **ohne** sie verschoben, und der Rest bleibt in der Quelle liegen. Das steht in der
+  Vorschau („3 von 24 Comics nicht bereit, bleiben in …“).
+* **Aufräumen:** Wurde verschoben und ist der Quellordner danach leer, wird er entfernt (Schalter wie bisher, Vorgabe an). Bleiben
+  abgewählte Dateien übrig, bleibt er bestehen.
+* **Rückgängig:** Verschieben geht über das Änderungsprotokoll zurück an den alten Ort. Beim Kopieren nimmt „Rückgängig“ die angelegten
+  Kopien wieder heraus (in den Papierkorb, nie endgültig löschen).
+* **Verschieben über Laufwerke und NAS:** wie bisher erst kopieren, prüfen, dann die Quelle entfernen; ein Fehler lässt die Quelle
+  unverändert. Der Fortschritt zeigt Dateien und Datenmenge, der Job ist abbrechbar.
+
+**Sicherheit:** Es wird nur innerhalb der konfigurierten Freigaben gelesen und geschrieben (Zielordner muss beschreibbar sein). Pfade
+werden normalisiert, `..`, Gerätenamen und zu lange Pfade werden abgelehnt, Symlinks nach außerhalb der Freigaben werden **nicht
+verfolgt** und in der Vorschau als „übersprungen“ gemeldet. Kann ein Ordner nicht vollständig gelesen werden (Zugriff verweigert), wird er
+nicht verschoben, sondern gemeldet.
+
+**Einstellungen (*Einstellungen → Ablage*):** Vorgabe der Ablage-Art je Einstieg (Dateien: einzeln; Ordner „Serie fertig“: ganzer Ordner),
+Schalter **„Serienordner im Zielordner anlegen“**, **Serienordner-Vorlage**, Ausschlussmuster, Vorgabe Verschieben/Kopieren, Schalter
+„Leere Quellordner entfernen“. Der bisherige Schalter „Begleitdateien mitnehmen“ bleibt für die Ablage *einzeln* bestehen.
+
 ## Technische Umsetzung
 
 * `LibraryFolderSetting` erhält `Category` (`general` | `comic` | `manga`; Standard `general`, unbekannte Werte → `general`).
@@ -111,6 +168,11 @@
 * `LibraryFilingService` bekommt eine Zuordnungsstufe `ResolveLibrary(file, choiceForGeneral)`: Reihenfolge Benutzerauswahl pro Datei →
   Kategorie des Download-Ordners (comic/manga) → Wahl für Allgemein (Comic/Manga/Nach Feld) → sonst „nicht entschieden“. Die Vorschau
   zeigt „nicht entschieden“ als Pflichtauswahl, solche Dateien werden nicht verschoben.
+* `LibraryFilingOptions` erhält `Mode` (`Files` | `WholeFolder`), `CreateSeriesFolder`, `SeriesFolderTemplate`, `FolderTransfer` (`Move` | `Copy`),
+  `RenameFolderByTemplate`, `ExcludePatterns`. `LibraryFilingService.PreviewAsync` bildet für `WholeFolder` einen **Ordnerplan**
+  (Comics mit Bereitschaft, Begleitdateien, Unterordner, ausgeschlossene und übersprungene Einträge, Größen); die Ausführung nutzt die
+  vorhandene Logik für verifiziertes Kopieren, Verschieben, Konflikte, Papierkorb und Änderungsprotokoll. Ähnliche Ordner im Ziel
+  werden über die vorhandene Normalisierung (`UnicodeText.NormFold`, ohne Jahr und Artikel) gesucht, nur als Vorschlag.
 * Neue Dialoge: *„In welche Bibliothek?“* (nur wenn Allgemein-Dateien dabei sind) und die Pflichtauswahl im Auto-Tag-Dialog.
 * `SetupHintService` (Web, Scoped) berechnet aus Freigaben und `LibrarySettings` den aktuellen Hinweis mit Zustandsschlüssel; Banner-
   Komponente `LibrarySetupBanner` im Explorer und in der Projektansicht, Zeile im Baum, Deep Link auf den Tab „Ablage“.
@@ -124,9 +186,10 @@
 |---|---|---|
 | K1 | Kategorie je Download-Ordner (Modell, Migration, Prüfung, Tab „Ablage“), **Rollensymbole statt Ordnersymbol** (Baum, Liste, Breadcrumb, Ordner-Dialog, Tooltips, `aria-label`; ersetzt die Symbole hinter dem Namen aus Plan 9), Einrichtungshinweis (Banner im Explorer und in der Projektansicht, Zeile im Baum, „Nicht mehr anzeigen“) | – |
 | K2 | Zuordnung der Bibliothek beim Verschieben (Kategorie des Ordners, Rückfrage bei Allgemein, gemischte Auswahl, Warnung bei Abweichung zum Feld „Manga“), Pflichtauswahl im Auto-Tag-Dialog, Auto-Verschieben aus Comic/Manga-Ordnern | K1 |
-| R10 | Review und Browsertest (Comic-/Manga-/Allgemein-Ordner, gemischte Auswahl, Hinweiszustände, Auto-Tag mit Verschieben) | K1, K2 |
+| K3 | Ablage-Art im Verschieben-Dialog: Serienordner anlegen (Vorlage, ähnliche Ordner vorschlagen), ganzen Ordner mitnehmen (Verschieben/Kopieren, Inhaltsübersicht, Ausschlussmuster, Zusammenführen, Rückgängig), Einstellungen | K2 |
+| R10 | Review und Browsertest (Comic-/Manga-/Allgemein-Ordner, gemischte Auswahl, Hinweiszustände, Auto-Tag mit Verschieben, Serienordner, ganzer Ordner, NAS-Pfade) | K1, K2, K3 |
 
-Drei Runden mit einem bzw. zwei Agenten; K1 und K2 hängen voneinander ab und laufen nacheinander.
+Vier Runden mit je einem Agenten; K1, K2 und K3 bauen aufeinander auf, R10 prüft alles.
 
 ## Annahmen, die du ändern kannst
 
@@ -135,3 +198,6 @@ Drei Runden mit einem bzw. zwei Agenten; K1 und K2 hängen voneinander ab und la
 3. Ordner in verschachtelten Download-Ordnern: der **tiefer liegende** gilt.
 4. Abweichung Feld/Ordner wird **gewarnt, nicht blockiert**.
 5. Der Einrichtungshinweis lässt sich dauerhaft ausblenden, kommt aber zurück, wenn sich der Zustand ändert.
+6. Bei Dateiauswahl ist die Vorgabe „einzeln ablegen mit Serienordner“, bei „Serie fertig: Ordner“ ist es „ganzen Ordner mitnehmen“ (Verschieben).
+7. Ähnliche Ordner im Ziel werden nur vorgeschlagen, nie ungefragt zusammengeführt.
+8. Beim Mitnehmen eines ganzen Ordners werden **keine** Dateitypen ausgeschlossen, solange du keine Ausschlussmuster einträgst.

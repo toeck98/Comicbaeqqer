@@ -189,4 +189,5 @@ Die Paketzahl ist eine Schätzung und wird nach dem Pilot (P1) angepasst.
 |---|---|---|
 | K1 | Kategorie je Download-Ordner, Prüfung, Tab „Ablage“, Rollensymbole statt Ordnersymbol, Einrichtungshinweis (Plan 11.1/11.2) | offen |
 | K2 | Bibliothek-Zuordnung beim Verschieben, Rückfrage bei Allgemein, Pflichtauswahl im Auto-Tag (Plan 11.1) | offen |
+| K3 | Ablage-Art: Serienordner anlegen, ganzen Ordner mitnehmen (Plan 11.3) | offen |
 | R10 | Review Plan 11 mit Browsertest | offen |
