@@ -38,7 +38,7 @@ public sealed partial class LibraryFilingService(
     private static readonly string[] CompanionImageExtensions = [".jpg", ".jpeg", ".png", ".webp"];
     private static readonly string[] ComicExtensions = [".cbz", ".zip", ".cbr", ".rar", ".cb7", ".7z", ".cbt", ".tar"];
 
-    private readonly IFilingIo _io = io ?? new FilingIo();
+    private readonly FilingSupport _support = new(policy, fileOperations, locks, events, io ?? new FilingIo(), changeLog);
 
     // ---------------------------------------------------------------------------------------------------- preview
 
@@ -515,7 +515,7 @@ public sealed partial class LibraryFilingService(
         return new FilingRunResult(batch, jobId, removed, companions) { Folders = summaries };
     }
 
-    private static StringComparer PathComparer => OperatingSystem.IsWindows() || OperatingSystem.IsMacOS() ? StringComparer.OrdinalIgnoreCase : StringComparer.Ordinal;
+    private static StringComparer PathComparer => FilingSupport.PathComparer;
 
     private async Task<FileResult> FileOneAsync(FilingRow row, FilingRunOptions options, Guid jobId, CancellationToken cancellationToken)
     {
@@ -609,7 +609,7 @@ public sealed partial class LibraryFilingService(
         {
             try
             {
-                var (final, copied) = await TransferAsync(path, desired, keepBoth, cancellationToken).ConfigureAwait(false);
+                var (final, copied) = await _support.TransferAsync(path, desired, keepBoth, cancellationToken).ConfigureAwait(false);
                 events.Publish(new FileEvent(FileEventKind.Moved, path, final));
                 var finalDetail = !string.Equals(final, desired, StringComparison.Ordinal) ? "conflict-renamed" : detail;
                 var how = copied ? "copied, verified and removed" : "moved";
@@ -627,119 +627,6 @@ public sealed partial class LibraryFilingService(
                     : FileResult.Fail(path, OperationStatus.WriteFailed, $"Cannot file '{path}' to '{desired}', the source was left untouched: {ex.Message}");
             }
         }, cancellationToken).ConfigureAwait(false);
-    }
-
-    /// <summary>Moves or copy-verify-removes. Returns the final path and whether the copy route was used.</summary>
-    private async Task<(string FinalPath, bool Copied)> TransferAsync(string source, string desired, bool keepBoth, CancellationToken cancellationToken)
-    {
-        var isDirectory = Directory.Exists(source);
-        var sameVolume = _io.IsSameVolume(source, desired);
-        if (sameVolume || isDirectory)
-        {
-            try
-            {
-                var moved = await fileOperations.MoveAsync(source, desired, keepBoth ? ConflictPolicy.CreateUnique : ConflictPolicy.Fail, cancellationToken).ConfigureAwait(false);
-                return (moved.FinalPath, !sameVolume);
-            }
-            catch (IOException ex) when (!isDirectory && File.Exists(source) && !ex.Message.Contains("conflict", StringComparison.OrdinalIgnoreCase) && !File.Exists(desired))
-            {
-                // Same "volume" by name, but the operating system refused (e.g. another mount): take the verified copy route.
-            }
-        }
-
-        var final = await CopyVerifyRemoveAsync(source, desired, keepBoth, cancellationToken).ConfigureAwait(false);
-        return (final, true);
-    }
-
-    private async Task<string> CopyVerifyRemoveAsync(string source, string desired, bool keepBoth, CancellationToken cancellationToken)
-    {
-        var sourceFull = policy.EnsureAllowed(source, FileAccessKind.Delete);
-        var claimed = await CopyVerifiedAsync(sourceFull, desired, keepBoth, cancellationToken).ConfigureAwait(false);
-        try
-        {
-            await fileOperations.DeleteAsync(sourceFull, recursiveDirectory: false, cancellationToken).ConfigureAwait(false);
-        }
-        catch
-        {
-            // The source could not be removed: take the copy back so that exactly one file exists.
-            TryDelete(claimed);
-            throw;
-        }
-
-        return claimed;
-    }
-
-    /// <summary>Copies next to the target under a temporary name, verifies size and SHA-256, then claims the name. The source is not touched.</summary>
-    private async Task<string> CopyVerifiedAsync(string sourceFull, string desired, bool keepBoth, CancellationToken cancellationToken)
-    {
-        var target = policy.EnsureAllowed(desired, FileAccessKind.Create);
-        var directory = Path.GetDirectoryName(target)!;
-        Directory.CreateDirectory(directory);
-        var temp = policy.EnsureAllowed(Path.Combine(directory, "." + Path.GetFileName(target) + "." + Guid.NewGuid().ToString("N") + ".tmp"), FileAccessKind.Create);
-        try
-        {
-            await _io.CopyFileAsync(sourceFull, temp, cancellationToken).ConfigureAwait(false);
-            await VerifyCopyAsync(sourceFull, temp, cancellationToken).ConfigureAwait(false);
-            return Claim(temp, target, keepBoth);
-        }
-        finally
-        {
-            TryDelete(temp);
-        }
-    }
-
-    private static async Task VerifyCopyAsync(string source, string copy, CancellationToken cancellationToken)
-    {
-        if (new FileInfo(source).Length != new FileInfo(copy).Length)
-        {
-            throw new IOException($"The copy of '{source}' failed verification (size mismatch)");
-        }
-
-        var expected = await FileHashing.ComputeAsync(source, HashAlgorithm, cancellationToken).ConfigureAwait(false);
-        var actual = await FileHashing.ComputeAsync(copy, HashAlgorithm, cancellationToken).ConfigureAwait(false);
-        if (expected is null || expected != actual)
-        {
-            throw new IOException($"The copy of '{source}' failed verification (checksum mismatch)");
-        }
-    }
-
-    private string Claim(string temp, string target, bool keepBoth)
-    {
-        var candidate = target;
-        for (var attempt = 0; attempt < 10_000; attempt++)
-        {
-            try
-            {
-                File.Move(temp, candidate, overwrite: false);
-                return candidate;
-            }
-            catch (IOException) when (File.Exists(candidate) || Directory.Exists(candidate))
-            {
-                if (!keepBoth)
-                {
-                    throw new IOException($"Target already exists (conflict): '{candidate}'");
-                }
-
-                candidate = policy.EnsureAllowed(fileOperations.GetUniquePath(target), FileAccessKind.Create);
-            }
-        }
-
-        throw new IOException($"No free file name found for '{target}'");
-    }
-
-    private static void TryDelete(string? path)
-    {
-        try
-        {
-            if (path is not null && File.Exists(path))
-            {
-                File.Delete(path);
-            }
-        }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
-        {
-            // best effort
-        }
     }
 
     // ------------------------------------------------------------------------------------------------- trash
@@ -844,14 +731,14 @@ public sealed partial class LibraryFilingService(
                 {
                     // Other comics still need the file in the download folder: copy it.
                     policy.EnsureAllowed(target, FileAccessKind.Create);
-                    await _io.CopyFileAsync(file, target, cancellationToken).ConfigureAwait(false);
+                    await _support.Io.CopyFileAsync(file, target, cancellationToken).ConfigureAwait(false);
                     taken.Add(target);
                     continue;
                 }
 
                 var result = await changeLog.RecordMoveAsync(file, ChangeAction.MoveToLibrary, async () =>
                 {
-                    var (final, _) = await TransferAsync(file, target, keepBoth: false, cancellationToken).ConfigureAwait(false);
+                    var (final, _) = await _support.TransferAsync(file, target, keepBoth: false, cancellationToken).ConfigureAwait(false);
                     return FileResult.Ok(file, $"Companion file '{file}' moved to '{final}'") with { NewPath = final };
                 }, cancellationToken).ConfigureAwait(false);
                 if (result.Status == OperationStatus.Success && result.NewPath is not null)
@@ -872,39 +759,13 @@ public sealed partial class LibraryFilingService(
         return taken;
     }
 
-    private async Task<List<string>> RemoveEmptyFoldersAsync(string startDirectory, LibraryFolderMap map, CancellationToken cancellationToken)
-    {
-        var removed = new List<string>();
-        var directory = startDirectory;
-        while (!string.IsNullOrEmpty(directory))
+    // Removes the emptied folder and its empty parents inside the download area; never a configured folder (or a share root).
+    private Task<List<string>> RemoveEmptyFoldersAsync(string startDirectory, LibraryFolderMap map, CancellationToken cancellationToken) =>
+        _support.RemoveEmptyFoldersUpwardsAsync(startDirectory, directory =>
         {
-            cancellationToken.ThrowIfCancellationRequested();
             var location = policy.ToLocation(directory);
-            if (location is null || !map.IsInDownloadArea(location) || map.Classify(location).Kind != LibraryFolderKind.None)
-            {
-                break; // never leave the download area and never remove a configured folder
-            }
-
-            if (!Directory.Exists(directory) || Directory.EnumerateFileSystemEntries(directory).Any())
-            {
-                break;
-            }
-
-            try
-            {
-                await fileOperations.DeleteAsync(directory, recursiveDirectory: false, cancellationToken).ConfigureAwait(false);
-            }
-            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ComicBaeqqerException)
-            {
-                break;
-            }
-
-            removed.Add(directory);
-            directory = Path.GetDirectoryName(directory);
-        }
-
-        return removed;
-    }
+            return location is not null && map.IsInDownloadArea(location) && map.Classify(location).Kind == LibraryFolderKind.None;
+        }, cancellationToken);
 
     // ------------------------------------------------------------------------------------------------------ undo
 
@@ -965,9 +826,7 @@ public sealed partial class LibraryFilingService(
                 continue;
             }
 
-            var from = entry.After is null ? null : changeLog.ToFullPath(entry.After);
-            var to = changeLog.ToFullPath(entry.Before);
-            var label = from ?? entry.After?.Path ?? "?";
+            var label = (entry.After is null ? null : changeLog.ToFullPath(entry.After)) ?? entry.After?.Path ?? "?";
             if (cancelled || cancellationToken.IsCancellationRequested)
             {
                 cancelled = true;
@@ -975,48 +834,14 @@ public sealed partial class LibraryFilingService(
                 continue;
             }
 
-            if (from is null || to is null)
-            {
-                results.Add(OfflineBatchRunner.Skipped(label, $"'{label}' cannot be moved back: the share is unknown", "unknown-share"));
-                continue;
-            }
-
-            if (!File.Exists(from) && !Directory.Exists(from))
-            {
-                results.Add(OfflineBatchRunner.Skipped(from, $"'{from}' cannot be moved back: it no longer exists", "missing"));
-                continue;
-            }
-
-            if (File.Exists(to) || Directory.Exists(to))
-            {
-                results.Add(OfflineBatchRunner.Skipped(from, $"'{from}' was not moved back: '{to}' is occupied", "conflict"));
-                continue;
-            }
-
             try
             {
-                await using var sourceLock = await locks.AcquireAsync(Path.GetFullPath(from), cancellationToken).ConfigureAwait(false);
-                var result = await changeLog.RecordMoveAsync(from, ChangeAction.Restore, async () =>
-                {
-                    var moved = await fileOperations.MoveAsync(from, to, ConflictPolicy.Fail, cancellationToken).ConfigureAwait(false);
-                    events.Publish(new FileEvent(FileEventKind.Moved, from, moved.FinalPath));
-                    return FileResult.Ok(from, $"Moved '{from}' back to '{moved.FinalPath}'") with { NewPath = moved.FinalPath };
-                }, cancellationToken).ConfigureAwait(false);
-                if (result.Status == OperationStatus.Success)
-                {
-                    await changeLog.MarkRevertedAsync([entry.Id], CancellationToken.None).ConfigureAwait(false);
-                }
-
-                results.Add(result);
+                results.Add(await _support.MoveBackAsync(entry, cancellationToken).ConfigureAwait(false));
             }
             catch (OperationCanceledException)
             {
                 cancelled = true;
-                results.Add(FileResult.Fail(from, OperationStatus.Cancelled, $"Cancelled while '{from}' was moved back"));
-            }
-            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ComicBaeqqerException)
-            {
-                results.Add(FileResult.Fail(from, OperationStatus.WriteFailed, $"Cannot move '{from}' back to '{to}': {ex.Message}"));
+                results.Add(FileResult.Fail(label, OperationStatus.Cancelled, $"Cancelled while '{label}' was moved back"));
             }
         }
 

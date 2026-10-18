@@ -25,37 +25,15 @@ public sealed partial class LibraryFilingService
     private static readonly string[] ImageExtensions = [".jpg", ".jpeg", ".png", ".webp", ".gif", ".bmp", ".tif", ".tiff", ".avif", ".jxl"];
     private static readonly string[] TextExtensions = [".txt", ".nfo", ".json", ".xml", ".md", ".url", ".cbl", ".csv", ".log", ".html", ".htm", ".yml", ".yaml", ".ini"];
     private static readonly string[] DeviceNames = ["CON", "PRN", "AUX", "NUL", "CLOCK$", "COM1", "COM2", "COM3", "COM4", "COM5", "COM6", "COM7", "COM8", "COM9", "LPT1", "LPT2", "LPT3", "LPT4", "LPT5", "LPT6", "LPT7", "LPT8", "LPT9"];
-    private static readonly string[] Articles = ["the", "a", "an", "der", "die", "das", "ein", "eine", "le", "la", "les", "el", "los", "las", "il", "lo", "l"];
-    private static readonly Regex YearGroup = new(@"[\(\[\{]\s*(?:19|20)\d{2}(?:\s*[-–]\s*(?:(?:19|20)\d{2})?)?\s*[\)\]\}]", RegexOptions.Compiled | RegexOptions.CultureInvariant);
-    private static readonly Regex BareYear = new(@"\b(?:19|20)\d{2}\b", RegexOptions.Compiled | RegexOptions.CultureInvariant);
 
     // ------------------------------------------------------------------------------------------ shared preview state
 
     private sealed class PreviewState
     {
-        private readonly Dictionary<string, string[]> _directories = new(PathComparer);
         private readonly Dictionary<string, SimilarAcc> _similar = new(PathComparer);
 
-        public string[] DirectoriesIn(string folder)
-        {
-            if (_directories.TryGetValue(folder, out var cached))
-            {
-                return cached;
-            }
-
-            string[] names;
-            try
-            {
-                names = Directory.Exists(folder) ? [.. Directory.EnumerateDirectories(folder).Select(d => Path.GetFileName(d)).Order(StringComparer.Ordinal)] : [];
-            }
-            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
-            {
-                names = [];
-            }
-
-            _directories[folder] = names;
-            return names;
-        }
+        /// <summary>The cached folder matching of this preview.</summary>
+        public FolderNameMatcher Folders { get; } = new();
 
         public void AddSimilar(string proposed, IReadOnlyList<string> existing, int files)
         {
@@ -150,35 +128,12 @@ public sealed partial class LibraryFilingService
         return (string.Join('/', parts), similar);
     }
 
-    private static string? FindFolder(PreviewState state, string parent, string name)
-    {
-        var names = state.DirectoriesIn(parent);
-        var exact = names.FirstOrDefault(n => string.Equals(n, name, StringComparison.Ordinal));
-        return exact ?? names.FirstOrDefault(n => string.Equals(n, name, StringComparison.OrdinalIgnoreCase));
-    }
+    private static string? FindFolder(PreviewState state, string parent, string name) => state.Folders.FindExisting(parent, name);
 
-    private static List<string> FindSimilar(PreviewState state, string parent, string name)
-    {
-        var key = SimilarKey(name);
-        if (key.Length == 0)
-        {
-            return [];
-        }
+    private static List<string> FindSimilar(PreviewState state, string parent, string name) => state.Folders.FindSimilar(parent, name);
 
-        return [.. state.DirectoriesIn(parent).Where(n => !string.Equals(n, name, StringComparison.OrdinalIgnoreCase) && SimilarKey(n) == key)];
-    }
-
-    /// <summary>
-    /// Comparison key of folder names for the similar-folder suggestion: year groups and bare years removed, special characters and case
-    /// ignored (<see cref="UnicodeText.NormalizeForSearch"/>), articles removed ("The Walking Dead (2010)" ~ "Walking Dead").
-    /// </summary>
-    internal static string SimilarKey(string name)
-    {
-        var text = YearGroup.Replace(name ?? "", " ");
-        text = BareYear.Replace(text, " ");
-        var words = UnicodeText.NormalizeForSearch(text).Split(' ', StringSplitOptions.RemoveEmptyEntries).Where(w => !Articles.Contains(w, StringComparer.Ordinal));
-        return string.Join(' ', words);
-    }
+    /// <summary>Comparison key of folder names for the similar-folder suggestion (see <see cref="FolderNameMatcher.SimilarKey"/>).</summary>
+    internal static string SimilarKey(string name) => FolderNameMatcher.SimilarKey(name);
 
     // ----------------------------------------------------------------------------------------------- folder planning
 
@@ -293,7 +248,7 @@ public sealed partial class LibraryFilingService
         IReadOnlyList<string> entries;
         try
         {
-            entries = _io.ListEntries(folder);
+            entries = _support.Io.ListEntries(folder);
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
@@ -320,7 +275,7 @@ public sealed partial class LibraryFilingService
             }
 
             var isDirectory = Directory.Exists(full);
-            if (_io.IsLink(full))
+            if (_support.Io.IsLink(full))
             {
                 walk.Skipped.Add(new FolderSkipped(relative, FolderSkipCodes.Link, "A link is never followed (it may lead out of the shares)."));
                 if (!isDirectory)
@@ -411,7 +366,7 @@ public sealed partial class LibraryFilingService
             return Fail("The folder already lies in the library");
         }
 
-        if (_io.IsLink(folder))
+        if (_support.Io.IsLink(folder))
         {
             return Fail("The folder is a link and is not followed");
         }
@@ -599,7 +554,7 @@ public sealed partial class LibraryFilingService
         }
 
         var exists = Directory.Exists(targetFull);
-        if (exists && _io.IsLink(targetFull))
+        if (exists && _support.Io.IsLink(targetFull))
         {
             return Base() with { Selected = false, Error = "The target folder is a link and is not followed" };
         }
@@ -752,7 +707,7 @@ public sealed partial class LibraryFilingService
 
             try
             {
-                var final = await CopyVerifiedAsync(policy.EnsureAllowed(source, FileAccessKind.Read), desired, keepBoth, cancellationToken).ConfigureAwait(false);
+                var final = await _support.CopyVerifiedAsync(policy.EnsureAllowed(source, FileAccessKind.Read), desired, keepBoth, cancellationToken).ConfigureAwait(false);
                 if (handle is not null)
                 {
                     await changeLog!.CompleteAsync(handle, new ChangeLogCompletion { PathAfter = final, Message = CopyMarker + source }, CancellationToken.None).ConfigureAwait(false);
@@ -914,23 +869,7 @@ public sealed partial class LibraryFilingService
         return removed;
     }
 
-    private async Task<bool> TryDeleteEmptyDirectoryAsync(string directory, CancellationToken cancellationToken)
-    {
-        try
-        {
-            if (!Directory.Exists(directory) || Directory.EnumerateFileSystemEntries(directory).Any())
-            {
-                return false;
-            }
-
-            await fileOperations.DeleteAsync(directory, recursiveDirectory: false, cancellationToken).ConfigureAwait(false);
-            return true;
-        }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ComicBaeqqerException)
-        {
-            return false;
-        }
-    }
+    private Task<bool> TryDeleteEmptyDirectoryAsync(string directory, CancellationToken cancellationToken) => _support.TryDeleteEmptyDirectoryAsync(directory, cancellationToken);
 
     // ------------------------------------------------------------------------------------------------- undo of copies
 
