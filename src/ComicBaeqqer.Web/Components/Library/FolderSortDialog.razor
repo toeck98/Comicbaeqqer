@@ -1,0 +1,405 @@
+@* In Ordner einsortieren (docs/plans/14-nach-tags-einsortieren.md section 14.2, package S2), built like RenamePreviewDialog.
+   Opened through WorkspaceActions (IDialogService); parameter Request (FolderSortDialogRequest); closes with
+   MudDialog.Close(DialogResult.Ok<FolderSortDialogResult>(...)) or MudDialog.Cancel().
+   Folder template (live preview, "als Standard speichern"), base folder (rule / own folder / chosen folder), "Dabei auch umbenennen",
+   "Leere Ordner entfernen"; table source -> target with status, conflict choice and similar-folder choice per row, "neu" marker,
+   optional grouping by target folder, summary. Every choice except a check box builds the preview again (IFolderSortService.PreviewAsync). *@
+@using ComicBaeqqer.Tagging.Sorting
+@inject IFolderSortService Sorting
+@inject IWorkspace Workspace
+@inject ISettingsStore SettingsStore
+@inject IFileAccessPolicy Policy
+@inject IDialogLauncher Dialogs
+@inject ILogger<FolderSortDialog> Logger
+@implements IDisposable
+
+<MudDialog>
+    <DialogContent>
+        <MudText Typo="Typo.body2" Class="mb-2" data-testid="sort-header">@Request.Title nach ihren Tags in Ordner einsortieren. Der Dateiname bleibt gleich, die Datei kommt in den Ordner aus der Vorlage unterhalb des Basisordners.</MudText>
+
+        <div class="d-flex align-center mb-1" style="gap:8px;flex-wrap:wrap;">
+            <label for="sort-template">Ordnervorlage:</label>
+            <input id="sort-template" type="text" style="flex:1;min-width:260px;padding:4px;" value="@_template" @onchange="OnTemplateChanged" aria-label="Ordnervorlage" data-testid="sort-template" />
+            <MudButton Size="Size.Small" Variant="Variant.Text" OnClick="SaveTemplateAsync" Disabled="@(_savingTemplate || _template.Trim() == _savedTemplate)" data-testid="sort-template-save">Als Standard speichern</MudButton>
+        </div>
+        <MudText Typo="Typo.caption" Class="d-block mb-2">Gleiche Vorlagensprache wie beim Umbenennen, mehrere Ebenen mit „/“, z. B. {publisher}/{series} ({volume}).</MudText>
+        @if (_templateMessage is not null)
+        {
+            <MudText Typo="Typo.caption" Class="d-block mb-2" Color="@(_templateMessageIsError ? Color.Error : Color.Success)" data-testid="sort-template-message">@_templateMessage</MudText>
+        }
+
+        <fieldset style="border:1px solid var(--mud-palette-lines-default);padding:6px;margin-bottom:8px;" data-testid="sort-base">
+            <legend>Basisordner (wohin einsortiert wird)</legend>
+            <label class="d-block"><input type="radio" name="sort-base" checked="@(_base == FolderSortBase.Auto)" @onchange="() => SetBaseAsync(FolderSortBase.Auto)" data-testid="sort-base-auto" /> Automatisch: Download-Ordner, sonst Zielordner der Bibliothek, sonst Ordner der Datei</label>
+            <label class="d-block"><input type="radio" name="sort-base" checked="@(_base == FolderSortBase.OwnFolder)" @onchange="() => SetBaseAsync(FolderSortBase.OwnFolder)" data-testid="sort-base-own" /> Ordner der jeweiligen Datei</label>
+            <div class="d-flex align-center" style="gap:8px;flex-wrap:wrap;">
+                <label><input type="radio" name="sort-base" checked="@(_base == FolderSortBase.Custom)" @onchange="() => SetBaseAsync(FolderSortBase.Custom)" data-testid="sort-base-custom" /> Anderen Ordner wählen …</label>
+                @if (_customDisplay is not null)
+                {
+                    <span data-testid="sort-base-folder">@_customDisplay</span>
+                }
+                @if (_base == FolderSortBase.Custom)
+                {
+                    <MudButton Size="Size.Small" Variant="Variant.Text" OnClick="PickBaseAsync" data-testid="sort-base-pick">Ordner wählen …</MudButton>
+                }
+            </div>
+            @if (_baseError is not null)
+            {
+                <div style="color:var(--mud-palette-error);" data-testid="sort-base-error">@_baseError</div>
+            }
+        </fieldset>
+
+        <div class="mb-2">
+            <label class="d-block"><input type="checkbox" checked="@_alsoRename" @onchange="e => SetAlsoRenameAsync(e.Value is true)" data-testid="sort-also-rename" /> Dabei auch umbenennen (Vorlage aus Einstellungen › Umbenennen)</label>
+            <label class="d-block"><input type="checkbox" checked="@_removeEmpty" @onchange="e => _removeEmpty = e.Value is true" data-testid="sort-remove-empty" /> Leere Ordner am alten Ort entfernen</label>
+            <label class="d-block"><input type="checkbox" checked="@_grouped" @onchange="e => _grouped = e.Value is true" data-testid="sort-group" /> Nach Zielordner gruppieren</label>
+        </div>
+
+        @if (_loading)
+        {
+            <MudProgressLinear Indeterminate="true" Class="mb-2" data-testid="sort-loading" />
+        }
+
+        @if (_plan?.TemplateError is { } templateError)
+        {
+            <MudAlert Severity="Severity.Error" Class="mb-2" data-testid="sort-template-error">Die Ordnervorlage ist ungültig: @templateError</MudAlert>
+        }
+
+        @if (_loadError is not null)
+        {
+            <MudAlert Severity="Severity.Error" Class="mb-2" data-testid="sort-load-error">Die Vorschau konnte nicht erstellt werden: @_loadError</MudAlert>
+        }
+
+        @if (_plan is { Rows.Count: > 0 } plan)
+        {
+            <div style="max-height:50vh;overflow:auto;">
+                <table style="width:100%;border-collapse:collapse;font-size:0.85rem;" data-testid="sort-table">
+                    <thead>
+                        <tr style="text-align:left;">
+                            <th style="width:24px;"></th>
+                            <th>Bisheriger Ort</th>
+                            <th style="width:20px;"></th>
+                            <th>Neuer Ort</th>
+                            <th>Status</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @if (_grouped)
+                        {
+                            foreach (var group in FolderSortLogic.Group(plan))
+                            {
+                                <tr data-testid="sort-group-row" data-folder="@group.Folder">
+                                    <td colspan="5" style="padding-top:6px;">
+                                        <strong data-testid="sort-group-title" title="@(group.Folder is null ? "" : Display(group.Folder))">@(group.Folder is null ? "(kein Zielordner)" : Display(group.Folder))</strong>
+                                        @if (group.IsNew)
+                                        {
+                                            <span class="ml-1" style="@NewStyle" data-testid="sort-group-new">neu</span>
+                                        }
+                                        <span class="mud-text-secondary ml-2" style="font-size:0.8rem;">@FolderSortLogic.Files(group.Rows.Count)</span>
+                                    </td>
+                                </tr>
+                                foreach (var row in group.Rows)
+                                {
+                                    @RowTemplate(row)
+                                }
+                            }
+                        }
+                        else
+                        {
+                            foreach (var row in plan.Rows)
+                            {
+                                @RowTemplate(row)
+                            }
+                        }
+                    </tbody>
+                </table>
+            </div>
+            <MudText Typo="Typo.caption" Class="d-block mt-2" data-testid="sort-summary">@FolderSortText.PreviewSummary(plan)</MudText>
+        }
+        else if (!_loading && _loadError is null && _plan is not null)
+        {
+            <MudText Typo="Typo.body2" data-testid="sort-empty">Es sind keine Dateien zum Einsortieren vorhanden.</MudText>
+        }
+    </DialogContent>
+    <DialogActions>
+        <MudButton OnClick="Cancel" data-testid="sort-cancel">Abbrechen</MudButton>
+        <MudButton Color="Color.Primary" Variant="Variant.Filled" Disabled="@(!CanRun)" OnClick="Ok" data-testid="sort-ok">Einsortieren</MudButton>
+    </DialogActions>
+</MudDialog>
+
+@code {
+    private const string NewStyle = "font-size:0.75rem;padding:0 4px;border-radius:4px;background:var(--mud-palette-success-lighten,#c8e6c9);color:var(--mud-palette-success-darken,#1b5e20);";
+    private readonly Dictionary<string, bool> _selection = new(StringComparer.Ordinal);
+    private readonly Dictionary<string, FolderSortConflictChoice> _conflicts = new(StringComparer.Ordinal);
+    private readonly Dictionary<string, string> _similar = new(StringComparer.Ordinal);
+    private FolderSortPlan? _plan;
+    private string _template = "";
+    private string _savedTemplate = "";
+    private FolderSortBase _base = FolderSortBase.Auto;
+    private string? _customFolder;
+    private string? _customDisplay;
+    private string? _baseError;
+    private bool _alsoRename;
+    private bool _removeEmpty = true;
+    private bool _grouped;
+    private bool _loading;
+    private bool _savingTemplate;
+    private string? _loadError;
+    private string? _templateMessage;
+    private bool _templateMessageIsError;
+    private CancellationTokenSource? _cts;
+
+    /// <summary>Dialog instance (cascaded by MudBlazor).</summary>
+    [CascadingParameter]
+    private IMudDialogInstance MudDialog { get; set; } = default!;
+
+    /// <summary>Request (set by the opener).</summary>
+    [Parameter]
+    public FolderSortDialogRequest Request { get; set; } = default!;
+
+    private bool CanRun => !_loading && _loadError is null && _plan is { TemplateError: null } plan && plan.MovingCount > 0;
+
+    protected override async Task OnInitializedAsync()
+    {
+        var settings = SettingsStore.Current;
+        _template = settings.FolderSort.EffectiveTemplate(settings.Library);
+        _savedTemplate = _template;
+        _removeEmpty = settings.FolderSort.RemoveEmptyFolders;
+        await LoadAsync();
+    }
+
+    private RenderFragment RowTemplate(FolderSortRow row) => __builder =>
+    {
+        var source = row.Source;
+        <tr data-testid="sort-row" data-path="@source" data-status="@row.Status" style="@(row.Status == FolderSortStatus.Error ? "background:var(--mud-palette-error-hover,rgba(244,67,54,.12));" : "")">
+            <td><input type="checkbox" disabled="@(!row.CanRun)" checked="@(row.Selected && row.CanRun)" @onchange="e => Toggle(source, e.Value is true)" aria-label="Einsortieren" data-testid="sort-include" /></td>
+            <td title="@Display(source)" style="max-width:280px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;" data-testid="sort-source">@Display(source)</td>
+            <td>→</td>
+            <td title="@(row.Target is null ? "" : Display(row.Target))" style="max-width:320px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;" data-testid="sort-target">
+                @(row.Target is null ? "–" : Display(row.Target))
+                @if (row.CreatesFolder && row.Status != FolderSortStatus.AlreadySorted)
+                {
+                    <span class="ml-1" style="@NewStyle" title="Der Ordner wird neu angelegt" data-testid="sort-new">neu</span>
+                }
+            </td>
+            <td data-testid="sort-status" style="@(row.Status is FolderSortStatus.Error or FolderSortStatus.MissingData ? "color:var(--mud-palette-error);" : "")">
+                <span data-testid="sort-status-text">@FolderSortText.StatusText(row)</span>
+                @if (row.Status == FolderSortStatus.TargetExists)
+                {
+                    <select class="ml-1" aria-label="Bei vorhandenem Ziel" value="@row.ConflictChoice" @onchange="e => SetConflictAsync(source, e.Value?.ToString())" data-testid="sort-conflict">
+                        @foreach (var choice in new[] { FolderSortConflictChoice.Skip, FolderSortConflictChoice.Number })
+                        {
+                            <option value="@choice" selected="@(choice == row.ConflictChoice)">@FolderSortLogic.ConflictChoiceText(choice)</option>
+                        }
+                    </select>
+                }
+                else if (row.Status == FolderSortStatus.SimilarFolder && row.SimilarFolders.Count == 1)
+                {
+                    var similar = row.SimilarFolders[0];
+                    <label class="d-block"><input type="checkbox" checked="false" @onchange="e => SetSimilarAsync(source, e.Value is true ? similar : null)" data-testid="sort-similar" /> „@System.IO.Path.GetFileName(similar)“ verwenden</label>
+                }
+                else if (row.Status == FolderSortStatus.SimilarFolder)
+                {
+                    <select class="d-block" aria-label="Ähnlicher Ordner" @onchange="e => SetSimilarAsync(source, e.Value?.ToString())" data-testid="sort-similar-choice">
+                        <option value="" selected="true">Neuen Ordner anlegen</option>
+                        @foreach (var folder in row.SimilarFolders)
+                        {
+                            <option value="@folder">„@System.IO.Path.GetFileName(folder)“ verwenden</option>
+                        }
+                    </select>
+                }
+                else if (row.UsedSimilarFolder is { } used)
+                {
+                    <label class="d-block"><input type="checkbox" checked="true" @onchange="e => SetSimilarAsync(source, e.Value is true ? used : null)" data-testid="sort-similar" /> „@System.IO.Path.GetFileName(used)“ verwenden</label>
+                }
+            </td>
+        </tr>
+    };
+
+    private async Task LoadAsync()
+    {
+        _cts?.Cancel();
+        _cts = new CancellationTokenSource();
+        var token = _cts.Token;
+        _loading = true;
+        _loadError = null;
+        try
+        {
+            var fresh = await Sorting.PreviewAsync(new FolderSortRequest
+            {
+                Paths = Request.Paths,
+                Context = Workspace.CreateContext(),
+                FolderTemplate = _template,
+                BaseFolder = _base == FolderSortBase.Custom && _customFolder is null ? FolderSortBase.Auto : _base,
+                CustomBaseFolder = _customFolder,
+                AlsoRename = _alsoRename,
+                RemoveEmptyFolders = _removeEmpty,
+                ConflictChoices = _conflicts.Count == 0 ? null : new Dictionary<string, FolderSortConflictChoice>(_conflicts),
+                SimilarChoices = _similar.Count == 0 ? null : new Dictionary<string, string>(_similar),
+            }, token);
+            _plan = FolderSortLogic.ApplySelection(fresh, _selection);
+        }
+        catch (OperationCanceledException)
+        {
+            // dialog closed or superseded by a newer preview
+        }
+        catch (Exception ex)
+        {
+            Logger.LogWarning(ex, "Folder sort preview failed");
+            _loadError = ex.Message;
+            _plan = null;
+        }
+        finally
+        {
+            _loading = false;
+        }
+    }
+
+    private async Task OnTemplateChanged(ChangeEventArgs e)
+    {
+        _template = e.Value?.ToString() ?? string.Empty;
+        _templateMessage = null;
+        await LoadAsync();
+    }
+
+    // "Als Standard speichern": the template becomes the setting (the store validates it; an invalid template is rejected).
+    private async Task SaveTemplateAsync()
+    {
+        _savingTemplate = true;
+        try
+        {
+            var updated = SettingsStore.Current.Clone();
+            var template = _template.Trim();
+            // the default follows the series folder template of the library: store "" when the template equals it
+            updated.FolderSort.FolderTemplate = template == new FolderSortSettings().EffectiveTemplate(updated.Library) ? "" : template;
+            var result = await SettingsStore.SaveAsync(updated, CancellationToken.None);
+            if (result.IsValid)
+            {
+                _savedTemplate = template;
+                _templateMessage = "Die Vorlage wurde als Standard gespeichert.";
+                _templateMessageIsError = false;
+            }
+            else
+            {
+                _templateMessage = "Die Vorlage wurde nicht gespeichert: " + string.Join(" ", result.Errors.Values);
+                _templateMessageIsError = true;
+            }
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            Logger.LogWarning(ex, "Saving the folder sort template failed");
+            _templateMessage = "Die Vorlage konnte nicht gespeichert werden: " + ex.Message;
+            _templateMessageIsError = true;
+        }
+        finally
+        {
+            _savingTemplate = false;
+        }
+    }
+
+    private async Task SetBaseAsync(FolderSortBase choice)
+    {
+        _baseError = null;
+        if (choice == FolderSortBase.Custom && _customFolder is null)
+        {
+            _base = choice;
+            await PickBaseAsync();
+            return;
+        }
+
+        _base = choice;
+        _selection.Clear();
+        await LoadAsync();
+    }
+
+    // Folder picker limited to writable shares; the root of a share is valid (plan 12).
+    private async Task PickBaseAsync()
+    {
+        _baseError = null;
+        var start = _customFolder is null ? null : Policy.ToLocation(_customFolder);
+        var picked = await Dialogs.ShowFolderPickerAsync(new FolderPickerRequest("Basisordner wählen", start, true));
+        if (picked is not null)
+        {
+            var check = Policy.ResolveWritableDirectory(picked.Folder);
+            if (check.Allowed && check.FullPath is not null)
+            {
+                _customFolder = check.FullPath;
+                _customDisplay = Display(check.FullPath);
+            }
+            else
+            {
+                _baseError = "In diesen Ordner kann nicht einsortiert werden" + (check.DenialReason is { } reason ? ": " + reason : ".");
+            }
+        }
+
+        if (_customFolder is null)
+        {
+            _base = FolderSortBase.Auto; // nothing chosen: back to the rule
+        }
+
+        _selection.Clear();
+        await LoadAsync();
+    }
+
+    private async Task SetAlsoRenameAsync(bool on)
+    {
+        _alsoRename = on;
+        await LoadAsync();
+    }
+
+    private async Task SetConflictAsync(string source, string? value)
+    {
+        if (Enum.TryParse<FolderSortConflictChoice>(value, out var choice))
+        {
+            _conflicts[source] = choice;
+            _selection.Remove(source); // "mit Nummer anhängen" selects the row
+            await LoadAsync();
+        }
+    }
+
+    private async Task SetSimilarAsync(string source, string? folder)
+    {
+        if (string.IsNullOrEmpty(folder))
+        {
+            _similar.Remove(source);
+        }
+        else
+        {
+            _similar[source] = folder;
+        }
+
+        await LoadAsync();
+    }
+
+    private void Toggle(string source, bool include)
+    {
+        _selection[source] = include;
+        if (_plan is not null)
+        {
+            _plan = FolderSortLogic.ApplySelection(_plan, _selection);
+        }
+    }
+
+    private string Display(string path)
+    {
+        var shown = Policy.ToDisplayPath(path);
+        return string.IsNullOrEmpty(shown) ? path : shown;
+    }
+
+    private void Ok()
+    {
+        if (CanRun && _plan is not null)
+        {
+            MudDialog.Close(DialogResult.Ok(new FolderSortDialogResult(_plan with { RemoveEmptyFolders = _removeEmpty })));
+        }
+    }
+
+    private void Cancel() => MudDialog.Cancel();
+
+    /// <inheritdoc />
+    public void Dispose()
+    {
+        _cts?.Cancel();
+        _cts?.Dispose();
+    }
+}

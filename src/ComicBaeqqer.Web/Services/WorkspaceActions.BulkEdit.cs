@@ -36,16 +36,29 @@ public sealed partial class WorkspaceActions
         try
         {
             var journal = Services.GetService<IUndoJournal>();
-            if (await HasFilingMovesAsync(jobId).ConfigureAwait(false))
+            var sorted = await HasSortMovesAsync(jobId).ConfigureAwait(false);
+            var filed = await HasFilingMovesAsync(jobId).ConfigureAwait(false);
+            if (sorted || filed)
             {
-                // Filed into the library (plan 09 9.1): the files go back first, then (if the job also wrote tags) the tags are restored.
-                var filingTitle = Jobs.Get(jobId)?.Title ?? "In Bibliothek verschieben";
-                if (!await Ui.ConfirmAsync("Rückgängig", $"'{filingTitle}' wird rückgängig gemacht: Die verschobenen Dateien kommen an ihren alten Ort zurück, angelegte Kopien werden in den Papierkorb gelegt (ersetzte Dateien bleiben im Papierkorb). Fortfahren?", "Rückgängig machen", "Abbrechen").ConfigureAwait(false))
+                // Moved files (sorted into folders, plan 14; filed into the library, plan 09 9.1): undone in reverse order of the
+                // auto-tag chain — the sorting first, then the filing, then (if the job also wrote tags) the tags are restored.
+                var moveTitle = Jobs.Get(jobId)?.Title ?? (sorted ? SortTitle : "In Bibliothek verschieben");
+                var what = sorted && filed
+                    ? "Die einsortierten und die in die Bibliothek verschobenen Dateien kommen an ihren alten Ort zurück, dabei angelegte leere Ordner werden entfernt, angelegte Kopien werden in den Papierkorb gelegt (ersetzte Dateien bleiben im Papierkorb)."
+                    : sorted
+                        ? "Die einsortierten Dateien kommen an ihren alten Ort zurück, dabei angelegte Ordner werden entfernt, sobald sie leer sind."
+                        : "Die verschobenen Dateien kommen an ihren alten Ort zurück, angelegte Kopien werden in den Papierkorb gelegt (ersetzte Dateien bleiben im Papierkorb).";
+                if (!await Ui.ConfirmAsync("Rückgängig", $"'{moveTitle}' wird rückgängig gemacht: {what} Fortfahren?", "Rückgängig machen", "Abbrechen").ConfigureAwait(false))
                 {
                     return;
                 }
 
-                var movedBack = await UndoFilingAsync(jobId).ConfigureAwait(false);
+                var movedBack = !sorted || await UndoSortAsync(jobId).ConfigureAwait(false);
+                if (movedBack && filed)
+                {
+                    movedBack = await UndoFilingAsync(jobId).ConfigureAwait(false);
+                }
+
                 if (movedBack && journal is not null && await HasTagEntriesAsync(jobId).ConfigureAwait(false))
                 {
                     var tags = await journal.UndoAsync(jobId, ConfirmChangedAsync, null, CancellationToken.None).ConfigureAwait(false);

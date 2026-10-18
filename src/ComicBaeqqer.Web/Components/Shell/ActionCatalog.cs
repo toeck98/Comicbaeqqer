@@ -350,6 +350,7 @@ public sealed class ActionCatalog : IActionCatalog
             new("rename", "Umbenennen", Icons.Material.Filled.DriveFileRenameOutline, f, sel, null, false, Writable, _ => _actions.RenameAsync(), "Rename"),
             new("convert", "Als CBZ exportieren/konvertieren", Icons.Material.Filled.Archive, f, sel, null, false, ConvertRule, _ => _actions.ConvertAsync(), "Convert", "Export", "CBZ"),
             new("move-to-library", "In Bibliothek verschieben", Icons.Material.Filled.DriveFileMove, f, sel, null, false, c => Then(Writable(c), () => LibraryConfigured()), _ => _actions.MoveToLibraryAsync(), "Move to library", "Bibliothek", "Ablage", "Serie fertig"),
+            new("sort-into-folders", "In Ordner einsortieren …", Icons.Material.Filled.CreateNewFolder, f, sel, null, false, Writable, _ => _actions.SortIntoFoldersAsync(), "Sort into folders", "Einsortieren", "Ordner nach Tags"),
             new("move-folder-to-library", "Serie fertig: Ordner in Bibliothek verschieben", Icons.Material.Filled.MoveToInbox, f, ActionScope.Folder, null, false, _ => FolderToLibraryRule(), _ => FolderToLibraryAsync(), "Move folder to library", "Download-Ordner", "Ablage"),
             new("copy-path", "Pfad kopieren", Icons.Material.Filled.Link, f, sel, null, false, NeedsSelection, _ => _actions.CopyPathAsync(), "Copy path"),
             new("show-in-explorer", "Im Explorer zeigen", Icons.Material.Filled.OpenInNew, f, single, null, false,
@@ -375,6 +376,8 @@ public sealed class ActionCatalog : IActionCatalog
             new("add-to-project", "Zu Projekt hinzufügen", Icons.Material.Filled.PlaylistAdd, pr, sel, "Strg+P", false, NeedsSelection, _ => _actions.AddToProjectAsync(false), "Add to project"),
             new("move-project-to-library", "Projekt in Bibliothek verschieben", Icons.Material.Filled.DriveFileMove, pr, ActionScope.Project, null, false,
                 c => c.ProjectId is null ? ActionAvailability.No("Nur in einer Projektansicht.") : LibraryConfigured(), _ => _actions.MoveProjectToLibraryAsync(), "Move project to library", "Bibliothek"),
+            new("sort-project-into-folders", "Projekt in Ordner einsortieren …", Icons.Material.Filled.CreateNewFolder, pr, ActionScope.Project, null, false,
+                c => c.ProjectId is null ? ActionAvailability.No("Nur in einer Projektansicht.") : ActionAvailability.Yes, _ => _actions.SortProjectIntoFoldersAsync(), "Sort project into folders", "Einsortieren"),
             new("remove-from-project", "Aus Projekt entfernen", Icons.Material.Filled.PlaylistRemove, pr, ActionScope.Project, null, false,
                 c => c.ProjectId is null
                     ? ActionAvailability.No("Nur in einer Projektansicht.")

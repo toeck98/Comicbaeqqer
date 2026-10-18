@@ -91,7 +91,7 @@
             }
             <strong data-testid="cl-group-title">@group.Title</strong>
             <span class="cb-cl-meta">@group.Entries.Count Einträge, @HistoryText.Time(group.Entries.Min(e => e.TimestampUtc))</span>
-            @if (group.JobId is not null && group.Entries.Any(e => e.RevertedUtc is null && e.State == ChangeState.Done && e.Action != ChangeAction.Restore && (HistoryText.CanRestoreTags(e) || e.Action == ChangeAction.MoveToLibrary || HistoryText.IsLibraryCopy(e))))
+            @if (group.JobId is not null && group.Entries.Any(e => e.RevertedUtc is null && e.State == ChangeState.Done && e.Action != ChangeAction.Restore && (HistoryText.CanRestoreTags(e) || e.Action is ChangeAction.MoveToLibrary or ChangeAction.SortIntoFolder || HistoryText.IsLibraryCopy(e))))
             {
                 <MudButton Variant="Variant.Outlined" Size="Size.Small" OnClick="() => UndoJobAsync(group.JobId.Value)" data-testid="cl-job-undo">Job rückgängig</MudButton>
             }

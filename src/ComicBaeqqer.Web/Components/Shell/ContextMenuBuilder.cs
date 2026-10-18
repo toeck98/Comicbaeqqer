@@ -147,6 +147,7 @@ public static class ContextMenuBuilder
                     ContextMenuItem.Separator,
                 }
                 : []),
+            Entry("folder-sort", "Inhalt in Ordner einsortieren …", Icons.Material.Filled.CreateNewFolder, () => ops.SortIntoFoldersAsync(folder), writeBlock),
             Entry("folder-auto-tag", "Auto-Tag für den Ordner", Icons.Material.Filled.AutoFixHigh, () => ops.AutoTagAsync(folder), writeBlock ?? keyBlock),
             Entry("folder-clean-images", "Bildbereinigung für den Ordner", Icons.Material.Filled.CleaningServices, () => ops.CleanImagesAsync(folder), writeBlock),
             Entry("folder-duplicates", "Dubletten im Ordner suchen", Icons.Material.Filled.FileCopy, () => ops.DuplicatesAsync(folder)),
@@ -241,6 +242,9 @@ public sealed class FolderMenuActions
 
     /// <summary>Files all comics of the download folder into the library (preview dialog, then a job).</summary>
     public Task MoveToLibraryAsync(FileLocation folder) => _services.GetRequiredService<IWorkspaceActions>().MoveFolderToLibraryAsync(folder);
+
+    /// <summary>Sorts all comics of the folder (with sub folders) into folders by their tags (overview dialog, then a job; plan 14).</summary>
+    public Task SortIntoFoldersAsync(FileLocation folder) => _services.GetRequiredService<IWorkspaceActions>().SortFolderIntoFoldersAsync(folder);
 
     /// <summary>Why files in the folder cannot be written (read-only share), or null.</summary>
     public string? WriteBlockReason(FileLocation folder) =>

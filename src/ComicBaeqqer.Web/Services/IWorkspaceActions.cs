@@ -80,6 +80,15 @@ public interface IWorkspaceActions
 
     /// <summary>Files all comics of the open project into the library (preview dialog, then a job).</summary>
     Task MoveProjectToLibraryAsync();
+
+    /// <summary>"In Ordner einsortieren …" for the selected files (plan 14 section 14.2; selected folders mean all comics inside): overview dialog, then a job.</summary>
+    Task SortIntoFoldersAsync();
+
+    /// <summary>"Inhalt in Ordner einsortieren …": sorts all comics of a folder (with sub folders) by their tags (overview dialog, then a job).</summary>
+    Task SortFolderIntoFoldersAsync(ComicBaeqqer.Core.FileSystem.FileLocation folder);
+
+    /// <summary>Sorts all comics of the open project into folders by their tags (overview dialog, then a job).</summary>
+    Task SortProjectIntoFoldersAsync();
 }
 
 /// <summary>Default <see cref="IWorkspaceActions"/> (module web-explorer-editor).</summary>

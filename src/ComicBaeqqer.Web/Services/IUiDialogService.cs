@@ -57,6 +57,9 @@ public interface IUiDialogService
 
     /// <summary>Non-blocking toast.</summary>
     void Notify(string message, NotificationLevel level = NotificationLevel.Info);
+
+    /// <summary>Non-blocking toast with one action link (e.g. "Rückgängig"); implementations without links show a plain toast.</summary>
+    void NotifyWithAction(string message, NotificationLevel level, string actionText, Func<Task> action) => Notify(message, level);
 }
 
 /// <summary>One button of a <see cref="UiDialogRequest"/>.</summary>
@@ -165,14 +168,38 @@ public sealed class UiDialogService : IUiDialogService, IDisposable
     }
 
     /// <inheritdoc />
-    public void Notify(string message, NotificationLevel level = NotificationLevel.Info) =>
-        Snackbar.Add(message, level switch
+    public void Notify(string message, NotificationLevel level = NotificationLevel.Info) => Snackbar.Add(message, ToSeverity(level));
+
+    /// <inheritdoc />
+    public void NotifyWithAction(string message, NotificationLevel level, string actionText, Func<Task> action)
+    {
+        ArgumentNullException.ThrowIfNull(action);
+        Snackbar.Add(message, ToSeverity(level), options =>
         {
-            NotificationLevel.Success => Severity.Success,
-            NotificationLevel.Warning => Severity.Warning,
-            NotificationLevel.Error => Severity.Error,
-            _ => Severity.Info,
+            options.Action = actionText;
+            options.ActionColor = Color.Primary;
+            options.RequireInteraction = false;
+            options.OnClick = async _ =>
+            {
+                try
+                {
+                    await action().ConfigureAwait(false);
+                }
+                catch (Exception ex) when (ex is not OperationCanceledException)
+                {
+                    _logger?.LogWarning(ex, "Toast action '{Action}' failed", actionText);
+                }
+            };
         });
+    }
+
+    private static Severity ToSeverity(NotificationLevel level) => level switch
+    {
+        NotificationLevel.Success => Severity.Success,
+        NotificationLevel.Warning => Severity.Warning,
+        NotificationLevel.Error => Severity.Error,
+        _ => Severity.Info,
+    };
 
     /// <summary>Releases the queue.</summary>
     public void Dispose() => _queue.Dispose();

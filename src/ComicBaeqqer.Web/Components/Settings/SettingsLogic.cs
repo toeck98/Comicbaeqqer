@@ -269,6 +269,35 @@ internal static class RenameSettingsPreview
     }
 }
 
+/// <summary>Live preview of the folder template of "Einsortieren" (plan 14 14.4) on the sample record of the rename tab.</summary>
+internal static class FolderSortSettingsPreview
+{
+    /// <summary>Result: the folder path ("A/B") or an error.</summary>
+    public sealed record Result(string? Folder, string? Error);
+
+    /// <summary>The folder the sample file would be sorted into with the effective template of <paramref name="settings"/>; never throws.</summary>
+    public static Result Build(IFileRenamer renamer, AppSettings settings)
+    {
+        try
+        {
+            var template = settings.FolderSort.EffectiveTemplate(settings.Library);
+            var options = settings.FileRename.ToRenamerOptions(template) with
+            {
+                Move = true,
+                MoveOnly = true,
+                IssueZeroPadding = Math.Clamp(settings.FileRename.IssueNumberPadding, 0, 10),
+            };
+            var name = renamer.DetermineName(RenameSettingsPreview.Sample(), RenameSettingsPreview.SampleFileName, ".cbz", options);
+            var folders = name.RelativePath.Split('/')[..^1].Select(p => p.Trim()).Where(p => p.Length > 0);
+            return new Result(string.Join('/', folders), null);
+        }
+        catch (Exception ex)
+        {
+            return new Result(null, ex.Message);
+        }
+    }
+}
+
 /// <summary>Text of the 7-Zip status (plan 01 "Welche 7-Zip-Variante?").</summary>
 internal static class SevenZipStatusText
 {

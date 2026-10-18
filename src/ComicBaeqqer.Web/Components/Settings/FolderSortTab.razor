@@ -1,0 +1,75 @@
+@inherits SettingsTabBase
+@using ComicBaeqqer.Core.Renaming
+@using ComicBaeqqer.Web.Components.Library
+@* Settings tab "Einsortieren" (docs/plans/14-nach-tags-einsortieren.md section 14.4, package S2): folder template with live preview
+   (empty = the series folder template of the library), required fields, remove empty folders, default of the auto-tag switch, and the
+   warning when "Umbenennen nach dem Taggen" already moves files into folders. The store validates the template on save.
+   CONTRACT: parameters Settings (editable clone) and Validation. *@
+@inject IFileRenamer Renamer
+@inject IDialogLauncher Dialogs
+
+@{
+    var sort = Settings.FolderSort;
+    var preview = FolderSortSettingsPreview.Build(Renamer, Settings);
+    var warning = FolderSortLogic.AfterTagRenameWarning(Settings);
+}
+
+<div data-testid="folder-sort-tab">
+    <MudText Typo="Typo.caption" Class="d-block mb-2">„In Ordner einsortieren“ legt getaggte Dateien dort, wo sie liegen, in Ordner nach ihren Tags, z. B. Downloads/batman_01.cbz → Downloads/Batman (2016)/batman_01.cbz. Der Dateiname bleibt gleich.</MudText>
+
+    <SettingsField Label="Ordnervorlage" TestId="folder-sort-template" Error="@Err("FolderSort.FolderTemplate")"
+                   Help="Gleiche Vorlagensprache wie beim Umbenennen, mehrere Ebenen mit „/“, z. B. {publisher}/{series} ({volume}). Leer = die Serienordner-Vorlage der Ablage.">
+        <input type="text" value="@sort.FolderTemplate" placeholder="@sort.EffectiveTemplate(Settings.Library)" aria-label="Ordnervorlage" @oninput="e => sort.FolderTemplate = e.Value?.ToString() ?? string.Empty" data-testid="folder-sort-template-input" />
+    </SettingsField>
+    <MudButton Variant="Variant.Outlined" Size="Size.Small" Class="mb-2" OnClick="() => Dialogs.ShowTemplateHelpAsync()" data-testid="folder-sort-template-help">Vorlagenhilfe</MudButton>
+
+    <div class="mb-3" data-testid="folder-sort-preview">
+        <MudText Typo="Typo.caption">Vorschau (Beispieldatei „@RenameSettingsPreview.SampleFileName“)</MudText>
+        @if (preview.Error is not null)
+        {
+            <div style="color:var(--mud-palette-error);" data-testid="folder-sort-preview-error"><b>Fehler:</b> @preview.Error</div>
+        }
+        else if (string.IsNullOrEmpty(preview.Folder))
+        {
+            <div style="color:var(--mud-palette-warning-darken,#b26a00);" data-testid="folder-sort-preview-empty">Die Vorlage ergibt keinen Ordner; die Datei würde nicht einsortiert.</div>
+        }
+        else
+        {
+            <pre style="margin:2px 0;white-space:pre-wrap;" data-testid="folder-sort-preview-folder">@preview.Folder/@RenameSettingsPreview.SampleFileName</pre>
+        }
+    </div>
+
+    <fieldset style="border:1px solid var(--mud-palette-lines-default);padding:6px;margin-bottom:8px;" data-testid="folder-sort-required">
+        <legend>Pflichtfelder (fehlt eines, wird die Datei nicht einsortiert)</legend>
+        @foreach (var field in FilingFields.All)
+        {
+            var id = field;
+            <label class="mr-3"><input type="checkbox" checked="@sort.RequiredFields.Contains(id)" @onchange="e => ToggleRequired(id, e.Value is true)" data-testid="@($"folder-sort-required-{id}")" /> @LibraryFilingLogic.FieldName(id)</label>
+        }
+    </fieldset>
+
+    <label class="d-block"><input type="checkbox" checked="@sort.RemoveEmptyFolders" @onchange="e => sort.RemoveEmptyFolders = e.Value is true" data-testid="folder-sort-remove-empty" /> Leere Ordner nach dem Einsortieren entfernen (nie den Basisordner, einen Download- oder Zielordner oder eine Freigabe)</label>
+    <label class="d-block"><input type="checkbox" checked="@sort.SortAfterAutoTag" @onchange="e => sort.SortAfterAutoTag = e.Value is true" data-testid="folder-sort-after-autotag" /> Nach Auto-Tag in Ordner einsortieren (Vorgabe für den Auto-Tag-Dialog)</label>
+
+    @if (warning is not null)
+    {
+        <MudAlert Severity="Severity.Warning" Dense="true" Class="mt-2" data-testid="folder-sort-rename-warning">@warning</MudAlert>
+    }
+</div>
+
+@code {
+    private void ToggleRequired(string field, bool on)
+    {
+        var current = Settings.FolderSort.RequiredFields.ToList();
+        if (on && !current.Contains(field))
+        {
+            current.Add(field);
+        }
+        else if (!on)
+        {
+            current.Remove(field);
+        }
+
+        Settings.FolderSort.RequiredFields = FilingFields.Clean(current);
+    }
+}
