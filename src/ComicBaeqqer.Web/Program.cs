@@ -45,7 +45,8 @@ builder.Services.AddSerilog((services, logger) => logger
         shared: true,
         outputTemplate: "{Timestamp:yyyy-MM-ddTHH:mm:ss.fff} | {SourceContext,-40} | {Level:u3} | {Message:lj}{NewLine}{Exception}")
     .WriteTo.Sink(new InMemoryLogSink(logBuffer))
-    .WriteTo.Sink(new OpenTelemetryLogSink(services))); // plan 10: log events additionally flow to OpenTelemetry
+    .WriteTo.Sink(new OpenTelemetryLogSink(services)), // plan 10: log events additionally flow to OpenTelemetry
+    preserveStaticLogger: true); // the host owns its logger; the static Log.Logger is shared by all hosts of a process (tests)
 
 // ---- Application services ----
 builder.Services
@@ -105,7 +106,7 @@ if (!app.Environment.IsDevelopment())
 }
 
 app.UseStatusCodePagesWithReExecute("/not-found", createScopeForStatusCodePages: true);
-app.UseSerilogRequestLogging();
+app.UseSerilogRequestLogging(options => options.Logger = app.Services.GetRequiredService<Serilog.ILogger>());
 
 if (useWindowsAuthentication)
 {

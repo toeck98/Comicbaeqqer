@@ -178,6 +178,12 @@ public sealed class TelemetryServerExportTests
         var flushed = Record.Exception(() => provider.ForceFlush(15000));
 
         Assert.Null(flushed);
+        var deadline = DateTime.UtcNow.AddSeconds(30);
+        while (tracker.GetState(TelemetrySignal.Traces).ConsecutiveFailures == 0 && DateTime.UtcNow < deadline)
+        {
+            await Task.Delay(50, Xunit.TestContext.Current.CancellationToken);
+        }
+
         Assert.Equal(1, tracker.GetState(TelemetrySignal.Traces).ConsecutiveFailures);
         Assert.Contains(status.GetNotices(), n => n.Key == "unreachable");
         Assert.Equal(1, status.ExportFailures);

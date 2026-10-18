@@ -31,11 +31,13 @@ public sealed class TelemetryHostTests : IDisposable
         }
     }
 
-    private WebApplicationFactory<Program> Factory(params (string Key, string Value)[] settings) =>
+    private WebApplicationFactory<Program> Factory(params (string Key, string Value)[] settings) => FactoryIn(_data, settings);
+
+    private static WebApplicationFactory<Program> FactoryIn(string data, params (string Key, string Value)[] settings) =>
         new WebApplicationFactory<Program>().WithWebHostBuilder(builder =>
         {
             builder.UseEnvironment("Development");
-            builder.UseSetting("ComicBaeqqer:DataDirectory", _data);
+            builder.UseSetting("ComicBaeqqer:DataDirectory", data);
             builder.UseSetting("ComicBaeqqer:Tools:SevenZip:Path", "");
             foreach (var (key, value) in settings)
             {
@@ -81,6 +83,47 @@ public sealed class TelemetryHostTests : IDisposable
 
         Assert.False(Directory.Exists(Path.Combine(_data, "telemetry")) && Directory.GetFiles(Path.Combine(_data, "telemetry"), "*.jsonl").Length > 0);
         Assert.NotEmpty(Directory.GetFiles(Path.Combine(_data, "logs")));
+    }
+
+    [Fact]
+    public async Task Hosts_in_one_process_keep_their_own_log_file_when_another_host_stops()
+    {
+        // Regression: AddSerilog replaced the static Log.Logger, so after a second host was built and disposed the first host
+        // logged into the disposed logger of the other one and its own log file stayed empty (flaky under parallel tests).
+        var ct = Xunit.TestContext.Current.CancellationToken;
+        var otherData = TelemetryTestHelper.NewTempDir();
+        try
+        {
+            await using var first = Factory(("Enabled", "false"));
+            using var firstClient = first.CreateClient();
+            var second = FactoryIn(otherData, ("Enabled", "false"));
+            using (var secondClient = second.CreateClient())
+            {
+                using var warmup = await secondClient.GetAsync("/", ct);
+            }
+
+            await second.DisposeAsync();
+
+            using var response = await firstClient.GetAsync("/", ct);
+            Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+            await first.DisposeAsync();
+
+            var text = string.Join(" ", Directory.GetFiles(Path.Combine(_data, "logs"), "comicbaeqqer-*.log").SelectMany(TelemetryTestHelper.ReadLines));
+            Assert.Contains("HTTP GET / responded 200", text, StringComparison.Ordinal);
+        }
+        finally
+        {
+            try
+            {
+                Directory.Delete(otherData, true);
+            }
+            catch (IOException)
+            {
+            }
+            catch (UnauthorizedAccessException)
+            {
+            }
+        }
     }
 
     [Fact]
