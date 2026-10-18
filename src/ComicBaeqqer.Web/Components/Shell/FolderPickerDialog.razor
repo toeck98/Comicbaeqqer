@@ -2,7 +2,7 @@
    CONTRACT (frozen): opened only via IDialogLauncher; parameter Request (FolderPickerRequest); closes with
    MudDialog.Close(DialogResult.Ok<FolderPickerResult>(...)) or MudDialog.Cancel().
    Roots + folder navigation via IFileBrowserService; with RequireWritable read-only roots are shown locked and cannot be chosen.
-   Download and target folders carry their role icon (LibraryFolderIcon) with tooltip. *@
+   Download and target folders carry their role icon (LibraryFolderIcon, instead of the folder icon) with tooltip. *@
 @inject IFileBrowserService Browser
 @inject ILogger<FolderPickerDialog> Logger
 
@@ -25,8 +25,8 @@
                             <span> › </span>
                         }
 
-                        <a href="#" @onclick="() => OpenAsync(crumb.Location)" @onclick:preventDefault="true">@crumb.Text</a>
                         <LibraryFolderIcon Location="crumb.Location" />
+                        <a href="#" @onclick="() => OpenAsync(crumb.Location)" @onclick:preventDefault="true">@crumb.Text</a>
                     }
                 }
             </nav>
@@ -45,7 +45,15 @@
                     var blocked = !root.Available || (Request.RequireWritable && root.ReadOnly);
                     var reason = !root.Available ? "Freigabe nicht verfügbar" : "Schreibgeschützte Freigabe";
                     <div class="d-flex align-center" style="gap:6px;min-height:32px;" data-testid="picker-root">
-                        <MudIcon Icon="@(blocked ? Icons.Material.Filled.Lock : Icons.Material.Filled.Folder)" Size="Size.Small" />
+                        @if (blocked)
+                        {
+                            <MudIcon Icon="@Icons.Material.Filled.Lock" Size="Size.Small" />
+                        }
+                        else
+                        {
+                            <LibraryFolderIcon Location="@(new FileLocation(root.Name, string.Empty))" Fallback="@Icons.Material.Filled.Folder" />
+                        }
+
                         @if (blocked)
                         {
                             <span style="color:var(--mud-palette-text-disabled)" title="@reason">@root.Name</span>
@@ -53,7 +61,6 @@
                         else
                         {
                             <a href="#" @onclick="() => OpenAsync(new FileLocation(root.Name, string.Empty))" @onclick:preventDefault="true">@root.Name</a>
-                            <LibraryFolderIcon Location="@(new FileLocation(root.Name, string.Empty))" />
                         }
                     </div>
                 }
@@ -71,7 +78,15 @@
                 @foreach (var folder in _folders)
                 {
                     <div class="d-flex align-center" style="gap:6px;min-height:32px;" data-testid="picker-folder">
-                        <MudIcon Icon="@(folder.AccessDenied ? Icons.Material.Filled.Lock : Icons.Material.Filled.Folder)" Size="Size.Small" />
+                        @if (folder.AccessDenied)
+                        {
+                            <MudIcon Icon="@Icons.Material.Filled.Lock" Size="Size.Small" />
+                        }
+                        else
+                        {
+                            <LibraryFolderIcon Location="folder.Location" Fallback="@Icons.Material.Filled.Folder" />
+                        }
+
                         @if (folder.AccessDenied)
                         {
                             <span style="color:var(--mud-palette-text-disabled)" title="Zugriff verweigert">@folder.Name</span>
@@ -79,7 +94,6 @@
                         else
                         {
                             <a href="#" @onclick="() => OpenAsync(folder.Location)" @onclick:preventDefault="true">@folder.Name</a>
-                            <LibraryFolderIcon Location="folder.Location" />
                         }
                     </div>
                 }

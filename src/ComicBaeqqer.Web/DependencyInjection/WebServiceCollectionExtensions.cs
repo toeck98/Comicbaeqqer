@@ -40,6 +40,7 @@ public static class WebServiceCollectionExtensions
         services.TryAddScoped<IUiDialogService, UiDialogService>();
         services.TryAddScoped<IDialogLauncher, DialogLauncher>();
         services.TryAddScoped<IUserContext, UserContext>();
+        services.TryAddScoped<SetupHintService>(); // setup hint of the library configuration (plan 11 11.2)
 
         // workspace layout (plan 08): server-wide storage, per-circuit controller with debounced save
         services.TryAddSingleton<IUserLayoutStore, UserLayoutStore>();

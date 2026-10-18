@@ -18,14 +18,31 @@
         var index = i;
         var folder = Settings.Library.DownloadFolders[index];
         <div class="d-flex align-center mb-1" style="gap:8px;" data-testid="download-row">
-            <span title="Download-Ordner"><MudIcon Icon="@LibraryText.DownloadIcon" Size="Size.Small" /></span>
+            @{
+                var role = new LibraryFolderInfo(LibraryFolderKind.Download, null, DownloadCategories.Normalize(folder.Category));
+            }
+            <span class="cb-library-icon" style="display:inline-flex;color:@LibraryText.Color(role)" title="@LibraryText.Tooltip(role)" role="img" aria-label="@LibraryText.Tooltip(role)" data-testid="download-icon"><MudIcon Icon="@LibraryText.Icon(role)" Size="Size.Small" /></span>
             <span data-testid="download-path">@folder.ToLocation()</span>
+            <label class="d-inline-flex align-center" style="gap:4px;">Kategorie:
+                <select value="@DownloadCategories.Normalize(folder.Category)" @onchange="e => SetCategory(index, e.Value?.ToString())" aria-label="@($"Kategorie von {folder.ToLocation()}")" data-testid="download-category">
+                    @foreach (var category in DownloadCategories.All)
+                    {
+                        <option value="@category" selected="@(DownloadCategories.Normalize(folder.Category) == category)">@LibraryText.DownloadCategoryLabel(category)</option>
+                    }
+                </select>
+            </label>
             <MudIconButton Icon="@Icons.Material.Filled.Delete" Size="Size.Small" title="Entfernen" aria-label="Entfernen" OnClick="() => RemoveDownload(index)" data-testid="download-remove" />
             @if (Err($"Library.DownloadFolders[{index}]") is { } error)
             {
                 <span class="mud-error-text" data-testid="download-error">@error</span>
             }
         </div>
+    }
+
+    <MudText Typo="Typo.caption" Class="d-block mb-1" data-testid="category-help">Kategorie: <b>Comic</b> und <b>Manga</b> verschieben ohne Rückfrage in die passende Bibliothek, <b>Allgemein</b> fragt vor dem Verschieben. Bei verschachtelten Download-Ordnern gilt der tiefer liegende.</MudText>
+    @foreach (var warning in LibrarySetupRules.MissingTargets(Settings.Library))
+    {
+        <MudAlert Severity="Severity.Warning" Dense="true" Class="mb-1" data-testid="category-warning">@LibraryText.MissingTargetWarning(warning.Category) (@warning.Folder.ToLocation())</MudAlert>
     }
 
     <MudButton Variant="Variant.Outlined" Size="Size.Small" StartIcon="@Icons.Material.Filled.Add" OnClick="AddDownloadAsync" data-testid="add-download">Download-Ordner hinzufügen …</MudButton>
@@ -39,7 +56,7 @@
         var targetIndex = Settings.Library.Targets.FindIndex(t => LibraryCategories.Normalize(t.Category) == id);
         var target = targetIndex >= 0 ? Settings.Library.Targets[targetIndex] : null;
         <div class="d-flex align-center mb-1" style="gap:8px;" data-testid="@($"target-row-{id}")">
-            <span title="@($"Zielordner: {LibraryText.CategoryName(id)}")"><MudIcon Icon="@LibraryText.TargetIcon(id)" Size="Size.Small" /></span>
+            <span style="display:inline-flex;color:@LibraryText.Color(new LibraryFolderInfo(LibraryFolderKind.Target, id))" title="@LibraryText.Tooltip(new LibraryFolderInfo(LibraryFolderKind.Target, id))" role="img" aria-label="@LibraryText.Tooltip(new LibraryFolderInfo(LibraryFolderKind.Target, id))"><MudIcon Icon="@LibraryText.TargetIcon(id)" Size="Size.Small" /></span>
             <span style="min-width:72px;">@LibraryText.CategoryName(id)</span>
             <span data-testid="@($"target-path-{id}")">@(target is null ? "nicht festgelegt" : target.ToLocation().ToString())</span>
             <MudButton Variant="Variant.Text" Size="Size.Small" OnClick="() => PickTargetAsync(id)" data-testid="@($"target-pick-{id}")">Wählen …</MudButton>
@@ -99,6 +116,8 @@
             LibrarySettingsEdit.AddDownload(Settings.Library, picked.Folder);
         }
     }
+
+    private void SetCategory(int index, string? category) => LibrarySettingsEdit.SetCategory(Settings.Library, index, category);
 
     private void RemoveDownload(int index) => Settings.Library.DownloadFolders.RemoveAt(index);
 

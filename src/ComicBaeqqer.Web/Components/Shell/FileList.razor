@@ -128,7 +128,7 @@
                 }
                 else
                 {
-                    <MudIcon Icon="@Icons.Material.Filled.Folder" Size="Size.Small" />
+                    <LibraryFolderIcon Location="folder.Location" Fallback="@Icons.Material.Filled.Folder" />
                     <span class="cb-name">@folder.Name</span>
                 }
             }
@@ -192,7 +192,14 @@
         @MoreButton(row)
         @if (row.Folder is { } folder)
         {
-            <MudIcon Icon="@(folder.AccessDenied ? Icons.Material.Filled.Lock : Icons.Material.Filled.Folder)" Size="Size.Large" />
+            @if (folder.AccessDenied)
+            {
+                <MudIcon Icon="@Icons.Material.Filled.Lock" Size="Size.Large" />
+            }
+            else
+            {
+                <LibraryFolderIcon Location="folder.Location" Size="Size.Large" Fallback="@Icons.Material.Filled.Folder" />
+            }
             <div class="cb-tile-name" title="@folder.Name">@folder.Name</div>
         }
         else if (row.File is { } file)

@@ -22,6 +22,7 @@
 
 <WorkspaceFrame>
     <CenterContent>
+        <LibrarySetupBanner />
         @if (_location is null)
         {
             <MudText Typo="Typo.subtitle1" Class="mb-2">Freigaben</MudText>
@@ -37,7 +38,7 @@
                         <div class="cb-root-card">
                             @if (root.Available)
                             {
-                                <MudIcon Icon="@(root.ReadOnly ? Icons.Material.Filled.Lock : Icons.Material.Filled.Folder)" />
+                                <LibraryFolderIcon Location="@(new FileLocation(root.Name, ""))" Size="Size.Medium" Fallback="@(root.ReadOnly ? Icons.Material.Filled.Lock : Icons.Material.Filled.Folder)" />
                                 <a href="@ExplorerUrls.For(new FileLocation(root.Name, ""))">@root.Name</a>
                                 @if (root.ReadOnly)
                                 {
@@ -72,13 +73,13 @@
 
                         @if (FileLocation.Comparer.Equals(crumb.Location, _location))
                         {
-                            <span class="cb-crumb current" aria-current="page">@crumb.Text</span>
                             <LibraryFolderIcon Location="crumb.Location" />
+                            <span class="cb-crumb current" aria-current="page">@crumb.Text</span>
                         }
                         else
                         {
-                            <a class="cb-crumb" href="@ExplorerUrls.For(crumb.Location)">@crumb.Text</a>
                             <LibraryFolderIcon Location="crumb.Location" />
+                            <a class="cb-crumb" href="@ExplorerUrls.For(crumb.Location)">@crumb.Text</a>
                         }
                     }
                     @if (_rootReadOnly)

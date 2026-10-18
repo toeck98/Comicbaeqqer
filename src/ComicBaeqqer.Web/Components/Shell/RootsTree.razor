@@ -14,6 +14,13 @@
 }
 else
 {
+    @if (Hints?.TreeLine is not null)
+    {
+        <a class="cb-setup-line" href="@LibrarySetupBanner.SettingsUrl" title="Ablage einrichten (Einstellungen › Ablage)" data-testid="tree-setup-line">
+            <MudIcon Icon="@Icons.Material.Outlined.Info" Size="Size.Small" />Ablage nicht eingerichtet
+        </a>
+    }
+
     <div class="cb-tree" role="tree" data-cb-ctx-area>
         @foreach (var root in _roots)
         {
@@ -88,6 +95,9 @@ else
     private bool _disposed;
     private LibraryFolderMap _library = new(null);
     private ISettingsStore? _settings;
+    private SetupHintService? _hints;
+
+    private SetupHintService? Hints => _hints ??= Services.GetService(typeof(SetupHintService)) as SetupHintService;
 
     protected override void OnInitialized()
     {
@@ -104,6 +114,11 @@ else
         }
 
         Workspace.Changed += OnWorkspaceChanged;
+        if (Hints is { } hints)
+        {
+            hints.Changed += OnHintsChanged;
+        }
+
         if (Menus is { } menus)
         {
             _menuRegistrations.Add(menus.RegisterProvider("folder-tree", BuildMenuAsync));
@@ -136,10 +151,9 @@ else
             }
             else
             {
-                <MudIcon Icon="@(node.Location.RelativePath.Length == 0 && node.ReadOnly ? Icons.Material.Filled.Lock : Icons.Material.Filled.Folder)" Size="Size.Small"
-                         Title="@(node.ReadOnly && node.Location.RelativePath.Length == 0 ? "Schreibgeschützte Freigabe" : null)" />
+                <LibraryFolderIcon Location="node.Location" Fallback="@(node.Location.RelativePath.Length == 0 && node.ReadOnly ? Icons.Material.Filled.Lock : Icons.Material.Filled.Folder)"
+                                   FallbackTitle="@(node.ReadOnly && node.Location.RelativePath.Length == 0 ? "Schreibgeschützte Freigabe" : null)" />
                 <a class="cb-tree-name" href="@ExplorerUrls.For(node.Location)">@node.Name</a>
-                <LibraryFolderIcon Location="node.Location" />
                 <button type="button" class="cb-rowmore" title="Weitere Aktionen" aria-label="Weitere Aktionen" data-testid="tree-more" tabindex="-1"
                         @onclick="e => OpenMoreAsync(node, e)" @onclick:stopPropagation="true">⋮</button>
             }
@@ -261,6 +275,18 @@ else
         });
     }
 
+    private void OnHintsChanged() => _ = InvokeAsync(() =>
+    {
+        try
+        {
+            StateHasChanged();
+        }
+        catch (ObjectDisposedException)
+        {
+            // circuit gone
+        }
+    });
+
     private void OnWorkspaceChanged()
     {
         if (_disposed)
@@ -291,6 +317,11 @@ else
         }
 
         Workspace.Changed -= OnWorkspaceChanged;
+        if (_hints is not null)
+        {
+            _hints.Changed -= OnHintsChanged;
+        }
+
         if (_settings is not null)
         {
             _settings.Changed -= OnSettingsChanged;

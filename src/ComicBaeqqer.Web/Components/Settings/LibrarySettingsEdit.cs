@@ -14,8 +14,18 @@ internal static class LibrarySettingsEdit
             return false;
         }
 
-        library.DownloadFolders.Add(new LibraryFolderSetting { Root = folder.RootName, Path = folder.RelativePath });
+        // new download folders start as "general": nothing is filed without asking
+        library.DownloadFolders.Add(new LibraryFolderSetting { Root = folder.RootName, Path = folder.RelativePath, Category = DownloadCategories.General });
         return true;
+    }
+
+    /// <summary>Sets the category of the download folder at <paramref name="index"/> (unknown values become general; bad index = no change).</summary>
+    public static void SetCategory(LibrarySettings library, int index, string? category)
+    {
+        if (index >= 0 && index < library.DownloadFolders.Count)
+        {
+            library.DownloadFolders[index].Category = DownloadCategories.Normalize(category);
+        }
     }
 
     /// <summary>Sets (or replaces) the one target folder of a category.</summary>

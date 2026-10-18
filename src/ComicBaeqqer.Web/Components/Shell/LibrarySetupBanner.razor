@@ -1,0 +1,69 @@
+@* Setup hint of the library configuration (plan 11 section 11.2), on top of the explorer and the project view. Text from SetupHintService
+   (first matching case); buttons "Jetzt einrichten" (deep link /settings?tab=library = tab "Ablage"), "Später" (this session) and
+   "Nicht mehr anzeigen" (stored in the settings, returns when the state changes). Not used on the settings page. *@
+@implements IDisposable
+@inject IServiceProvider Services
+@inject NavigationManager Nav
+
+@if (Hint is { } hint)
+{
+    <MudAlert Severity="@(hint.Level == SetupHintLevel.Info ? Severity.Info : Severity.Warning)" Dense="true" Class="mb-2" data-testid="library-setup-banner" data-state="@hint.StateKey">
+        <div class="d-flex align-center" style="gap:8px;flex-wrap:wrap;">
+            <span style="flex:1;min-width:240px;" data-testid="library-setup-text">@hint.Text</span>
+            <MudButton Size="Size.Small" Variant="Variant.Filled" Color="Color.Primary" OnClick="OpenSettings" data-testid="library-setup-open">Jetzt einrichten</MudButton>
+            <MudButton Size="Size.Small" Variant="Variant.Text" OnClick="Later" data-testid="library-setup-later">Später</MudButton>
+            <MudButton Size="Size.Small" Variant="Variant.Text" OnClick="NeverAsync" data-testid="library-setup-never">Nicht mehr anzeigen</MudButton>
+        </div>
+    </MudAlert>
+}
+
+@code {
+    private SetupHintService? _service;
+
+    private SetupHintService? Service => _service ??= Services.GetService(typeof(SetupHintService)) as SetupHintService;
+
+    private SetupHint? Hint => Service?.Banner;
+
+    /// <summary>Deep link of "Jetzt einrichten": the tab "Ablage" of the settings.</summary>
+    public const string SettingsUrl = "/settings?tab=library";
+
+    protected override void OnInitialized()
+    {
+        if (Service is { } service)
+        {
+            service.Changed += OnChanged;
+        }
+    }
+
+    private void OnChanged() => _ = InvokeAsync(() =>
+    {
+        try
+        {
+            StateHasChanged();
+        }
+        catch (ObjectDisposedException)
+        {
+            // circuit gone
+        }
+    });
+
+    private void OpenSettings() => Nav.NavigateTo(SettingsUrl);
+
+    private void Later() => Service?.HideForSession();
+
+    private async Task NeverAsync()
+    {
+        if (Service is { } service)
+        {
+            await service.DismissAsync();
+        }
+    }
+
+    public void Dispose()
+    {
+        if (_service is not null)
+        {
+            _service.Changed -= OnChanged;
+        }
+    }
+}

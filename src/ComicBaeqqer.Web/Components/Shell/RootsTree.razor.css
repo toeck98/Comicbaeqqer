@@ -75,3 +75,17 @@
     .cb-tree-row.cb-download-area.current {
         background: color-mix(in srgb, var(--mud-palette-primary) 22%, transparent);
     }
+
+.cb-setup-line {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    margin: 0 0 4px 2px;
+    font-size: 0.75rem;
+    color: var(--mud-palette-text-secondary);
+    text-decoration: none;
+}
+
+    .cb-setup-line:hover {
+        text-decoration: underline;
+    }

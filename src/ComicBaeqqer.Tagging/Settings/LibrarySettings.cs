@@ -12,8 +12,37 @@ public sealed class LibraryFolderSetting
     /// <summary>Path relative to the share with '/' separators; "" = the share itself.</summary>
     public string Path { get; set; } = "";
 
+    /// <summary>
+    /// Category of a download folder (plan 11 11.1): <c>general</c> (default, asked when filing), <c>comic</c> or <c>manga</c>
+    /// (see <see cref="DownloadCategories"/>). Unknown or missing values count as <c>general</c>; ignored for other uses of this type.
+    /// </summary>
+    public string Category { get; set; } = DownloadCategories.General;
+
     /// <summary>The folder as a <see cref="FileLocation"/>.</summary>
     public FileLocation ToLocation() => new(Root, Path);
+}
+
+/// <summary>Ids of the categories of a download folder (plan 11 11.1).</summary>
+public static class DownloadCategories
+{
+    /// <summary>Mixed or unclear: the user is asked into which library to file.</summary>
+    public const string General = "general";
+
+    /// <summary>Only comics: files go to the comic library without asking.</summary>
+    public const string Comic = LibraryCategories.Comic;
+
+    /// <summary>Only manga: files go to the manga library without asking.</summary>
+    public const string Manga = LibraryCategories.Manga;
+
+    /// <summary>All ids in display order.</summary>
+    public static IReadOnlyList<string> All { get; } = [General, Comic, Manga];
+
+    /// <summary>Tolerant normalisation: trimmed, lower-case; anything unknown (or null) becomes <see cref="General"/>.</summary>
+    public static string Normalize(string? category)
+    {
+        var id = (category ?? "").Trim().ToLowerInvariant();
+        return id is Comic or Manga ? id : General;
+    }
 }
 
 /// <summary>The target folder (library) of one category.</summary>
@@ -55,6 +84,9 @@ public sealed class LibrarySettings
 
     /// <summary>Default of the auto-tag switch "Nach Auto-Tag in Bibliothek verschieben" (default off).</summary>
     public bool MoveAfterAutoTag { get; set; }
+
+    /// <summary>State key of the setup hint the user chose to hide (plan 11 11.2); empty = none hidden. The hint returns when the state key changes.</summary>
+    public string HintDismissed { get; set; } = "";
 }
 
 /// <summary>Ids of the fields that can be required for filing (readiness check).</summary>
@@ -106,6 +138,9 @@ public static class LibraryCategories
     public static string Normalize(string? category) => (category ?? "").Trim().ToLowerInvariant();
 }
 
+/// <summary>A configured download folder with its category (see <see cref="DownloadCategories"/>).</summary>
+public sealed record DownloadFolderInfo(FileLocation Folder, string Category);
+
 /// <summary>Kind of a folder in the library configuration.</summary>
 public enum LibraryFolderKind
 {
@@ -120,7 +155,8 @@ public enum LibraryFolderKind
 }
 
 /// <summary>Role of one folder. <see cref="Category"/> is set for targets only.</summary>
-public sealed record LibraryFolderInfo(LibraryFolderKind Kind, string? Category = null)
+/// <remarks><see cref="DownloadCategory"/> is set for download folders (effective category, plan 11).</remarks>
+public sealed record LibraryFolderInfo(LibraryFolderKind Kind, string? Category = null, string? DownloadCategory = null)
 {
     /// <summary>No role.</summary>
     public static LibraryFolderInfo None { get; } = new(LibraryFolderKind.None);
@@ -135,12 +171,15 @@ public sealed class LibraryFolderMap
     private static readonly StringComparison PathComparison = OperatingSystem.IsWindows() ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal;
 
     private readonly List<FileLocation> _downloads;
+    private readonly List<(FileLocation Folder, string Category)> _downloadsWithCategory;
     private readonly List<(string Category, FileLocation Folder)> _targets;
 
     /// <summary>Creates the map from a settings snapshot (null = nothing configured).</summary>
     public LibraryFolderMap(LibrarySettings? settings)
     {
-        _downloads = [.. (settings?.DownloadFolders ?? []).Where(f => f is not null && f.Root.Length > 0).Select(f => f.ToLocation())];
+        var downloads = (settings?.DownloadFolders ?? []).Where(f => f is not null && f.Root.Length > 0).ToList();
+        _downloads = [.. downloads.Select(f => f.ToLocation())];
+        _downloadsWithCategory = [.. downloads.Select(f => (f.ToLocation(), DownloadCategories.Normalize(f.Category)))];
         _targets = [.. (settings?.Targets ?? []).Where(t => t is not null && t.Root.Length > 0).Select(t => (LibraryCategories.Normalize(t.Category), t.ToLocation()))];
     }
 
@@ -181,7 +220,50 @@ public sealed class LibraryFolderMap
             }
         }
 
-        return _downloads.Any(d => FileLocation.Comparer.Equals(d, folder)) ? new LibraryFolderInfo(LibraryFolderKind.Download) : LibraryFolderInfo.None;
+        foreach (var (download, category) in _downloadsWithCategory)
+        {
+            if (FileLocation.Comparer.Equals(download, folder))
+            {
+                // the folder is configured itself: its own category, not that of an enclosing download folder
+                return new LibraryFolderInfo(LibraryFolderKind.Download, null, category);
+            }
+        }
+
+        return LibraryFolderInfo.None;
+    }
+
+    /// <summary>
+    /// Effective download category of a folder or file location (plan 11 11.1): the category of the DEEPEST download folder that is the
+    /// location or lies above it; null if the location is outside every download folder.
+    /// </summary>
+    public string? DownloadCategoryOf(FileLocation? location) => DownloadFolderOf(location)?.Category;
+
+    /// <summary>The deepest download folder containing the location (or equal to it) with its category; null outside the download area.</summary>
+    public DownloadFolderInfo? DownloadFolderOf(FileLocation? location)
+    {
+        if (location is null)
+        {
+            return null;
+        }
+
+        DownloadFolderInfo? best = null;
+        var bestDepth = -1;
+        foreach (var (folder, category) in _downloadsWithCategory)
+        {
+            if (!IsSameOrBelow(folder, location))
+            {
+                continue;
+            }
+
+            var depth = folder.RelativePath.Length == 0 ? 0 : folder.RelativePath.Count(c => c == '/') + 1;
+            if (depth > bestDepth)
+            {
+                best = new DownloadFolderInfo(folder, category);
+                bestDepth = depth;
+            }
+        }
+
+        return best;
     }
 
     /// <summary>True if the location is a download folder or lies below one.</summary>

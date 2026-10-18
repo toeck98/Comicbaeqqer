@@ -163,6 +163,7 @@ internal static class SettingsRules
 
             folder.Root = (folder.Root ?? "").Trim();
             folder.Path = CleanRelativePath(folder.Path);
+            folder.Category = DownloadCategories.Normalize(folder.Category); // plan 11: missing/unknown = general (also migrates old files)
             if (folder.Root.Length > 0 && !downloads.Any(d => FileLocation.Comparer.Equals(d.ToLocation(), folder.ToLocation())))
             {
                 downloads.Add(folder);
@@ -188,6 +189,7 @@ internal static class SettingsRules
         }
 
         library.Targets = targets;
+        library.HintDismissed = (library.HintDismissed ?? "").Trim();
         library.FilingTemplate = (library.FilingTemplate ?? "").Trim();
         library.RequiredFields = library.RequiredFields is null ? [FilingFields.Series, FilingFields.Issue] : FilingFields.Clean(library.RequiredFields);
     }

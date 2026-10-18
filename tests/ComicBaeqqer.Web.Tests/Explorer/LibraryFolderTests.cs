@@ -20,9 +20,11 @@ public sealed class LibraryTextTests
     [Fact]
     public void TooltipsAndIconsFollowTheRole()
     {
-        Assert.Equal("Download-Ordner", LibraryText.Tooltip(new LibraryFolderInfo(LibraryFolderKind.Download)));
-        Assert.Equal("Zielordner: Comics", LibraryText.Tooltip(new LibraryFolderInfo(LibraryFolderKind.Target, "comic")));
-        Assert.Equal("Zielordner: Manga", LibraryText.Tooltip(new LibraryFolderInfo(LibraryFolderKind.Target, "manga")));
+        Assert.Equal("Download-Ordner (Allgemein, es wird beim Verschieben gefragt)", LibraryText.Tooltip(new LibraryFolderInfo(LibraryFolderKind.Download)));
+        Assert.Equal("Download-Ordner (Comic)", LibraryText.Tooltip(new LibraryFolderInfo(LibraryFolderKind.Download, null, "comic")));
+        Assert.Equal("Download-Ordner (Manga)", LibraryText.Tooltip(new LibraryFolderInfo(LibraryFolderKind.Download, null, "manga")));
+        Assert.Equal("Zielordner Comic", LibraryText.Tooltip(new LibraryFolderInfo(LibraryFolderKind.Target, "comic")));
+        Assert.Equal("Zielordner Manga", LibraryText.Tooltip(new LibraryFolderInfo(LibraryFolderKind.Target, "manga")));
         Assert.Null(LibraryText.Tooltip(LibraryFolderInfo.None));
         Assert.Equal(LibraryText.DownloadIcon, LibraryText.Icon(new LibraryFolderInfo(LibraryFolderKind.Download)));
         Assert.Equal(LibraryText.ComicTargetIcon, LibraryText.Icon(new LibraryFolderInfo(LibraryFolderKind.Target, "comic")));
@@ -111,9 +113,10 @@ public sealed class LibraryComponentTests : ExplorerComponentTestBase
         var manga = Render<LibraryFolderIcon>(p => p.Add(c => c.Location, new FileLocation("Test", "Lib/Manga")));
         var sub = Render<LibraryFolderIcon>(p => p.Add(c => c.Location, new FileLocation("Test", "Downloads/Serie")));
 
-        Assert.Equal("Download-Ordner", download.Find("[data-testid='library-icon']").GetAttribute("title"));
-        Assert.Equal("Zielordner: Comics", comic.Find("[data-testid='library-icon']").GetAttribute("title"));
-        Assert.Equal("Zielordner: Manga", manga.Find("[data-testid='library-icon']").GetAttribute("title"));
+        Assert.Equal("Download-Ordner (Allgemein, es wird beim Verschieben gefragt)", download.Find("[data-testid='library-icon']").GetAttribute("title"));
+        Assert.Equal("Download-Ordner (Allgemein, es wird beim Verschieben gefragt)", download.Find("[data-testid='library-icon']").GetAttribute("aria-label"));
+        Assert.Equal("Zielordner Comic", comic.Find("[data-testid='library-icon']").GetAttribute("title"));
+        Assert.Equal("Zielordner Manga", manga.Find("[data-testid='library-icon']").GetAttribute("title"));
         Assert.NotEqual(comic.Markup, manga.Markup);
         Assert.Empty(sub.FindAll("[data-testid='library-icon']"));
     }
@@ -141,7 +144,7 @@ public sealed class LibraryComponentTests : ExplorerComponentTestBase
         Assert.Contains("cb-download-area", rows[0].ClassName);
         Assert.DoesNotContain("cb-download-area", rows[1].ClassName);
         Assert.Equal("download", rows[0].QuerySelector("[data-testid='library-icon']")!.GetAttribute("data-kind"));
-        Assert.Equal("Zielordner: Comics", rows[1].QuerySelector("[data-testid='library-icon']")!.GetAttribute("title"));
+        Assert.Equal("Zielordner Comic", rows[1].QuerySelector("[data-testid='library-icon']")!.GetAttribute("title"));
     }
 
     [Fact]
@@ -193,8 +196,8 @@ public sealed class LibraryComponentTests : ExplorerComponentTestBase
 
         var cut = Render<LibraryQuickJump>();
 
-        Assert.Equal("Downloads: Test:/Downloads", cut.Find("[data-testid='quick-jump-downloads']").GetAttribute("title"));
-        Assert.Equal("Bibliothek: Comics", cut.Find("[data-testid='quick-jump-library']").GetAttribute("title"));
+        Assert.StartsWith("Downloads: Test:/Downloads", cut.Find("[data-testid='quick-jump-downloads']").GetAttribute("title"));
+        Assert.StartsWith("Bibliothek: Comics", cut.Find("[data-testid='quick-jump-library']").GetAttribute("title"));
         cut.Find("[data-testid='quick-jump-downloads']").Click();
         Assert.EndsWith("/explorer/Test/Downloads", Services.GetRequiredService<NavigationManager>().Uri);
     }
@@ -327,8 +330,8 @@ public sealed class FolderPickerDialogTests : ExplorerComponentTestBase
 
         var folders = provider.FindAll("[data-testid='picker-folder']");
         Assert.Equal(3, folders.Count);
-        Assert.Equal("Download-Ordner", folders[0].QuerySelector("[data-testid='library-icon']")!.GetAttribute("title"));
-        Assert.Equal("Zielordner: Manga", folders[1].QuerySelector("[data-testid='library-icon']")!.GetAttribute("title"));
+        Assert.Equal("Download-Ordner (Allgemein, es wird beim Verschieben gefragt)", folders[0].QuerySelector("[data-testid='library-icon']")!.GetAttribute("title"));
+        Assert.Equal("Zielordner Manga", folders[1].QuerySelector("[data-testid='library-icon']")!.GetAttribute("title"));
         Assert.Null(folders[2].QuerySelector("[data-testid='library-icon']"));
 
         await folders[1].QuerySelector("a")!.ClickAsync(new());

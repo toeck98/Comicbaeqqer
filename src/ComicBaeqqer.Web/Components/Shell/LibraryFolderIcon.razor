@@ -1,13 +1,19 @@
-@* Role icon behind a folder name (plan 09 section 9.1): download icon for download folders, bookshelf for the comic target,
-   open book for the manga target; tooltip names the category. Sub folders get no icon. Renders nothing for other folders.
-   The settings store is optional (tests and tools without settings simply show no icon). *@
+@* Role icon IN FRONT of a folder name (plan 11 section 11.1, replaces the folder icon; plan 09 had it behind the name): inbox for general
+   download folders, download arrow (blue) for comic, save-into-box (orange) for manga downloads, bookshelf (blue) for the comic target, open
+   book (orange) for the manga target. Tooltip and aria-label name the role. Folders without a role (also sub folders) show the Fallback icon
+   (normally the folder icon) or nothing when no Fallback is given. The settings store is optional (tests and tools simply show no role). *@
 @inject IServiceProvider Services
 
 @if (LibraryText.Icon(_info) is { } icon)
 {
-    <span class="cb-library-icon" title="@LibraryText.Tooltip(_info)" data-testid="library-icon" data-kind="@_info.Kind.ToString().ToLowerInvariant()" data-category="@_info.Category">
+    <span class="cb-library-icon" style="color:@LibraryText.Color(_info)" title="@LibraryText.Tooltip(_info)" role="img" aria-label="@LibraryText.Tooltip(_info)"
+          data-testid="library-icon" data-kind="@_info.Kind.ToString().ToLowerInvariant()" data-category="@(_info.Category ?? _info.DownloadCategory)">
         <MudIcon Icon="@icon" Size="@Size" />
     </span>
+}
+else if (Fallback is not null)
+{
+    <MudIcon Icon="@Fallback" Size="@Size" Title="@FallbackTitle" />
 }
 
 @code {
@@ -20,6 +26,14 @@
     /// <summary>Icon size.</summary>
     [Parameter]
     public Size Size { get; set; } = Size.Small;
+
+    /// <summary>Icon shown for a folder without a role (null = nothing).</summary>
+    [Parameter]
+    public string? Fallback { get; set; }
+
+    /// <summary>Tooltip of the fallback icon.</summary>
+    [Parameter]
+    public string? FallbackTitle { get; set; }
 
     protected override void OnParametersSet() =>
         _info = LibraryText.MapOf(Services.GetService(typeof(ISettingsStore)) as ISettingsStore).Classify(Location);

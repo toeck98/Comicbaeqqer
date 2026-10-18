@@ -24,16 +24,16 @@
         @if (jumps.Count == 1)
         {
             var jump = jumps[0];
-            <MudIconButton Icon="@jump.Icon" Size="Size.Small" title="@($"{title}: {jump.Label}")" aria-label="@title" data-testid="@($"quick-jump-{id}")"
-                           OnClick="() => Open(jump.Folder)" />
+            <MudIconButton Icon="@jump.Icon" Size="Size.Small" Style="@($"color:{LibraryText.Color(jump.Role)}")" title="@($"{title}: {jump.Label} ({LibraryText.Tooltip(jump.Role)})")"
+                           aria-label="@($"{title}: {LibraryText.Tooltip(jump.Role)}")" data-testid="@($"quick-jump-{id}")" OnClick="() => Open(jump.Folder)" />
         }
         else if (jumps.Count > 1)
         {
-            <MudMenu Icon="@jumps[0].Icon" Size="Size.Small" AriaLabel="@title" title="@title" data-testid="@($"quick-jump-{id}")">
+            <MudMenu Icon="@jumps[0].Icon" Size="Size.Small" AriaLabel="@title" title="@title" Style="@($"color:{LibraryText.Color(jumps[0].Role)}")" data-testid="@($"quick-jump-{id}")">
                 @foreach (var jump in jumps)
                 {
                     var target = jump.Folder;
-                    <MudMenuItem Icon="@jump.Icon" OnClick="() => Open(target)">@jump.Label</MudMenuItem>
+                    <MudMenuItem Icon="@jump.Icon" IconColor="Color.Default" OnClick="() => Open(target)" title="@LibraryText.Tooltip(jump.Role)">@jump.Label</MudMenuItem>
                 }
             </MudMenu>
         }
