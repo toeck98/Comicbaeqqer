@@ -114,13 +114,24 @@ internal sealed class FilingRig : IDisposable
 
     public TaggingContext Context() => new() { Settings = Settings, ReadFormats = ["cr"], WriteFormats = ["cr"] };
 
-    public FilingRequest Request(string? template = null, IReadOnlyList<string>? required = null, IReadOnlyDictionary<string, string>? categories = null) =>
-        new() { Context = Context(), Template = template, RequiredFields = required, CategoryOverrides = categories };
+    public FilingRequest Request(string? template = null, IReadOnlyList<string>? required = null, IReadOnlyDictionary<string, string>? categories = null, string general = GeneralLibraryChoices.ByField) =>
+        new() { Context = Context(), Template = template, RequiredFields = required, CategoryOverrides = categories, GeneralChoice = general };
+
+    /// <summary>Download folders of plan 11: the share root as general plus "Comics" (comic) and "Mangas" (manga) below it.</summary>
+    public void UseCategoryFolders(string rootCategory = "general")
+    {
+        Settings.Library.DownloadFolders =
+        [
+            new LibraryFolderSetting { Root = "Down", Path = "", Category = rootCategory },
+            new LibraryFolderSetting { Root = "Down", Path = "Comics", Category = "comic" },
+            new LibraryFolderSetting { Root = "Down", Path = "Mangas", Category = "manga" },
+        ];
+    }
 
     public FilingRunOptions Run() => new() { Context = Context() };
 
     /// <summary>A tagged CBZ below the download share (relative path with '/').</summary>
-    public string Tagged(string relative, string series = "Saga", string? number = "1", int pages = 2, string? extraText = null)
+    public string Tagged(string relative, string series = "Saga", string? number = "1", int pages = 2, string? extraText = null, string? manga = null)
     {
         var path = Path.Combine(Down, relative.Replace('/', Path.DirectorySeparatorChar));
         Directory.CreateDirectory(Path.GetDirectoryName(path)!);
@@ -134,7 +145,13 @@ internal sealed class FilingRig : IDisposable
 
         using (var s = zip.CreateEntry("ComicInfo.xml").Open())
         {
-            s.Write(System.Text.Encoding.UTF8.GetBytes(TaggingHarness.Xml(series, null, number)));
+            var xml = TaggingHarness.Xml(series, null, number);
+            if (manga is not null)
+            {
+                xml = xml.Replace("</ComicInfo>", $"<Manga>{manga}</Manga></ComicInfo>", StringComparison.Ordinal);
+            }
+
+            s.Write(System.Text.Encoding.UTF8.GetBytes(xml));
         }
 
         if (extraText is not null)

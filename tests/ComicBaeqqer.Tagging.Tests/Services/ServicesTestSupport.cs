@@ -47,7 +47,7 @@ internal sealed class FakeTagFormat(string id, string entryName) : IMetadataForm
         }
 
         return new TagReadResult(
-            new GenericMetadata { Series = Tag(text, "Series"), Title = Tag(text, "Title"), Issue = Tag(text, "Number") },
+            new GenericMetadata { Series = Tag(text, "Series"), Title = Tag(text, "Title"), Issue = Tag(text, "Number"), Manga = Tag(text, "Manga") },
             []);
     }
 
