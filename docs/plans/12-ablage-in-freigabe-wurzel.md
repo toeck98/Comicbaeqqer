@@ -136,8 +136,11 @@ Weitere Stellen aus 12.2 ohne `FileAccessKind`-Treffer:
 * Leere Ordner werden nur auf der Download-Seite entfernt (`RemoveEmptyFoldersAsync`, `RemoveEmptyTreeAsync`): Abbruch beim
   Verlassen des Download-Bereichs und an konfigurierten Ordnern; gelöscht wird über `SafeFileOperations.DeleteAsync`, dessen
   `Check(..., Delete)` die Wurzel ohnehin ablehnt. Die Wurzel wird also nie entfernt (Tests mit Download- und Bibliothekswurzel).
-* Hinweis: Das Rückgängigmachen einer Ablage entfernt auf der **Bibliotheksseite** angelegte Serienordner nicht (das war auch vorher
-  so); in W1 nicht geändert.
+* Nachtrag (nach R11): Ordner, die die Ablage in der Bibliothek **neu anlegt** (Serienordner, Zielordner ganzer Ordner, leere
+  Unterordner), werden als eigener Eintrag des Jobs protokolliert (`ChangeAction.Other`, Nachricht `[library-folder]`, im
+  Änderungsprotokoll „Ordner in Bibliothek angelegt“). Rückgängig entfernt sie danach, sobald sie leer sind, tiefste zuerst. Ordner, die
+  vorher schon existierten, konfigurierte Ordner und Freigabe-Wurzeln werden nie protokolliert und daher nie entfernt; ein Ordner mit
+  inzwischen anderem Inhalt bleibt stehen (`LibraryFilingCreatedFoldersTests`).
 
 Tests: `WritableDirectoryCheckTests` (Core), `LibraryFilingRootTargetTests` (Dateien, Serienordner, Kopie über Laufwerksgrenze,
 ganzer Ordner verschieben/kopieren, Rückgängig, schreibgeschützte Wurzel), `JsonSettingsStoreTests.RenameDirectoryMayBeTheRootOfAShare_Plan12`,

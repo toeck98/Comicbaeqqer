@@ -743,6 +743,7 @@ public sealed partial class LibraryFilingService
                 }
             }
 
+            await RecordNewFoldersAsync(Path.GetDirectoryName(Path.GetFullPath(desired))!, new LibraryFolderMap(options.Context.Settings.Library), jobId, cancellationToken).ConfigureAwait(false);
             ChangeLogHandle? handle = null;
             if (changeLog is not null)
             {
@@ -790,6 +791,7 @@ public sealed partial class LibraryFilingService
         bool removeEmpty,
         bool dryRun,
         LibraryFolderMap map,
+        Guid jobId,
         CancellationToken cancellationToken)
     {
         var summaries = new List<FolderRunSummary>();
@@ -833,7 +835,9 @@ public sealed partial class LibraryFilingService
                     var hasEntries = plan.Entries.Any(e => e.Relative.StartsWith(sub + "/", StringComparison.Ordinal));
                     if (!hasEntries)
                     {
-                        TryCreateDirectory(Path.Combine(plan.Target!, sub.Replace('/', Path.DirectorySeparatorChar)));
+                        var directory = Path.Combine(plan.Target!, sub.Replace('/', Path.DirectorySeparatorChar));
+                        await RecordNewFoldersAsync(directory, map, jobId, cancellationToken).ConfigureAwait(false);
+                        TryCreateDirectory(directory);
                     }
                 }
             }

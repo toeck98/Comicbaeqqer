@@ -478,7 +478,7 @@ public sealed class LibraryFilingTests
         Assert.Equal(bytes, File.ReadAllBytes(target));
         Assert.False(File.Exists(a));
         Assert.Empty(Directory.EnumerateFiles(Path.GetDirectoryName(target)!, ".*.tmp"));
-        Assert.Equal(1, (await rig.EntriesAsync(run.JobId)).Count(e => e.State == ChangeState.Done));
+        Assert.Equal(1, (await rig.EntriesAsync(run.JobId)).Count(e => e.State == ChangeState.Done && !LibraryFilingService.IsCreatedFolderEntry(e)));
     }
 
     [Theory]
@@ -504,7 +504,8 @@ public sealed class LibraryFilingTests
         Assert.Empty(Directory.Exists(folder) ? Directory.EnumerateFiles(folder) : []);
         Assert.Equal(BatchOutcome.CompletedWithErrors, run.Batch.Outcome);
         Assert.DoesNotContain(rig.Seen, e => e.Kind == ComicBaeqqer.Core.FileSystem.FileEventKind.Moved);
-        Assert.All(await rig.EntriesAsync(run.JobId), e => Assert.NotEqual(ChangeState.Done, e.State));
+        // the folder entry (plan 12 12.3) only says that the series folder was created
+        Assert.All((await rig.EntriesAsync(run.JobId)).Where(e => !LibraryFilingService.IsCreatedFolderEntry(e)), e => Assert.NotEqual(ChangeState.Done, e.State));
     }
 
     [Fact]

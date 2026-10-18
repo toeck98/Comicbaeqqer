@@ -16,6 +16,24 @@ namespace ComicBaeqqer.Web.Tests.History;
 public sealed class HistoryTextTests
 {
     [Fact]
+    public void FolderCreatedByAFilingHasItsOwnName()
+    {
+        // plan 12 12.3: the entry the undo uses to remove folders the filing created
+        var entry = new ChangeLogEntry
+        {
+            Id = 1,
+            TimestampUtc = DateTimeOffset.UtcNow,
+            Action = ChangeAction.Other,
+            State = ChangeState.Done,
+            Message = ComicBaeqqer.Tagging.Library.LibraryFilingService.FolderMarker,
+            Before = new ChangePath("Lib", "Comics/Saga"),
+        };
+
+        Assert.Equal("Ordner in Bibliothek angelegt", HistoryText.Action(entry));
+        Assert.Equal("Sonstiges", HistoryText.Action(entry with { Message = "something else" }));
+    }
+
+    [Fact]
     public void EveryActionExceptOtherHasItsOwnGermanName()
     {
         // Regression R6: the page operation actions showed up as "Sonstiges" in the filter and the list.

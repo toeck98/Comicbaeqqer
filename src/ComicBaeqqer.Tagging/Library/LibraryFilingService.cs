@@ -507,7 +507,7 @@ public sealed partial class LibraryFilingService(
                 byPath.TryAdd(file.Path, file);
             }
 
-            var finished = await FinishFoldersAsync(folderPlans, byPath, removeEmpty, options.Context.DryRun, map, cancellationToken).ConfigureAwait(false);
+            var finished = await FinishFoldersAsync(folderPlans, byPath, removeEmpty, options.Context.DryRun, map, jobId, cancellationToken).ConfigureAwait(false);
             removed.AddRange(finished.Removed);
             summaries = finished.Summaries;
         }
@@ -549,7 +549,7 @@ public sealed partial class LibraryFilingService(
 
         try
         {
-            return await FileLockedAsync(row, jobId, cancellationToken).ConfigureAwait(false);
+            return await FileLockedAsync(row, new LibraryFolderMap(options.Context.Settings.Library), jobId, cancellationToken).ConfigureAwait(false);
         }
         catch (OperationCanceledException)
         {
@@ -561,7 +561,7 @@ public sealed partial class LibraryFilingService(
         }
     }
 
-    private async Task<FileResult> FileLockedAsync(FilingRow row, Guid jobId, CancellationToken cancellationToken)
+    private async Task<FileResult> FileLockedAsync(FilingRow row, LibraryFolderMap map, Guid jobId, CancellationToken cancellationToken)
     {
         var path = row.Source;
         var desired = row.Target!;
@@ -604,6 +604,7 @@ public sealed partial class LibraryFilingService(
         }
 
         var keepBoth = resolution == FilingResolution.KeepBoth;
+        await RecordNewFoldersAsync(Path.GetDirectoryName(Path.GetFullPath(desired))!, map, jobId, cancellationToken).ConfigureAwait(false);
         return await changeLog.RecordMoveAsync(path, ChangeAction.MoveToLibrary, async () =>
         {
             try
@@ -1017,6 +1018,12 @@ public sealed partial class LibraryFilingService(
             {
                 results.Add(FileResult.Fail(from, OperationStatus.WriteFailed, $"Cannot move '{from}' back to '{to}': {ex.Message}"));
             }
+        }
+
+        if (!cancelled)
+        {
+            // plan 12 12.3: folders the job created in the library go again once they are empty
+            await RemoveCreatedFoldersAsync(entries, cancellationToken).ConfigureAwait(false);
         }
 
         var outcome = cancelled ? BatchOutcome.Cancelled : results.All(r => r.Status is OperationStatus.Success or OperationStatus.Skipped) ? BatchOutcome.Succeeded : BatchOutcome.CompletedWithErrors;

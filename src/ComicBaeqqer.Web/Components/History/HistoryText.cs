@@ -12,7 +12,10 @@ public static class HistoryText
         entry.Action == ChangeAction.Other && entry.Message?.StartsWith(ComicBaeqqer.Tagging.Library.LibraryFilingService.CopyMarker, StringComparison.Ordinal) == true;
 
     /// <summary>German name of the action of an entry (copies into the library get their own name).</summary>
-    public static string Action(ChangeLogEntry entry) => IsLibraryCopy(entry) ? "In Bibliothek kopiert" : Action(entry.Action);
+    public static string Action(ChangeLogEntry entry) =>
+        IsLibraryCopy(entry) ? "In Bibliothek kopiert"
+        : ComicBaeqqer.Tagging.Library.LibraryFilingService.IsCreatedFolderEntry(entry) ? "Ordner in Bibliothek angelegt"
+        : Action(entry.Action);
 
     /// <summary>German name of an action.</summary>
     public static string Action(ChangeAction action) => action switch
