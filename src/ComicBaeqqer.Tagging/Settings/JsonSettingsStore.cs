@@ -524,6 +524,10 @@ public sealed class JsonSettingsStore : ISettingsStore
 
         ValidateRenameDirectory(rename.Dir, errors);
         ValidateLibrary(settings.Library, errors);
+        if (!string.IsNullOrWhiteSpace(settings.FolderSort?.FolderTemplate))
+        {
+            ValidateTemplate("FolderSort.FolderTemplate", settings.FolderSort.FolderTemplate, errors); // plan 14 14.4: empty = the series folder template
+        }
 
         var source = settings.Sources.Source?.Trim();
         if (string.IsNullOrEmpty(source))

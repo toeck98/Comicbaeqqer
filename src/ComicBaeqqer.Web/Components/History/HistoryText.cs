@@ -15,6 +15,7 @@ public static class HistoryText
     public static string Action(ChangeLogEntry entry) =>
         IsLibraryCopy(entry) ? "In Bibliothek kopiert"
         : ComicBaeqqer.Tagging.Library.LibraryFilingService.IsCreatedFolderEntry(entry) ? "Ordner in Bibliothek angelegt"
+        : ComicBaeqqer.Tagging.Sorting.FolderSortService.IsCreatedFolderEntry(entry) ? "Ordner beim Einsortieren angelegt"
         : Action(entry.Action);
 
     /// <summary>German name of an action.</summary>
@@ -37,6 +38,7 @@ public static class HistoryText
         ChangeAction.ReplaceImage => "Bild ersetzen",
         ChangeAction.MoveImage => "Bild verschieben",
         ChangeAction.MoveToLibrary => "In Bibliothek verschoben",
+        ChangeAction.SortIntoFolder => "In Ordner einsortiert",
         _ => "Sonstiges",
     };
 

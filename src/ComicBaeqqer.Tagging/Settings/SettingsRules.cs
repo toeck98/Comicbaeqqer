@@ -135,6 +135,7 @@ internal static class SettingsRules
         settings.Ui.DontNotifyAboutThisVersion ??= "";
 
         NormalizeLibrary(settings);
+        NormalizeFolderSort(settings);
 
         settings.Sources.Source = (settings.Sources.Source ?? "").Trim();
         var key = settings.Sources.ComicVine.ApiKey?.Trim();
@@ -198,6 +199,15 @@ internal static class SettingsRules
         library.SeriesFolderTemplate = string.IsNullOrWhiteSpace(library.SeriesFolderTemplate) ? "{series}" : library.SeriesFolderTemplate.Trim();
         library.ExcludePatterns = [.. (library.ExcludePatterns ?? []).Select(p => (p ?? "").Trim()).Where(p => p.Length > 0).Distinct(StringComparer.OrdinalIgnoreCase)];
         library.RequiredFields = library.RequiredFields is null ? [FilingFields.Series, FilingFields.Issue] : FilingFields.Clean(library.RequiredFields);
+    }
+
+    /// <summary>Sorting into folders (plan 14 14.4): template trimmed, required fields cleaned (null = the default, the series).</summary>
+    public static void NormalizeFolderSort(AppSettings settings)
+    {
+        settings.FolderSort ??= new FolderSortSettings();
+        var sort = settings.FolderSort;
+        sort.FolderTemplate = (sort.FolderTemplate ?? "").Trim();
+        sort.RequiredFields = sort.RequiredFields is null ? [FilingFields.Series] : FilingFields.Clean(sort.RequiredFields);
     }
 
     private static string CleanRelativePath(string? path) =>

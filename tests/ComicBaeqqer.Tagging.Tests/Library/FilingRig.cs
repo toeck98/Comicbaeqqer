@@ -149,9 +149,12 @@ internal sealed class FilingRig : IDisposable
     public FilingRunOptions Run() => new() { Context = Context() };
 
     /// <summary>A tagged CBZ below the download share (relative path with '/').</summary>
-    public string Tagged(string relative, string series = "Saga", string? number = "1", int pages = 2, string? extraText = null, string? manga = null)
+    public string Tagged(string relative, string series = "Saga", string? number = "1", int pages = 2, string? extraText = null, string? manga = null, string? moreTags = null) =>
+        TaggedAt(Path.Combine(Down, relative.Replace('/', Path.DirectorySeparatorChar)), series, number, pages, extraText, manga, moreTags);
+
+    /// <summary>A tagged CBZ at an absolute path; <paramref name="moreTags"/> is raw ComicInfo XML added to the tags (e.g. "&lt;Publisher&gt;DC&lt;/Publisher&gt;").</summary>
+    public string TaggedAt(string path, string series = "Saga", string? number = "1", int pages = 2, string? extraText = null, string? manga = null, string? moreTags = null)
     {
-        var path = Path.Combine(Down, relative.Replace('/', Path.DirectorySeparatorChar));
         Directory.CreateDirectory(Path.GetDirectoryName(path)!);
         using var stream = new FileStream(path, FileMode.Create);
         using var zip = new ZipArchive(stream, ZipArchiveMode.Create);
@@ -164,6 +167,11 @@ internal sealed class FilingRig : IDisposable
         using (var s = zip.CreateEntry("ComicInfo.xml").Open())
         {
             var xml = TaggingHarness.Xml(series, null, number);
+            if (moreTags is not null)
+            {
+                xml = xml.Replace("</ComicInfo>", moreTags + "</ComicInfo>", StringComparison.Ordinal);
+            }
+
             if (manga is not null)
             {
                 xml = xml.Replace("</ComicInfo>", $"<Manga>{manga}</Manga></ComicInfo>", StringComparison.Ordinal);

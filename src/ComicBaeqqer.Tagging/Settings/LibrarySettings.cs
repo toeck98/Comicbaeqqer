@@ -323,6 +323,34 @@ public sealed class LibraryFolderMap
         return best;
     }
 
+    /// <summary>The deepest target folder containing the location (or equal to it); null outside the library (plan 14 base folder rule).</summary>
+    public FileLocation? TargetFolderOf(FileLocation? location)
+    {
+        if (location is null)
+        {
+            return null;
+        }
+
+        FileLocation? best = null;
+        var bestDepth = -1;
+        foreach (var (_, folder) in _targets)
+        {
+            if (!IsSameOrBelow(folder, location))
+            {
+                continue;
+            }
+
+            var depth = folder.RelativePath.Length == 0 ? 0 : folder.RelativePath.Count(c => c == '/') + 1;
+            if (depth > bestDepth)
+            {
+                best = folder;
+                bestDepth = depth;
+            }
+        }
+
+        return best;
+    }
+
     /// <summary>True if the location is a download folder or lies below one.</summary>
     public bool IsInDownloadArea(FileLocation? location) => location is not null && _downloads.Any(d => IsSameOrBelow(d, location));
 

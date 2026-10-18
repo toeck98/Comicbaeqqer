@@ -47,6 +47,9 @@ public enum BatchKind
 
     /// <summary>File into the library: move/copy to the target folder of the category (plan 09 9.1).</summary>
     MoveToLibrary,
+
+    /// <summary>Sort files into folders by their tags where they lie (plan 14).</summary>
+    SortIntoFolder,
 }
 
 /// <summary>Overall outcome of a batch (spec 07 §6.2 "Port").</summary>

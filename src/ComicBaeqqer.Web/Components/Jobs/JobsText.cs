@@ -52,6 +52,7 @@ public static class JobsText
         BatchKind.ApplyCbl => "CBL anwenden",
         BatchKind.ReplaceCovers => "Cover einsetzen",
         BatchKind.ApplyMatches => "Treffer anwenden",
+        BatchKind.SortIntoFolder => "In Ordner einsortieren",
         _ => kind.ToString(),
     };
 

@@ -58,6 +58,9 @@ public enum ChangeAction
 
     /// <summary>File filed into the library (plan 09 9.1); the change log can move it back.</summary>
     MoveToLibrary,
+
+    /// <summary>File sorted into a folder by its tags where it lies (plan 14); the change log can move it back.</summary>
+    SortIntoFolder,
 }
 
 /// <summary>Life cycle of an entry. An entry is created BEFORE the write (Pending).</summary>

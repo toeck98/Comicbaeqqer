@@ -886,6 +886,7 @@ public sealed partial class LibraryFilingService(
         var rowsByPath = approved.Rows.ToDictionary(r => r.Source, StringComparer.Ordinal);
         var files = new List<FileResult>(tagged.Files.Count);
         int filed = 0, notFiled = 0;
+        var filedPaths = new List<string>();
         foreach (var file in tagged.Files)
         {
             if (file.Status != OperationStatus.Success || file.Detail is "dry-run")
@@ -898,6 +899,7 @@ public sealed partial class LibraryFilingService(
             if (filedByCurrent.TryGetValue(current, out var step) && step.Status == OperationStatus.Success && step.NewPath is not null && step.Detail is not "unchanged")
             {
                 filed++;
+                filedPaths.Add(step.NewPath);
                 files.Add(file with { NewPath = step.NewPath, Message = (file.Message is null ? "" : file.Message + " ") + $"Filed to '{step.NewPath}'." });
                 continue;
             }
@@ -907,7 +909,7 @@ public sealed partial class LibraryFilingService(
             files.Add(file with { Warnings = [.. file.Warnings, $"Not filed into the library: {reason}"] });
         }
 
-        return new FilingAfterTagResult(tagged with { Files = files }, filed, notFiled, filingJob);
+        return new FilingAfterTagResult(tagged with { Files = files }, filed, notFiled, filingJob) { FiledPaths = filedPaths };
     }
 
     private static string WhyNotFiled(FilingRow row)

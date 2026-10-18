@@ -47,7 +47,7 @@ internal sealed class FakeTagFormat(string id, string entryName) : IMetadataForm
         }
 
         return new TagReadResult(
-            new GenericMetadata { Series = Tag(text, "Series"), Title = Tag(text, "Title"), Issue = Tag(text, "Number"), Manga = Tag(text, "Manga") },
+            new GenericMetadata { Series = Tag(text, "Series"), Title = Tag(text, "Title"), Issue = Tag(text, "Number"), Manga = Tag(text, "Manga"), Publisher = Tag(text, "Publisher"), Volume = Number(text, "Volume"), Year = Number(text, "Year") },
             []);
     }
 
@@ -55,6 +55,8 @@ internal sealed class FakeTagFormat(string id, string entryName) : IMetadataForm
         new(Encoding.UTF8.GetBytes($"<ComicInfo><Series>{metadata.Series}</Series><Title>{metadata.Title}</Title><Number>{metadata.Issue}</Number></ComicInfo>"), []);
 
     public string ReadRaw(ReadOnlySpan<byte> data) => Encoding.UTF8.GetString(data);
+
+    private static int? Number(string text, string name) => int.TryParse(Tag(text, name), System.Globalization.NumberStyles.Integer, System.Globalization.CultureInfo.InvariantCulture, out var value) ? value : null;
 
     private static string? Tag(string text, string name)
     {

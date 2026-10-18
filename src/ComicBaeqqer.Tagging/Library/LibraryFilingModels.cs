@@ -199,7 +199,11 @@ public sealed record FilingRunResult(BatchResult Batch, Guid JobId, IReadOnlyLis
 /// <param name="Filed">Number of files that were filed.</param>
 /// <param name="NotFiled">Number of successfully tagged files that were not filed (not ready, conflict, error).</param>
 /// <param name="JobId">Change log job of the filing, if anything was filed.</param>
-public sealed record FilingAfterTagResult(BatchResult Result, int Filed, int NotFiled, Guid? JobId);
+public sealed record FilingAfterTagResult(BatchResult Result, int Filed, int NotFiled, Guid? JobId)
+{
+    /// <summary>New paths (in the library) of the files that were filed; the sorting step after it skips them (plan 14 14.3).</summary>
+    public IReadOnlyList<string> FiledPaths { get; init; } = [];
+}
 
 /// <summary>Files tagged comics (and whole folders or projects) into the library (plan 09 9.1).</summary>
 public interface ILibraryFilingService

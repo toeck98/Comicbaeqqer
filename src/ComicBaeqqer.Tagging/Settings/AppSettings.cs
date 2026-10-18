@@ -66,6 +66,9 @@ public sealed class AppSettings
     /// <summary>Download folders and library target folders ("Ablage", docs/plans/09-ablage-serienzusatz-formate.md 9.1).</summary>
     public LibrarySettings Library { get; set; } = new();
 
+    /// <summary>Sorting tagged files into folders by their tags ("Einsortieren", docs/plans/14-nach-tags-einsortieren.md 14.4).</summary>
+    public FolderSortSettings FolderSort { get; set; } = new();
+
     /// <summary>Deep copy (JSON round trip; complete).</summary>
     public AppSettings Clone() =>
         JsonSerializer.Deserialize<AppSettings>(JsonSerializer.Serialize(this, SerializerOptions), SerializerOptions) ?? new AppSettings();
