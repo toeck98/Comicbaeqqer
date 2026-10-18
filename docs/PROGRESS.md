@@ -182,3 +182,11 @@ Die Paketzahl ist eine Schätzung und wird nach dem Pilot (P1) angepasst.
 **Stand 17.10.2026 (Nach D2/R7):** Welle D2, R7 gemerged, 5595 Tests (5594 erfolgreich, 1 übersprungen), Build ohne Warnungen, 2 von 3 Läufen grün (1x sporadisch TelemetryHostTests, nicht im Scope). Offen: R8, R9 (`args.from = 6`).
 
 **Stand 17.10.2026 (Nach R8/R9):** Welle R8, R9 gemerged, 5607 Tests (5606 erfolgreich, 1 übersprungen), 3 Läufe grün, Build ohne Warnungen. Alle Pakete der Pläne 8–10 sind fertig.
+
+## M8 – Plan 11 (Download-Kategorien, Einrichtungshinweis)
+
+| Paket | Inhalt | Status |
+|---|---|---|
+| K1 | Kategorie je Download-Ordner, Prüfung, Tab „Ablage“, Symbole, Einrichtungshinweis (Plan 11.1/11.2) | offen |
+| K2 | Bibliothek-Zuordnung beim Verschieben, Rückfrage bei Allgemein, Pflichtauswahl im Auto-Tag (Plan 11.1) | offen |
+| R10 | Review Plan 11 mit Browsertest | offen |
