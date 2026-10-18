@@ -164,6 +164,7 @@ internal static class SettingsRules
             folder.Root = (folder.Root ?? "").Trim();
             folder.Path = CleanRelativePath(folder.Path);
             folder.Category = DownloadCategories.Normalize(folder.Category); // plan 11: missing/unknown = general (also migrates old files)
+            folder.RememberedGeneralChoice = ComicBaeqqer.Tagging.Library.GeneralLibraryChoices.Normalize(folder.RememberedGeneralChoice);
             if (folder.Root.Length > 0 && !downloads.Any(d => FileLocation.Comparer.Equals(d.ToLocation(), folder.ToLocation())))
             {
                 downloads.Add(folder);

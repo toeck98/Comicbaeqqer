@@ -56,6 +56,12 @@ public static class FilingWarnings
 
     /// <summary>The file already is at its target.</summary>
     public const string AlreadyInPlace = "already-in-place";
+
+    /// <summary>The Manga field of the file contradicts the category of its download folder (plan 11 11.1); the folder wins unless the user changes the library.</summary>
+    public const string FieldContradictsFolder = "field-contradicts-folder";
+
+    /// <summary>The library of the file is not decided yet (general folder, no choice): the user must choose one; such rows are not moved.</summary>
+    public const string LibraryUndecided = "library-undecided";
 }
 
 /// <summary>One preview row: source -> target of one file.</summary>
@@ -69,6 +75,18 @@ public sealed record FilingRow
 
     /// <summary>Category id (see LibraryCategories) the file is filed under.</summary>
     public string Category { get; init; } = LibraryCategories.Comic;
+
+    /// <summary>
+    /// True when no library could be determined (general folder or outside every download folder, and no choice): the user must pick
+    /// one in the preview, <see cref="Category"/> is empty and the row is not moved (plan 11 11.1).
+    /// </summary>
+    public bool Undecided { get; init; }
+
+    /// <summary>Where <see cref="Category"/> came from.</summary>
+    public LibrarySource CategorySource { get; init; } = LibrarySource.Field;
+
+    /// <summary>Category of the effective download folder (comic or manga), null for general folders and files outside every download folder.</summary>
+    public string? FolderCategory { get; init; }
 
     /// <summary>Absolute target path (null if it cannot be determined, see <see cref="Error"/>).</summary>
     public string? Target { get; init; }
@@ -98,7 +116,7 @@ public sealed record FilingRow
     public bool Selected { get; init; }
 
     /// <summary>True when the row can be executed at all.</summary>
-    public bool CanRun => Error is null && Target is not null && !AlreadyInPlace;
+    public bool CanRun => Error is null && Target is not null && !AlreadyInPlace && !Undecided;
 }
 
 /// <summary>The preview of a filing run.</summary>
@@ -125,6 +143,13 @@ public sealed record FilingRequest
 
     /// <summary>Category per source path overriding the Manga field (preview switch per file or series).</summary>
     public IReadOnlyDictionary<string, string>? CategoryOverrides { get; init; }
+
+    /// <summary>
+    /// Choice for files of general download folders and files outside every download folder (see <see cref="GeneralLibraryChoices"/>).
+    /// Default <see cref="GeneralLibraryChoices.ByField"/> (the behaviour before plan 11); pass <see cref="GeneralLibraryChoices.Undecided"/>
+    /// to make such rows undecided (mandatory choice in the preview).
+    /// </summary>
+    public string GeneralChoice { get; init; } = GeneralLibraryChoices.ByField;
 }
 
 /// <summary>Options of a filing run.</summary>
@@ -174,7 +199,8 @@ public interface ILibraryFilingService
     /// <param name="context">Settings snapshot.</param>
     /// <param name="jobId">Change log job id the moves are recorded under (the id of the tag job, so one undo covers both); null = a new id.</param>
     /// <param name="cancellationToken">Cancellation.</param>
-    Task<FilingAfterTagResult> FileAfterTaggingAsync(BatchResult tagged, TaggingContext context, Guid? jobId, CancellationToken cancellationToken);
+    /// <param name="generalChoice">Choice for files of general folders (see <see cref="GeneralLibraryChoices"/>); <see cref="GeneralLibraryChoices.Undecided"/> = such files are not filed.</param>
+    Task<FilingAfterTagResult> FileAfterTaggingAsync(BatchResult tagged, TaggingContext context, Guid? jobId, CancellationToken cancellationToken, string generalChoice = GeneralLibraryChoices.ByField);
 
     /// <summary>All comic files below a folder (for the folder action "Serie fertig").</summary>
     Task<IReadOnlyList<string>> CollectComicFilesAsync(string folder, CancellationToken cancellationToken);

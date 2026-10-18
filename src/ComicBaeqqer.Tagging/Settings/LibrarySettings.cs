@@ -18,6 +18,12 @@ public sealed class LibraryFolderSetting
     /// </summary>
     public string Category { get; set; } = DownloadCategories.General;
 
+    /// <summary>
+    /// Last choice for files of this (general) download folder in the dialog "In welche Bibliothek?" (plan 11 11.1; see
+    /// <c>GeneralLibraryChoices</c>). Only preselects the question, which still appears every time. Empty = nothing remembered.
+    /// </summary>
+    public string RememberedGeneralChoice { get; set; } = "";
+
     /// <summary>The folder as a <see cref="FileLocation"/>.</summary>
     public FileLocation ToLocation() => new(Root, Path);
 }

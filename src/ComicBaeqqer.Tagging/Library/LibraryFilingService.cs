@@ -76,6 +76,54 @@ public sealed class LibraryFilingService(
         return new FilingPreview(rows, template, templateError);
     }
 
+    /// <summary>
+    /// Decides the library of one file (plan 11 11.1), in this order: the user's choice for the file, the category of its effective
+    /// download folder (comic/manga: the FOLDER decides, not the Manga field), the choice for general files (comic, manga or by the
+    /// Manga field; files without a value count as comic), otherwise undecided.
+    /// </summary>
+    /// <param name="userChoice">Library the user picked for this file (null/empty = none).</param>
+    /// <param name="folderCategory">Category of the effective download folder (<c>comic</c>/<c>manga</c>); null, <c>general</c> or anything else = general / outside.</param>
+    /// <param name="generalChoice">Choice for general files, see <see cref="GeneralLibraryChoices"/>.</param>
+    /// <param name="mangaField">The Manga field of the file's metadata.</param>
+    public static LibraryResolution ResolveLibrary(string? userChoice, string? folderCategory, string? generalChoice, string? mangaField)
+    {
+        var user = LibraryCategories.Normalize(userChoice);
+        if (user.Length > 0)
+        {
+            return new LibraryResolution(user, LibrarySource.User);
+        }
+
+        var folder = DownloadCategories.Normalize(folderCategory);
+        if (folder != DownloadCategories.General)
+        {
+            return new LibraryResolution(folder, LibrarySource.Folder);
+        }
+
+        return GeneralLibraryChoices.Normalize(generalChoice) switch
+        {
+            GeneralLibraryChoices.Comic => new LibraryResolution(LibraryCategories.Comic, LibrarySource.General),
+            GeneralLibraryChoices.Manga => new LibraryResolution(LibraryCategories.Manga, LibrarySource.General),
+            GeneralLibraryChoices.ByField => new LibraryResolution(LibraryCategories.FromMangaField(mangaField), LibrarySource.Field),
+            _ => new LibraryResolution(null, LibrarySource.Undecided),
+        };
+    }
+
+    // Message when the Manga field says the opposite of the (comic/manga) folder; null if they agree or the field says nothing.
+    private static string? FolderContradiction(string folderCategory, string? mangaField)
+    {
+        if (!MetadataEnums.TryParseManga(mangaField, out var parsed))
+        {
+            return null;
+        }
+
+        return folderCategory switch
+        {
+            LibraryCategories.Comic when parsed is MangaType.Yes or MangaType.YesAndRightToLeft => "The metadata say manga, the folder is a comic folder.",
+            LibraryCategories.Manga when parsed is MangaType.No => "The metadata say comic, the folder is a manga folder.",
+            _ => null,
+        };
+    }
+
     private static string ChooseTemplate(string? requested, LibrarySettings library, AppSettings settings)
     {
         if (!string.IsNullOrWhiteSpace(requested))
@@ -126,10 +174,26 @@ public sealed class LibraryFilingService(
         var missing = MissingFields(metadata, required);
         var ready = missing.Count == 0;
         var series = metadata.Series?.Trim() ?? "";
-        var category = request.CategoryOverrides is not null && request.CategoryOverrides.TryGetValue(path, out var over) && over.Length > 0
-            ? LibraryCategories.Normalize(over)
-            : LibraryCategories.FromMangaField(metadata.Manga);
+        var folder = LibraryFilingScope.FolderOf(path, map, policy);
+        var folderCategory = folder is not null && DownloadCategories.Normalize(folder.Category) != DownloadCategories.General ? DownloadCategories.Normalize(folder.Category) : null;
+        var userChoice = request.CategoryOverrides is not null && request.CategoryOverrides.TryGetValue(path, out var over) && over.Length > 0 ? over : null;
+        var resolution = ResolveLibrary(userChoice, folderCategory, request.GeneralChoice, metadata.Manga);
+        var category = resolution.Category ?? "";
         var warnings = new List<FilingWarning>();
+        if (resolution.Source == LibrarySource.Folder)
+        {
+            var contradiction = FolderContradiction(folderCategory!, metadata.Manga);
+            if (contradiction is not null)
+            {
+                warnings.Add(new FilingWarning(FilingWarnings.FieldContradictsFolder, contradiction));
+            }
+        }
+
+        if (resolution.Undecided)
+        {
+            warnings.Add(new FilingWarning(FilingWarnings.LibraryUndecided, "The library of this file is not decided yet; choose one to file it."));
+        }
+
         if (HasInvalidCharacters(metadata))
         {
             warnings.Add(new FilingWarning(FilingWarnings.InvalidCharacters, "Some values contain characters that are not allowed in file names; they are replaced."));
@@ -140,6 +204,9 @@ public sealed class LibraryFilingService(
             Source = path,
             Series = series,
             Category = category,
+            Undecided = resolution.Undecided,
+            CategorySource = resolution.Source,
+            FolderCategory = folderCategory,
             Target = target,
             Ready = ready,
             MissingFields = missing,
@@ -149,6 +216,11 @@ public sealed class LibraryFilingService(
             AlreadyInPlace = inPlace,
             Selected = ready && error is null && !inPlace && target is not null,
         };
+
+        if (resolution.Undecided)
+        {
+            return (Row(null), null);
+        }
 
         var targetFolder = map.TargetFor(category);
         if (targetFolder is null)
@@ -821,7 +893,7 @@ public sealed class LibraryFilingService(
     // ------------------------------------------------------------------------------------------- after auto-tag
 
     /// <inheritdoc />
-    public async Task<FilingAfterTagResult> FileAfterTaggingAsync(BatchResult tagged, TaggingContext context, Guid? jobId, CancellationToken cancellationToken)
+    public async Task<FilingAfterTagResult> FileAfterTaggingAsync(BatchResult tagged, TaggingContext context, Guid? jobId, CancellationToken cancellationToken, string generalChoice = GeneralLibraryChoices.ByField)
     {
         ArgumentNullException.ThrowIfNull(tagged);
         ArgumentNullException.ThrowIfNull(context);
@@ -831,7 +903,7 @@ public sealed class LibraryFilingService(
             return new FilingAfterTagResult(tagged, 0, 0, null);
         }
 
-        var preview = await PreviewAsync(candidates, new FilingRequest { Context = context }, cancellationToken).ConfigureAwait(false);
+        var preview = await PreviewAsync(candidates, new FilingRequest { Context = context, GeneralChoice = generalChoice }, cancellationToken).ConfigureAwait(false);
         // Only ready files without any conflict are filed; the rest stays where it is (the user sees why in the result).
         var approved = preview with { Rows = [.. preview.Rows.Select(r => r with { Selected = r.Selected && r.CanRun && r.Conflict == FilingConflict.None && r.Ready })] };
         var filedByCurrent = new Dictionary<string, FileResult>(StringComparer.Ordinal);
@@ -875,6 +947,11 @@ public sealed class LibraryFilingService(
 
     private static string WhyNotFiled(FilingRow row)
     {
+        if (row.Undecided)
+        {
+            return "no library was chosen for files of general folders";
+        }
+
         if (!row.Ready)
         {
             return "required fields are missing (" + string.Join(", ", row.MissingFields) + ")";
