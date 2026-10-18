@@ -319,10 +319,11 @@ public sealed partial class WorkspaceActions
     private async Task<bool> UndoFilingAsync(Guid jobId)
     {
         var undo = await Services.GetRequiredService<ILibraryFilingService>().UndoAsync(jobId, CancellationToken.None).ConfigureAwait(false);
-        var back = undo.Count(OperationStatus.Success);
+        var copiesRemoved = undo.Files.Count(f => f.Status == OperationStatus.Success && f.Detail == "copy-removed");
+        var back = undo.Count(OperationStatus.Success) - copiesRemoved;
         var failed = undo.Files.Count(f => f.Status.IsFailure());
         var skipped = undo.Files.Count - back - failed;
-        Ui.Notify($"Zurück verschoben: {back} Datei(en)" + (skipped > 0 ? $", {skipped} übersprungen" : "") + (failed > 0 ? $", {failed} fehlgeschlagen" : "") + ".",
+        Ui.Notify((back > 0 || copiesRemoved == 0 ? $"Zurück verschoben: {back} Datei(en)" : "Rückgängig") + (copiesRemoved > 0 ? $"{(back > 0 ? ", " : ": ")}{copiesRemoved} Kopie(n) in den Papierkorb gelegt" : "") + (skipped > 0 ? $", {skipped} übersprungen" : "") + (failed > 0 ? $", {failed} fehlgeschlagen" : "") + ".",
             failed > 0 || skipped > 0 ? NotificationLevel.Warning : NotificationLevel.Success);
         var problems = undo.Files.Where(f => f.Status != OperationStatus.Success).Select(f => f.Message ?? f.Path).ToList();
         if (problems.Count > 0)

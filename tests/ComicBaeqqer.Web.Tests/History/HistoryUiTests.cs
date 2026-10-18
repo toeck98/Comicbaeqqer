@@ -271,6 +271,27 @@ public sealed class HistoryUiTests : HistoryHostBase
     }
 
     [Fact]
+    public async Task CopyJobIntoLibraryOffersJobUndoAndIsLabelledAsCopy()
+    {
+        // R10: the copies of "Ganzen Ordner mitnehmen" (Kopieren) are logged as "other" with a marker; the page must still offer the undo.
+        var path = Comic("copied.cbz");
+        var job = Guid.NewGuid();
+        using (Log.BeginScope(new ChangeLogScope { JobId = job, User = "tim" }))
+        {
+            var handle = await Log.BeginAsync(new ChangeLogRequest { Action = ChangeAction.Other, PathBefore = path, Message = ComicBaeqqer.Tagging.Library.LibraryFilingService.CopyMarker + "src.cbz" }, Ct);
+            await Log.CompleteAsync(handle, new ChangeLogCompletion { PathAfter = path, Message = ComicBaeqqer.Tagging.Library.LibraryFilingService.CopyMarker + "src.cbz" }, Ct);
+        }
+
+        Wire();
+        var cut = _ctx.Render<ChangeLogPage>();
+
+        var group = cut.FindAll("[data-testid=changelog-group]").First(g => g.GetAttribute("data-job") == job.ToString());
+        Assert.Equal("In Bibliothek kopiert", group.QuerySelector("[data-testid=cl-row-action]")!.TextContent);
+        group.QuerySelector("[data-testid=cl-job-undo]")!.Click();
+        await _actions.Received(1).UndoJobAsync(job);
+    }
+
+    [Fact]
     public async Task PageFiltersByActionUserAndJob()
     {
         var a = Comic("a.cbz");

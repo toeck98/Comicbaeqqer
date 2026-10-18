@@ -7,6 +7,13 @@ namespace ComicBaeqqer.Web.Components.History;
 /// <summary>German texts and formatting of the change log UI (plan 07 7.1).</summary>
 public static class HistoryText
 {
+    /// <summary>True for the entry of a copy made into the library (plan 11 11.3, logged as "other" with a marker in the message).</summary>
+    public static bool IsLibraryCopy(ChangeLogEntry entry) =>
+        entry.Action == ChangeAction.Other && entry.Message?.StartsWith(ComicBaeqqer.Tagging.Library.LibraryFilingService.CopyMarker, StringComparison.Ordinal) == true;
+
+    /// <summary>German name of the action of an entry (copies into the library get their own name).</summary>
+    public static string Action(ChangeLogEntry entry) => IsLibraryCopy(entry) ? "In Bibliothek kopiert" : Action(entry.Action);
+
     /// <summary>German name of an action.</summary>
     public static string Action(ChangeAction action) => action switch
     {

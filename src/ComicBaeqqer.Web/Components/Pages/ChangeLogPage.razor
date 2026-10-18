@@ -91,7 +91,7 @@
             }
             <strong data-testid="cl-group-title">@group.Title</strong>
             <span class="cb-cl-meta">@group.Entries.Count Einträge, @HistoryText.Time(group.Entries.Min(e => e.TimestampUtc))</span>
-            @if (group.JobId is not null && group.Entries.Any(e => e.RevertedUtc is null && e.State == ChangeState.Done && e.Action != ChangeAction.Restore && (HistoryText.CanRestoreTags(e) || e.Action == ChangeAction.MoveToLibrary)))
+            @if (group.JobId is not null && group.Entries.Any(e => e.RevertedUtc is null && e.State == ChangeState.Done && e.Action != ChangeAction.Restore && (HistoryText.CanRestoreTags(e) || e.Action == ChangeAction.MoveToLibrary || HistoryText.IsLibraryCopy(e))))
             {
                 <MudButton Variant="Variant.Outlined" Size="Size.Small" OnClick="() => UndoJobAsync(group.JobId.Value)" data-testid="cl-job-undo">Job rückgängig</MudButton>
             }
@@ -112,7 +112,7 @@
                         }
                         <span class="cb-cl-click" @onclick="() => ToggleAsync(entry.Id)">
                             <span class="cb-cl-time">@HistoryText.Time(entry.TimestampUtc)</span>
-                            <span data-testid="cl-row-action">@HistoryText.Action(entry.Action)</span>
+                            <span data-testid="cl-row-action">@HistoryText.Action(entry)</span>
                             <span class="cb-cl-file" title="@HistoryText.Display(entry.After ?? entry.Before)" data-testid="cl-row-file">@HistoryText.FileName(entry.After ?? entry.Before)</span>
                             @if (entry.User.Length > 0)
                             {

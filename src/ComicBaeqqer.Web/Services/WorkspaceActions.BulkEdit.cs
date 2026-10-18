@@ -40,7 +40,7 @@ public sealed partial class WorkspaceActions
             {
                 // Filed into the library (plan 09 9.1): the files go back first, then (if the job also wrote tags) the tags are restored.
                 var filingTitle = Jobs.Get(jobId)?.Title ?? "In Bibliothek verschieben";
-                if (!await Ui.ConfirmAsync("Rückgängig", $"'{filingTitle}' wird rückgängig gemacht: Die verschobenen Dateien kommen an ihren alten Ort zurück (ersetzte Dateien bleiben im Papierkorb). Fortfahren?", "Rückgängig machen", "Abbrechen").ConfigureAwait(false))
+                if (!await Ui.ConfirmAsync("Rückgängig", $"'{filingTitle}' wird rückgängig gemacht: Die verschobenen Dateien kommen an ihren alten Ort zurück, angelegte Kopien werden in den Papierkorb gelegt (ersetzte Dateien bleiben im Papierkorb). Fortfahren?", "Rückgängig machen", "Abbrechen").ConfigureAwait(false))
                 {
                     return;
                 }
