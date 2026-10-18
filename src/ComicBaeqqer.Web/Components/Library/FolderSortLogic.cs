@@ -98,14 +98,14 @@ public static class FolderSortLogic
         return text + ".";
     }
 
-    /// <summary>German toast after undoing a sorting: "Zurück an den alten Ort: 3 Datei(en), 1 übersprungen, 1 fehlgeschlagen."</summary>
+    /// <summary>German toast after undoing a sorting: "Einsortieren rückgängig: 3 Dateien an den alten Ort zurückgelegt, 1 übersprungen, 1 fehlgeschlagen."</summary>
     public static string UndoText(BatchResult undo)
     {
         ArgumentNullException.ThrowIfNull(undo);
         var back = undo.Files.Count(f => f.Status == OperationStatus.Success);
         var failed = undo.Files.Count(f => f.Status.IsFailure());
         var skipped = undo.Files.Count - back - failed;
-        return string.Create(CultureInfo.InvariantCulture, $"Einsortieren rückgängig: {back} Datei(en) an den alten Ort zurückgelegt")
+        return $"Einsortieren rückgängig: {Files(back)} an den alten Ort zurückgelegt"
             + (skipped > 0 ? string.Create(CultureInfo.InvariantCulture, $", {skipped} übersprungen") : "")
             + (failed > 0 ? string.Create(CultureInfo.InvariantCulture, $", {failed} fehlgeschlagen") : "")
             + ".";

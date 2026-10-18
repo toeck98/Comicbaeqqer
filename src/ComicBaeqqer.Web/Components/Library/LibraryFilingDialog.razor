@@ -120,7 +120,7 @@
                                             <select aria-label="Bibliothek dieser Datei" value="@row.Category" @onchange="e => SetRowCategory(row.Source, e.Value?.ToString() ?? string.Empty)" data-testid="filing-row-category" data-undecided="@row.Undecided">
                                                 @if (row.Undecided)
                                                 {
-                                                    <option value="" selected="true">@LibraryFilingLogic.ChooseLibraryText</option>
+                                                    <option value="" selected="@true">@LibraryFilingLogic.ChooseLibraryText</option>
                                                 }
                                                 @foreach (var category in LibraryFilingLogic.Categories(row.Category))
                                                 {
@@ -197,7 +197,7 @@
                         <select aria-label="Bibliothek dieses Ordners" value="@plan.Category" @onchange="e => SetFolderCategoryAsync(source, e.Value?.ToString() ?? string.Empty)" data-testid="filing-folder-category" data-undecided="@plan.Undecided">
                             @if (plan.Undecided)
                             {
-                                <option value="" selected="true">@LibraryFilingLogic.ChooseLibraryText</option>
+                                <option value="" selected="@true">@LibraryFilingLogic.ChooseLibraryText</option>
                             }
                             @foreach (var category in LibraryFilingLogic.Categories(plan.Category))
                             {
@@ -289,8 +289,8 @@
                 var extra = _extra[folder];
                 <div class="mt-2 pa-2" style="border:1px solid var(--mud-palette-lines-default);" data-testid="filing-folder-scope-only" data-source="@folder">
                     <strong>@System.IO.Path.GetFileName(folder.TrimEnd(System.IO.Path.DirectorySeparatorChar, System.IO.Path.AltDirectorySeparatorChar))</strong>
-                    <label class="mr-3 ml-3"><input type="radio" name="@("scope-" + folder)" checked="true" @onchange="() => SetScopeAsync(folder, true)" data-testid="filing-scope-selected" /> Nur die ausgewählten Dateien</label>
-                    <label><input type="radio" name="@("scope-" + folder)" checked="false" @onchange="() => SetScopeAsync(folder, false)" data-testid="filing-scope-whole" /> @LibraryFilingLogic.WholeFolderChoiceText(extra.Files, extra.Bytes)</label>
+                    <label class="mr-3 ml-3"><input type="radio" name="@("scope-" + folder)" checked="@true" @onchange="() => SetScopeAsync(folder, true)" data-testid="filing-scope-selected" /> Nur die ausgewählten Dateien</label>
+                    <label><input type="radio" name="@("scope-" + folder)" checked="@false" @onchange="() => SetScopeAsync(folder, false)" data-testid="filing-scope-whole" /> @LibraryFilingLogic.WholeFolderChoiceText(extra.Files, extra.Bytes)</label>
                 </div>
             }
 

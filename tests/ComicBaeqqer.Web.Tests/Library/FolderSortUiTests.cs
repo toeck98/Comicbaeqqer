@@ -95,7 +95,7 @@ public sealed class FolderSortLogicTests
 
         Assert.Equal("In Ordner einsortiert: 1, 1 schon einsortiert, 1 übersprungen, 1 fehlgeschlagen, 2 leere Ordner entfernt.", FolderSortLogic.ResultText(new FolderSortRunResult(batch, Guid.NewGuid(), ["/x", "/y"])));
         Assert.Equal("In Ordner einsortiert: 0.", FolderSortLogic.ResultText(new FolderSortRunResult(batch with { Files = [] }, Guid.NewGuid(), [])));
-        Assert.Equal("Einsortieren rückgängig: 1 Datei(en) an den alten Ort zurückgelegt, 1 übersprungen, 1 fehlgeschlagen.",
+        Assert.Equal("Einsortieren rückgängig: 1 Datei an den alten Ort zurückgelegt, 1 übersprungen, 1 fehlgeschlagen.",
             FolderSortLogic.UndoText(batch with { Files = [FileResult.Ok("a"), FileResult.Fail("b", OperationStatus.Skipped, "occupied"), FileResult.Fail("c", OperationStatus.WriteFailed, "x")] }));
         Assert.Equal("mit Nummer anhängen", FolderSortLogic.ConflictChoiceText(FolderSortConflictChoice.Number));
         Assert.Equal("überspringen", FolderSortLogic.ConflictChoiceText(FolderSortConflictChoice.Skip));
@@ -439,7 +439,7 @@ public sealed class FolderSortActionsTests : EditorWorkspaceTestBase
 
         await _ui.Received(1).ConfirmAsync("Rückgängig", Arg.Is<string>(s => s.Contains("einsortierten Dateien")), "Rückgängig machen", "Abbrechen");
         await _sorting.Received(1).UndoAsync(jobId, Arg.Any<CancellationToken>());
-        _ui.Received(1).Notify("Einsortieren rückgängig: 2 Datei(en) an den alten Ort zurückgelegt.", NotificationLevel.Success);
+        _ui.Received(1).Notify("Einsortieren rückgängig: 2 Dateien an den alten Ort zurückgelegt.", NotificationLevel.Success);
         await _filing.DidNotReceiveWithAnyArgs().UndoAsync(default, default);
         await _journal.DidNotReceiveWithAnyArgs().UndoAsync(default, default!, default, default);
     }
@@ -651,12 +651,14 @@ public sealed class FolderSortDialogTests : DialogTestBase
     {
         await OpenAsync(Row("a.cbz", FolderSortStatus.SimilarFolder, isNew: true));
         Assert.Null(_requests[0].SimilarChoices);
+        Assert.False(El("sort-similar").HasAttribute("checked")); // R12: a literal checked="false" rendered as checked
         _next = FolderSortLogicTests.Plan(Row("a.cbz", folder: "saga (2018)") with { UsedSimilarFolder = P("/down/saga (2018)") });
 
         El("sort-similar").Change(true);
 
         WaitUntil(() => Assert.Equal(P("/down/saga (2018)"), _requests[^1].SimilarChoices![P("/down/a.cbz")]));
         WaitUntil(() => Assert.Contains("wird verschoben (in „saga (2018)“)", El("sort-status-text").TextContent));
+        Assert.True(El("sort-similar").HasAttribute("checked"));
 
         El("sort-similar").Change(false);
         WaitUntil(() => Assert.Null(_requests[^1].SimilarChoices));

@@ -196,12 +196,12 @@
                 else if (row.Status == FolderSortStatus.SimilarFolder && row.SimilarFolders.Count == 1)
                 {
                     var similar = row.SimilarFolders[0];
-                    <label class="d-block"><input type="checkbox" checked="false" @onchange="e => SetSimilarAsync(source, e.Value is true ? similar : null)" data-testid="sort-similar" /> „@System.IO.Path.GetFileName(similar)“ verwenden</label>
+                    <label class="d-block"><input type="checkbox" checked="@false" @onchange="e => SetSimilarAsync(source, e.Value is true ? similar : null)" data-testid="sort-similar" /> „@System.IO.Path.GetFileName(similar)“ verwenden</label>
                 }
                 else if (row.Status == FolderSortStatus.SimilarFolder)
                 {
                     <select class="d-block" aria-label="Ähnlicher Ordner" @onchange="e => SetSimilarAsync(source, e.Value?.ToString())" data-testid="sort-similar-choice">
-                        <option value="" selected="true">Neuen Ordner anlegen</option>
+                        <option value="" selected="@true">Neuen Ordner anlegen</option>
                         @foreach (var folder in row.SimilarFolders)
                         {
                             <option value="@folder">„@System.IO.Path.GetFileName(folder)“ verwenden</option>
@@ -210,7 +210,7 @@
                 }
                 else if (row.UsedSimilarFolder is { } used)
                 {
-                    <label class="d-block"><input type="checkbox" checked="true" @onchange="e => SetSimilarAsync(source, e.Value is true ? used : null)" data-testid="sort-similar" /> „@System.IO.Path.GetFileName(used)“ verwenden</label>
+                    <label class="d-block"><input type="checkbox" checked="@true" @onchange="e => SetSimilarAsync(source, e.Value is true ? used : null)" data-testid="sort-similar" /> „@System.IO.Path.GetFileName(used)“ verwenden</label>
                 }
             </td>
         </tr>

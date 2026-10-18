@@ -427,9 +427,15 @@ public sealed class LibraryFilingFolderDialogTests : DialogTestBase
 
         Assert.Contains("Ganzen Ordner mitnehmen (5 weitere Dateien", El("filing-scope-whole").ParentElement!.TextContent);
         Assert.True(El("filing-scope-whole").HasAttribute("checked"));
+        _next = new FilingPreview([], "t", null); // only the selected files: no folder plan any more
         El("filing-scope-selected").Change(true);
 
         WaitUntil(() => Assert.Contains("/down/Saga", _requests[^1].Options.OnlySelectedFolders));
+
+        // the scope choice stays visible and shows the chosen option (R12: a literal checked="false" rendered as checked)
+        WaitFor("filing-folder-scope-only");
+        Assert.True(El("filing-scope-selected").HasAttribute("checked"));
+        Assert.False(El("filing-scope-whole").HasAttribute("checked"));
     }
 
     [Fact]
