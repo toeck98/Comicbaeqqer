@@ -249,6 +249,26 @@ public sealed partial class WorkspaceActions
             return run;
         }
 
+        var step = LibraryStep(run, context, jobId, enabled, generalChoice);
+        return async (paths, progress, ct) => (await step(paths, progress, ct).ConfigureAwait(false)).Result;
+    }
+
+    /// <summary>
+    /// Like <see cref="WithLibraryStep"/>, but also hands on the paths of the files filed into the library, so the sorting step after
+    /// it (<see cref="WithSortStep"/>) can skip them. Switched off, it runs the tag run alone and reports no filed paths.
+    /// </summary>
+    internal Func<IReadOnlyList<string>, IProgress<BatchProgress>, CancellationToken, Task<LibraryStepResult>> LibraryStep(
+        Func<IReadOnlyList<string>, IProgress<BatchProgress>, CancellationToken, Task<BatchResult>> run,
+        TaggingContext context,
+        Guid jobId,
+        bool enabled,
+        string generalChoice = GeneralLibraryChoices.Undecided)
+    {
+        if (!enabled)
+        {
+            return async (paths, progress, ct) => new LibraryStepResult(await run(paths, progress, ct).ConfigureAwait(false), []);
+        }
+
         return async (paths, progress, ct) =>
         {
             var tagged = await run(paths, progress, ct).ConfigureAwait(false);
@@ -258,7 +278,7 @@ public sealed partial class WorkspaceActions
                 var result = await filing.FileAfterTaggingAsync(tagged, context, jobId, ct, generalChoice).ConfigureAwait(false);
                 if (result.Filed == 0 && result.NotFiled == 0)
                 {
-                    return result.Result;
+                    return new LibraryStepResult(result.Result, result.FiledPaths);
                 }
 
                 var text = $"In die Bibliothek verschoben: {result.Filed}" + (result.NotFiled > 0 ? $", nicht verschoben: {result.NotFiled}" : "") + ".";
@@ -272,13 +292,13 @@ public sealed partial class WorkspaceActions
                 {
                     text += " " + string.Join("; ", reasons) + (result.NotFiled > reasons.Count ? "; ..." : "");
                 }
-                return result.Result with { Message = string.IsNullOrEmpty(result.Result.Message) ? text : result.Result.Message + " " + text };
+                return new LibraryStepResult(result.Result with { Message = string.IsNullOrEmpty(result.Result.Message) ? text : result.Result.Message + " " + text }, result.FiledPaths);
             }
             catch (Exception ex) when (ex is not OperationCanceledException)
             {
                 Log?.LogError(ex, "Filing into the library after auto-tag failed");
                 Ui.Notify("Das Verschieben in die Bibliothek ist fehlgeschlagen; die Tags wurden gespeichert.", NotificationLevel.Warning);
-                return tagged;
+                return new LibraryStepResult(tagged, []);
             }
         };
     }

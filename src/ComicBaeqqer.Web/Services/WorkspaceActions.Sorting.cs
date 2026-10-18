@@ -2,6 +2,7 @@ using ComicBaeqqer.Core.FileSystem;
 using ComicBaeqqer.Core.Results;
 using ComicBaeqqer.Tagging.Batch;
 using ComicBaeqqer.Tagging.Library;
+using ComicBaeqqer.Tagging.Services;
 using ComicBaeqqer.Tagging.Sorting;
 using ComicBaeqqer.Web.Components.Library;
 using Microsoft.Extensions.DependencyInjection;
@@ -207,6 +208,48 @@ public sealed partial class WorkspaceActions
         return result is { Canceled: false, Data: FolderSortDialogResult data } ? data : null;
     }
 
+    /// <summary>
+    /// Wraps the auto-tag run after the library step (plan 14 14.3): every successfully tagged file that was not filed into the library is
+    /// sorted into folders by its tags, from its current path (<c>NewPath</c>) and under the id of the tag job, so one undo covers tags,
+    /// rename, filing and sorting. No questions; the summary is appended to the batch message. A failure of this step keeps the result of
+    /// the steps before it and only warns.
+    /// </summary>
+    internal Func<IReadOnlyList<string>, IProgress<BatchProgress>, CancellationToken, Task<BatchResult>> WithSortStep(
+        Func<IReadOnlyList<string>, IProgress<BatchProgress>, CancellationToken, Task<LibraryStepResult>> run,
+        TaggingContext context,
+        Guid jobId,
+        bool enabled)
+    {
+        return async (paths, progress, ct) =>
+        {
+            var before = await run(paths, progress, ct).ConfigureAwait(false);
+            if (!enabled)
+            {
+                return before.Result;
+            }
+
+            try
+            {
+                var sorting = Services.GetRequiredService<IFolderSortService>();
+                var filed = before.FiledPaths.Count > 0 ? before.FiledPaths : null;
+                var result = await sorting.SortAfterTaggingAsync(before.Result, context, jobId, ct, filed).ConfigureAwait(false);
+                if (result.Sorted == 0 && result.AlreadySorted == 0 && result.NotSorted == 0)
+                {
+                    return result.Result;
+                }
+
+                var text = result.Summary + ".";
+                return result.Result with { Message = string.IsNullOrEmpty(result.Result.Message) ? text : result.Result.Message + " " + text };
+            }
+            catch (Exception ex) when (ex is not OperationCanceledException)
+            {
+                Log?.LogError(ex, "Sorting into folders after auto-tag failed");
+                Ui.Notify("Das Einsortieren in Ordner ist fehlgeschlagen; die Tags wurden gespeichert.", NotificationLevel.Warning);
+                return before.Result;
+            }
+        };
+    }
+
     // True if the change log holds sorting moves of the job that are not undone yet.
     private async Task<bool> HasSortMovesAsync(Guid jobId) =>
         Services.GetService<IFolderSortService>() is { } sorting && await sorting.HasSortMovesAsync(jobId, CancellationToken.None).ConfigureAwait(false);
@@ -231,3 +274,8 @@ public sealed partial class WorkspaceActions
         return failed == 0 && undo.Outcome != BatchOutcome.Cancelled;
     }
 }
+
+/// <summary>Result of the library step of the auto-tag chain: the batch result and the current paths of the files filed into the library.</summary>
+/// <param name="Result">The tag result (current paths in <c>NewPath</c>, message with the library summary).</param>
+/// <param name="FiledPaths">Paths of the files that were filed into the library; the sorting step skips them.</param>
+internal sealed record LibraryStepResult(BatchResult Result, IReadOnlyList<string> FiledPaths);

@@ -73,7 +73,8 @@ public sealed record AutoTagStartRequest(int FileCount, string WriteFormatNames,
 /// <param name="RememberSeriesTemplate">Store the series name template (<c>Options.SeriesNameTemplate</c>) for the folder/project (ISeriesTemplateStore).</param>
 /// <param name="MoveToLibrary">Switch "Nach Auto-Tag in Bibliothek verschieben" (plan 09 9.1): file the successfully tagged, ready files into the library.</param>
 /// <param name="GeneralChoice">Choice for general files for this run only (plan 11 11.1; "comic", "manga", "field" or "" = do not move them).</param>
-public sealed record AutoTagStartResult(AutoTagOptions Options, bool RememberVolumes, bool RememberSeriesTemplate = false, bool MoveToLibrary = false, string GeneralChoice = "");
+/// <param name="SortIntoFolders">Switch "Nach Auto-Tag in Ordner einsortieren" (plan 14 14.3): sort the successfully tagged files that were not filed into the library into folders by their tags.</param>
+public sealed record AutoTagStartResult(AutoTagOptions Options, bool RememberVolumes, bool RememberSeriesTemplate = false, bool MoveToLibrary = false, string GeneralChoice = "", bool SortIntoFolders = false);
 
 /// <summary>Auto-tag review request (spec 09 §9): results with LowConfidence / MultipleMatches.</summary>
 /// <param name="Items">Results to review (path kept in each result).</param>

@@ -173,7 +173,8 @@ public sealed partial class WorkspaceActions
             Title = $"Auto-Tag ({paths.Count} {(paths.Count == 1 ? "Datei" : "Dateien")})",
             Kind = BatchKind.AutoTag,
             Paths = paths,
-            Run = (list, progress, ct) => WithLibraryStep(WithRenameStep(WithCoverStep((l, p, c) => operation.RunAsync(l, batch, p, c), coverOptions), batch.Context, renameOptions), batch.Context, jobId, start.MoveToLibrary, hasGeneral ? start.GeneralChoice : GeneralLibraryChoices.Undecided)(list, progress, ct),
+            // tag -> cover -> rename -> library -> sort, all under the same job id (one undo covers everything)
+            Run = (list, progress, ct) => WithSortStep(LibraryStep(WithRenameStep(WithCoverStep((l, p, c) => operation.RunAsync(l, batch, p, c), coverOptions), batch.Context, renameOptions), batch.Context, jobId, start.MoveToLibrary, hasGeneral ? start.GeneralChoice : GeneralLibraryChoices.Undecided), batch.Context, jobId, start.SortIntoFolders)(list, progress, ct),
             Owner = owner,
             ProjectId = projectId,
         });
@@ -200,7 +201,7 @@ public sealed partial class WorkspaceActions
         return paths.Any(p => LibraryFilingScope.IsGeneral(p, map, policy));
     }
 
-    /// <summary>Stores the four defaults of the next run and the volume assignments the user asked to remember (failures never stop the batch).</summary>
+    /// <summary>Stores the defaults of the next run and the volume assignments the user asked to remember (failures never stop the batch).</summary>
     private async Task PersistAutoTagChoicesAsync(AutoTagStartResult start, FileLocation? currentFolder, Guid? projectId)
     {
         try
@@ -209,6 +210,7 @@ public sealed partial class WorkspaceActions
             {
                 var updated = AutoTagOptionsBuilder.WithPersistedDefaults(settings.Current, start.Options);
                 updated.Library.MoveAfterAutoTag = start.MoveToLibrary; // like the other switches: the choice is the default of the next run
+                updated.FolderSort.SortAfterAutoTag = start.SortIntoFolders;
                 await settings.SaveAsync(updated, CancellationToken.None).ConfigureAwait(false);
             }
         }
@@ -282,7 +284,7 @@ public sealed partial class WorkspaceActions
             text = "Der Auto-Tag wurde abgebrochen.\n" + text;
         }
 
-        if (!string.IsNullOrEmpty(job.Result?.Message) && job.Result.Message.StartsWith("In die Bibliothek", StringComparison.Ordinal))
+        if (!string.IsNullOrEmpty(job.Result?.Message) && (job.Result.Message.StartsWith("In die Bibliothek", StringComparison.Ordinal) || job.Result.Message.StartsWith("In Ordner einsortiert", StringComparison.Ordinal)))
         {
             text += "\n" + job.Result.Message;
         }

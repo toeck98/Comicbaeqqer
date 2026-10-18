@@ -123,6 +123,15 @@ Bitte die Optionen wählen und mit „Starten“ den Auto-Tag beginnen.</MudText
                 <label class="mr-3"><input type="radio" name="general-library" checked="@(_generalChoice.Length == 0)" @onchange="() => SetGeneral(ComicBaeqqer.Tagging.Library.GeneralLibraryChoices.Undecided)" data-testid="general-none" /> Nicht verschieben</label>
             </fieldset>
         }
+        <label class="d-block" title="Erfolgreich getaggte Dateien werden dort, wo sie liegen, in Ordner nach ihren Tags einsortiert (Ordnervorlage unter Einstellungen › Einsortieren)."><input type="checkbox" checked="@_sortIntoFolders" @onchange="e => _sortIntoFolders = e.Value is true" data-testid="opt-sort-folders" /> Nach Auto-Tag in Ordner einsortieren</label>
+        @if (_sortIntoFolders && _moveToLibrary && _libraryConfigured)
+        {
+            <MudAlert Severity="Severity.Info" Dense="true" Class="my-1" data-testid="sort-library-hint">Dateien, die in die Bibliothek verschoben werden, werden nicht einsortiert. Die übrigen werden im Download-Ordner nach Tags einsortiert.</MudAlert>
+        }
+        @if (_sortIntoFolders && _sortRenameWarning is not null)
+        {
+            <MudAlert Severity="Severity.Warning" Dense="true" Class="my-1" data-testid="sort-rename-warning">@_sortRenameWarning</MudAlert>
+        }
         <div class="d-flex align-center mt-1" style="gap:8px;">
             <label class="d-flex align-center" title="Der Serien-Suchbegriff gilt für alle ausgewählten Archive. Alle Archive sollten zur selben Serie gehören."><input type="checkbox" checked="@_specifySearch" @onchange="e => _specifySearch = e.Value is true" data-testid="opt-specify" /> &nbsp;Seriensuche für alle festlegen:</label>
             <input type="text" style="flex:1;padding:4px;" disabled="@(!_specifySearch)" value="@_searchString" @oninput="e => _searchString = e.Value?.ToString() ?? string.Empty" aria-label="Seriensuche" data-testid="opt-search-string" />
@@ -191,6 +200,8 @@ Bitte die Optionen wählen und mit „Starten“ den Auto-Tag beginnen.</MudText
     private bool _numberSuffices;
     private bool _compareAll;
     private bool _moveToLibrary;
+    private bool _sortIntoFolders;
+    private string? _sortRenameWarning;
     private void SetGeneral(string choice) => _generalChoice = choice;
 
     private string _generalChoice = ""; // "" = do not move general files (default), see GeneralLibraryChoices
@@ -257,6 +268,8 @@ Bitte die Optionen wählen und mit „Starten“ den Auto-Tag beginnen.</MudText
         _compareAll = s.AutoTag.CompareAllCoversWhenNoNumber;
         _libraryConfigured = s.Library.Targets.Count > 0;
         _moveToLibrary = s.Library.MoveAfterAutoTag;
+        _sortIntoFolders = s.FolderSort.SortAfterAutoTag;
+        _sortRenameWarning = ComicBaeqqer.Web.Components.Library.FolderSortLogic.AfterTagRenameWarning(s);
         _threshold = Math.Clamp(s.IssueIdentifier.SeriesMatchIdentifyThreshold, 1, 100);
         _seriesTemplate = _seriesTemplateInitial = s.AutoTag.SeriesNameTemplate ?? "";
         _folderRows = [.. Request.Folders.DistinctBy(f => f.ToString(), StringComparer.Ordinal).Select(f => new FolderRow { Folder = f })];
@@ -518,7 +531,7 @@ Bitte die Optionen wählen und mit „Starten“ den Auto-Tag beginnen.</MudText
             SeriesNameStripTemplates = [.. _rememberedTemplates.Append(_seriesTemplateInitial).Where(t => t.Length > 0).Distinct(StringComparer.Ordinal)],
         };
         var options = AutoTagOptionsBuilder.Build(SettingsStore.Current, values);
-        MudDialog.Close(DialogResult.Ok(new AutoTagStartResult(options, _remember && _scope == IdentificationScope.FixedVolumes && RememberLabel is not null, _rememberTemplate && RememberLabel is not null, _moveToLibrary && _libraryConfigured, _moveToLibrary && _libraryConfigured && Request.HasGeneralFiles ? _generalChoice : "")));
+        MudDialog.Close(DialogResult.Ok(new AutoTagStartResult(options, _remember && _scope == IdentificationScope.FixedVolumes && RememberLabel is not null, _rememberTemplate && RememberLabel is not null, _moveToLibrary && _libraryConfigured, _moveToLibrary && _libraryConfigured && Request.HasGeneralFiles ? _generalChoice : "", _sortIntoFolders)));
     }
 
     private void Cancel() => MudDialog.Cancel();
