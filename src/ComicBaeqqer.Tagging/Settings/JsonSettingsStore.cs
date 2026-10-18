@@ -666,7 +666,7 @@ public sealed class JsonSettingsStore : ISettingsStore
 
         if (Path.IsPathRooted(directory) && _policy is not null)
         {
-            var check = _policy.Check(directory, FileAccessKind.Create);
+            var check = _policy.CheckWritableDirectory(directory); // plan 12: the root of a share is allowed
             if (!check.Allowed)
             {
                 errors["FileRename.Dir"] = $"The target folder is not allowed: {check.DenialReason}.";

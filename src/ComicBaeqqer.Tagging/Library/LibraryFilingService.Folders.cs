@@ -536,7 +536,7 @@ public sealed partial class LibraryFilingService
             return Base() with { Selected = false, Error = $"The target folder '{targetFolder}' lies in a read-only share" };
         }
 
-        var resolved = policy.Resolve(targetFolder, FileAccessKind.Create);
+        var resolved = policy.ResolveWritableDirectory(targetFolder); // plan 12: the root of a share is a valid target folder
         if (!resolved.Allowed || resolved.FullPath is null)
         {
             return Base() with { Selected = false, Error = $"The target folder '{targetFolder}' is not accessible: {resolved.DenialReason}" };

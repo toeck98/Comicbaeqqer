@@ -49,6 +49,22 @@ public sealed class FileAccessPolicy : IFileAccessPolicy
     }
 
     /// <inheritdoc />
+    public PathCheckResult CheckWritableDirectory(string path)
+    {
+        try
+        {
+            return CheckWritableDirectoryCore(path);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException or System.Security.SecurityException)
+        {
+            return PathCheckResult.Deny(null, "path could not be evaluated: " + ex.Message);
+        }
+    }
+
+    /// <inheritdoc />
+    public PathCheckResult ResolveWritableDirectory(FileLocation location) => ResolveCore(location, CheckWritableDirectory);
+
+    /// <inheritdoc />
     public string EnsureAllowed(string path, FileAccessKind kind)
     {
         var result = Check(path, kind);
@@ -79,7 +95,10 @@ public sealed class FileAccessPolicy : IFileAccessPolicy
     }
 
     /// <inheritdoc />
-    public PathCheckResult Resolve(FileLocation location, FileAccessKind kind)
+    public PathCheckResult Resolve(FileLocation location, FileAccessKind kind) => ResolveCore(location, path => Check(path, kind));
+
+    /// <summary>Shared location rules of <see cref="Resolve"/> and <see cref="ResolveWritableDirectory"/>; <paramref name="check"/> checks the combined absolute path.</summary>
+    private PathCheckResult ResolveCore(FileLocation location, Func<string, PathCheckResult> check)
     {
         ArgumentNullException.ThrowIfNull(location);
         var root = Roots.FirstOrDefault(r => string.Equals(r.Name, location.RootName, StringComparison.OrdinalIgnoreCase));
@@ -91,7 +110,7 @@ public sealed class FileAccessPolicy : IFileAccessPolicy
         var relative = location.RelativePath ?? "";
         if (relative.Length == 0)
         {
-            return Check(root.FullPath, kind);
+            return check(root.FullPath);
         }
 
         foreach (var segment in relative.Split('/'))
@@ -107,7 +126,7 @@ public sealed class FileAccessPolicy : IFileAccessPolicy
             }
         }
 
-        var result = Check(Path.Combine(root.FullPath, relative.Replace('/', Path.DirectorySeparatorChar)), kind);
+        var result = check(Path.Combine(root.FullPath, relative.Replace('/', Path.DirectorySeparatorChar)));
         if (result.Allowed && result.Root is not null && !string.Equals(result.Root.Name, root.Name, StringComparison.OrdinalIgnoreCase))
         {
             // Overlapping roots: the longest matching root wins, but the location addressed the other one.
@@ -356,6 +375,36 @@ public sealed class FileAccessPolicy : IFileAccessPolicy
         }
 
         return PathCheckResult.Allow(full, root);
+    }
+
+    /// <summary>
+    /// Plan 12 12.2: the read/list checks of <see cref="CheckCore"/>, plus "root is read-only" and the write rules for symlink
+    /// targets; the root directory itself is allowed (it receives entries, it is not modified).
+    /// </summary>
+    private PathCheckResult CheckWritableDirectoryCore(string path)
+    {
+        var result = CheckCore(path, FileAccessKind.List);
+        if (!result.Allowed || result.Root is null || result.FullPath is null)
+        {
+            return result;
+        }
+
+        if (result.Root.ReadOnly)
+        {
+            return PathCheckResult.Deny(result.FullPath, "root is read-only", result.Root);
+        }
+
+        if (!Options.FollowSymlinksOutsideRoots)
+        {
+            // Entries created below a link land in its target: a link into a read-only root is not writable.
+            var linkProblem = CheckLinks(result.FullPath, result.Root, FileAccessKind.Create, 0);
+            if (linkProblem is not null)
+            {
+                return PathCheckResult.Deny(result.FullPath, linkProblem, result.Root);
+            }
+        }
+
+        return result;
     }
 
     /// <summary>Walks every existing component below the root; links must resolve (finally) into a root. Returns a denial reason or null.</summary>

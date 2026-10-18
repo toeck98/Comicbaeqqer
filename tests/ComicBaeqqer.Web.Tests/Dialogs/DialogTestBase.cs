@@ -38,6 +38,7 @@ public abstract class DialogTestBase : BunitContext
         Services.AddSingleton<IImageHasher>(Hasher);
         Services.AddSingleton(ImageCache);
         Services.AddSingleton(Thumbnails);
+        Services.AddSingleton(SevenZip);
         Workspace.CreateContext(Arg.Any<bool>(), Arg.Any<ConversionConfirmResult?>()).Returns(_ => TaggingContext.FromSettings(Settings));
         Services.AddSingleton<IImageUrlBuilder>(new ImageUrlBuilder());
         Provider = Render<MudDialogProvider>();
@@ -88,6 +89,8 @@ public abstract class DialogTestBase : BunitContext
     protected IThumbnailService Thumbnails { get; } = Substitute.For<IThumbnailService>();
 
     protected IJobService Jobs { get; } = Substitute.For<IJobService>();
+
+    protected ComicBaeqqer.Core.Archives.SevenZip.ISevenZipRunner SevenZip { get; } = Substitute.For<ComicBaeqqer.Core.Archives.SevenZip.ISevenZipRunner>();
 
     protected static CancellationToken Ct => Xunit.TestContext.Current.CancellationToken;
 

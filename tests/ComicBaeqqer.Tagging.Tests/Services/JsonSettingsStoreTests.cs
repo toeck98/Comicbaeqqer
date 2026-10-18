@@ -438,12 +438,47 @@ public sealed class JsonSettingsStoreTests
         var policy = Substitute.For<ComicBaeqqer.Core.FileSystem.IFileAccessPolicy>();
         policy.Check(Arg.Any<string>(), Arg.Any<ComicBaeqqer.Core.FileSystem.FileAccessKind>())
             .Returns(ComicBaeqqer.Core.FileSystem.PathCheckResult.Deny(null, "outside configured roots"));
+        policy.CheckWritableDirectory(Arg.Any<string>())
+            .Returns(ComicBaeqqer.Core.FileSystem.PathCheckResult.Deny(null, "outside configured roots"));
         var store = dir.Store(policy: policy);
         var settings = new AppSettings();
         settings.FileRename.Dir = Path.GetFullPath(Path.Combine(dir.Directory, "elsewhere"));
         Assert.Contains("outside configured roots", store.Validate(settings).Errors["FileRename.Dir"], StringComparison.Ordinal);
         settings.FileRename.Dir = "sub/folder"; // relative = relative to the archive folder (R-3)
         Assert.True(store.Validate(settings).IsValid);
+    }
+
+    [Fact]
+    public async Task RenameDirectoryMayBeTheRootOfAShare_Plan12()
+    {
+        using var dir = new SettingsDir();
+        var share = Path.GetFullPath(Path.Combine(dir.Directory, "share"));
+        var readOnly = Path.GetFullPath(Path.Combine(dir.Directory, "ro"));
+        Directory.CreateDirectory(share);
+        Directory.CreateDirectory(readOnly);
+        var policy = new ComicBaeqqer.Core.FileSystem.FileAccessPolicy(
+            Microsoft.Extensions.Options.Options.Create(new ComicBaeqqer.Core.FileSystem.FileAccessOptions
+            {
+                Roots =
+                [
+                    new ComicBaeqqer.Core.FileSystem.FileRootOptions { Name = "Comics", Path = share },
+                    new ComicBaeqqer.Core.FileSystem.FileRootOptions { Name = "Archiv", Path = readOnly, ReadOnly = true },
+                ],
+            }),
+            Microsoft.Extensions.Logging.Abstractions.NullLogger<ComicBaeqqer.Core.FileSystem.FileAccessPolicy>.Instance);
+        var store = dir.Store(policy: policy);
+        var settings = new AppSettings();
+
+        settings.FileRename.Dir = share;
+        var result = await store.SaveAsync(settings, CancellationToken.None);
+        Assert.True(result.IsValid, string.Join("; ", result.Errors.Values));
+        Assert.Equal(share, store.Current.FileRename.Dir);
+
+        settings.FileRename.Dir = Path.Combine(share, "Sorted");
+        Assert.True(store.Validate(settings).IsValid);
+
+        settings.FileRename.Dir = readOnly; // read-only shares stay read-only
+        Assert.Contains("root is read-only", store.Validate(settings).Errors["FileRename.Dir"], StringComparison.Ordinal);
     }
 
     [Fact]

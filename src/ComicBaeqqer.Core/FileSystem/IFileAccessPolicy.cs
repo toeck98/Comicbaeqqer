@@ -49,7 +49,9 @@ public sealed record PathCheckResult(bool Allowed, string? FullPath, FileRoot? R
 /// <item>Input paths are made absolute with <c>Path.GetFullPath</c>; raw input containing a <c>..</c> segment is rejected (not silently normalized).</item>
 /// <item>The canonical path must be equal to or below a root; comparison is case-insensitive on Windows, ordinal on Linux.</item>
 /// <item>Symlinks/junctions (on the path itself and on every existing parent below the root) are resolved and the final target re-checked unless <see cref="FileAccessOptions.FollowSymlinksOutsideRoots"/>.</item>
-/// <item>Write/Create/Delete are denied below read-only roots. Deleting or replacing the root directory itself is always denied.</item>
+/// <item>Write/Create/Delete are denied below read-only roots. Deleting or replacing the root directory itself is always denied.
+/// To check a directory that receives new entries, use <see cref="CheckWritableDirectory"/>; the root itself is a valid target
+/// directory (plan 12).</item>
 /// <item>Alternate data streams (<c>:</c> after the drive), device names (CON, NUL, ...) and NUL characters are rejected.</item>
 /// </list>
 /// Thread-safe singleton. Implemented by module core-filesystem.
@@ -67,6 +69,22 @@ public interface IFileAccessPolicy
 
     /// <summary>Checks a path for the given access kind. Never throws.</summary>
     PathCheckResult Check(string path, FileAccessKind kind);
+
+    /// <summary>
+    /// Checks a directory in which entries are created, moved, copied, renamed or deleted (plan 12 12.2): "write into this
+    /// directory", not "modify this directory". Allowed when the path passes the read/list checks (inside an available root,
+    /// no '..', device names, ADS, symlinks escaping the roots), its root is not read-only (denial "root is read-only") and it is
+    /// the root itself or a directory below it. Unlike <see cref="Check"/> with <see cref="FileAccessKind.Create"/> the root
+    /// directory is explicitly allowed. Whether the directory exists is not checked. The objects inside the directory are still
+    /// checked with <see cref="Check"/> / <see cref="ResolveBelow"/>. Never throws.
+    /// </summary>
+    PathCheckResult CheckWritableDirectory(string path);
+
+    /// <summary>
+    /// Root-relative variant of <see cref="CheckWritableDirectory"/> (same location rules as <see cref="Resolve"/>); an empty
+    /// relative path addresses the root, which is a valid target directory (plan 12).
+    /// </summary>
+    PathCheckResult ResolveWritableDirectory(FileLocation location);
 
     /// <summary>Like <see cref="Check"/> but throws <see cref="FileAccessDeniedException"/> when denied; returns the canonical full path.</summary>
     string EnsureAllowed(string path, FileAccessKind kind);

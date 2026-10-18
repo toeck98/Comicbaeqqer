@@ -102,7 +102,7 @@
             return;
         }
 
-        var check = Policy.Resolve(picked.Folder, FileAccessKind.Create);
+        var check = Policy.ResolveWritableDirectory(picked.Folder); // plan 12: the root of a share is allowed
         if (!check.Allowed || check.FullPath is null)
         {
             _folderError = "In diesem Ordner dürfen keine Dateien angelegt werden" + (check.DenialReason is { } reason ? ": " + reason : ".");
