@@ -311,7 +311,7 @@ public static class LibraryFilingLogic
         var left = preview.FolderPlans.Where(f => f.CanRun).Sum(f => f.Entries.Count(e => !e.Selected || !e.CanRun));
         var copy = folders.Count > 0 && folders.All(f => f.Transfer == FolderTransfer.Copy);
         var verb = copy ? "kopiert" : "in die Bibliothek verschoben";
-        var text = $"{files} {(files == 1 ? "Datei" : "Dateien")} aus {(folders.Count == 1 ? "1 Ordner" : folders.Count + " Ordnern")} werden {verb}";
+        var text = $"{files} {(files == 1 ? "Datei" : "Dateien")} aus {(folders.Count == 1 ? "1 Ordner" : folders.Count + " Ordnern")} {(files == 1 ? "wird" : "werden")} {verb}";
         if (copy)
         {
             text = text.Replace("kopiert", "in die Bibliothek kopiert", StringComparison.Ordinal);
@@ -319,7 +319,7 @@ public static class LibraryFilingLogic
 
         if (left > 0)
         {
-            text += $", {left} bleiben in der Quelle";
+            text += $", {left} {(left == 1 ? "bleibt" : "bleiben")} in der Quelle";
         }
 
         return text + ".";

@@ -102,6 +102,8 @@ public sealed class LibraryChoiceDialogTests : DialogTestBase
     {
         Assert.DoesNotContain("Kategorie ihres", LibraryChoiceLogic.Header(new LibraryChoiceRequest(1, 1)), StringComparison.Ordinal);
         Assert.StartsWith("1 Datei ", LibraryChoiceLogic.Header(new LibraryChoiceRequest(1, 1)), StringComparison.Ordinal);
+        Assert.StartsWith("1 Datei liegt ", LibraryChoiceLogic.Header(new LibraryChoiceRequest(1, 1)), StringComparison.Ordinal);
+        Assert.StartsWith("2 Dateien liegen ", LibraryChoiceLogic.Header(new LibraryChoiceRequest(2, 2)), StringComparison.Ordinal);
     }
 
     [Theory]

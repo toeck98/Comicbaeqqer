@@ -159,7 +159,7 @@ public sealed class LibraryFilingFolderLogicTests
         var plan = Plan(Entry("1.cbz", FolderEntryKind.Comic), Entry("2.txt"), Entry("3.txt", selected: false));
         var preview = new FilingPreview([], "t", null) { FolderPlans = [plan] };
 
-        Assert.Equal("2 Dateien aus 1 Ordner werden in die Bibliothek verschoben, 1 bleiben in der Quelle.", LibraryFilingLogic.FolderSummary(preview));
+        Assert.Equal("2 Dateien aus 1 Ordner werden in die Bibliothek verschoben, 1 bleibt in der Quelle.", LibraryFilingLogic.FolderSummary(preview));
         var copy = preview with { FolderPlans = [plan with { Transfer = FolderTransfer.Copy }] };
         Assert.Contains("in die Bibliothek kopiert", LibraryFilingLogic.FolderSummary(copy), StringComparison.Ordinal);
     }
@@ -294,6 +294,10 @@ public sealed class LibraryFilingFolderDialogTests : DialogTestBase
         Assert.Equal("{series} [DE]", El("filing-series-template").GetAttribute("value"));
         Assert.Equal("*.nfo, Thumbs.db", El("filing-exclude").GetAttribute("value"));
         Assert.Contains("Kopieren", El("filing-ok").TextContent);
+        // R10: removing emptied source folders is meaningless for copies, the switch is not offered.
+        Assert.False(Has("filing-remove-empty"));
+        El("filing-transfer-move").Change(true);
+        WaitUntil(() => Assert.True(Has("filing-remove-empty")));
     }
 
     [Fact]

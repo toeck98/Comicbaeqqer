@@ -240,7 +240,7 @@
                     @if (plan.Entries.Count > 0)
                     {
                         <details class="mt-1" data-testid="filing-folder-details">
-                            <summary>Inhalt anzeigen (@plan.Entries.Count Dateien)</summary>
+                            <summary>Inhalt anzeigen (@plan.Entries.Count @(plan.Entries.Count == 1 ? "Datei" : "Dateien"))</summary>
                             <div style="max-height:30vh;overflow:auto;">
                                 <table style="width:100%;border-collapse:collapse;font-size:0.85rem;">
                                     <tbody>
@@ -301,7 +301,10 @@
         }
 
         <div class="mt-2">
+            @if (!(_mode == FilingMode.WholeFolder && _transfer == FolderTransfer.Copy))
+            {
             <label class="d-block"><input type="checkbox" checked="@_removeEmpty" @onchange="e => _removeEmpty = e.Value is true" data-testid="filing-remove-empty" /> Leere Download-Unterordner danach entfernen</label>
+            }
             @if (_mode == FilingMode.Files)
             {
                 <label class="d-block"><input type="checkbox" checked="@_companions" @onchange="e => _companions = e.Value is true" data-testid="filing-companions" /> Begleitdateien im Serienordner (z. B. cover.jpg, series.json) mitnehmen</label>

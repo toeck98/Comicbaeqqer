@@ -21,10 +21,12 @@ public static class LibraryChoiceLogic
     /// <summary>Introduction of the question.</summary>
     public static string Header(LibraryChoiceRequest request)
     {
-        var files = request.GeneralCount == 1 ? "1 Datei" : $"{request.GeneralCount} Dateien";
+        var one = request.GeneralCount == 1;
+        var files = one ? "1 Datei" : $"{request.GeneralCount} Dateien";
+        var liegen = one ? "liegt" : "liegen";
         return request.TotalCount > request.GeneralCount
-            ? $"{files} liegen in Allgemein-Ordnern oder außerhalb der Download-Ordner. Die übrigen Dateien richten sich nach der Kategorie ihres Download-Ordners."
-            : $"{files} liegen in Allgemein-Ordnern oder außerhalb der Download-Ordner, deshalb wird gefragt.";
+            ? $"{files} {liegen} in Allgemein-Ordnern oder außerhalb der Download-Ordner. Die übrigen Dateien richten sich nach der Kategorie ihres Download-Ordners."
+            : $"{files} {liegen} in Allgemein-Ordnern oder außerhalb der Download-Ordner, deshalb wird gefragt.";
     }
 
     /// <summary>The remembered choice of the general download folders involved: the first non-empty one, "" if none.</summary>
