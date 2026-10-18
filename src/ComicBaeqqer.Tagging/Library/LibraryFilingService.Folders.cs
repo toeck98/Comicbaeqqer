@@ -17,7 +17,7 @@ namespace ComicBaeqqer.Tagging.Library;
 public sealed partial class LibraryFilingService
 {
     /// <summary>Marker of the change log message of a copy that was made into the library (the undo takes the copy out into the trash).</summary>
-    internal const string CopyMarker = "[library-copy] ";
+    public const string CopyMarker = "[library-copy] ";
 
     private const int MaxFolderDepth = 64;
     private const int MaxFolderEntries = 250_000;

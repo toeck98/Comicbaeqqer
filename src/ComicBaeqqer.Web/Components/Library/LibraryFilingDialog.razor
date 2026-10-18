@@ -16,11 +16,51 @@
     <DialogContent>
         <MudText Typo="Typo.body2" Class="mb-2" data-testid="filing-header">@Request.Title in die Bibliothek verschieben. Die Ablage richtet sich nach der Vorlage unter dem Zielordner der Kategorie.</MudText>
 
-        <div class="d-flex align-center mb-2" style="gap:8px;flex-wrap:wrap;">
-            <label for="filing-template">Ablage-Vorlage:</label>
-            <input id="filing-template" type="text" style="flex:1;min-width:260px;padding:4px;" value="@_template" @onchange="OnTemplateChanged" aria-label="Ablage-Vorlage" data-testid="filing-template" />
-            <MudButton Size="Size.Small" Variant="Variant.Text" OnClick="ResetTemplate" data-testid="filing-template-reset">Standard</MudButton>
-        </div>
+        <fieldset style="border:1px solid var(--mud-palette-lines-default);padding:6px;margin-bottom:8px;" data-testid="filing-mode">
+            <legend>Ablage-Art</legend>
+            <label class="mr-3"><input type="radio" name="filing-mode" checked="@(_mode == FilingMode.Files)" @onchange="() => SetModeAsync(FilingMode.Files)" data-testid="filing-mode-files" /> Dateien einzeln ablegen</label>
+            <label><input type="radio" name="filing-mode" checked="@(_mode == FilingMode.WholeFolder)" @onchange="() => SetModeAsync(FilingMode.WholeFolder)" data-testid="filing-mode-folder" /> Ganzen Ordner mitnehmen</label>
+            @if (_mode == FilingMode.Files)
+            {
+                <div class="mt-1">
+                    <label><input type="checkbox" checked="@_createSeries" @onchange="e => SetCreateSeriesAsync(e.Value is true)" data-testid="filing-series-folder" /> Serienordner im Zielordner anlegen</label>
+                </div>
+            }
+            else
+            {
+                <div class="mt-1" data-testid="filing-folder-options">
+                    <span class="mr-2">Ablegen:</span>
+                    <label class="mr-3"><input type="radio" name="filing-transfer" checked="@(_transfer == FolderTransfer.Move)" @onchange="() => SetTransferAsync(FolderTransfer.Move)" data-testid="filing-transfer-move" /> Verschieben</label>
+                    <label><input type="radio" name="filing-transfer" checked="@(_transfer == FolderTransfer.Copy)" @onchange="() => SetTransferAsync(FolderTransfer.Copy)" data-testid="filing-transfer-copy" /> Kopieren (Quelle bleibt, Größe und Prüfsumme werden abgeglichen)</label>
+                </div>
+                <div class="mt-1">
+                    <span class="mr-2">Ordnername im Ziel:</span>
+                    <label class="mr-3"><input type="radio" name="filing-rename" checked="@(!_rename)" @onchange="() => SetRenameAsync(false)" data-testid="filing-rename-keep" /> Unverändert übernehmen</label>
+                    <label><input type="radio" name="filing-rename" checked="@_rename" @onchange="() => SetRenameAsync(true)" data-testid="filing-rename-template" /> Nach Serienordner-Vorlage umbenennen</label>
+                </div>
+                <div class="mt-1 d-flex align-center" style="gap:8px;flex-wrap:wrap;">
+                    <label for="filing-exclude">Ausschließen (Dateimuster, mit Komma getrennt):</label>
+                    <input id="filing-exclude" type="text" style="flex:1;min-width:200px;padding:4px;" placeholder="z. B. *.nfo, Thumbs.db" value="@_exclude" @onchange="OnExcludeChanged" aria-label="Dateimuster ausschließen" data-testid="filing-exclude" />
+                </div>
+            }
+
+            @if ((_mode == FilingMode.Files && _createSeries) || (_mode == FilingMode.WholeFolder && _rename))
+            {
+                <div class="mt-1 d-flex align-center" style="gap:8px;flex-wrap:wrap;">
+                    <label for="filing-series-template">Serienordner-Vorlage:</label>
+                    <input id="filing-series-template" type="text" style="flex:1;min-width:200px;padding:4px;" value="@_seriesTemplate" @onchange="OnSeriesTemplateChanged" aria-label="Serienordner-Vorlage" data-testid="filing-series-template" />
+                </div>
+            }
+        </fieldset>
+
+        @if (_mode == FilingMode.Files || _preview?.Rows.Count > 0)
+        {
+            <div class="d-flex align-center mb-2" style="gap:8px;flex-wrap:wrap;">
+                <label for="filing-template">Ablage-Vorlage:</label>
+                <input id="filing-template" type="text" style="flex:1;min-width:260px;padding:4px;" value="@_template" @onchange="OnTemplateChanged" aria-label="Ablage-Vorlage" data-testid="filing-template" />
+                <MudButton Size="Size.Small" Variant="Variant.Text" OnClick="ResetTemplate" data-testid="filing-template-reset">Standard</MudButton>
+            </div>
+        }
         <fieldset style="border:1px solid var(--mud-palette-lines-default);padding:6px;margin-bottom:8px;" data-testid="filing-required">
             <legend>Pflichtfelder (sonst „nicht bereit“)</legend>
             @foreach (var field in FilingFields.All)
@@ -121,19 +161,156 @@
             </div>
             <MudText Typo="Typo.caption" Class="d-block mt-2" data-testid="filing-summary">@LibraryFilingLogic.Summary(_preview)</MudText>
         }
-        else if (!_loading && _loadError is null && _preview is not null)
+        else if (!_loading && _loadError is null && _preview is not null && _preview.FolderPlans.Count == 0 && _onlySelected.Count == 0)
         {
             <MudText Typo="Typo.body2" data-testid="filing-empty">Es sind keine Dateien zum Verschieben vorhanden.</MudText>
         }
 
+        @if (_preview is not null)
+        {
+            foreach (var suggestion in _preview.SimilarFolders)
+            {
+                var proposed = suggestion.Proposed;
+                <div class="mt-2" data-testid="filing-similar" data-proposed="@proposed">
+                    <MudAlert Severity="Severity.Info" Dense="true">
+                        <span data-testid="filing-similar-text">Ähnlicher Ordner vorhanden: @string.Join(", ", suggestion.Existing.Select(e => "„" + System.IO.Path.GetFileName(e) + "“"))</span>
+                        <select aria-label="Ähnlicher Ordner" value="@(suggestion.Chosen ?? "")" @onchange="e => SetSimilarAsync(proposed, e.Value?.ToString() ?? string.Empty)" data-testid="filing-similar-choice">
+                            <option value="" selected="@(suggestion.Chosen is null)">Neu anlegen: „@System.IO.Path.GetFileName(proposed)“</option>
+                            @foreach (var existing in suggestion.Existing)
+                            {
+                                <option value="@existing" selected="@(suggestion.Chosen == existing)">In den vorhandenen Ordner: „@System.IO.Path.GetFileName(existing)“</option>
+                            }
+                        </select>
+                    </MudAlert>
+                </div>
+            }
+
+            foreach (var plan in _preview.FolderPlans)
+            {
+                var source = plan.Source;
+                <div class="mt-2 pa-2" style="border:1px solid var(--mud-palette-lines-default);" data-testid="filing-folder" data-source="@source">
+                    <div class="d-flex align-center" style="gap:8px;flex-wrap:wrap;">
+                        <input type="checkbox" disabled="@(!plan.CanRun)" checked="@(plan.Selected && plan.CanRun)" @onchange="e => ToggleFolder(source, e.Value is true)" aria-label="Ordner mitnehmen" data-testid="filing-folder-include" />
+                        <strong data-testid="filing-folder-title" title="@Display(source)">@System.IO.Path.GetFileName(source.TrimEnd(System.IO.Path.DirectorySeparatorChar, System.IO.Path.AltDirectorySeparatorChar))</strong>
+                        <span>→</span>
+                        <span data-testid="filing-folder-target" title="@(plan.Target is null ? "" : Display(plan.Target))">@(plan.Target is null ? "–" : Display(plan.Target))</span>
+                        <select aria-label="Bibliothek dieses Ordners" value="@plan.Category" @onchange="e => SetFolderCategoryAsync(source, e.Value?.ToString() ?? string.Empty)" data-testid="filing-folder-category" data-undecided="@plan.Undecided">
+                            @if (plan.Undecided)
+                            {
+                                <option value="" selected="true">@LibraryFilingLogic.ChooseLibraryText</option>
+                            }
+                            @foreach (var category in LibraryFilingLogic.Categories(plan.Category))
+                            {
+                                <option value="@category" selected="@(category == plan.Category)">@LibraryFilingLogic.CategoryName(category)</option>
+                            }
+                        </select>
+                    </div>
+                    @if (plan.Error is not null)
+                    {
+                        <div style="color:var(--mud-palette-error);" data-testid="filing-folder-error">@FolderErrorText(plan)</div>
+                    }
+                    else
+                    {
+                        <div class="mud-text-secondary" style="font-size:0.85rem;" data-testid="filing-folder-summary">@LibraryFilingLogic.ContentSummary(plan)@(plan.TargetExists ? " · Zusammenführen mit vorhandenem Ordner" : "")</div>
+                    }
+
+                    @if (LibraryFilingLogic.NotReadyNote(plan, Display(source)) is { Length: > 0 } note)
+                    {
+                        <div style="color:var(--mud-palette-warning-darken,#b26a00);" data-testid="filing-folder-notready">@note</div>
+                    }
+
+                    @foreach (var warning in plan.Warnings.Where(w => w.Code is not (FilingWarnings.NoTargetFolder or FilingWarnings.ReadOnlyTarget) || plan.Error is null))
+                    {
+                        <div style="color:var(--mud-palette-warning-darken,#b26a00);font-size:0.8rem;" data-testid="filing-folder-warning" data-code="@warning.Code">@LibraryFilingLogic.WarningText(warning)</div>
+                    }
+
+                    @foreach (var skipped in plan.SkippedFolders)
+                    {
+                        <div style="font-size:0.8rem;" data-testid="filing-folder-skipped" data-code="@skipped.Code">@(skipped.Relative.Length == 0 ? "(Ordner)" : skipped.Relative): @LibraryFilingLogic.SkipText(skipped.Code)</div>
+                    }
+
+                    @if (_extra.TryGetValue(source, out var extra))
+                    {
+                        <div class="mt-1" data-testid="filing-folder-scope">
+                            <label class="mr-3"><input type="radio" name="@("scope-" + source)" checked="@_onlySelected.Contains(source)" @onchange="() => SetScopeAsync(source, true)" data-testid="filing-scope-selected" /> Nur die ausgewählten Dateien</label>
+                            <label><input type="radio" name="@("scope-" + source)" checked="@(!_onlySelected.Contains(source))" @onchange="() => SetScopeAsync(source, false)" data-testid="filing-scope-whole" /> @LibraryFilingLogic.WholeFolderChoiceText(extra.Files, extra.Bytes)</label>
+                        </div>
+                    }
+
+                    @if (plan.Entries.Count > 0)
+                    {
+                        <details class="mt-1" data-testid="filing-folder-details">
+                            <summary>Inhalt anzeigen (@plan.Entries.Count Dateien)</summary>
+                            <div style="max-height:30vh;overflow:auto;">
+                                <table style="width:100%;border-collapse:collapse;font-size:0.85rem;">
+                                    <tbody>
+                                        @foreach (var entry in plan.Entries)
+                                        {
+                                            var entrySource = entry.Source;
+                                            <tr data-testid="filing-entry" data-relative="@entry.Relative" data-kind="@entry.Kind" data-conflict="@entry.Conflict" style="@(entry.CanRun ? "" : "opacity:.6;")">
+                                                <td style="width:24px;"><input type="checkbox" disabled="@(!entry.CanRun || !plan.CanRun)" checked="@(entry.Selected && entry.CanRun)" @onchange="e => ToggleEntry(entrySource, e.Value is true)" aria-label="Mitnehmen" data-testid="filing-entry-include" /></td>
+                                                <td title="@entry.Relative" style="max-width:340px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;" data-testid="filing-entry-name">@entry.Relative</td>
+                                                <td style="width:90px;">@LibraryFilingLogic.KindName(entry.Kind)</td>
+                                                <td style="width:90px;text-align:right;">@LibraryFilingLogic.FormatBytes(entry.Size)</td>
+                                                <td data-testid="filing-entry-status">
+                                                    @if (entry.SkipCode is not null)
+                                                    {
+                                                        <span data-testid="filing-entry-skip" data-code="@entry.SkipCode">@LibraryFilingLogic.SkipText(entry.SkipCode)</span>
+                                                    }
+                                                    else if (!entry.Ready)
+                                                    {
+                                                        <span style="color:var(--mud-palette-warning-darken,#b26a00);" data-testid="filing-entry-notready">Nicht bereit@(entry.MissingFields.Count > 0 ? ": " + string.Join(", ", entry.MissingFields.Select(LibraryFilingLogic.FieldName)) : "")</span>
+                                                    }
+
+                                                    @if (entry.Conflict != FilingConflict.None && entry.SkipCode is null)
+                                                    {
+                                                        <span data-testid="filing-entry-conflict">@LibraryFilingLogic.ConflictText(entry.Conflict)</span>
+                                                        <select aria-label="Bei vorhandenem Ziel" value="@entry.Resolution" @onchange="e => SetEntryResolution(entrySource, e.Value?.ToString() ?? string.Empty)" data-testid="filing-entry-resolution">
+                                                            @foreach (var option in LibraryFilingLogic.ResolutionsFor(entry.Conflict))
+                                                            {
+                                                                <option value="@option" selected="@(option == entry.Resolution)">@LibraryFilingLogic.ResolutionText(option)</option>
+                                                            }
+                                                        </select>
+                                                    }
+                                                </td>
+                                            </tr>
+                                        }
+                                    </tbody>
+                                </table>
+                            </div>
+                        </details>
+                    }
+                </div>
+            }
+
+            foreach (var source in _onlySelected.Where(s => _extra.ContainsKey(s) && _preview.FolderPlans.All(p => !string.Equals(p.Source, s, StringComparison.Ordinal))))
+            {
+                var folder = source;
+                var extra = _extra[folder];
+                <div class="mt-2 pa-2" style="border:1px solid var(--mud-palette-lines-default);" data-testid="filing-folder-scope-only" data-source="@folder">
+                    <strong>@System.IO.Path.GetFileName(folder.TrimEnd(System.IO.Path.DirectorySeparatorChar, System.IO.Path.AltDirectorySeparatorChar))</strong>
+                    <label class="mr-3 ml-3"><input type="radio" name="@("scope-" + folder)" checked="true" @onchange="() => SetScopeAsync(folder, true)" data-testid="filing-scope-selected" /> Nur die ausgewählten Dateien</label>
+                    <label><input type="radio" name="@("scope-" + folder)" checked="false" @onchange="() => SetScopeAsync(folder, false)" data-testid="filing-scope-whole" /> @LibraryFilingLogic.WholeFolderChoiceText(extra.Files, extra.Bytes)</label>
+                </div>
+            }
+
+            if (_preview.FolderPlans.Count > 0)
+            {
+                <MudText Typo="Typo.caption" Class="d-block mt-2" data-testid="filing-folder-total">@LibraryFilingLogic.FolderSummary(_preview)</MudText>
+            }
+        }
+
         <div class="mt-2">
             <label class="d-block"><input type="checkbox" checked="@_removeEmpty" @onchange="e => _removeEmpty = e.Value is true" data-testid="filing-remove-empty" /> Leere Download-Unterordner danach entfernen</label>
-            <label class="d-block"><input type="checkbox" checked="@_companions" @onchange="e => _companions = e.Value is true" data-testid="filing-companions" /> Begleitdateien im Serienordner (z. B. cover.jpg, series.json) mitnehmen</label>
+            @if (_mode == FilingMode.Files)
+            {
+                <label class="d-block"><input type="checkbox" checked="@_companions" @onchange="e => _companions = e.Value is true" data-testid="filing-companions" /> Begleitdateien im Serienordner (z. B. cover.jpg, series.json) mitnehmen</label>
+            }
         </div>
     </DialogContent>
     <DialogActions>
         <MudButton OnClick="Cancel" data-testid="filing-cancel">Abbrechen</MudButton>
-        <MudButton Color="Color.Primary" Variant="Variant.Filled" Disabled="@(!CanRun)" OnClick="Ok" data-testid="filing-ok">Verschieben</MudButton>
+        <MudButton Color="Color.Primary" Variant="Variant.Filled" Disabled="@(!CanRun)" OnClick="Ok" data-testid="filing-ok">@(_mode == FilingMode.WholeFolder && _transfer == FolderTransfer.Copy ? "Kopieren" : "Verschieben")</MudButton>
     </DialogActions>
 </MudDialog>
 
@@ -142,6 +319,18 @@
     private readonly Dictionary<string, FilingResolution> _resolutions = new(StringComparer.Ordinal);
     private readonly Dictionary<string, string> _categories = new(StringComparer.Ordinal);
     private readonly HashSet<string> _required = new(StringComparer.Ordinal);
+    private readonly Dictionary<string, bool> _entrySelection = new(StringComparer.Ordinal);
+    private readonly Dictionary<string, FilingResolution> _entryResolutions = new(StringComparer.Ordinal);
+    private readonly Dictionary<string, bool> _folderSelection = new(StringComparer.Ordinal);
+    private readonly Dictionary<string, string> _similar = new(StringComparer.Ordinal);
+    private readonly HashSet<string> _onlySelected = new(StringComparer.Ordinal);
+    private readonly Dictionary<string, (int Files, long Bytes)> _extra = new(StringComparer.Ordinal);
+    private FilingMode _mode;
+    private bool _createSeries;
+    private string _seriesTemplate = "{series}";
+    private FolderTransfer _transfer;
+    private bool _rename;
+    private string _exclude = "";
     private FilingPreview? _preview;
     private string _template = "";
     private string _defaultTemplate = "";
@@ -159,7 +348,7 @@
     [Parameter]
     public LibraryFilingRequest Request { get; set; } = default!;
 
-    private bool CanRun => !_loading && _preview is { TemplateError: null } && _loadError is null && _preview.Selected.Any();
+    private bool CanRun => !_loading && _preview is { TemplateError: null } && _loadError is null && _preview.AnySelected;
 
     protected override async Task OnInitializedAsync()
     {
@@ -173,6 +362,13 @@
 
         _removeEmpty = settings.Library.RemoveEmptyFolders;
         _companions = settings.Library.TakeCompanionFiles;
+        var defaults = LibraryFilingOptions.FromSettings(settings.Library, Request.FolderEntry);
+        _mode = defaults.Mode;
+        _createSeries = defaults.CreateSeriesFolder;
+        _seriesTemplate = defaults.SeriesFolderTemplate;
+        _transfer = defaults.FolderTransfer;
+        _rename = defaults.RenameFolderByTemplate;
+        _exclude = string.Join(", ", defaults.ExcludePatterns);
         await LoadAsync();
     }
 
@@ -192,9 +388,30 @@
                 RequiredFields = [.. FilingFields.All.Where(_required.Contains)],
                 CategoryOverrides = _categories.Count == 0 ? null : new Dictionary<string, string>(_categories),
                 GeneralChoice = Request.GeneralChoice,
+                Options = new LibraryFilingOptions
+                {
+                    Mode = _mode,
+                    CreateSeriesFolder = _createSeries,
+                    SeriesFolderTemplate = _seriesTemplate,
+                    FolderTransfer = _transfer,
+                    RenameFolderByTemplate = _rename,
+                    ExcludePatterns = LibraryFilingLogic.ParsePatterns(_exclude),
+                    OnlySelectedFolders = [.. _onlySelected],
+                    SourceFolders = Request.SourceFolder is null ? null : [Request.SourceFolder],
+                    SimilarChoices = _similar.Count == 0 ? null : new Dictionary<string, string>(_similar),
+                },
             };
             var fresh = await Filing.PreviewAsync(Request.Paths, request, token);
-            _preview = LibraryFilingLogic.Carry(fresh, _selection, _resolutions);
+            foreach (var plan in fresh.FolderPlans)
+            {
+                // the choice "only the selected files" / "whole folder" is offered while the folder holds files beyond the selection
+                if (!Request.FolderEntry && plan.ExtraFiles > 0)
+                {
+                    _extra[plan.Source] = (plan.ExtraFiles, plan.ExtraBytes);
+                }
+            }
+
+            _preview = Carried(fresh);
         }
         catch (OperationCanceledException)
         {
@@ -211,6 +428,127 @@
             _loading = false;
         }
     }
+
+    private FilingPreview Carried(FilingPreview fresh) =>
+        LibraryFilingLogic.CarryFolders(LibraryFilingLogic.Carry(fresh, _selection, _resolutions), _entrySelection, _entryResolutions, _folderSelection);
+
+    private async Task SetModeAsync(FilingMode mode)
+    {
+        _mode = mode;
+        await LoadAsync();
+    }
+
+    private async Task SetCreateSeriesAsync(bool on)
+    {
+        _createSeries = on;
+        await LoadAsync();
+    }
+
+    private async Task SetTransferAsync(FolderTransfer transfer)
+    {
+        _transfer = transfer;
+        await LoadAsync();
+    }
+
+    private async Task SetRenameAsync(bool on)
+    {
+        _rename = on;
+        await LoadAsync();
+    }
+
+    private async Task OnExcludeChanged(ChangeEventArgs e)
+    {
+        _exclude = e.Value?.ToString() ?? string.Empty;
+        _entrySelection.Clear();
+        await LoadAsync();
+    }
+
+    private async Task OnSeriesTemplateChanged(ChangeEventArgs e)
+    {
+        _seriesTemplate = e.Value?.ToString() ?? string.Empty;
+        await LoadAsync();
+    }
+
+    private async Task SetSimilarAsync(string proposed, string existing)
+    {
+        if (existing.Length == 0)
+        {
+            _similar.Remove(proposed);
+        }
+        else
+        {
+            _similar[proposed] = existing;
+        }
+
+        await LoadAsync();
+    }
+
+    private async Task SetScopeAsync(string folder, bool onlySelected)
+    {
+        if (onlySelected)
+        {
+            _onlySelected.Add(folder);
+        }
+        else
+        {
+            _onlySelected.Remove(folder);
+        }
+
+        await LoadAsync();
+    }
+
+    private async Task SetFolderCategoryAsync(string folder, string category)
+    {
+        if (category.Length == 0)
+        {
+            _categories.Remove(folder);
+        }
+        else
+        {
+            _categories[folder] = category;
+        }
+
+        _folderSelection.Remove(folder);
+        await LoadAsync();
+    }
+
+    private void ToggleFolder(string folder, bool include)
+    {
+        _folderSelection[folder] = include;
+        Recarry();
+    }
+
+    private void ToggleEntry(string source, bool include)
+    {
+        _entrySelection[source] = include;
+        Recarry();
+    }
+
+    private void SetEntryResolution(string source, string value)
+    {
+        if (Enum.TryParse<FilingResolution>(value, out var resolution))
+        {
+            _entryResolutions[source] = resolution;
+            Recarry();
+        }
+    }
+
+    private static string FolderErrorText(FolderPlan plan) => plan.Error switch
+    {
+        null => "",
+        var e when e.StartsWith("No target folder", StringComparison.Ordinal) => "Für die Kategorie ist kein Zielordner festgelegt.",
+        var e when e.Contains("read-only", StringComparison.OrdinalIgnoreCase) => "Das Ziel liegt in einer Nur-Lesen-Freigabe.",
+        var e when e.Contains("not inside the configured shares", StringComparison.OrdinalIgnoreCase) => "Der Ordner liegt nicht in einer Freigabe.",
+        var e when e.Contains("cannot be taken along", StringComparison.OrdinalIgnoreCase) => "Ein Download-Ordner, Zielordner oder eine Freigabe selbst kann nicht als ganzer Ordner abgelegt werden. Bitte einen Unterordner wählen.",
+        var e when e.Contains("already lies in the library", StringComparison.OrdinalIgnoreCase) => "Der Ordner liegt schon in der Bibliothek.",
+        var e when e.Contains("overlap", StringComparison.OrdinalIgnoreCase) => "Quell- und Zielordner überschneiden sich.",
+        var e when e.Contains("link", StringComparison.OrdinalIgnoreCase) => "Der Ordner ist eine Verknüpfung und wird nicht verfolgt.",
+        var e when e.Contains("cannot be read", StringComparison.OrdinalIgnoreCase) => "Der Ordner kann nicht gelesen werden (Zugriff verweigert); er wird nicht verschoben.",
+        var e when e.Contains("does not exist", StringComparison.OrdinalIgnoreCase) => "Der Ordner existiert nicht mehr.",
+        var e when e.Contains("series folder template", StringComparison.OrdinalIgnoreCase) => "Die Serienordner-Vorlage ist ungültig.",
+        var e when e.Contains("nothing that can be taken along", StringComparison.OrdinalIgnoreCase) => "Im Ordner liegt nichts, was mitgenommen werden kann.",
+        var e => e,
+    };
 
     private async Task OnTemplateChanged(ChangeEventArgs e)
     {
@@ -285,7 +623,7 @@
     {
         if (_preview is not null)
         {
-            _preview = LibraryFilingLogic.Carry(_preview, _selection, _resolutions);
+            _preview = Carried(_preview);
         }
     }
 

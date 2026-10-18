@@ -87,7 +87,43 @@
             <label class="mr-3"><input type="checkbox" checked="@Settings.Library.RequiredFields.Contains(id)" @onchange="e => ToggleRequired(id, e.Value is true)" data-testid="@($"library-required-{id}")" /> @LibraryFilingLogic.FieldName(id)</label>
         }
     </fieldset>
-    <label class="d-block"><input type="checkbox" checked="@Settings.Library.RemoveEmptyFolders" @onchange="e => Settings.Library.RemoveEmptyFolders = e.Value is true" data-testid="library-remove-empty" /> Leere Download-Unterordner nach dem Verschieben entfernen</label>
+    <MudText Typo="Typo.subtitle2" Class="mt-2 mb-1">Ablage-Art</MudText>
+    <MudText Typo="Typo.caption" Class="d-block mb-1">Dateien einzeln ablegen (mit Serienordner im Zielordner) oder den ganzen Ordner mit allem Inhalt mitnehmen. Die Vorgaben gelten je Einstieg und lassen sich im Dialog ändern.</MudText>
+    <div class="d-flex align-center mb-1" style="gap:12px;flex-wrap:wrap;" data-testid="library-modes">
+        <label>Vorgabe bei ausgewählten Dateien:
+            <select value="@Settings.Library.DefaultModeForFiles" @onchange="e => Settings.Library.DefaultModeForFiles = FilingModeIds.Normalize(e.Value?.ToString(), FilingModeIds.Files)" data-testid="library-mode-files">
+                <option value="@FilingModeIds.Files" selected="@(Settings.Library.DefaultModeForFiles != FilingModeIds.Folder)">Dateien einzeln ablegen</option>
+                <option value="@FilingModeIds.Folder" selected="@(Settings.Library.DefaultModeForFiles == FilingModeIds.Folder)">Ganzen Ordner mitnehmen</option>
+            </select>
+        </label>
+        <label>Vorgabe bei „Serie fertig: Ordner“:
+            <select value="@Settings.Library.DefaultModeForFolder" @onchange="e => Settings.Library.DefaultModeForFolder = FilingModeIds.Normalize(e.Value?.ToString(), FilingModeIds.Folder)" data-testid="library-mode-folder">
+                <option value="@FilingModeIds.Folder" selected="@(Settings.Library.DefaultModeForFolder != FilingModeIds.Files)">Ganzen Ordner mitnehmen</option>
+                <option value="@FilingModeIds.Files" selected="@(Settings.Library.DefaultModeForFolder == FilingModeIds.Files)">Dateien einzeln ablegen</option>
+            </select>
+        </label>
+        <label>Ganzer Ordner:
+            <select value="@Settings.Library.FolderTransfer" @onchange="e => Settings.Library.FolderTransfer = FolderTransferIds.Normalize(e.Value?.ToString())" data-testid="library-transfer">
+                <option value="@FolderTransferIds.Move" selected="@(Settings.Library.FolderTransfer != FolderTransferIds.Copy)">Verschieben</option>
+                <option value="@FolderTransferIds.Copy" selected="@(Settings.Library.FolderTransfer == FolderTransferIds.Copy)">Kopieren</option>
+            </select>
+        </label>
+    </div>
+    <label class="d-block"><input type="checkbox" checked="@Settings.Library.CreateSeriesFolder" @onchange="e => Settings.Library.CreateSeriesFolder = e.Value is true" data-testid="library-series-folder" /> Serienordner im Zielordner anlegen (Dateien einzeln ablegen)</label>
+    <div class="d-flex align-center mb-1" style="gap:8px;">
+        <label for="library-series-template">Serienordner-Vorlage:</label>
+        <input id="library-series-template" type="text" style="flex:1;padding:4px;" placeholder="{series}" value="@Settings.Library.SeriesFolderTemplate" @onchange="e => Settings.Library.SeriesFolderTemplate = e.Value?.ToString() ?? string.Empty" data-testid="library-series-template" />
+        @if (Err("Library.SeriesFolderTemplate") is { } templateError)
+        {
+            <span class="mud-error-text" data-testid="library-series-template-error">@templateError</span>
+        }
+    </div>
+    <label class="d-block"><input type="checkbox" checked="@Settings.Library.RenameFolderByTemplate" @onchange="e => Settings.Library.RenameFolderByTemplate = e.Value is true" data-testid="library-rename-folder" /> Ganzen Ordner nach der Serienordner-Vorlage umbenennen (sonst bleibt der Name)</label>
+    <div class="d-flex align-center mb-2" style="gap:8px;">
+        <label for="library-exclude">Beim Mitnehmen eines Ordners ausschließen:</label>
+        <input id="library-exclude" type="text" style="flex:1;padding:4px;" placeholder="z. B. *.nfo, Thumbs.db, *.url (Vorgabe: nichts)" value="@string.Join(", ", Settings.Library.ExcludePatterns)" @onchange="e => Settings.Library.ExcludePatterns = LibraryFilingLogic.ParsePatterns(e.Value?.ToString()).ToList()" data-testid="library-exclude" />
+    </div>
+    <label class="d-block"><input type="checkbox" checked="@Settings.Library.RemoveEmptyFolders" @onchange="e => Settings.Library.RemoveEmptyFolders = e.Value is true" data-testid="library-remove-empty" /> Leere Download-Unterordner und Quellordner nach dem Verschieben entfernen</label>
     <label class="d-block"><input type="checkbox" checked="@Settings.Library.TakeCompanionFiles" @onchange="e => Settings.Library.TakeCompanionFiles = e.Value is true" data-testid="library-companions" /> Begleitdateien im Serienordner (z. B. cover.jpg, series.json) mitnehmen</label>
     <label class="d-block"><input type="checkbox" checked="@Settings.Library.MoveAfterAutoTag" @onchange="e => Settings.Library.MoveAfterAutoTag = e.Value is true" data-testid="library-move-after-autotag" /> Nach Auto-Tag in Bibliothek verschieben (Vorgabe für den Auto-Tag-Dialog)</label>
 </div>

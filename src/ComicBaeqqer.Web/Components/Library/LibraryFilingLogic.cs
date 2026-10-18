@@ -8,7 +8,9 @@ namespace ComicBaeqqer.Web.Components.Library;
 /// <param name="Paths">Files to file (absolute paths).</param>
 /// <param name="Title">What is filed ("3 Dateien", "Serie Saga", "Projekt X").</param>
 /// <param name="GeneralChoice">Answer of "In welche Bibliothek?" for general files (see <c>GeneralLibraryChoices</c>); default: by the Manga field.</param>
-public sealed record LibraryFilingRequest(IReadOnlyList<string> Paths, string Title, string GeneralChoice = GeneralLibraryChoices.ByField);
+/// <param name="FolderEntry">True when started from the folder action "Serie fertig" (default mode: whole folder, plan 11 11.3).</param>
+/// <param name="SourceFolder">The folder of the folder action (absolute); null for selections and projects.</param>
+public sealed record LibraryFilingRequest(IReadOnlyList<string> Paths, string Title, string GeneralChoice = GeneralLibraryChoices.ByField, bool FolderEntry = false, string? SourceFolder = null);
 
 /// <summary>Result of the filing preview dialog: exactly the approved rows plus the two switches.</summary>
 /// <param name="Preview">The approved preview (selection and conflict resolutions applied).</param>
@@ -50,6 +52,7 @@ public static class LibraryFilingLogic
         FilingWarnings.ReadOnlyTarget => "Ziel liegt in einer Nur-Lesen-Freigabe",
         FilingWarnings.NoTargetFolder => "Für diese Kategorie ist kein Zielordner festgelegt",
         FilingWarnings.AlreadyInPlace => "Liegt schon am Ziel",
+        FilingWarnings.SimilarFolder => "Ähnlicher Ordner im Ziel vorhanden (siehe Vorschlag unten)",
         FilingWarnings.LibraryUndecided => "Bibliothek wählen, sonst wird die Datei nicht verschoben",
         FilingWarnings.FieldContradictsFolder => warning.Message.Contains("say manga", StringComparison.Ordinal)
             ? "Metadaten sagen Manga, Ordner ist Comic"
@@ -177,6 +180,170 @@ public static class LibraryFilingLogic
         if (folders > 0)
         {
             text += $", {folders} leere Ordner entfernt";
+        }
+
+        return text + ".";
+    }
+
+    // ---- plan 11 11.3: filing mode, whole folders ---------------------------------------------------------------------------
+
+    /// <summary>German text of a skip code of a folder entry or sub folder.</summary>
+    public static string SkipText(string? code) => code switch
+    {
+        FolderSkipCodes.Excluded => "Ausgeschlossen (Dateimuster)",
+        FolderSkipCodes.Link => "Verknüpfung, wird nicht verfolgt (übersprungen)",
+        FolderSkipCodes.Unreadable => "Nicht lesbar (Zugriff verweigert), wird nicht verschoben",
+        FolderSkipCodes.BadTarget => "Name oder Pfad im Ziel nicht möglich",
+        _ => "",
+    };
+
+    /// <summary>German name of a kind of file.</summary>
+    public static string KindName(FolderEntryKind kind) => kind switch
+    {
+        FolderEntryKind.Comic => "Comic",
+        FolderEntryKind.Image => "Bild",
+        FolderEntryKind.Text => "Textdatei",
+        _ => "Sonstiges",
+    };
+
+    /// <summary>Size as text ("1,5 MB").</summary>
+    public static string FormatBytes(long bytes)
+    {
+        string[] units = ["B", "KB", "MB", "GB", "TB"];
+        var value = (double)bytes;
+        var unit = 0;
+        while (value >= 1024 && unit < units.Length - 1)
+        {
+            value /= 1024;
+            unit++;
+        }
+
+        return unit == 0 ? $"{bytes} B" : value.ToString("0.#", System.Globalization.CultureInfo.GetCultureInfo("de-DE")) + " " + units[unit];
+    }
+
+    /// <summary>Content summary of a folder plan ("24 Comics, 3 Bilder, 2 Textdateien, 1 Sonstiges, 2 Unterordner, 1,2 GB").</summary>
+    public static string ContentSummary(FolderPlan plan)
+    {
+        var parts = new List<string> { plan.ComicCount == 1 ? "1 Comic" : $"{plan.ComicCount} Comics" };
+        var images = plan.Count(FolderEntryKind.Image);
+        var texts = plan.Count(FolderEntryKind.Text);
+        var others = plan.Count(FolderEntryKind.Other);
+        if (images > 0)
+        {
+            parts.Add(images == 1 ? "1 Bild" : $"{images} Bilder");
+        }
+
+        if (texts > 0)
+        {
+            parts.Add(texts == 1 ? "1 Textdatei" : $"{texts} Textdateien");
+        }
+
+        if (others > 0)
+        {
+            parts.Add($"{others} Sonstiges");
+        }
+
+        if (plan.SubFolders.Count > 0)
+        {
+            parts.Add(plan.SubFolders.Count == 1 ? "1 Unterordner" : $"{plan.SubFolders.Count} Unterordner");
+        }
+
+        parts.Add(FormatBytes(plan.TotalBytes));
+        return string.Join(", ", parts);
+    }
+
+    /// <summary>"3 von 24 Comics nicht bereit, bleiben in ..." (empty if every comic goes along).</summary>
+    public static string NotReadyNote(FolderPlan plan, string folderDisplay)
+    {
+        var left = plan.Entries.Count(e => e.Kind == FolderEntryKind.Comic && !e.Selected);
+        return left == 0 ? "" : $"{left} von {plan.ComicCount} Comics {(plan.NotReadyComics >= left ? "nicht bereit" : "abgewählt")}, bleiben in {folderDisplay}";
+    }
+
+    /// <summary>The choice "ganzen Ordner mitnehmen (n weitere Dateien, x MB)".</summary>
+    public static string WholeFolderChoiceText(int extraFiles, long extraBytes) =>
+        $"Ganzen Ordner mitnehmen ({(extraFiles == 1 ? "1 weitere Datei" : extraFiles + " weitere Dateien")}, {FormatBytes(extraBytes)})";
+
+    /// <summary>Patterns from the text field (one per line or separated by commas/semicolons).</summary>
+    public static IReadOnlyList<string> ParsePatterns(string? text) =>
+    [
+        .. (text ?? "").Split(['\n', '\r', ',', ';'], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+            .Where(p => p.Length > 0)
+            .Distinct(StringComparer.OrdinalIgnoreCase),
+    ];
+
+    /// <summary>
+    /// Carries the user's choices over to a freshly computed preview: entry selection and conflict resolution per entry and the include
+    /// switch per folder. An entry keeps its choice only while it can still run (and the resolution still applies).
+    /// </summary>
+    public static FilingPreview CarryFolders(FilingPreview fresh, IReadOnlyDictionary<string, bool> entrySelection, IReadOnlyDictionary<string, FilingResolution> entryResolutions, IReadOnlyDictionary<string, bool> folderSelection)
+    {
+        if (fresh.FolderPlans.Count == 0)
+        {
+            return fresh;
+        }
+
+        return fresh with
+        {
+            FolderPlans =
+            [
+                .. fresh.FolderPlans.Select(plan => plan with
+                {
+                    Selected = folderSelection.TryGetValue(plan.Source, out var include) ? include && plan.CanRun : plan.Selected,
+                    Entries =
+                    [
+                        .. plan.Entries.Select(e =>
+                        {
+                            var selected = entrySelection.TryGetValue(e.Source, out var s) ? s && e.CanRun : e.Selected;
+                            var resolution = entryResolutions.TryGetValue(e.Source, out var o) && ResolutionsFor(e.Conflict).Contains(o) ? o : FilingResolution.Skip;
+                            return e with { Selected = selected, Resolution = resolution };
+                        }),
+                    ],
+                }),
+            ],
+        };
+    }
+
+    /// <summary>Summary line of the whole folders ("18 Dateien aus 2 Ordnern werden in die Bibliothek verschoben, 3 bleiben zurück").</summary>
+    public static string FolderSummary(FilingPreview preview)
+    {
+        var folders = preview.SelectedFolders.ToList();
+        var files = folders.Sum(f => f.SelectedEntries.Count());
+        var left = preview.FolderPlans.Where(f => f.CanRun).Sum(f => f.Entries.Count(e => !e.Selected || !e.CanRun));
+        var copy = folders.Count > 0 && folders.All(f => f.Transfer == FolderTransfer.Copy);
+        var verb = copy ? "kopiert" : "in die Bibliothek verschoben";
+        var text = $"{files} {(files == 1 ? "Datei" : "Dateien")} aus {(folders.Count == 1 ? "1 Ordner" : folders.Count + " Ordnern")} werden {verb}";
+        if (copy)
+        {
+            text = text.Replace("kopiert", "in die Bibliothek kopiert", StringComparison.Ordinal);
+        }
+
+        if (left > 0)
+        {
+            text += $", {left} bleiben in der Quelle";
+        }
+
+        return text + ".";
+    }
+
+    /// <summary>Result line of a whole folder ("Ordner „Saga“: 6 Dateien verschoben, leerer Quellordner entfernt.").</summary>
+    public static string FolderResultText(FolderRunSummary summary)
+    {
+        var verb = summary.Transfer == FolderTransfer.Copy ? "kopiert" : "verschoben";
+        var name = System.IO.Path.GetFileName(summary.Source.TrimEnd(System.IO.Path.DirectorySeparatorChar, System.IO.Path.AltDirectorySeparatorChar));
+        var text = $"Ordner „{name}“: {summary.Done} {(summary.Done == 1 ? "Datei" : "Dateien")} {verb}";
+        if (summary.Skipped > 0)
+        {
+            text += $", {summary.Skipped} übersprungen";
+        }
+
+        if (summary.Failed > 0)
+        {
+            text += $", {summary.Failed} fehlgeschlagen";
+        }
+
+        if (summary.Transfer == FolderTransfer.Move)
+        {
+            text += summary.SourceRemoved ? ", leerer Quellordner entfernt" : summary.LeftBehind > 0 ? $", {summary.LeftBehind} Dateien bleiben im Quellordner" : "";
         }
 
         return text + ".";

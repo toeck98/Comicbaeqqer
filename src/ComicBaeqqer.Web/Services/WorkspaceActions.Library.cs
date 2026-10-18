@@ -52,7 +52,7 @@ public sealed partial class WorkspaceActions
             return;
         }
 
-        await FileToLibraryAsync(files, $"Der Ordner „{folder.Name}“ ({files.Count} {(files.Count == 1 ? "Datei" : "Dateien")})").ConfigureAwait(false);
+        await FileToLibraryAsync(files, $"Der Ordner „{folder.Name}“ ({files.Count} {(files.Count == 1 ? "Datei" : "Dateien")})", folderEntry: true, sourceFolder: resolved.FullPath).ConfigureAwait(false);
     });
 
     /// <inheritdoc />
@@ -78,7 +78,7 @@ public sealed partial class WorkspaceActions
         await FileToLibraryAsync(paths, $"Das Projekt „{set.Title}“ ({paths.Count} Dateien)").ConfigureAwait(false);
     });
 
-    private async Task FileToLibraryAsync(IReadOnlyList<string> paths, string what)
+    private async Task FileToLibraryAsync(IReadOnlyList<string> paths, string what, bool folderEntry = false, string? sourceFolder = null)
     {
         var settings = Services.GetRequiredService<Tagging.Settings.ISettingsStore>().Current;
         if (settings.Library.Targets.Count == 0)
@@ -111,7 +111,7 @@ public sealed partial class WorkspaceActions
             await RememberGeneralChoiceAsync(settings, generalFolders, answer).ConfigureAwait(false);
         }
 
-        var approved = await ShowFilingDialogAsync(new LibraryFilingRequest(paths, what, generalChoice)).ConfigureAwait(false);
+        var approved = await ShowFilingDialogAsync(new LibraryFilingRequest(paths, what, generalChoice, folderEntry, sourceFolder)).ConfigureAwait(false);
         if (approved is null)
         {
             return;
@@ -127,7 +127,9 @@ public sealed partial class WorkspaceActions
             TakeCompanionFiles = approved.TakeCompanionFiles,
             JobId = jobId,
         };
-        var selected = approved.Preview.Selected.Select(r => r.Source).ToList();
+        var selected = approved.Preview.Selected.Select(r => r.Source)
+            .Concat(approved.Preview.SelectedFolders.SelectMany(f => f.SelectedEntries).Select(e => e.Source))
+            .ToList();
         var owner = Services.GetService<IUserContext>() is { } user ? await user.GetUserNameAsync().ConfigureAwait(false) : "";
         var fileSet = Workspace.FileSet;
         var job = Jobs.Enqueue(new JobRequest
@@ -140,15 +142,25 @@ public sealed partial class WorkspaceActions
             {
                 // "Fehlgeschlagene wiederholen" passes only the failed paths: run exactly those rows of the approved preview.
                 var only = new HashSet<string>(list, StringComparer.Ordinal);
-                var rows = approved.Preview with { Rows = [.. approved.Preview.Rows.Where(r => only.Contains(r.Source))] };
+                var rows = approved.Preview with
+                {
+                    Rows = [.. approved.Preview.Rows.Where(r => only.Contains(r.Source))],
+                    FolderPlans = [.. approved.Preview.FolderPlans.Select(f => f with { Entries = [.. f.Entries.Where(e => only.Contains(e.Source))] })],
+                };
                 var run = await filing.RunAsync(rows, options, progress, ct).ConfigureAwait(false);
                 var filed = run.Batch.Files.Count(f => f.Status == OperationStatus.Success);
                 var skipped = run.Batch.Files.Count(f => f.Status == OperationStatus.Skipped && f.Detail is not "not-selected");
                 var failed = run.Batch.Files.Count(f => f.Status.IsFailure());
+                var message = LibraryFilingLogic.ResultText(filed, skipped, failed, run.RemovedFolders.Count);
+                if (run.Folders.Count > 0)
+                {
+                    message += " " + string.Join(" ", run.Folders.Select(LibraryFilingLogic.FolderResultText));
+                }
+
                 return run.Batch with
                 {
                     Files = [.. run.Batch.Files.Where(f => f.Detail is not "not-selected")],
-                    Message = LibraryFilingLogic.ResultText(filed, skipped, failed, run.RemovedFolders.Count),
+                    Message = message,
                 };
             },
             Owner = owner,
@@ -282,12 +294,13 @@ public sealed partial class WorkspaceActions
         var entries = await log.QueryAsync(new ChangeLogQuery
         {
             JobId = jobId,
-            Actions = [ChangeAction.MoveToLibrary],
+            Actions = [ChangeAction.MoveToLibrary, ChangeAction.Other],
             States = [ChangeState.Done],
             Reverted = false,
-            Limit = 1,
+            Limit = 5000,
         }, CancellationToken.None).ConfigureAwait(false);
-        return entries.Count > 0;
+        // moves, and the copies of a whole folder (the undo takes them out into the trash)
+        return entries.Any(e => e.Action == ChangeAction.MoveToLibrary || e.Message?.StartsWith(LibraryFilingService.CopyMarker, StringComparison.Ordinal) == true);
     }
 
     // True if the job also wrote tags (entries with formats that are not reverted yet).
