@@ -20,11 +20,8 @@ var workingDirectory = Directory.GetCurrentDirectory();
 var contentRoot = ConfigurationLayers.ResolveContentRoot(workingDirectory, AppContext.BaseDirectory);
 var builder = WebApplication.CreateBuilder(new WebApplicationOptions { Args = args, ContentRootPath = contentRoot });
 
-// Personal settings (appsettings.Local.json next to the program / in the content root, file named by COMICBAEQQER_CONFIG) sit above
-// appsettings(.Environment).json and below environment variables and the command line; they are git-ignored.
-var configurationReport = ConfigurationLayers.Apply(
-    builder.Configuration, builder.Environment.ContentRootPath, workingDirectory, AppContext.BaseDirectory,
-    Environment.GetEnvironmentVariable(ConfigurationLayers.ConfigEnvironmentVariable), builder.Environment.EnvironmentName);
+// appsettings.json is the user's own git-ignored file (template: appsettings.example.json); the report tells what was found.
+var configurationReport = ConfigurationLayers.Describe(builder.Environment.ContentRootPath, workingDirectory, builder.Environment.EnvironmentName);
 builder.Services.AddSingleton(configurationReport);
 
 // ---- Admin configuration (appsettings.json section "ComicBaeqqer", docs/ARCHITECTURE.md "Configuration") ----
@@ -125,12 +122,6 @@ app.MapRazorComponents<App>()
 
 foreach (var file in configurationReport.Files)
 {
-    if (file.Error is not null)
-    {
-        app.Logger.LogWarning("Configuration file ({Role}) {Path} is invalid and was skipped: {Error}", file.Role, file.Path, file.Error);
-        continue;
-    }
-
     app.Logger.LogInformation("Configuration file ({Role}): {Path} [{State}]", file.Role, file.Path, file.Exists ? "loaded" : "not found");
 }
 
@@ -141,7 +132,7 @@ if (configurationReport.ContentRootFallback)
 
 if (configurationReport.ShareCount == 0)
 {
-    app.Logger.LogWarning("No file shares are configured (ComicBaeqqer:FileAccess:Roots). Create {File} to add them", configurationReport.SuggestedLocalFile);
+    app.Logger.LogWarning("No file shares are configured (ComicBaeqqer:FileAccess:Roots). Copy {Example} to {File} and add them", ConfigurationLayers.ExampleFileName, configurationReport.SuggestedFile);
 }
 
 app.Logger.LogInformation("ComicBaeqqer started. Data directory: {DataDirectory}; file roots configured: {RootCount}", appPaths.DataDirectory, comicbaeqqerOptions.FileAccess.Roots.Count);

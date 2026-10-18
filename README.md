@@ -37,27 +37,29 @@ Das Projekt baut ohne Warnungen (Warnungen gelten als Fehler).
 
 ## Konfiguration
 
-Alles liegt im Abschnitt `ComicBaeqqer`. Die Standardwerte stehen in `src/ComicBaeqqer.Web/appsettings.json` und gehören ins Repository.
-**Persönliche Einstellungen (Freigaben, 7-Zip-Pfad, Telemetrie-Server, Token) gehören nicht dorthin**, sondern in eine eigene Datei:
+Alles liegt im Abschnitt `ComicBaeqqer`. Im Repository liegt nur die Vorlage **`src/ComicBaeqqer.Web/appsettings.example.json`** (ohne
+persönliche Werte, mit erklärenden Kommentaren). Die eigentliche **`appsettings.json`** ist deine persönliche Datei und von Git
+ausgeschlossen, damit Freigaben, Pfade und Token nie auf GitHub landen.
 
-1. Kopiere `src/ComicBaeqqer.Web/appsettings.Local.example.json` nach **`appsettings.Local.json`** und trage deine Werte ein.
-   Es genügt, nur die Werte einzutragen, die von den Standardwerten abweichen.
-2. Lege die Datei **neben die `ComicBaeqqer.Web.exe`** (bzw. beim Entwickeln mit `dotnet run` in den Projektordner `src/ComicBaeqqer.Web`).
-   Sie ist von Git ausgeschlossen und wird von keinem Build überschrieben oder kopiert.
-3. Optional kannst du eine Datei an beliebiger Stelle über die Umgebungsvariable **`COMICBAEQQER_CONFIG`** (voller Pfad) angeben,
-   z. B. `C:\ProgramData\ComicBaeqqer\appsettings.json`. Praktisch für den Betrieb als Dienst.
+* **Erster Build:** Fehlt `src/ComicBaeqqer.Web/appsettings.json` (frischer Klon), legt der Build sie automatisch aus der Vorlage an und
+  kopiert sie neben die `ComicBaeqqer.Web.exe`. Danach trägst du in der **`appsettings.json`** deine Freigaben (`FileAccess:Roots`), den
+  7-Zip-Pfad usw. ein. Eigene Änderungen werden vom Build nie überschrieben, solange die Datei in `src/ComicBaeqqer.Web` steht
+  (der Build kopiert sie nur, wenn sie neuer ist als die Kopie neben der `exe`).
+* **Bearbeiten:** am besten immer die Datei in `src/ComicBaeqqer.Web` ändern und neu bauen. Eine Änderung nur an der Kopie neben der `exe`
+  wird beim nächsten Build überschrieben, sobald die Datei in `src` neuer ist. Beim Betrieb ohne Quellcode (veröffentlichte Version) liegt
+  die `appsettings.json` einfach neben der `exe`.
+* **Neue Einstellungen nach Updates:** Hat die Vorlage neue Einstellungen bekommen, funktionieren Standardwerte aus dem Programm
+  automatisch. Willst du sie ändern, übernimm den Eintrag aus `appsettings.example.json` in deine `appsettings.json`.
 
-Reihenfolge (spätere gewinnen): `appsettings.json` → `appsettings.<Umgebung>.json` → `appsettings.Local.json` neben dem Programm →
-`appsettings.Local.json` im Arbeitsordner → `COMICBAEQQER_CONFIG` → Umgebungsvariablen (`ComicBaeqqer__DataDirectory`,
+Reihenfolge (spätere gewinnen): `appsettings.json` → `appsettings.<Umgebung>.json` → Umgebungsvariablen (`ComicBaeqqer__DataDirectory`,
 `ComicBaeqqer__FileAccess__Roots__0__Path` usw.) → Kommandozeile. Geheimnisse wie ein Telemetrie-Token setzt du am besten über
 Umgebungsvariablen (`ComicBaeqqer__Telemetry__Server__Authentication__Token`).
 
-**Arbeitsordner:** Enthält der Ordner, aus dem das Programm gestartet wird, keine Konfiguration, verwendet es automatisch den Ordner der
+**Arbeitsordner:** Enthält der Ordner, aus dem das Programm gestartet wird, keine `appsettings.json`, verwendet es automatisch den Ordner der
 Programmdatei. Es läuft also auch aus Verknüpfungen, Terminals in anderen Ordnern oder als Dienst mit der richtigen Konfiguration; der
 Datenordner (`DataDirectory`, Standard `data`) liegt dann ebenfalls neben dem Programm. Welche Dateien geladen wurden, steht im Start-Log
 und unter *Einstellungen → Konfigurationsdateien*. Sind keine Freigaben konfiguriert, erscheint oben ein Hinweis mit dem Pfad, an dem die
-persönliche Datei erwartet wird. Eine fehlerhafte `appsettings.Local.json` (ungültiges JSON) wird übersprungen und dort mit der
-Fehlermeldung angezeigt; das Programm startet trotzdem.
+Datei erwartet wird.
 
 ```json
 {

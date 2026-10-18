@@ -25,8 +25,13 @@
   <ItemGroup>
     <InternalsVisibleTo Include="ComicBaeqqer.Web.Tests" />
   </ItemGroup>
-  <ItemGroup>
-    <!-- Personal settings are never copied to the build output or published: the program reads them from where the user put them. -->
-    <Content Update="appsettings.Local.json" CopyToOutputDirectory="Never" CopyToPublishDirectory="Never" />
-  </ItemGroup>
+  <!-- appsettings.json is the user's own settings file and is git-ignored; the repository only contains the template
+       appsettings.example.json. When appsettings.json is missing (fresh clone) it is created from the template before the output
+       paths are assigned and added to the content items, so the first build and publish already copy it to the output folder. -->
+  <Target Name="CreatePersonalAppSettings" BeforeTargets="AssignTargetPaths" Condition="!Exists('$(MSBuildProjectDirectory)/appsettings.json') And Exists('$(MSBuildProjectDirectory)/appsettings.example.json')">
+    <Copy SourceFiles="$(MSBuildProjectDirectory)/appsettings.example.json" DestinationFiles="$(MSBuildProjectDirectory)/appsettings.json" />
+    <ItemGroup>
+      <Content Include="appsettings.json" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+    </ItemGroup>
+  </Target>
 </Project>

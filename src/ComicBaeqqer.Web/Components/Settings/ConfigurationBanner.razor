@@ -1,4 +1,4 @@
-@* Configuration hint (plan "Konfiguration"): warns when no file shares are configured and tells where the personal file belongs.
+@* Configuration hint: warns when no file shares are configured and tells where the settings file belongs.
    With Details="true" (settings page) it always lists the configuration files that were looked at. Renders nothing when the
    report is not registered (component tests). *@
 @using ComicBaeqqer.Web.Configuration
@@ -9,7 +9,7 @@
     <MudAlert Severity="Severity.Warning" Dense="true" Class="mt-1" data-testid="config-banner"
               ShowCloseIcon="true" CloseIconClicked="() => _hidden = true" hidden="@_hidden">
         Es sind keine Freigaben konfiguriert, deshalb sind keine Ordner sichtbar. Trage sie unter <code>ComicBaeqqer:FileAccess:Roots</code>
-        in <code>@_report.SuggestedLocalFile</code> ein (Vorlage: <code>appsettings.Local.example.json</code>) und starte das Programm neu.
+        in <code>@_report.SuggestedFile</code> ein (Vorlage: <code>appsettings.example.json</code>) und starte das Programm neu.
         Details stehen unter Einstellungen.
     </MudAlert>
 }
@@ -21,21 +21,21 @@
             @if (_report.ShareCount == 0)
             {
                 <MudAlert Severity="Severity.Warning" Dense="true" Class="mb-2" data-testid="config-banner">
-                    Es sind keine Freigaben konfiguriert. Lege <code>@_report.SuggestedLocalFile</code> an und trage sie dort ein.
+                    Es sind keine Freigaben konfiguriert. Kopiere <code>appsettings.example.json</code> nach <code>@_report.SuggestedFile</code> und trage sie dort ein.
                 </MudAlert>
             }
             <MudText Typo="Typo.body2">Arbeitsordner: <code>@_report.WorkingDirectory</code></MudText>
-            <MudText Typo="Typo.body2">Konfigurationsordner: <code>@_report.ContentRoot</code>@(_report.ContentRootFallback ? " (Ordner des Programms, weil der Arbeitsordner keine Konfiguration enthält)" : "")</MudText>
+            <MudText Typo="Typo.body2">Konfigurationsordner: <code>@_report.ContentRoot</code>@(_report.ContentRootFallback ? " (Ordner des Programms, weil der Arbeitsordner keine appsettings.json enthält)" : "")</MudText>
             <MudText Typo="Typo.body2" Class="mt-2">Dateien, niedrigste Priorität zuerst; Umgebungsvariablen und Kommandozeile gelten darüber:</MudText>
             <ul style="margin:4px 0 0 18px;">
                 @foreach (var file in _report.Files)
                 {
-                    <li><code>@file.Path</code> – @file.Role – <b>@(file.Error is not null ? "FEHLERHAFT, übersprungen: " + file.Error : file.Exists ? "geladen" : "nicht vorhanden")</b></li>
+                    <li><code>@file.Path</code> – @file.Role – <b>@(file.Exists ? "geladen" : "nicht vorhanden")</b></li>
                 }
             </ul>
             <MudText Typo="Typo.caption" Class="mt-2">
-                Persönliche Einstellungen gehören in <code>appsettings.Local.json</code>. Die Datei ist von Git ausgeschlossen. Optional kann eine Datei an
-                beliebiger Stelle über die Umgebungsvariable <code>COMICBAEQQER_CONFIG</code> angegeben werden.
+                Die <code>appsettings.json</code> ist deine eigene Datei und von Git ausgeschlossen; im Repository liegt nur die Vorlage
+                <code>appsettings.example.json</code>. Geheimnisse wie ein Telemetrie-Token setzt du besser über Umgebungsvariablen.
             </MudText>
         </MudExpansionPanel>
     </MudExpansionPanels>
@@ -52,5 +52,5 @@
     /// <inheritdoc />
     protected override void OnInitialized() => _report = Services.GetService(typeof(ConfigurationReport)) as ConfigurationReport;
 
-    private string Title() => $"Konfigurationsdateien ({_report!.Files.Count(f => f.Exists && f.Error is null)} von {_report.Files.Count} geladen, {_report.ShareCount} Freigaben)";
+    private string Title() => $"Konfigurationsdateien ({_report!.Files.Count(f => f.Exists)} von {_report.Files.Count} vorhanden, {_report.ShareCount} Freigaben)";
 }
