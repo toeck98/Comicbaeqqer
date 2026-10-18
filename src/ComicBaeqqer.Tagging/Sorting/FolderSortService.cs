@@ -406,7 +406,8 @@ public sealed class FolderSortService : IFolderSortService
             var keep = plan.Rows.Select(r => r.BaseFolder).Concat(plan.Rows.Select(r => r.TargetFolder)).OfType<string>().Distinct(FilingSupport.PathComparer).ToList();
             foreach (var directory in moved.Distinct(FilingSupport.PathComparer))
             {
-                removed.AddRange(await _support.RemoveEmptyFoldersUpwardsAsync(directory, d => MayRemove(d, map, keep), cancellationToken).ConfigureAwait(false));
+                // Not cancellable: after a cancel the folders the moved files left still go (a cancel never throws out of the job, GD-27).
+                removed.AddRange(await _support.RemoveEmptyFoldersUpwardsAsync(directory, d => MayRemove(d, map, keep), CancellationToken.None).ConfigureAwait(false));
             }
         }
 

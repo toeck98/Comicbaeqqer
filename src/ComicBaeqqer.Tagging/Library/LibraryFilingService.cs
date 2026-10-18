@@ -481,7 +481,7 @@ public sealed partial class LibraryFilingService(
 
         var companions = new List<string>();
         var sourceDirectories = moved.Select(m => m.SourceDirectory).Distinct(PathComparer).ToList();
-        if (takeCompanions && !options.Context.DryRun)
+        if (takeCompanions && !options.Context.DryRun && !cancellationToken.IsCancellationRequested)
         {
             foreach (var pair in moved.DistinctBy(m => m.SourceDirectory + "\0" + m.TargetDirectory, PathComparer))
             {
@@ -494,7 +494,8 @@ public sealed partial class LibraryFilingService(
         {
             foreach (var directory in sourceDirectories)
             {
-                removed.AddRange(await RemoveEmptyFoldersAsync(directory, map, cancellationToken).ConfigureAwait(false));
+                // Not cancellable: a cancel never throws out of the job (GD-27); the folders the moved files left still go.
+                removed.AddRange(await RemoveEmptyFoldersAsync(directory, map, CancellationToken.None).ConfigureAwait(false));
             }
         }
 
@@ -507,7 +508,8 @@ public sealed partial class LibraryFilingService(
                 byPath.TryAdd(file.Path, file);
             }
 
-            var finished = await FinishFoldersAsync(folderPlans, byPath, removeEmpty, options.Context.DryRun, map, jobId, cancellationToken).ConfigureAwait(false);
+            // Not cancellable: it only completes what the run did (a cancel never throws out of the job, GD-27).
+            var finished = await FinishFoldersAsync(folderPlans, byPath, removeEmpty, options.Context.DryRun, map, jobId, CancellationToken.None).ConfigureAwait(false);
             removed.AddRange(finished.Removed);
             summaries = finished.Summaries;
         }
