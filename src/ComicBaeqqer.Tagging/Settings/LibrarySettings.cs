@@ -93,6 +93,57 @@ public sealed class LibrarySettings
 
     /// <summary>State key of the setup hint the user chose to hide (plan 11 11.2); empty = none hidden. The hint returns when the state key changes.</summary>
     public string HintDismissed { get; set; } = "";
+
+    /// <summary>Default filing mode when files are selected (plan 11 11.3): <c>files</c> (default) or <c>folder</c> (see <see cref="FilingModeIds"/>).</summary>
+    public string DefaultModeForFiles { get; set; } = FilingModeIds.Files;
+
+    /// <summary>Default filing mode of the folder action "Serie fertig: Ordner" (plan 11 11.3): <c>folder</c> (default) or <c>files</c>.</summary>
+    public string DefaultModeForFolder { get; set; } = FilingModeIds.Folder;
+
+    /// <summary>Switch "Serienordner im Zielordner anlegen" for the mode "single files" (default on).</summary>
+    public bool CreateSeriesFolder { get; set; } = true;
+
+    /// <summary>Series folder template (same variables as the rename template; default <c>{series}</c>).</summary>
+    public string SeriesFolderTemplate { get; set; } = "{series}";
+
+    /// <summary>Default transfer of a whole folder: <c>move</c> (default) or <c>copy</c>.</summary>
+    public string FolderTransfer { get; set; } = FolderTransferIds.Move;
+
+    /// <summary>Rename the folder in the library by the series folder template when a whole folder is taken along (default off = keep the name).</summary>
+    public bool RenameFolderByTemplate { get; set; }
+
+    /// <summary>Patterns (<c>*</c> and <c>?</c>, e.g. <c>*.nfo</c>, <c>Thumbs.db</c>) of entries that are NOT taken along with a whole folder (default none).</summary>
+    public List<string> ExcludePatterns { get; set; } = [];
+}
+
+/// <summary>Ids of the filing modes in the settings (plan 11 11.3).</summary>
+public static class FilingModeIds
+{
+    /// <summary>Every file is filed on its own by the filing template.</summary>
+    public const string Files = "files";
+
+    /// <summary>The whole source folder with all its content is taken along.</summary>
+    public const string Folder = "folder";
+
+    /// <summary>Tolerant normalisation; unknown values become <paramref name="fallback"/>.</summary>
+    public static string Normalize(string? id, string fallback)
+    {
+        var value = (id ?? "").Trim().ToLowerInvariant();
+        return value is Files or Folder ? value : fallback;
+    }
+}
+
+/// <summary>Ids of the transfer of a whole folder in the settings (plan 11 11.3).</summary>
+public static class FolderTransferIds
+{
+    /// <summary>Move (the source is removed).</summary>
+    public const string Move = "move";
+
+    /// <summary>Copy with verification (the source stays).</summary>
+    public const string Copy = "copy";
+
+    /// <summary>Tolerant normalisation: anything but <c>copy</c> is <c>move</c>.</summary>
+    public static string Normalize(string? id) => string.Equals((id ?? "").Trim(), Copy, StringComparison.OrdinalIgnoreCase) ? Copy : Move;
 }
 
 /// <summary>Ids of the fields that can be required for filing (readiness check).</summary>

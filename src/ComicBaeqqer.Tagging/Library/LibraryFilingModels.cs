@@ -60,6 +60,9 @@ public static class FilingWarnings
     /// <summary>The Manga field of the file contradicts the category of its download folder (plan 11 11.1); the folder wins unless the user changes the library.</summary>
     public const string FieldContradictsFolder = "field-contradicts-folder";
 
+    /// <summary>A similar folder exists in the target folder (plan 11 11.3); the user may use it instead of creating a new one.</summary>
+    public const string SimilarFolder = "similar-folder";
+
     /// <summary>The library of the file is not decided yet (general folder, no choice): the user must choose one; such rows are not moved.</summary>
     public const string LibraryUndecided = "library-undecided";
 }
@@ -127,6 +130,18 @@ public sealed record FilingPreview(IReadOnlyList<FilingRow> Rows, string Templat
 {
     /// <summary>Rows that will be executed.</summary>
     public IEnumerable<FilingRow> Selected => Rows.Where(r => r.Selected && r.CanRun);
+
+    /// <summary>Whole folders that are taken along (plan 11 11.3); empty in the mode single files.</summary>
+    public IReadOnlyList<FolderPlan> FolderPlans { get; init; } = [];
+
+    /// <summary>Similar existing folders next to a proposed new series folder (plan 11 11.3): only suggestions, the user decides.</summary>
+    public IReadOnlyList<SimilarFolderSuggestion> SimilarFolders { get; init; } = [];
+
+    /// <summary>Folders that are executed.</summary>
+    public IEnumerable<FolderPlan> SelectedFolders => FolderPlans.Where(f => f.Selected && f.CanRun && f.SelectedEntries.Any());
+
+    /// <summary>True when anything will be executed (files or whole folders).</summary>
+    public bool AnySelected => Selected.Any() || SelectedFolders.Any();
 }
 
 /// <summary>Inputs of a preview.</summary>
@@ -150,6 +165,9 @@ public sealed record FilingRequest
     /// to make such rows undecided (mandatory choice in the preview).
     /// </summary>
     public string GeneralChoice { get; init; } = GeneralLibraryChoices.ByField;
+
+    /// <summary>Filing mode and its options (plan 11 11.3); default: single files without series folder (the behaviour before plan 11).</summary>
+    public LibraryFilingOptions Options { get; init; } = new();
 }
 
 /// <summary>Options of a filing run.</summary>
@@ -170,7 +188,11 @@ public sealed record FilingRunOptions : BatchOptions
 /// <param name="JobId">Id of the change log job (undo with <see cref="ILibraryFilingService.UndoAsync"/>).</param>
 /// <param name="RemovedFolders">Empty folders that were removed.</param>
 /// <param name="CompanionFiles">Companion files that were taken along.</param>
-public sealed record FilingRunResult(BatchResult Batch, Guid JobId, IReadOnlyList<string> RemovedFolders, IReadOnlyList<string> CompanionFiles);
+public sealed record FilingRunResult(BatchResult Batch, Guid JobId, IReadOnlyList<string> RemovedFolders, IReadOnlyList<string> CompanionFiles)
+{
+    /// <summary>One summary per whole folder that was taken along (plan 11 11.3).</summary>
+    public IReadOnlyList<FolderRunSummary> Folders { get; init; } = [];
+}
 
 /// <summary>Result of the optional filing step after an auto-tag run.</summary>
 /// <param name="Result">The tag result with <c>NewPath</c> of every filed file.</param>

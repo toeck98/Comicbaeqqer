@@ -561,6 +561,11 @@ public sealed class JsonSettingsStore : ISettingsStore
             return;
         }
 
+        if (!string.IsNullOrWhiteSpace(library.SeriesFolderTemplate))
+        {
+            ValidateTemplate("Library.SeriesFolderTemplate", library.SeriesFolderTemplate, errors);
+        }
+
         var downloads = library.DownloadFolders ?? [];
         for (var i = 0; i < downloads.Count; i++)
         {

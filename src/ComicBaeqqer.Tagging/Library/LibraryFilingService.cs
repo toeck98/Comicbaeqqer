@@ -19,7 +19,7 @@ namespace ComicBaeqqer.Tagging.Library;
 /// the temporary copy is removed and the source stays untouched. Every move is recorded in the change log under one job id so it
 /// can be undone, and published as <see cref="FileEventKind.Moved"/> so projects and the index follow the file.
 /// </summary>
-public sealed class LibraryFilingService(
+public sealed partial class LibraryFilingService(
     ITaggingService tagging,
     IFileRenamer renamer,
     IFileAccessPolicy policy,
@@ -52,13 +52,28 @@ public sealed class LibraryFilingService(
         var map = new LibraryFolderMap(library);
         var template = ChooseTemplate(request.Template, library, settings);
         var required = request.RequiredFields is null ? library.RequiredFields : FilingFields.Clean(request.RequiredFields);
-        var rows = new List<FilingRow>(paths.Count);
+        var state = new PreviewState();
+        var options = request.Options ?? new LibraryFilingOptions();
+        var folderPlans = new List<FolderPlan>();
+        var singlePaths = paths;
+        if (options.Mode == FilingMode.WholeFolder)
+        {
+            var split = SplitWholeFolders(paths, options);
+            singlePaths = split.SinglePaths;
+            foreach (var folder in split.Folders)
+            {
+                cancellationToken.ThrowIfCancellationRequested();
+                folderPlans.Add(await PlanFolderAsync(folder, split.Selection, request, map, template, required, state, cancellationToken).ConfigureAwait(false));
+            }
+        }
+
+        var rows = new List<FilingRow>(singlePaths.Count);
         var claimed = new HashSet<string>(OperatingSystem.IsWindows() || OperatingSystem.IsMacOS() ? StringComparer.OrdinalIgnoreCase : StringComparer.Ordinal);
         string? templateError = null;
-        foreach (var path in paths)
+        foreach (var path in singlePaths)
         {
             cancellationToken.ThrowIfCancellationRequested();
-            var (row, rowTemplateError) = await PreviewOneAsync(path, request, map, template, required, cancellationToken).ConfigureAwait(false);
+            var (row, rowTemplateError) = await PreviewOneAsync(path, request, map, template, required, state, cancellationToken).ConfigureAwait(false);
             templateError ??= rowTemplateError;
             if (row.CanRun && row.Conflict == FilingConflict.None && !claimed.Add(row.Target!))
             {
@@ -73,7 +88,7 @@ public sealed class LibraryFilingService(
             rows.Add(row);
         }
 
-        return new FilingPreview(rows, template, templateError);
+        return new FilingPreview(rows, template, templateError) { FolderPlans = folderPlans, SimilarFolders = state.Suggestions(options) };
     }
 
     /// <summary>
@@ -140,6 +155,7 @@ public sealed class LibraryFilingService(
         LibraryFolderMap map,
         string template,
         IReadOnlyList<string> required,
+        PreviewState state,
         CancellationToken cancellationToken)
     {
         FilingRow Failed(string error, string series = "", string category = LibraryCategories.Comic, IReadOnlyList<FilingWarning>? warnings = null, bool ready = false, IReadOnlyList<string>? missing = null) =>
@@ -257,6 +273,36 @@ public sealed class LibraryFilingService(
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
             return (Row($"Cannot build the target name: {ex.Message}"), null);
+        }
+
+        var seriesFolderParts = 0;
+        var seriesOptions = request.Options ?? new LibraryFilingOptions();
+        if (seriesOptions.CreateSeriesFolder && !name.RelativePath.Contains('/'))
+        {
+            // Plan 11 11.3: no folder part in the filing template -> the file goes into the series folder of the target folder.
+            try
+            {
+                var series2 = SeriesFolderPath(metadata, seriesOptions.SeriesFolderTemplate, request.Context);
+                if (series2.Length > 0)
+                {
+                    name = name with { RelativePath = series2 + "/" + name.RelativePath };
+                    seriesFolderParts = series2.Split('/').Length;
+                }
+            }
+            catch (TemplateException ex)
+            {
+                return (Row($"The series folder template is invalid: {ex.Message}"), ex.Message);
+            }
+        }
+
+        if (seriesFolderParts > 0)
+        {
+            var merged = MergeIntoExistingFolders(resolved.FullPath, name.RelativePath, seriesFolderParts, seriesOptions, state, countFiles: 1);
+            name = name with { RelativePath = merged.Relative };
+            if (merged.Similar is not null)
+            {
+                warnings.Add(new FilingWarning(FilingWarnings.SimilarFolder, $"A similar folder exists: '{Path.GetFileName(merged.Similar[0])}'."));
+            }
         }
 
         if (name.RelativePath.Split('/').Any(IsNearComponentLimit))
@@ -383,9 +429,42 @@ public sealed class LibraryFilingService(
 
         var moved = new List<(string SourceDirectory, string TargetDirectory)>();
         var paths = approved.Rows.Select(r => r.Source).ToList();
+        var folderPlans = approved.SelectedFolders.ToList();
+        var folderEntries = new Dictionary<string, (FolderPlan Plan, FolderEntry Entry)>(StringComparer.Ordinal);
+        foreach (var plan in folderPlans)
+        {
+            foreach (var entry in plan.SelectedEntries)
+            {
+                if (folderEntries.TryAdd(entry.Source, (plan, entry)))
+                {
+                    paths.Add(entry.Source);
+                }
+            }
+        }
+
+        var totalBytes = folderEntries.Values.Sum(v => v.Entry.Size);
+        long doneBytes = 0;
+        var doneEntries = 0;
         using var scope = ChangeLogContext.Push(new ChangeLogScope { JobId = jobId });
         var batch = await OfflineBatchRunner.RunAsync(BatchKind.MoveToLibrary, paths, progress, cancellationToken, "Filing", async path =>
         {
+            if (folderEntries.TryGetValue(path, out var folderEntry))
+            {
+                var entryResult = await RunFolderEntryAsync(folderEntry.Plan, folderEntry.Entry, options, jobId, cancellationToken).ConfigureAwait(false);
+                doneEntries++;
+                if (entryResult.Status == OperationStatus.Success)
+                {
+                    doneBytes += folderEntry.Entry.Size;
+                }
+
+                progress?.Report(new BatchProgress
+                {
+                    CurrentPath = path,
+                    LogLine = $"{doneEntries} of {folderEntries.Count} files, {FormatBytes(doneBytes)} of {FormatBytes(totalBytes)}",
+                });
+                return entryResult;
+            }
+
             if (!rows.TryGetValue(path, out var row))
             {
                 return OfflineBatchRunner.Skipped(path, $"'{path}' is not part of the approved preview", "not-in-preview");
@@ -419,7 +498,21 @@ public sealed class LibraryFilingService(
             }
         }
 
-        return new FilingRunResult(batch, jobId, removed, companions);
+        IReadOnlyList<FolderRunSummary> summaries = [];
+        if (folderPlans.Count > 0)
+        {
+            var byPath = new Dictionary<string, FileResult>(StringComparer.Ordinal);
+            foreach (var file in batch.Files)
+            {
+                byPath.TryAdd(file.Path, file);
+            }
+
+            var finished = await FinishFoldersAsync(folderPlans, byPath, removeEmpty, options.Context.DryRun, map, cancellationToken).ConfigureAwait(false);
+            removed.AddRange(finished.Removed);
+            summaries = finished.Summaries;
+        }
+
+        return new FilingRunResult(batch, jobId, removed, companions) { Folders = summaries };
     }
 
     private static StringComparer PathComparer => OperatingSystem.IsWindows() || OperatingSystem.IsMacOS() ? StringComparer.OrdinalIgnoreCase : StringComparer.Ordinal;
@@ -560,29 +653,33 @@ public sealed class LibraryFilingService(
     private async Task<string> CopyVerifyRemoveAsync(string source, string desired, bool keepBoth, CancellationToken cancellationToken)
     {
         var sourceFull = policy.EnsureAllowed(source, FileAccessKind.Delete);
+        var claimed = await CopyVerifiedAsync(sourceFull, desired, keepBoth, cancellationToken).ConfigureAwait(false);
+        try
+        {
+            await fileOperations.DeleteAsync(sourceFull, recursiveDirectory: false, cancellationToken).ConfigureAwait(false);
+        }
+        catch
+        {
+            // The source could not be removed: take the copy back so that exactly one file exists.
+            TryDelete(claimed);
+            throw;
+        }
+
+        return claimed;
+    }
+
+    /// <summary>Copies next to the target under a temporary name, verifies size and SHA-256, then claims the name. The source is not touched.</summary>
+    private async Task<string> CopyVerifiedAsync(string sourceFull, string desired, bool keepBoth, CancellationToken cancellationToken)
+    {
         var target = policy.EnsureAllowed(desired, FileAccessKind.Create);
         var directory = Path.GetDirectoryName(target)!;
         Directory.CreateDirectory(directory);
         var temp = policy.EnsureAllowed(Path.Combine(directory, "." + Path.GetFileName(target) + "." + Guid.NewGuid().ToString("N") + ".tmp"), FileAccessKind.Create);
-        string? claimed = null;
         try
         {
             await _io.CopyFileAsync(sourceFull, temp, cancellationToken).ConfigureAwait(false);
             await VerifyCopyAsync(sourceFull, temp, cancellationToken).ConfigureAwait(false);
-            claimed = Claim(temp, target, keepBoth);
-            try
-            {
-                await fileOperations.DeleteAsync(sourceFull, recursiveDirectory: false, cancellationToken).ConfigureAwait(false);
-            }
-            catch
-            {
-                // The source could not be removed: take the copy back so that exactly one file exists.
-                TryDelete(claimed);
-                claimed = null;
-                throw;
-            }
-
-            return claimed;
+            return Claim(temp, target, keepBoth);
         }
         finally
         {
@@ -823,14 +920,50 @@ public sealed class LibraryFilingService(
         var entries = await changeLog.QueryAsync(new ChangeLogQuery
         {
             JobId = jobId,
-            Actions = [ChangeAction.MoveToLibrary],
+            Actions = [ChangeAction.MoveToLibrary, ChangeAction.Other],
             States = [ChangeState.Done],
             Reverted = false,
             Limit = 100_000,
         }, cancellationToken).ConfigureAwait(false);
         var cancelled = false;
-        foreach (var entry in entries.OrderByDescending(e => e.Id))
+        foreach (var entry in entries.Where(e => e.Action == ChangeAction.MoveToLibrary || e.Message?.StartsWith(CopyMarker, StringComparison.Ordinal) == true).OrderByDescending(e => e.Id))
         {
+            if (entry.Action == ChangeAction.Other)
+            {
+                // a copy that was made into the library (plan 11 11.3): take it out into the trash
+                if (cancelled || cancellationToken.IsCancellationRequested)
+                {
+                    cancelled = true;
+                    results.Add(FileResult.Fail(entry.Before.Path, OperationStatus.Cancelled, "Cancelled before the copy was removed"));
+                    continue;
+                }
+
+                try
+                {
+                    var undone = await UndoCopyAsync(entry, jobId, cancellationToken).ConfigureAwait(false);
+                    if (undone is { } value)
+                    {
+                        if (value.Result.Status == OperationStatus.Success)
+                        {
+                            await changeLog.MarkRevertedAsync([entry.Id], CancellationToken.None).ConfigureAwait(false);
+                        }
+
+                        results.Add(value.Result);
+                    }
+                }
+                catch (OperationCanceledException)
+                {
+                    cancelled = true;
+                    results.Add(FileResult.Fail(entry.Before.Path, OperationStatus.Cancelled, "Cancelled while the copy was removed"));
+                }
+                catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ComicBaeqqerException)
+                {
+                    results.Add(FileResult.Fail(entry.Before.Path, OperationStatus.WriteFailed, $"Cannot remove the copy '{entry.Before.Path}': {ex.Message}"));
+                }
+
+                continue;
+            }
+
             var from = entry.After is null ? null : changeLog.ToFullPath(entry.After);
             var to = changeLog.ToFullPath(entry.Before);
             var label = from ?? entry.After?.Path ?? "?";
@@ -903,7 +1036,7 @@ public sealed class LibraryFilingService(
             return new FilingAfterTagResult(tagged, 0, 0, null);
         }
 
-        var preview = await PreviewAsync(candidates, new FilingRequest { Context = context, GeneralChoice = generalChoice }, cancellationToken).ConfigureAwait(false);
+        var preview = await PreviewAsync(candidates, new FilingRequest { Context = context, GeneralChoice = generalChoice, Options = LibraryFilingOptions.FromSettings(context.Settings.Library ?? new LibrarySettings(), folderEntry: false) with { Mode = FilingMode.Files } }, cancellationToken).ConfigureAwait(false);
         // Only ready files without any conflict are filed; the rest stays where it is (the user sees why in the result).
         var approved = preview with { Rows = [.. preview.Rows.Select(r => r with { Selected = r.Selected && r.CanRun && r.Conflict == FilingConflict.None && r.Ready })] };
         var filedByCurrent = new Dictionary<string, FileResult>(StringComparer.Ordinal);
@@ -1003,6 +1136,23 @@ public interface IFilingIo
 
     /// <summary>Copies a file to a NEW path (fails if it exists).</summary>
     Task CopyFileAsync(string source, string destination, CancellationToken cancellationToken);
+
+    /// <summary>True for a symbolic link, junction or other reparse point (never followed when a whole folder is taken along).</summary>
+    bool IsLink(string path)
+    {
+        try
+        {
+            var info = new FileInfo(path);
+            return info.LinkTarget is not null || (info.Attributes & FileAttributes.ReparsePoint) != 0;
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            return false;
+        }
+    }
+
+    /// <summary>Full paths of the entries (files and folders) directly inside a folder. May throw <see cref="UnauthorizedAccessException"/> or <see cref="IOException"/>.</summary>
+    IReadOnlyList<string> ListEntries(string directory) => Directory.GetFileSystemEntries(directory);
 }
 
 /// <summary>Default <see cref="IFilingIo"/>.</summary>

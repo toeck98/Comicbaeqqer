@@ -192,6 +192,11 @@ internal static class SettingsRules
         library.Targets = targets;
         library.HintDismissed = (library.HintDismissed ?? "").Trim();
         library.FilingTemplate = (library.FilingTemplate ?? "").Trim();
+        library.DefaultModeForFiles = FilingModeIds.Normalize(library.DefaultModeForFiles, FilingModeIds.Files);
+        library.DefaultModeForFolder = FilingModeIds.Normalize(library.DefaultModeForFolder, FilingModeIds.Folder);
+        library.FolderTransfer = FolderTransferIds.Normalize(library.FolderTransfer);
+        library.SeriesFolderTemplate = string.IsNullOrWhiteSpace(library.SeriesFolderTemplate) ? "{series}" : library.SeriesFolderTemplate.Trim();
+        library.ExcludePatterns = [.. (library.ExcludePatterns ?? []).Select(p => (p ?? "").Trim()).Where(p => p.Length > 0).Distinct(StringComparer.OrdinalIgnoreCase)];
         library.RequiredFields = library.RequiredFields is null ? [FilingFields.Series, FilingFields.Issue] : FilingFields.Clean(library.RequiredFields);
     }
 
