@@ -204,3 +204,14 @@ Die Paketzahl ist eine Schätzung und wird nach dem Pilot (P1) angepasst.
 | U1 | Rückgängig entfernt von der Ablage in der Bibliothek angelegte Ordner, sobald sie leer sind (Protokolleintrag `[library-folder]` je angelegtem Ordner; vorher vorhandene Ordner, konfigurierte Ordner und Wurzeln bleiben) | fertig, 5918 Tests grün; kein Browsertest |
 
 **Stand 18.10.2026 (Nach W1/L1):** Pläne 12 und 13 gemerged, 5910 Tests (5909 erfolgreich, 1 übersprungen), 2 Läufe grün, Build ohne Warnungen.
+
+## M10 – Plan 14 (Getaggte Dateien nach Tags einsortieren)
+
+| Paket | Inhalt | Status |
+|---|---|---|
+| S1 | `FolderSortSettings` (`AppSettings.FolderSort`), `IFolderSortService` (Vorschau, Ausführung, Protokoll `SortIntoFolder`, Rückgängig mit `[sort-folder]`), gemeinsame Hilfen `FilingSupport`/`FolderNameMatcher` aus der Ablage | fertig (e698caf, c9fd738). Abweichung: „Dabei auch umbenennen“ nimmt nur den Dateinamen aus der Umbenennungsvorlage (sonst doppelte Ordner) |
+| S2 | Übersicht `FolderSortDialog`, Aktionen (Auswahl, Ordner, Projekt), Menüeinträge, eigener Einstellungs-Tab „Einsortieren“ (`?tab=sort`), Rückgängig über Toast-Link, Änderungsprotokoll und Aufträge | fertig (ee183aa, e984ed7) |
+| S3 | Einsortier-Schritt nach der Bibliothek in der Auto-Tag-Kette (gleiche Auftrags-Id, Fehler bricht nicht ab), Schalter, Hinweis und Warnung im Auto-Tag-Dialog | fertig (9496637, 8ac864a) |
+| R12 | Review und Browsertest | fertig (b08849b, 4829872). Behoben: Abbruch warf beim Aufräumen eine Ausnahme statt das Ergebnis zu liefern (auch in der Ablage), Kästchen „ähnlicher Ordner“ und Radio der Ablage zeigten falschen Zustand (`checked="false"`), Plural im Rückgängig-Toast. Browser: alle Status, Basisordner inkl. Freigabe-Wurzel, Umbenennen, Ausführen, beide Rückgängig-Wege, Einstellungen, Auto-Tag-Dialog, 375 px. Nicht getestet: echter Auto-Tag-Lauf (kein Comic-Vine-Zugang), Projektansicht, NAS-Pfade. |
+
+**Stand 18.10.2026 (Nach R12):** Plan 14 fertig, 6037 Tests (6036 erfolgreich, 1 übersprungen), Build ohne Warnungen.

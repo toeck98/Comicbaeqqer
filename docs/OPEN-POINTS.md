@@ -64,3 +64,12 @@ Die Einzelheiten je Paket stehen in `docs/PROGRESS.md`. Sortiert nach Wichtigkei
 - Zeitverlauf im Qualitäts-Dashboard (Probleme pro Woche)
 - Konfigurierbare Tastaturkürzel
 - Reader-Kompatibilitätsprüfung für Komga/Kavita (z. B. `Count`, Serien-Gruppierung)
+
+## Neu seit Plan 14 (Stand 18.10.2026)
+
+* Echter Auto-Tag-Lauf mit „Einsortieren“ (alle vier Schalter-Kombinationen, gemeinsames Rückgängig) nur per Unit-Test geprüft; ebenso Projektansicht und NAS-Pfade.
+* Ordnerbaum links aktualisiert sich nach dem Entfernen leerer Ordner erst beim Neuladen (allgemeines Explorer-Verhalten).
+* Übersicht am Handy: Spalten „neuer Ort“/Status nur durch seitliches Scrollen der Tabelle erreichbar.
+* Fehlertext ungültiger Vorlagen kommt englisch aus dem Vorlagen-Parser (wie im Umbenennen-Dialog).
+* Warnung zu „Umbenennen nach dem Taggen“ verspricht „schon einsortiert“; das gilt nur, wenn beide Vorlagen denselben Ordner ergeben (sonst wird erneut verschoben, ohne doppelte Verschachtelung).
+* Zusammenfassung zählt eine Konfliktzeile mit „mit Nummer anhängen“ sowohl als verschoben als auch als „Ziel existiert“.
