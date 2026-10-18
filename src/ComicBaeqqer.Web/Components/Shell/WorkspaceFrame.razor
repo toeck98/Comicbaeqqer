@@ -4,7 +4,8 @@
    Layout: CSS grid driven by CSS variables (--cb-left/--cb-right), draggable splitters, columns collapsible to a rail (Strg+B,
    Strg+Umschalt+B) and opened temporarily as overlay; below a minimum width the side columns collapse automatically while the
    stored wide layout stays untouched (LayoutController). The side columns stay mounted when collapsed (hidden by CSS), so editor
-   state and the folder tree survive collapsing.
+   state and the folder tree survive collapsing. An open overlay has a drag handle on its inner edge that changes the same stored
+   width as the column splitter, limited to the window width (plan 13).
    Leaving the page with unsaved edits asks "Speichern / Verwerfen / Abbrechen" (NavigationLock) and every column sits in its own
    error boundary so an exception never ends the circuit. *@
 @implements IAsyncDisposable
@@ -112,6 +113,24 @@
     {
         <div class="cb-scrim" @onclick="CloseOverlay" data-testid="overlay-scrim"></div>
     }
+
+    @if (_effective.LeftCollapsed && LeftOverlayOpen)
+    {
+        <div class="cb-overlay-handle cb-overlay-handle-left">
+            <Splitter Variable="--cb-left" Value="@Math.Min(_effective.LeftWidth, OverlayMax(LayoutLimits.LeftMin, LayoutLimits.LeftMax))"
+                      Min="LayoutLimits.LeftMin" Max="OverlayMax(LayoutLimits.LeftMin, LayoutLimits.LeftMax)" Default="LayoutLimits.LeftDefault" OverlayMargin="OverlayMargin"
+                      Label="Breite der Seitenleiste" TestId="overlay-splitter-left" ValueChanged="Controller.SetLeftWidth" />
+        </div>
+    }
+
+    @if (RightOverlayOpen)
+    {
+        <div class="cb-overlay-handle cb-overlay-handle-right">
+            <Splitter Variable="--cb-right" Value="@Math.Min(_effective.RightWidth, OverlayMax(LayoutLimits.RightMin, LayoutLimits.RightMax))"
+                      Min="LayoutLimits.RightMin" Max="OverlayMax(LayoutLimits.RightMin, LayoutLimits.RightMax)" Default="LayoutLimits.RightDefault" Invert="true" OverlayMargin="OverlayMargin"
+                      Label="Breite von Vorschau und Editor" TestId="overlay-splitter-right" ValueChanged="Controller.SetRightWidth" />
+        </div>
+    }
 </div>
 </CascadingValue>
 
@@ -145,9 +164,23 @@
 
     private bool LeftOverlayOpen => _overlay is RailAreas.Roots or RailAreas.Projects;
 
-    private string LeftClass => "cb-panel cb-col-left pa-2" + (_effective.LeftCollapsed ? (LeftOverlayOpen ? " cb-overlay cb-overlay-left" : " cb-hidden") : "");
+    private bool RightOverlayOpen => _effective.RightCollapsed && _overlay == RailAreas.Editor;
 
-    private string RightClass => "cb-panel cb-col-right pa-2" + (_effective.RightCollapsed ? (_overlay == RailAreas.Editor ? " cb-overlay cb-overlay-right" : " cb-hidden") : "");
+    // Overlays carry no cb-col-* class: a grid column would make the rail track their containing block (app.css, plan 13.1).
+    private string LeftClass => _effective.LeftCollapsed
+        ? (LeftOverlayOpen ? "cb-panel pa-2 cb-overlay cb-overlay-left" : "cb-panel cb-col-left pa-2 cb-hidden")
+        : "cb-panel cb-col-left pa-2";
+
+    private string RightClass => _effective.RightCollapsed
+        ? (RightOverlayOpen ? "cb-panel pa-2 cb-overlay cb-overlay-right" : "cb-panel cb-col-right pa-2 cb-hidden")
+        : "cb-panel cb-col-right pa-2";
+
+    /// <summary>Space an overlay leaves free: the rail plus a margin (matches <c>100% - 64px</c> in app.css).</summary>
+    internal const int OverlayMargin = 64;
+
+    // Upper limit of an overlay handle: the column maximum, at most the window width minus rail and margin, never below the minimum.
+    private int OverlayMax(int min, int max) =>
+        Controller.ViewportWidth is int viewport ? Math.Max(min, Math.Min(max, viewport - OverlayMargin)) : max;
 
     // while the left column is an overlay only the chosen area shows
     private string? SectionClass(string area) => _effective.LeftCollapsed && LeftOverlayOpen && _overlay != area ? "cb-hidden" : null;

@@ -3,7 +3,10 @@
 // layout, and tells the frame when Esc was pressed while an overlay is open.
 export function attach(dotNetRef) {
     let timer = 0;
-    const report = () => dotNetRef.invokeMethodAsync("OnViewportAsync", Math.round(window.innerWidth));
+    // documentElement.clientWidth is the initial containing block: on phones window.innerWidth grows with content that overflows
+    // (the wide grid before the narrow layout applies), so the narrow mode would never switch on (plan 13 section 13.3)
+    const width = () => document.documentElement.clientWidth || window.innerWidth;
+    const report = () => dotNetRef.invokeMethodAsync("OnViewportAsync", Math.round(width()));
     const onResize = () => {
         window.clearTimeout(timer);
         timer = window.setTimeout(report, 120);

@@ -126,6 +126,27 @@ public sealed class LayoutStateTests
     }
 
     [Fact]
+    public void NarrowWindowsKeepTheStoredWidthsForTheOverlays()
+    {
+        var state = new LayoutState { LeftWidth = 600, RightWidth = 850 };
+        foreach (var width in new[] { 375, 700, LayoutLimits.NarrowBreakpoint - 1 })
+        {
+            var e = EffectiveLayout.Compute(state, width);
+            Assert.Equal((600, 850), (e.LeftWidth, e.RightWidth));
+            Assert.Contains("--cb-left:600px;--cb-right:850px;", e.Variables());
+        }
+    }
+
+    [Fact]
+    public void CollapsedColumnsKeepTheStoredWidthWhileTheOtherOneShrinks()
+    {
+        var state = new LayoutState { LeftWidth = 600, RightWidth = 900, LeftCollapsed = true };
+        var e = EffectiveLayout.Compute(state, 1000);
+        Assert.Equal(600, e.LeftWidth); // used by the left overlay
+        Assert.True(e.RightWidth < 900);
+    }
+
+    [Fact]
     public void GridColumnsUseVariablesAndRails()
     {
         Assert.Equal("var(--cb-left) 8px minmax(0,1fr) 8px var(--cb-right)", EffectiveLayout.Compute(LayoutState.Default, 1920).GridColumns());
@@ -744,6 +765,121 @@ public sealed class WorkspaceFrameLayoutTests : ExplorerComponentTestBase
         cut.Find("[data-testid='rail-editor']").Click();
         Assert.Contains("cb-overlay", cut.Find("[data-testid='right-column']").ClassList);
         Assert.DoesNotContain("cb-overlay", cut.Find("[data-testid='left-column']").ClassList);
+    }
+
+    [Fact]
+    public async Task EditorOverlaySpansTheWorkspaceAndHasADragHandle()
+    {
+        _controller.SetRightWidth(500);
+        var cut = Frame();
+        await cut.InvokeAsync(() => cut.Instance.OnViewportAsync(900));
+        Assert.Empty(cut.FindAll("[data-testid='overlay-splitter-right']"));
+
+        cut.Find("[data-testid='rail-editor']").Click();
+
+        var column = cut.Find("[data-testid='right-column']");
+        Assert.Contains("cb-overlay", column.ClassList);
+        Assert.Contains("cb-overlay-right", column.ClassList);
+        Assert.DoesNotContain("cb-col-right", column.ClassList); // a grid column would make the 44px rail the containing block
+        Assert.Contains("cb-col-right", cut.Find("[data-testid='right-rail']").ClassList);
+        Assert.Contains("--cb-right:500px", cut.Find("[data-cb-layout]").GetAttribute("style")); // stored width, not shrunk
+
+        var bar = cut.Find("[data-testid='overlay-splitter-right']");
+        Assert.Equal("Breite von Vorschau und Editor", bar.GetAttribute("aria-label"));
+        Assert.Equal("separator", bar.GetAttribute("role"));
+        Assert.Equal("500", bar.GetAttribute("aria-valuenow"));
+        Assert.Equal(LayoutLimits.RightMin.ToString(System.Globalization.CultureInfo.InvariantCulture), bar.GetAttribute("aria-valuemin"));
+        Assert.Equal("836", bar.GetAttribute("aria-valuemax")); // window 900 - 64
+        Assert.Contains("cb-overlay-handle-right", bar.ParentElement!.ClassList);
+        Assert.Empty(cut.FindAll("[data-testid='overlay-splitter-left']"));
+    }
+
+    [Fact]
+    public async Task EditorOverlayHandleStoresTheClampedWidth()
+    {
+        var cut = Frame();
+        await cut.InvokeAsync(() => cut.Instance.OnViewportAsync(700));
+        cut.Find("[data-testid='rail-editor']").Click();
+        var handle = cut.FindComponents<Splitter>().Single(s => s.Instance.TestId == "overlay-splitter-right");
+        Assert.True(handle.Instance.Invert);
+        Assert.Equal(LayoutLimits.RightDefault, handle.Instance.Default);
+        Assert.Equal(64, handle.Instance.OverlayMargin);
+
+        await cut.InvokeAsync(() => handle.Instance.OnCommit(450));
+        Assert.Equal(450, _controller.State.RightWidth);
+        Assert.Contains("cb-overlay", cut.Find("[data-testid='right-column']").ClassList); // still open after the drag
+
+        await cut.InvokeAsync(() => handle.Instance.OnCommit(5000));
+        Assert.Equal(700 - 64, _controller.State.RightWidth); // window width minus rail and margin
+
+        await cut.InvokeAsync(() => handle.Instance.OnCommit(10));
+        Assert.Equal(LayoutLimits.RightMin, _controller.State.RightWidth);
+    }
+
+    [Fact]
+    public async Task OverlayHandleNeverGoesBelowTheMinimumOnTinyWindows()
+    {
+        var cut = Frame();
+        await cut.InvokeAsync(() => cut.Instance.OnViewportAsync(300));
+        cut.Find("[data-testid='rail-editor']").Click();
+        var handle = cut.FindComponents<Splitter>().Single(s => s.Instance.TestId == "overlay-splitter-right");
+
+        await cut.InvokeAsync(() => handle.Instance.OnCommit(800));
+
+        Assert.Equal(LayoutLimits.RightMin, _controller.State.RightWidth);
+    }
+
+    [Fact]
+    public async Task LeftOverlaySpansTheWorkspaceAndItsHandleStoresTheClampedWidth()
+    {
+        var cut = Frame();
+        await cut.InvokeAsync(() => cut.Instance.OnViewportAsync(375));
+        cut.Find("[data-testid='rail-projects']").Click();
+
+        var column = cut.Find("[data-testid='left-column']");
+        Assert.Contains("cb-overlay-left", column.ClassList);
+        Assert.DoesNotContain("cb-col-left", column.ClassList);
+        var bar = cut.Find("[data-testid='overlay-splitter-left']");
+        Assert.Equal("Breite der Seitenleiste", bar.GetAttribute("aria-label"));
+        Assert.Contains("cb-overlay-handle-left", bar.ParentElement!.ClassList);
+        var handle = cut.FindComponents<Splitter>().Single(s => s.Instance.TestId == "overlay-splitter-left");
+        Assert.False(handle.Instance.Invert);
+        Assert.Equal(LayoutLimits.LeftDefault, handle.Instance.Default);
+
+        await cut.InvokeAsync(() => handle.Instance.OnCommit(250));
+        Assert.Equal(250, _controller.State.LeftWidth);
+        await cut.InvokeAsync(() => handle.Instance.OnCommit(LayoutLimits.LeftMax));
+        Assert.Equal(375 - 64, _controller.State.LeftWidth);
+        await cut.InvokeAsync(() => handle.Instance.OnCommit(0));
+        Assert.Equal(LayoutLimits.LeftMin, _controller.State.LeftWidth);
+    }
+
+    [Fact]
+    public void OverlayOfAColumnCollapsedInAWideWindowUsesTheColumnLimits()
+    {
+        _controller.SetRightCollapsed(true);
+        var cut = Frame();
+        cut.Find("[data-testid='rail-editor']").Click();
+
+        Assert.DoesNotContain("cb-col-right", cut.Find("[data-testid='right-column']").ClassList);
+        var handle = cut.FindComponents<Splitter>().Single(s => s.Instance.TestId == "overlay-splitter-right");
+        Assert.Equal(LayoutLimits.RightMax, handle.Instance.Max); // unknown viewport: only the column maximum
+        Assert.Single(cut.FindComponents<Splitter>(), s => s.Instance.TestId == "splitter-left"); // wide splitters unchanged
+        Assert.Empty(cut.FindAll("[data-testid='splitter-right']"));
+        Assert.Null(cut.FindComponents<Splitter>().Single(s => s.Instance.TestId == "splitter-left").Instance.OverlayMargin);
+    }
+
+    [Fact]
+    public void CollapsedColumnsWithoutOverlayKeepTheirColumnClassAndHaveNoHandle()
+    {
+        _controller.SetRightCollapsed(true);
+        _controller.SetLeftCollapsed(true);
+        var cut = Frame();
+
+        Assert.Contains("cb-col-right", cut.Find("[data-testid='right-column']").ClassList);
+        Assert.Contains("cb-hidden", cut.Find("[data-testid='right-column']").ClassList);
+        Assert.Contains("cb-col-left", cut.Find("[data-testid='left-column']").ClassList);
+        Assert.Empty(cut.FindAll(".cb-overlay-handle"));
     }
 
     [Fact]
