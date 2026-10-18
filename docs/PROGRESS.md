@@ -188,8 +188,8 @@ Die Paketzahl ist eine Schätzung und wird nach dem Pilot (P1) angepasst.
 | Paket | Inhalt | Status |
 |---|---|---|
 | K1 | Kategorie je Download-Ordner, Prüfung, Tab „Ablage“, Rollensymbole statt Ordnersymbol, Einrichtungshinweis (Plan 11.1/11.2) | fertig (daab124) – Hinweis: Baumzeile bleibt auch nach „Nicht mehr anzeigen“ sichtbar (Spec: nur nach „Später“); Tooltips nannten „Einstellungen › Ablage“ bereits |
-| K2 | Bibliothek-Zuordnung beim Verschieben, Rückfrage bei Allgemein, Pflichtauswahl im Auto-Tag (Plan 11.1) | offen |
+| K2 | Bibliothek-Zuordnung beim Verschieben, Rückfrage bei Allgemein, Pflichtauswahl im Auto-Tag (Plan 11.1) | fertig (7faf891). Abweichung: FilingRequest.GeneralChoice und FileAfterTaggingAsync defaulten auf "nach Feld" (altes Verhalten), Web-Aktionen übergeben explizit; "" = unentschieden. Kein Browsertest. |
 | K3 | Ablage-Art: Serienordner anlegen, ganzen Ordner mitnehmen (Plan 11.3) | offen |
 | R10 | Review Plan 11 mit Browsertest | offen |
 
-**Stand 18.10.2026 (Nach K1):** Welle K1 gemerged (Fast-Forward), 5665 Tests (5664 erfolgreich, 1 übersprungen), 3 Läufe grün, Build ohne Warnungen. Offen: K2, K3 (bereits committet), R10.
+**Stand 18.10.2026 (Nach K2):** Welle K2 gemerged (Fast-Forward), 5759 Tests (5758 erfolgreich, 1 übersprungen), 3 Läufe grün, Build ohne Warnungen. Offen: K3 (bereits committet), R10.
