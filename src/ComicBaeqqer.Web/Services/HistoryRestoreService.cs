@@ -49,10 +49,13 @@ public sealed record RestoreFilePlan
     public IReadOnlyList<RestoreLine> Lines { get; init; } = [];
 
     /// <summary>True when something would be written.</summary>
-    public bool HasWork => Problem is null && (Whole ? Lines.Count > 0 : Lines.Any(l => !l.Unchanged));
+    public bool HasWork => Problem is null && (Whole ? Lines.Count > 0 || RestoresForeignComment : Lines.Any(l => !l.Unchanged));
 
     /// <summary>Whole version restore.</summary>
     public bool Whole { get; init; }
+
+    /// <summary>True when the restore also gives back a foreign archive comment that a ComicBookLover write replaced.</summary>
+    public bool RestoresForeignComment { get; init; }
 }
 
 /// <summary>Preview of a restore (alt -> neu per file and field).</summary>
@@ -85,10 +88,12 @@ public sealed class HistoryRestoreService
     private readonly IComicArchiveFactory _archives;
     private readonly IMetadataFormatRegistry _formats;
     private readonly IFileAccessPolicy _policy;
+    private readonly IPageOperationService _pages;
 
     /// <summary>Creates the service.</summary>
-    public HistoryRestoreService(IChangeLog log, IComicArchiveFactory archives, IMetadataFormatRegistry formats, IFileAccessPolicy policy)
+    public HistoryRestoreService(IChangeLog log, IComicArchiveFactory archives, IMetadataFormatRegistry formats, IFileAccessPolicy policy, IPageOperationService pages)
     {
+        _pages = pages;
         _log = log;
         _archives = archives;
         _formats = formats;
@@ -176,8 +181,9 @@ public sealed class HistoryRestoreService
         [.. (await _log.GetBlobsAsync(entryId, cancellationToken).ConfigureAwait(false)).Where(b => b.Kind != ChangeBlobKind.OriginalTags && b.Area == HistoryArea.Trash)];
 
     /// <summary>
-    /// Brings a trash item back: an original file is copied next to the converted file (never overwriting), a removed image is saved into a folder
-    /// "&lt;archive&gt; (Papierkorb)" beside the archive. The restore is a logged change.
+    /// Brings a trash item back: an original file is copied next to the converted file (never overwriting), a removed image is inserted into its
+    /// archive again as a page at its old position (through the page operations, logged as "image added"; a replaced image is swapped back); only when the archive no longer
+    /// exists it is saved into a folder "&lt;archive&gt; (Papierkorb)" beside the archive (a logged restore).
     /// </summary>
     public async Task<FileResult> RestoreTrashAsync(ChangeBlob blob, CancellationToken cancellationToken)
     {
@@ -203,6 +209,11 @@ public sealed class HistoryRestoreService
             return FileResult.Fail(blob.Name, OperationStatus.ReadFailed, "Die Datei ist nicht mehr auffindbar (Freigabe unbekannt).");
         }
 
+        if (blob.Kind == ChangeBlobKind.TrashImage && archivePath is not null && (File.Exists(archivePath) || Directory.Exists(archivePath)))
+        {
+            return await RestoreImageAsPageAsync(blob, source, archivePath, entry.Action == ChangeAction.ReplaceImage, cancellationToken).ConfigureAwait(false);
+        }
+
         var directory = Path.GetDirectoryName(archivePath ?? originalPath!)!;
         var targetDirectory = blob.Kind == ChangeBlobKind.TrashImage
             ? Path.Combine(directory, Path.GetFileNameWithoutExtension(archivePath ?? originalPath!) + " (Papierkorb)")
@@ -221,6 +232,53 @@ public sealed class HistoryRestoreService
             File.Copy(source, target);
             return Task.FromResult(FileResult.Ok(recordedPath, $"Aus dem Papierkorb wiederhergestellt: {Path.GetFileName(target)}") with { NewPath = target, Detail = "trash" });
         }, cancellationToken).ConfigureAwait(false);
+    }
+
+    private async Task<FileResult> RestoreImageAsPageAsync(ChangeBlob blob, string source, string archivePath, bool replaced, CancellationToken cancellationToken)
+    {
+        var denied = WriteDenied(archivePath);
+        if (denied is not null)
+        {
+            return FileResult.Fail(archivePath, OperationStatus.WriteFailed, $"Das Bild kann nicht ins Archiv zurückgelegt werden: {denied}.");
+        }
+
+        int count;
+        try
+        {
+            using var archive = _archives.Open(archivePath);
+            count = archive.PageCount;
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidOperationException or ComicBaeqqerException)
+        {
+            return FileResult.Fail(archivePath, OperationStatus.ReadFailed, $"Das Archiv kann nicht gelesen werden: {ex.Message}");
+        }
+
+        // The old index is kept in the format id of the trash blob; a changed page count or an old entry without index puts it at the end / clamps it.
+        var position = int.TryParse(blob.FormatId, NumberStyles.None, CultureInfo.InvariantCulture, out var old) ? Math.Clamp(old, 0, count) : count;
+        var data = await File.ReadAllBytesAsync(source, cancellationToken).ConfigureAwait(false);
+        var name = Path.GetFileName(archivePath);
+
+        // A replaced image (e.g. a cover) is swapped back instead of adding a second page; the image that replaced it goes to the trash.
+        var result = replaced && count > 0
+            ? await _pages.ReplacePageAsync(archivePath, Math.Min(position, count - 1), data, blob.Name, cancellationToken).ConfigureAwait(false)
+            : await _pages.AddPageAsync(archivePath, data, blob.Name, position, cancellationToken).ConfigureAwait(false);
+        if (result.Status == OperationStatus.Success)
+        {
+            return result with
+            {
+                Message = replaced && count > 0 ? $"Seite {Math.Min(position, count - 1) + 1} in '{name}' wieder zurückgetauscht." : $"Als Seite {position + 1} in '{name}' wieder eingefügt.",
+                Detail = "trash-page",
+            };
+        }
+
+        var reason = result.Detail switch
+        {
+            "read-only" => "das Archiv ist schreibgeschützt",
+            "needs-conversion" => "das Archiv (RAR) muss zuerst konvertiert werden",
+            "modified-externally" => "das Archiv wurde zwischenzeitlich geändert",
+            _ => result.Message ?? result.Status.ToString(),
+        };
+        return result with { Message = $"Das Bild konnte nicht in '{name}' eingefügt werden: {reason}." };
     }
 
     // ------------------------------------------------------------------ planning
@@ -357,7 +415,9 @@ public sealed class HistoryRestoreService
 
                 var changedSince = later.Count > 0
                     || (newest.VersionAfter is { } recorded && FileVersion.Of(path) is { } now2 && !now2.Equals(recorded));
-                return new RestoreFilePlan { DisplayName = group.DisplayName, FullPath = path, EntryIds = ids, Whole = true, ChangedSince = changedSince, Lines = lines };
+                var oldestBlobs = await _log.GetBlobsAsync(oldest.Id, cancellationToken).ConfigureAwait(false);
+                var foreign = oldestBlobs.Any(b => b.Kind == ChangeBlobKind.OriginalTags && b.FormatId == ArchiveComment.FormatId);
+                return new RestoreFilePlan { DisplayName = group.DisplayName, FullPath = path, EntryIds = ids, Whole = true, ChangedSince = changedSince, Lines = lines, RestoresForeignComment = foreign };
             }
 
             var fieldCache = new Dictionary<long, IReadOnlyList<ChangeFieldValue>>();
@@ -425,10 +485,14 @@ public sealed class HistoryRestoreService
         var path = plan.FullPath!;
         var oldest = group.Entries[0];
         var version = FileVersion.Of(path);
+        var newest = group.Entries[^1];
+        var later = await LaterEntriesAsync(path, newest.Id, group.Entries.Select(e => e.Id).ToHashSet(), cancellationToken).ConfigureAwait(false);
+        var pagesChanged = later.Any(e => e.Action is ChangeAction.AddImage or ChangeAction.RemoveImages or ChangeAction.ReplaceImage or ChangeAction.MoveImage);
         var result = await _log.RecordTagWriteAsync(_archives, path, ChangeAction.Restore, oldest.Formats, async () =>
         {
             using var archive = _archives.Open(path);
             var blobs = await _log.GetBlobsAsync(oldest.Id, cancellationToken).ConfigureAwait(false);
+            var foreignBlob = blobs.FirstOrDefault(b => b.Kind == ChangeBlobKind.OriginalTags && b.FormatId == ArchiveComment.FormatId);
             var first = true;
             foreach (var format in oldest.Formats)
             {
@@ -445,7 +509,25 @@ public sealed class HistoryRestoreService
 
                 var options = new WriteTagsOptions { ApplyArchiveInfo = false, ExpectedVersion = first ? version : FileVersion.Of(path) };
                 first = false;
-                var written = await archive.WriteRawTagsAsync(format, original, options, cancellationToken).ConfigureAwait(false);
+                if (original is not null)
+                {
+                    original = await RebuildPageListAsync(archive, format, original, pagesChanged, cancellationToken).ConfigureAwait(false);
+                }
+
+                var targetFormat = format;
+                if (foreignBlob is not null && original is null && string.Equals(format, "cbl", StringComparison.Ordinal))
+                {
+                    // the ComicBookLover write replaced a foreign archive comment: give that comment back (this also removes the block)
+                    original = await _log.ReadBlobAsync(foreignBlob.Id, cancellationToken).ConfigureAwait(false);
+                    if (original is null)
+                    {
+                        return FileResult.Fail(path, OperationStatus.WriteFailed, $"{plan.DisplayName}: der gespeicherte Archivkommentar fehlt im Änderungsprotokoll.");
+                    }
+
+                    targetFormat = ArchiveComment.FormatId;
+                }
+
+                var written = await archive.WriteRawTagsAsync(targetFormat, original, options, cancellationToken).ConfigureAwait(false);
                 if (written.Status != OperationStatus.Success)
                 {
                     return FileResult.Fail(path, written.Status == OperationStatus.Skipped ? OperationStatus.WriteFailed : written.Status, written.Message ?? $"{plan.DisplayName}: Schreiben des Originals fehlgeschlagen.");
@@ -460,6 +542,60 @@ public sealed class HistoryRestoreService
         }
 
         return result;
+    }
+
+    /// <summary>
+    /// Brings the page list of a stored original in line with the CURRENT archive (plan 15 H1, item 6): after page operations the stored list
+    /// would name pages that no longer exist. The current list (kept up to date by the page operations) replaces the stored one; the rest of the
+    /// original is kept (the original is the template of the write).
+    /// </summary>
+    private async Task<byte[]> RebuildPageListAsync(IComicArchive archive, string formatId, byte[] original, bool pagesChanged, CancellationToken cancellationToken)
+    {
+        var format = _formats.Find(formatId);
+        if (format is null)
+        {
+            return original;
+        }
+
+        var read = format.Read(original);
+        if (!read.Success)
+        {
+            return original;
+        }
+
+        var md = read.Metadata;
+        var count = archive.PageCount;
+        if (md.Pages.Count == 0 && md.PageCount is null)
+        {
+            return original;
+        }
+
+        var stale = pagesChanged || (md.Pages.Count > 0 && md.Pages.Count != count) || (md.PageCount ?? count) != count;
+        if (!stale)
+        {
+            return original;
+        }
+
+        if (md.Pages.Count == 0)
+        {
+            md.PageCount = count;
+        }
+        else
+        {
+            var current = archive.HasTags(formatId) ? await archive.ReadTagsAsync(formatId, cancellationToken).ConfigureAwait(false) : null;
+            if (current is { Success: true } c && c.Metadata.Pages.Count > 0)
+            {
+                md.Pages = c.Metadata.Pages;
+                md.PageCount = c.Metadata.PageCount ?? count;
+            }
+            else
+            {
+                md.Pages = [];
+                md.ApplyDefaultPageList(archive.GetPageNames());
+            }
+        }
+
+        return format.Write(md, original).Data;
     }
 
     private async Task<FileResult> RestoreFieldsAsync(Group group, RestoreFilePlan plan, IReadOnlySet<string>? excludedKeys, CancellationToken cancellationToken)

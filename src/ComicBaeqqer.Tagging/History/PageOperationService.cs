@@ -129,8 +129,9 @@ public sealed class PageOperationService(IComicArchiveFactory archives, IChangeL
                         return FileResult.Fail(path, OperationStatus.ReadFailed, $"Cannot read page {index} of '{path}' for the trash, nothing was changed: {page.Error}");
                     }
 
+                    // the FormatId of a trash image holds its old page index, so the restore can put it back at that position
                     var name = pageNames[index].Replace('\\', '/');
-                    if (await log.AttachBlobAsync(handle, new ChangeBlobInput(ChangeBlobKind.TrashImage, null, name[(name.LastIndexOf('/') + 1)..], page.Data), cancellationToken).ConfigureAwait(false) is null)
+                    if (await log.AttachBlobAsync(handle, new ChangeBlobInput(ChangeBlobKind.TrashImage, index.ToString(CultureInfo.InvariantCulture), name[(name.LastIndexOf('/') + 1)..], page.Data), cancellationToken).ConfigureAwait(false) is null)
                     {
                         break; // trash disabled: continue without keeping the images
                     }

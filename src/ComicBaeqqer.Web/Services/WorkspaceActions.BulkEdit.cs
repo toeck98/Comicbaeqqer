@@ -160,7 +160,12 @@ public sealed partial class WorkspaceActions
             }
         }
 
-        var context = Workspace.CreateContext(conversion: conversion);
+        var context = await ConfirmForeignCommentsAsync(Workspace.CreateContext(conversion: conversion), [.. targets.Select(t => t.Path)]).ConfigureAwait(false);
+        if (context is null)
+        {
+            return;
+        }
+
         var approved = await Dialogs.ShowBulkEditPreviewAsync(new BulkEditPreviewRequest(targets, spec, context)).ConfigureAwait(false);
         if (approved is null)
         {

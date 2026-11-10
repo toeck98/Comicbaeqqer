@@ -302,12 +302,13 @@ public sealed class HistoryRestoreServiceTests : HistoryHostBase
     }
 
     [Fact]
-    public async Task TrashImagesGoIntoAFolderBesideTheArchive()
+    public async Task TrashImagesOfAMissingArchiveGoIntoAFolderBesideIt()
     {
         var path = Comic("x.cbz");
         var handle = await Log.BeginAsync(new ChangeLogRequest { Action = ChangeAction.RemoveImages, PathBefore = path, Blobs = [new ChangeBlobInput(ChangeBlobKind.TrashImage, null, "003.png", Bytes: TestArchives.Page(7))] }, Ct);
         await Log.CompleteAsync(handle, new ChangeLogCompletion { PathAfter = path }, Ct);
 
+        File.Delete(path); // plan 15 H1: only when the archive is gone the folder fallback applies
         var trash = Assert.Single(await Service.GetTrashAsync(handle.Id, Ct));
         var result = await Service.RestoreTrashAsync(trash, Ct);
 

@@ -232,3 +232,13 @@ public interface IComicArchiveFactory
     /// <exception cref="ComicBaeqqer.Core.FileSystem.FileAccessDeniedException">Path outside roots.</exception>
     IComicArchive Open(string path);
 }
+
+/// <summary>
+/// Pseudo format id for the raw archive comment (plan 15 H1, item 20): <see cref="IComicArchive.WriteRawTagsAsync"/> with this id writes the
+/// comment text verbatim (null = empty), so a foreign comment replaced by a ComicBookInfo write can be given back from the change log.
+/// </summary>
+public static class ArchiveComment
+{
+    /// <summary>The pseudo format id.</summary>
+    public const string FormatId = "comment";
+}

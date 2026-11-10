@@ -156,7 +156,13 @@ public sealed partial class WorkspaceActions
         }
 
         var operation = Services.GetRequiredService<IAutoTagOperation>();
-        var batch = new AutoTagBatchOptions { Context = Workspace.CreateContext(), AutoTag = start.Options };
+        var autoTagContext = await ConfirmForeignCommentsAsync(Workspace.CreateContext(), paths).ConfigureAwait(false);
+        if (autoTagContext is null)
+        {
+            return;
+        }
+
+        var batch = new AutoTagBatchOptions { Context = autoTagContext, AutoTag = start.Options };
         var renameOptions = CurrentTagRenameOptions();
         var coverOptions = CurrentAutoTagCoverOptions();
         if (renameOptions.Enabled

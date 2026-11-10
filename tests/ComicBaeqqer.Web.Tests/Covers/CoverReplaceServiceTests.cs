@@ -307,8 +307,10 @@ public sealed class CoverReplaceServiceTests : HistoryHostBase
         var restore = await Factory.Services.GetRequiredService<ComicBaeqqer.Web.Services.HistoryRestoreService>().RestoreTrashAsync(blob, Ct);
 
         Assert.Equal(OperationStatus.Success, restore.Status);
-        Assert.Equal(old, File.ReadAllBytes(restore.NewPath!));
-        Assert.Contains("(Papierkorb)", restore.NewPath, StringComparison.Ordinal);
+        Assert.Equal(old, await PageAsync(path, 0)); // plan 15 H1: the old cover is put back in place of the new one
+        using var archive = Archives.Open(path);
+        Assert.Equal(4, archive.PageCount);
+        Assert.Equal("trash-page", restore.Detail);
     }
 }
 

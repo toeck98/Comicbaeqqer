@@ -35,6 +35,10 @@
                     {
                         <MudAlert Severity="Severity.Warning" Dense="true" data-testid="restore-changed-since">Die Datei wurde nach dieser Änderung noch einmal geändert.</MudAlert>
                     }
+                    @if (_preview.Whole && file.RestoresForeignComment)
+                    {
+                        <MudAlert Severity="Severity.Info" Dense="true" data-testid="restore-foreign-comment">Der ursprüngliche Archivkommentar, der beim Speichern ersetzt wurde, wird wiederhergestellt.</MudAlert>
+                    }
                     @if (file.Lines.Count == 0)
                     {
                         <MudText Typo="Typo.caption" data-testid="restore-same">Der Stand stimmt bereits überein.</MudText>
