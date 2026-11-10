@@ -74,15 +74,19 @@ public sealed record AutoTagStartRequest(int FileCount, string WriteFormatNames,
 /// <param name="MoveToLibrary">Switch "Nach Auto-Tag in Bibliothek verschieben" (plan 09 9.1): file the successfully tagged, ready files into the library.</param>
 /// <param name="GeneralChoice">Choice for general files for this run only (plan 11 11.1; "comic", "manga", "field" or "" = do not move them).</param>
 /// <param name="SortIntoFolders">Switch "Nach Auto-Tag in Ordner einsortieren" (plan 14 14.3): sort the successfully tagged files that were not filed into the library into folders by their tags.</param>
-public sealed record AutoTagStartResult(AutoTagOptions Options, bool RememberVolumes, bool RememberSeriesTemplate = false, bool MoveToLibrary = false, string GeneralChoice = "", bool SortIntoFolders = false);
+/// <param name="RemoveFromList">Switch "Archive nach Erfolg aus Liste entfernen" (plan 15 13): successfully tagged archives disappear from the file list (the files stay on disk).</param>
+public sealed record AutoTagStartResult(AutoTagOptions Options, bool RememberVolumes, bool RememberSeriesTemplate = false, bool MoveToLibrary = false, string GeneralChoice = "", bool SortIntoFolders = false, bool RemoveFromList = false);
 
 /// <summary>Auto-tag review request (spec 09 §9): results with LowConfidence / MultipleMatches.</summary>
 /// <param name="Items">Results to review (path kept in each result).</param>
-public sealed record AutoTagReviewRequest(IReadOnlyList<AutoTagFileResult> Items);
+/// <param name="ClearTags">"Clear existing tags" of the auto-tag run these results come from (start dialog, plan 15 13); null = take the setting.</param>
+/// <param name="AutoImprint">"Auto imprint" of the auto-tag run; null = take the setting.</param>
+public sealed record AutoTagReviewRequest(IReadOnlyList<AutoTagFileResult> Items, bool? ClearTags = null, bool? AutoImprint = null);
 
 /// <summary>Auto-tag review result.</summary>
 /// <param name="Results">Results of the matches written in the dialog (only verified writes are Success, GD-29).</param>
-public sealed record AutoTagReviewResult(IReadOnlyList<AutoTagFileResult> Results);
+/// <param name="SkippedPaths">Paths the user deliberately skipped in the dialog (count as resolved, plan 15 15.1); null = none.</param>
+public sealed record AutoTagReviewResult(IReadOnlyList<AutoTagFileResult> Results, IReadOnlyList<string>? SkippedPaths = null);
 
 /// <summary>Rename preview request (spec 09 §10).</summary>
 /// <param name="Paths">Selected files.</param>

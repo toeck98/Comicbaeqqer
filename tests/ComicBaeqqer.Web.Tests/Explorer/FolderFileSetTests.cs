@@ -433,4 +433,23 @@ public sealed class FolderFileSetTests : IDisposable
         Assert.True(folder.IncludeAllFiles);
         await set.DisposeAsync();
     }
+
+    [Fact]
+    public async Task HiddenEntriesDisappearFromTheListAndStayGoneAfterAReload()
+    {
+        _root.Touch("a.cbz");
+        _root.Touch("b.cbz");
+        var set = Create();
+        await set.LoadAsync(Ct);
+        var changed = 0;
+        set.Changed += () => changed++;
+
+        set.HideEntries([set.Entries.Single(e => e.Name == "a.cbz").Location!]);
+
+        Assert.Equal(["b.cbz"], set.Entries.Select(e => e.Name));
+        Assert.True(changed > 0);
+        await set.LoadAsync(Ct);
+        Assert.Equal(["b.cbz"], set.Entries.Select(e => e.Name));
+        Assert.True(File.Exists(Path.Combine(_root.Path, "a.cbz"))); // nothing is deleted
+    }
 }

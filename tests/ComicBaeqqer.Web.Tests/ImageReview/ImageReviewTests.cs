@@ -1,3 +1,5 @@
+using ComicBaeqqer.Core.Results;
+using ComicBaeqqer.Tagging.Batch;
 using Bunit;
 using ComicBaeqqer.Core.FileSystem;
 using ComicBaeqqer.Tagging.ImageCleanup;
@@ -104,6 +106,7 @@ public abstract class ImageReviewTestBase : ProjectComponentTestBase
 
     protected ImageReviewTestBase()
     {
+        UseRealJobService();
         Services.AddSingleton(Lists);
         Services.AddSingleton(Cleanup);
         Services.AddSingleton<IImageUrlBuilder>(new ImageUrlBuilder());
@@ -682,6 +685,54 @@ public sealed class ImageCleanupPageTests : ImageReviewTestBase
         await Eventually(() => Cleanup.Received(1).DetectCandidatesAsync(
             Arg.Is<IReadOnlyList<string>>(p => p.Count == 1 && p[0].EndsWith("one.cbz", StringComparison.Ordinal)),
             Arg.Any<DetectionOptions>(), Arg.Any<IProgress<CleanupProgress>?>(), Arg.Any<CancellationToken>()));
+    }
+
+    [Fact]
+    public async Task TheCleanupRunsAsAJobOfTheGeneralJobList()
+    {
+        Ui.ConfirmAsync(Arg.Any<string>(), Arg.Any<string>(), Arg.Any<string>(), Arg.Any<string>(), Arg.Any<bool>()).Returns(true);
+        Cleanup.CleanupAsync(Arg.Any<IReadOnlyList<string>>(), Arg.Any<CleanupOptions>(), Arg.Any<IProgress<CleanupProgress>?>(), Arg.Any<CancellationToken>())
+            .Returns(Result(
+                new CleanupFileResult("/x/a.cbz", CleanupOutcome.Removed, [new CleanupMatch(9, "z", 1)], ""),
+                new CleanupFileResult("/x/b.cbz", CleanupOutcome.CoverProtected, [], "cover")));
+        var page = Open();
+
+        page.Find("[data-testid='start-cleanup']").Click();
+
+        await Eventually(() => Assert.Contains("1 Seiten in 1 Dateien entfernt", page.Find("[data-testid='cleanup-message']").TextContent));
+        var job = Assert.Single(Services.GetRequiredService<ComicBaeqqer.Web.Services.IJobService>().GetJobs());
+        Assert.Equal(BatchKind.ImageCleanup, job.Kind);
+        Assert.Equal("Bildbereinigung (2 Dateien)", job.Title);
+        Assert.Equal(2, job.Paths.Count);
+        Assert.Equal(ComicBaeqqer.Web.Services.JobState.CompletedWithErrors, job.State); // the protected cover is shown, not hidden
+        Assert.Equal([OperationStatus.Success, OperationStatus.Unsupported], job.Results.Select(r => r.Status));
+    }
+
+    [Fact]
+    public async Task ACleanupWithoutProblemsIsASucceededJob()
+    {
+        Ui.ConfirmAsync(Arg.Any<string>(), Arg.Any<string>(), Arg.Any<string>(), Arg.Any<string>(), Arg.Any<bool>()).Returns(true);
+        Cleanup.CleanupAsync(Arg.Any<IReadOnlyList<string>>(), Arg.Any<CleanupOptions>(), Arg.Any<IProgress<CleanupProgress>?>(), Arg.Any<CancellationToken>())
+            .Returns(Result(new CleanupFileResult("/x/a.cbz", CleanupOutcome.Removed, [new CleanupMatch(9, "z", 1)], "")));
+        var page = Open();
+
+        page.Find("[data-testid='start-cleanup']").Click();
+
+        await Eventually(() => Assert.Contains("entfernt", page.Find("[data-testid='cleanup-message']").TextContent));
+        Assert.Equal(ComicBaeqqer.Web.Services.JobState.Succeeded, Services.GetRequiredService<ComicBaeqqer.Web.Services.IJobService>().GetJobs().Single().State);
+    }
+
+    [Fact]
+    public async Task TheDryRunStaysOutOfTheJobList()
+    {
+        Cleanup.CleanupAsync(Arg.Any<IReadOnlyList<string>>(), Arg.Is<CleanupOptions>(o => o.DryRun), Arg.Any<IProgress<CleanupProgress>?>(), Arg.Any<CancellationToken>())
+            .Returns(Result(new CleanupFileResult("/x/a.cbz", CleanupOutcome.NoMatch, [], "")));
+        var page = Open();
+
+        page.Find("[data-testid='start-dryrun']").Click();
+
+        await Eventually(() => Assert.NotEmpty(page.FindAll("[data-testid='cleanup-message']")));
+        Assert.Empty(Services.GetRequiredService<ComicBaeqqer.Web.Services.IJobService>().GetJobs());
     }
 }
 

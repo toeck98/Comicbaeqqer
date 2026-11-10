@@ -134,6 +134,51 @@ public sealed class JobService : BackgroundService, IJobService
     }
 
     /// <inheritdoc />
+    public async Task<JobSnapshot?> UpdateResultsAsync(Guid id, IReadOnlyList<FileResult> replaced, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(replaced);
+        cancellationToken.ThrowIfCancellationRequested();
+        JobSnapshot snapshot;
+        Entry entry;
+        var projectResults = new List<(string Path, FileResult Result)>();
+        lock (_gate)
+        {
+            if (!_jobs.TryGetValue(id, out var found) || !found.IsFinished || found.Result is not { } batch || batch.Outcome is BatchOutcome.Cancelled or BatchOutcome.Failed)
+            {
+                return null;
+            }
+
+            entry = found;
+            var files = new List<FileResult>(batch.Files);
+            foreach (var result in replaced)
+            {
+                var index = files.FindIndex(f => string.Equals(f.Path, result.Path, StringComparison.OrdinalIgnoreCase));
+                if (index < 0)
+                {
+                    continue;
+                }
+
+                files[index] = result;
+                projectResults.Add((result.NewPath ?? result.Path, result));
+                var shown = entry.Results.FindIndex(f => string.Equals(f.Path, result.Path, StringComparison.OrdinalIgnoreCase));
+                if (shown >= 0)
+                {
+                    entry.Results[shown] = result;
+                }
+            }
+
+            var state = JobStateRules.Compute(BatchOutcome.CompletedWithErrors, files);
+            entry.State = state;
+            entry.Result = batch with { Files = files, Outcome = state == JobState.Succeeded ? BatchOutcome.Succeeded : BatchOutcome.CompletedWithErrors };
+            snapshot = Snap(entry);
+        }
+
+        await WriteProjectStatusesAsync(entry, projectResults).ConfigureAwait(false);
+        Publish(snapshot);
+        return snapshot;
+    }
+
+    /// <inheritdoc />
     public bool Remove(Guid id)
     {
         lock (_gate)
@@ -219,7 +264,7 @@ public sealed class JobService : BackgroundService, IJobService
     }
 
     // jobs that write tags: their change log entries (job id) can be undone as a whole
-    private static readonly HashSet<BatchKind> UndoableKinds = [BatchKind.BulkEdit, BatchKind.AutoTag, BatchKind.RemoveTags, BatchKind.CopyTags, BatchKind.ParseFilenames, BatchKind.ApplyCbl, BatchKind.ApplyMatches, BatchKind.MoveToLibrary, BatchKind.SortIntoFolder];
+    private static readonly HashSet<BatchKind> UndoableKinds = [BatchKind.BulkEdit, BatchKind.AutoTag, BatchKind.RemoveTags, BatchKind.CopyTags, BatchKind.ParseFilenames, BatchKind.ApplyCbl, BatchKind.ApplyMatches, BatchKind.MoveToLibrary, BatchKind.SortIntoFolder, BatchKind.ImageCleanup];
 
     private JobSnapshot Snap(Entry entry)
     {
@@ -286,13 +331,6 @@ public sealed class JobService : BackgroundService, IJobService
             if (result is not null)
             {
                 entry.Result = result;
-                entry.State = result.Outcome switch
-                {
-                    BatchOutcome.Succeeded => JobState.Succeeded,
-                    BatchOutcome.CompletedWithErrors => JobState.CompletedWithErrors,
-                    BatchOutcome.Cancelled => JobState.Cancelled,
-                    _ => JobState.Failed,
-                };
                 entry.Message = result.Message;
                 if (result.Files.Count >= entry.Results.Count)
                 {
@@ -300,6 +338,8 @@ public sealed class JobService : BackgroundService, IJobService
                     entry.Results.Clear();
                     entry.Results.AddRange(result.Files);
                 }
+
+                entry.State = JobStateRules.Compute(result.Outcome, entry.Results);
 
                 entry.Done = Math.Max(entry.Done, entry.Results.Count);
             }
@@ -484,7 +524,7 @@ public sealed class JobService : BackgroundService, IJobService
 
         public long LastPublish { get; set; }
 
-        public bool IsFinished => State is JobState.Succeeded or JobState.CompletedWithErrors or JobState.Failed or JobState.Cancelled;
+        public bool IsFinished => State is JobState.Succeeded or JobState.CompletedWithErrors or JobState.Failed or JobState.Cancelled or JobState.NeedsUserAction;
 
         public JobSnapshot Snapshot() => new()
         {
@@ -494,6 +534,7 @@ public sealed class JobService : BackgroundService, IJobService
             State = State,
             Owner = Request.Owner,
             ProjectId = Request.ProjectId,
+            StartOptions = Request.StartOptions,
             Paths = Request.Paths,
             Done = Done,
             Total = Total,

@@ -13,6 +13,7 @@
     <label class="d-block mb-1" title="Kurznamen für Tags verwenden (CBI, CR usw.)"><input type="checkbox" checked="@m.UseShortTagNames" @onchange="e => m.UseShortTagNames = (bool)e.Value!" data-testid="short-names" /> „Kurze“ Namen für Tags verwenden</label>
     <label class="d-block mb-1" title="Abschalten, um nur die CIX-Tags zu verwenden"><input type="checkbox" checked="@m.EnableComicInfo" @onchange="e => m.EnableComicInfo = (bool)e.Value!" data-testid="enable-cr" /> ComicRack-Metadaten-Tags aktivieren</label>
     <label class="d-block mb-1" title="Standard ist, heruntergeladene Metadaten mit vorhandenen Tags zusammenzuführen"><input type="checkbox" checked="@Settings.AutoTag.ClearTags" @onchange="e => Settings.AutoTag.ClearTags = (bool)e.Value!" data-testid="clear-tags" /> Beim Herunterladen von Metadaten alle vorhandenen Tags löschen</label>
+    <label class="d-block mb-1" title="Vorgabe für den Schalter im Auto-Tag-Dialog; die Dateien bleiben auf der Festplatte"><input type="checkbox" checked="@Settings.AutoTag.RemoveFromListAfterSuccess" @onchange="e => Settings.AutoTag.RemoveFromListAfterSuccess = (bool)e.Value!" data-testid="remove-from-list" /> Nach erfolgreichem Auto-Tag Archive aus der Liste entfernen</label>
     <label class="d-block mb-3"><input type="checkbox" checked="@m.RemoveHtmlTables" @onchange="e => m.RemoveHtmlTables = (bool)e.Value!" data-testid="remove-html-tables" /> HTML-Tabellen aus Beschreibungen entfernen</label>
 
     <MudText Typo="Typo.subtitle2" Class="mb-1">Zusammenführen</MudText>

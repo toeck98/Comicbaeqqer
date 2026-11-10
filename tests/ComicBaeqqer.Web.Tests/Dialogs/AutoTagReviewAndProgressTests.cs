@@ -178,6 +178,38 @@ public sealed class AutoTagReviewDialogTests : DialogTestBase
 
         Assert.Empty((await task)!.Results);
     }
+
+    [Fact]
+    public async Task ClearTagsAndImprintComeFromTheRunNotFromTheSettings()
+    {
+        Settings.AutoTag.ClearTags = false;
+        Settings.AutoTag.AutoImprint = false;
+        ApplyReturns("/x/a.cbz", OperationStatus.Success);
+        var task = RealLauncher.ShowAutoTagReviewAsync(new AutoTagReviewRequest([Item("/x/a.cbz", Candidate("1", "1", 2001))], ClearTags: true, AutoImprint: true));
+        WaitUntil(() => Assert.True(Has("review-title")));
+
+        Assert.True(El("review-clear").HasAttribute("checked"));
+        Assert.True(El("review-imprint").HasAttribute("checked"));
+        El("review-accept").Click();
+        await task;
+
+        await Tagging.Received(1).ApplyMatchAsync("/x/a.cbz", Arg.Any<OnlineMatchRef>(), Arg.Any<TaggingContext>(), Arg.Is<ApplyMatchOptions>(o => o.ClearExisting == true && o.AutoImprint == true), Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task SkippedArchivesAreReportedAsSkippedPaths()
+    {
+        ApplyReturns("/x/b.cbz", OperationStatus.Success);
+        var task = Open(Item("/x/a.cbz", Candidate("1", "1", 2001)), Item("/x/b.cbz", Candidate("2", "1", 2002)));
+
+        El("review-skip").Click();
+        WaitUntil(() => Assert.Contains("b.cbz", El("review-title").TextContent));
+        El("review-accept").Click();
+
+        var result = await task;
+        Assert.Equal(["/x/b.cbz"], result!.Results.Select(r => r.Path));
+        Assert.Equal(["/x/a.cbz"], result.SkippedPaths);
+    }
 }
 
 /// <summary>Auto-tag progress dialog (spec 09 §8; GD-22, KI-REQ-06).</summary>

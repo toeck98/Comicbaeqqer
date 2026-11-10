@@ -74,6 +74,17 @@ public sealed partial class WorkspaceActions
                 return;
             }
 
+            if (await ImageRemovalEntriesAsync(jobId).ConfigureAwait(false) is { Count: > 0 } removals)
+            {
+                // image cleanup job: the removed images come back from the trash, for the whole job (plan 15 (5))
+                if (await UndoImageRemovalAsync(jobId, removals).ConfigureAwait(false) && Workspace.Current is not null)
+                {
+                    await Workspace.ReloadCurrentAsync(CancellationToken.None).ConfigureAwait(false);
+                }
+
+                return;
+            }
+
             if (journal is null || !journal.CanUndo(jobId))
             {
                 await Ui.ShowMessageAsync("Rückgängig", "Für diesen Auftrag gibt es kein Rückgängig-Journal mehr.", Severity.Warning).ConfigureAwait(false);

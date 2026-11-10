@@ -27,6 +27,9 @@ public enum JobState
 
     /// <summary>Cancelled.</summary>
     Cancelled,
+
+    /// <summary>Finished without failures, but at least one file needs a decision from the user (auto-tag review, plan 15 15.1).</summary>
+    NeedsUserAction,
 }
 
 /// <summary>A job to enqueue. <see cref="Run"/> is invoked on a background thread with the paths (also for "retry failed").</summary>
@@ -56,6 +59,9 @@ public sealed record JobRequest
     /// so the batch reports Skipped "missing".
     /// </summary>
     public Guid? ProjectId { get; init; }
+
+    /// <summary>Start options of the run, kept for the review dialog (auto-tag: <c>AutoTagOptions</c>), null if none.</summary>
+    public object? StartOptions { get; init; }
 }
 
 /// <summary>Immutable snapshot of a job for the UI.</summary>
@@ -78,6 +84,9 @@ public sealed record JobSnapshot
 
     /// <summary>Project whose items receive the statuses, if any.</summary>
     public Guid? ProjectId { get; init; }
+
+    /// <summary>Start options of the run (auto-tag: <c>AutoTagOptions</c>; the review dialog takes "clear tags"/"auto imprint" from them), null if none.</summary>
+    public object? StartOptions { get; init; }
 
     /// <summary>True if the job can be undone (bulk edit with journal, plan 04).</summary>
     public bool CanUndo { get; init; }
@@ -122,7 +131,7 @@ public sealed record JobSnapshot
     public DateTimeOffset? FinishedUtc { get; init; }
 
     /// <summary>True when finished (any terminal state).</summary>
-    public bool IsFinished => State is JobState.Succeeded or JobState.CompletedWithErrors or JobState.Failed or JobState.Cancelled;
+    public bool IsFinished => State is JobState.Succeeded or JobState.CompletedWithErrors or JobState.Failed or JobState.Cancelled or JobState.NeedsUserAction;
 }
 
 /// <summary>
@@ -148,6 +157,13 @@ public interface IJobService
 
     /// <summary>Enqueues a new job with the failed paths of a finished job; null if nothing to retry.</summary>
     JobSnapshot? RetryFailed(Guid id);
+
+    /// <summary>
+    /// Replaces per-file results of a finished job (matched by <see cref="FileResult.Path"/>) after a manual review, recomputes the
+    /// state (<see cref="JobStateRules"/>: all resolved = Succeeded), writes the project item statuses and publishes the change.
+    /// Null if the job is unknown or not finished with a batch result.
+    /// </summary>
+    Task<JobSnapshot?> UpdateResultsAsync(Guid id, IReadOnlyList<FileResult> replaced, CancellationToken cancellationToken = default);
 
     /// <summary>Removes a finished job from the list.</summary>
     bool Remove(Guid id);

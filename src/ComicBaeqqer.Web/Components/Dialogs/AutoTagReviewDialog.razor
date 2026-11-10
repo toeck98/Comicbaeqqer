@@ -97,6 +97,7 @@
 
 @code {
     private readonly List<AutoTagFileResult> _written = [];
+    private readonly List<string> _skipped = [];
     private readonly CancellationTokenSource _cts = new();
     private List<(IssueResult Candidate, int Index)> _rows = [];
     private int _index;
@@ -138,8 +139,9 @@
 
     protected override void OnInitialized()
     {
-        _clear = SettingsStore.Current.AutoTag.ClearTags;
-        _imprint = SettingsStore.Current.AutoTag.AutoImprint;
+        // the options of the run's start dialog win over the settings (plan 15 13)
+        _clear = Request.ClearTags ?? SettingsStore.Current.AutoTag.ClearTags;
+        _imprint = Request.AutoImprint ?? SettingsStore.Current.AutoTag.AutoImprint;
         LoadCurrent();
     }
 
@@ -220,13 +222,21 @@
         }
     }
 
-    private void Skip() => Advance();
+    private void Skip()
+    {
+        if (Current is { } item)
+        {
+            _skipped.Add(item.Path);
+        }
+
+        Advance();
+    }
 
     private Task SkipAsync()
     {
         if (!_busy)
         {
-            Advance();
+            Skip();
         }
 
         return Task.CompletedTask;
@@ -249,7 +259,7 @@
         _index++;
         if (_index >= Request.Items.Count)
         {
-            MudDialog.Close(DialogResult.Ok(new AutoTagReviewResult([.. _written])));
+            MudDialog.Close(DialogResult.Ok(new AutoTagReviewResult([.. _written], [.. _skipped])));
             return;
         }
 
@@ -261,8 +271,8 @@
         // GD-28: a real Yes/No question; "No" keeps the dialog open
         if (await Ui.ConfirmAsync("Zuordnung abbrechen", "Soll die Zuordnung wirklich abgebrochen werden?", "Ja", "Nein"))
         {
-            // writes that already happened are still reported to the caller
-            MudDialog.Close(DialogResult.Ok(new AutoTagReviewResult([.. _written])));
+            // writes that already happened (and the deliberate skips) are still reported to the caller
+            MudDialog.Close(DialogResult.Ok(new AutoTagReviewResult([.. _written], [.. _skipped])));
         }
     }
 

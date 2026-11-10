@@ -20,6 +20,7 @@ public sealed class ProjectFileSet : IFileSet
     private readonly ILogger? _logger;
     private readonly IDisposable _eventSubscription;
     private FileEntry[] _all = [];
+    private readonly HashSet<FileLocation> _hidden = new(FileLocation.Comparer);
     private IReadOnlyList<FileEntry> _entries = [];
     private Dictionary<FileLocation, List<int>> _positions = new(FileLocation.Comparer);
     private CancellationTokenSource? _loadScope;
@@ -342,10 +343,30 @@ public sealed class ProjectFileSet : IFileSet
         }
     }
 
+    /// <inheritdoc />
+    public void HideEntries(IReadOnlyCollection<FileLocation> locations)
+    {
+        ArgumentNullException.ThrowIfNull(locations);
+        lock (_gate)
+        {
+            _hidden.UnionWith(locations);
+            _all = [.. _all.Where(e => e.Location is null || !_hidden.Contains(e.Location))];
+            _entries = ProjectViewLogic.Arrange(_all, _mode, _filter);
+            RebuildPositions();
+        }
+
+        RaiseChanged();
+    }
+
     private void Publish(FileEntry[] entries)
     {
         lock (_gate)
         {
+            if (_hidden.Count > 0)
+            {
+                entries = [.. entries.Where(e => e.Location is null || !_hidden.Contains(e.Location))];
+            }
+
             _all = entries;
             _entries = ProjectViewLogic.Arrange(entries, _mode, _filter);
             RebuildPositions();

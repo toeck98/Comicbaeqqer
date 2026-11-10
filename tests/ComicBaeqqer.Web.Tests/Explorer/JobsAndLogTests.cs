@@ -49,6 +49,7 @@ public sealed class JobsTextTests
     [InlineData(JobState.CompletedWithErrors, "Mit Fehlern beendet")]
     [InlineData(JobState.Failed, "Fehlgeschlagen")]
     [InlineData(JobState.Cancelled, "Abgebrochen")]
+    [InlineData(JobState.NeedsUserAction, "Benutzeraktion nötig")]
     public void StateLabels(JobState state, string expected) => Assert.Equal(expected, JobsText.StateLabel(state));
 
     [Fact]
@@ -464,6 +465,43 @@ public sealed class JobsPanelTests : BunitContext
         cut.Find("[data-testid='job-review']").Click();
 
         _actions.Received(1).ReviewAutoTagResultsAsync(job.Id);
+    }
+
+    [Fact]
+    public void NeedsUserActionJobShowsTheWarningStateAndTheSelectNowButton()
+    {
+        var job = Job(JobState.NeedsUserAction, result: Result(FileResult.Ok("a"), new FileResult("b", OperationStatus.MultipleMatches), new FileResult("c", OperationStatus.LowConfidence)));
+        _list = [job];
+        var cut = Render<JobsPanel>();
+
+        Assert.Equal("Benutzeraktion nötig", cut.Find("[data-testid='job-state']").TextContent.Trim());
+        Assert.Contains("mud-chip-color-warning", cut.Find("[data-testid='job-state']").ClassName);
+        Assert.Contains("2 brauchen eine Auswahl", cut.Find("[data-testid='job-review-hint']").TextContent);
+        Assert.Equal("Jetzt auswählen", cut.Find("[data-testid='job-review']").TextContent.Trim());
+        Assert.Empty(cut.FindAll("[data-testid='job-retry']"));
+        cut.Find("[data-testid='job-review']").Click();
+        _actions.Received(1).ReviewAutoTagResultsAsync(job.Id);
+    }
+
+    [Fact]
+    public void JobWithReviewsAndFailuresShowsTheHintNextToTheErrorState()
+    {
+        var job = Job(JobState.CompletedWithErrors, result: Result(new FileResult("b", OperationStatus.MultipleMatches), FileResult.Fail("c", OperationStatus.WriteFailed, "x")));
+        _list = [job];
+        var cut = Render<JobsPanel>();
+
+        Assert.Equal("Mit Fehlern beendet", cut.Find("[data-testid='job-state']").TextContent.Trim());
+        Assert.Contains("1 brauchen eine Auswahl", cut.Find("[data-testid='job-review-hint']").TextContent);
+    }
+
+    [Fact]
+    public void SucceededJobHasNoSelectButtonAndNoHint()
+    {
+        _list = [Job(JobState.Succeeded, result: Result(FileResult.Ok("a"), new FileResult("b", OperationStatus.Skipped)))];
+        var cut = Render<JobsPanel>();
+
+        Assert.Empty(cut.FindAll("[data-testid='job-review']"));
+        Assert.Empty(cut.FindAll("[data-testid='job-review-hint']"));
     }
 
     [Fact]

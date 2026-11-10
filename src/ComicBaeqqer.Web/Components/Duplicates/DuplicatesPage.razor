@@ -5,6 +5,7 @@
 @inject IDuplicateSearchService Search
 @inject IDuplicateFinder Finder
 @inject IDuplicateIgnoreStore Ignores
+@inject IJobService Jobs
 @inject IProjectStore Projects
 @inject IWorkspace Workspace
 @inject IFileAccessPolicy Policy
@@ -357,6 +358,7 @@
     private bool _includeIgnored;
     private bool _showIgnores;
     private bool _busy;
+    private readonly CancellationTokenSource _pageCts = new();
     private string? _error;
     private ConfirmState? _confirm;
     private DuplicateRemovalResult? _result;
@@ -601,14 +603,46 @@
         try
         {
             var requests = entries.Select(e => new DuplicateRemovalRequest(e.Keep.FullPath, [.. e.Plan.Items.Where(i => i.Allowed).Select(i => i.Path)], e.TakeOver.Count > 0 ? e.TakeOver : null)).ToList();
-            _result = await Finder.RemoveAsync(requests, null, CancellationToken.None);
+            // runs as a job of the general job list (plan 15 12); the page waits for it to update the groups
+            var jobId = Guid.NewGuid();
+            DuplicateRemovalResult? captured = null;
+            var removePaths = requests.SelectMany(r => r.RemovePaths).ToList();
+            var owner = Services.GetService<IUserContext>() is { } user ? await user.GetUserNameAsync() : string.Empty;
+            Jobs.Enqueue(new JobRequest
+            {
+                Id = jobId,
+                Title = $"Dubletten entfernen ({removePaths.Count} {(removePaths.Count == 1 ? "Datei" : "Dateien")})",
+                Kind = BatchKind.RemoveDuplicates,
+                Paths = removePaths,
+                Owner = owner,
+                Run = async (_, progress, ct) =>
+                {
+                    var sync = new Progress<DuplicateProgress>(p => progress.Report(new BatchProgress { Index = p.Done, Total = p.Total }));
+                    var result = await Finder.RemoveAsync(requests, sync, ct);
+                    captured = result;
+                    return ImageJobs.ToBatchResult(result);
+                },
+            });
+            Ui.Notify("Dubletten entfernen gestartet (siehe Aufträge).", NotificationLevel.Info);
+            var finished = await Jobs.WaitFinishedAsync(jobId, null, _pageCts.Token);
+            if (captured is null)
+            {
+                await Ui.ShowErrorAsync("Dubletten", finished.State == JobState.Cancelled ? "Das Entfernen wurde abgebrochen." : "Das Entfernen ist fehlgeschlagen: " + finished.Message);
+                return;
+            }
+
+            _result = captured;
             var done = entries.Where(e => e.Plan.Items.Where(i => i.Allowed).All(i => _result.Files.Any(f => f.Path == i.Path && f.Detail == "trashed"))).Select(e => e.Group.Key).ToList();
             Search.RemoveGroups(done);
             _selected.ExceptWith(done);
             Ui.Notify($"{_result.Removed} Dateien in den Papierkorb verschoben.", _result.Files.All(f => f.Status == OperationStatus.Success) ? NotificationLevel.Success : NotificationLevel.Warning);
             _confirm = null;
         }
-        catch (Exception ex) when (ex is not OperationCanceledException)
+        catch (OperationCanceledException)
+        {
+            // page left: the removal keeps running in the job list
+        }
+        catch (Exception ex)
         {
             Logger.LogWarning(ex, "Duplicate removal failed");
             await Ui.ShowErrorAsync("Dubletten", "Das Entfernen ist fehlgeschlagen: " + ex.Message);
@@ -761,6 +795,7 @@
     public async ValueTask DisposeAsync()
     {
         Search.Changed -= OnSearchChanged;
+        _pageCts.Cancel(); // only stops waiting; a running removal job continues in the job list
         if (_module is not null)
         {
             try

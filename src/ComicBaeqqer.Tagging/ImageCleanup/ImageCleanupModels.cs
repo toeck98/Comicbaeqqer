@@ -176,7 +176,8 @@ public sealed record DetectionOptions
 /// <param name="Done">Archives finished.</param>
 /// <param name="Total">Archives in the job.</param>
 /// <param name="CurrentPath">Archive being processed.</param>
-public sealed record CleanupProgress(int Done, int Total, string CurrentPath);
+/// <param name="Last">Result of the archive that just finished (set on the report after each archive of a cleanup run), null otherwise.</param>
+public sealed record CleanupProgress(int Done, int Total, string CurrentPath, CleanupFileResult? Last = null);
 
 /// <summary>Outcome of the detection.</summary>
 /// <param name="FilesScanned">Archives fingerprinted successfully.</param>
