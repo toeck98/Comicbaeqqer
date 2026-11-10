@@ -15,7 +15,7 @@ namespace ComicBaeqqer.Tagging.DependencyInjection;
 /// </summary>
 public sealed class FileEventSubscriberActivator : IHostedService
 {
-    private static readonly Type[] SubscriberTypes = [typeof(IMetadataIndex), typeof(IProjectStore), typeof(IExtractCache), typeof(IThumbnailService)];
+    private static readonly Type[] SubscriberTypes = [typeof(IMetadataIndex), typeof(IProjectStore), typeof(IExtractCache), typeof(IThumbnailService), typeof(ComicBaeqqer.Tagging.Folders.FolderSettingsFollower)];
 
     private readonly IServiceProvider _services;
     private readonly ILogger<FileEventSubscriberActivator> _logger;

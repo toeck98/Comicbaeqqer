@@ -138,6 +138,10 @@
                             {
                                 <div class="cb-cl-meta">@message</div>
                             }
+                            @if (entry.Action is ChangeAction.RenameFolder or ChangeAction.MoveFolder && entry.State == ChangeState.Done && entry.RevertedUtc is null)
+                            {
+                                <MudButton Variant="Variant.Outlined" Size="Size.Small" OnClick="() => UndoFolderAsync(entry.Id)" data-testid="cl-folder-undo">Ordner zurücklegen</MudButton>
+                            }
                             @if (fields.Count > 0)
                             {
                                 <table class="cb-cl-fields" data-testid="cl-detail-fields">
@@ -415,6 +419,12 @@
     {
         _request = null;
         ClearSelection();
+        await ReloadAsync();
+    }
+
+    private async Task UndoFolderAsync(long entryId)
+    {
+        await Actions.UndoFolderOperationAsync(entryId);
         await ReloadAsync();
     }
 

@@ -93,6 +93,10 @@ else
     }
     private FileLocation? _revealed;
     private bool _disposed;
+    private IDisposable? _fileEvents;
+    private readonly HashSet<FileLocation> _staleParents = new(FileLocation.Comparer);
+    private bool _refreshScheduled;
+    private const int RefreshDelayMs = 200;
     private LibraryFolderMap _library = new(null);
     private ISettingsStore? _settings;
     private SetupHintService? _hints;
@@ -114,6 +118,7 @@ else
         }
 
         Workspace.Changed += OnWorkspaceChanged;
+        _fileEvents = Services.GetService<IFileEventBus>()?.Subscribe(OnFileEvent);
         if (Hints is { } hints)
         {
             hints.Changed += OnHintsChanged;
@@ -128,7 +133,7 @@ else
     protected override async Task OnParametersSetAsync() => await RevealCurrentAsync();
 
     private RenderFragment NodeView(Node node, int depth) => @<div role="treeitem" aria-expanded="@(node.Expanded ? "true" : "false")">
-        <div class="cb-tree-row @(IsCurrent(node) ? "current" : "") @(_library.IsInDownloadArea(node.Location) ? "cb-download-area" : "")" style="padding-left:@(depth * 16)px" data-cb-ctx="@(node.Unavailable || node.Locked ? null : "folder-tree:" + node.Location)">
+        <div class="cb-tree-row @(IsCurrent(node) ? "current" : "") @(_library.IsInDownloadArea(node.Location) ? "cb-download-area" : "")" style="padding-left:@(depth * 16)px" tabindex="@(node.Unavailable || node.Locked ? -1 : 0)" @onkeydown="e => OnNodeKeyAsync(node, e)" data-cb-ctx="@(node.Unavailable || node.Locked ? null : "folder-tree:" + node.Location)">
             @if (node.Unavailable || node.Locked)
             {
                 <span class="cb-tree-toggle"></span>
@@ -166,6 +171,133 @@ else
             }
         }
     </div>;
+
+    // F2 on a folder of the tree renames it (plan 15 15.6).
+    private async Task OnNodeKeyAsync(Node node, KeyboardEventArgs e)
+    {
+        if (e.Key == "F2" && !node.Unavailable && !node.Locked && node.Location.RelativePath.Length > 0)
+        {
+            await FolderOps.RenameAsync(node.Location);
+        }
+    }
+
+    // Folders were created, renamed, moved or removed (by this or another user, by the folder actions, the library filing, the sorting or the
+    // auto-tag chain): the affected parent nodes are listed again after a short pause, so a burst of events costs one listing.
+    private void OnFileEvent(FileEvent e)
+    {
+        if (_disposed || Services.GetService<IFileAccessPolicy>() is not { } policy)
+        {
+            return;
+        }
+
+        var parents = new List<FileLocation>();
+        foreach (var path in new[] { e.Path, e.NewPath })
+        {
+            if (string.IsNullOrEmpty(path) || Path.GetDirectoryName(path) is not { } directory || policy.ToLocation(directory) is not { } parent)
+            {
+                continue;
+            }
+
+            // every ancestor: a sorting or filing run may have created several new levels at once
+            for (FileLocation? level = parent; level is not null; level = level.Parent)
+            {
+                parents.Add(level);
+            }
+        }
+
+        if (parents.Count == 0)
+        {
+            return;
+        }
+
+        lock (_staleParents)
+        {
+            foreach (var parent in parents)
+            {
+                _staleParents.Add(parent);
+            }
+
+            if (_refreshScheduled)
+            {
+                return;
+            }
+
+            _refreshScheduled = true;
+        }
+
+        _ = InvokeAsync(async () =>
+        {
+            await Task.Delay(RefreshDelayMs);
+            await RefreshStaleAsync();
+        });
+    }
+
+    private async Task RefreshStaleAsync()
+    {
+        List<FileLocation> stale;
+        lock (_staleParents)
+        {
+            stale = [.. _staleParents];
+            _staleParents.Clear();
+            _refreshScheduled = false;
+        }
+
+        if (_disposed)
+        {
+            return;
+        }
+
+        try
+        {
+            foreach (var node in AllNodes(_roots).Where(n => n.Loaded && stale.Contains(n.Location, FileLocation.Comparer)).ToList())
+            {
+                await ReloadChildrenAsync(node);
+            }
+
+            _revealed = null;
+            await RevealCurrentAsync();
+            StateHasChanged();
+        }
+        catch (ObjectDisposedException)
+        {
+            // circuit gone
+        }
+    }
+
+    private static IEnumerable<Node> AllNodes(IEnumerable<Node> nodes)
+    {
+        foreach (var node in nodes)
+        {
+            yield return node;
+            foreach (var child in AllNodes(node.Children))
+            {
+                yield return child;
+            }
+        }
+    }
+
+    // Lists the folder again; nodes that still exist keep their expansion state.
+    private async Task ReloadChildrenAsync(Node node)
+    {
+        try
+        {
+            var listing = await Browser.ListAsync(node.Location, false, CancellationToken.None);
+            if (listing.Error is not null)
+            {
+                return;
+            }
+
+            var fresh = listing.Directories
+                .Select(d => node.Children.FirstOrDefault(c => FileLocation.Comparer.Equals(c.Location, d.Location)) ?? new Node(d.Location, d.Name) { Locked = d.AccessDenied })
+                .ToList();
+            node.Children.Clear();
+            node.Children.AddRange(fresh);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            Logger.LogDebug(ex, "Tree: refreshing {Folder} failed", node.Location);
+        }
+    }
 
     private bool IsCurrent(Node node) =>
         Workspace.FileSet?.Folder is { } folder && FileLocation.Comparer.Equals(folder, node.Location);
@@ -317,6 +449,7 @@ else
         }
 
         Workspace.Changed -= OnWorkspaceChanged;
+        _fileEvents?.Dispose();
         if (_hints is not null)
         {
             _hints.Changed -= OnHintsChanged;

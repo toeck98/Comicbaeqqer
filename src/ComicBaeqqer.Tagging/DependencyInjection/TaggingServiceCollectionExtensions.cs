@@ -75,6 +75,9 @@ public static class TaggingServiceCollectionExtensions
         services.TryAddSingleton<ComicBaeqqer.Tagging.Library.ILibraryFilingService, ComicBaeqqer.Tagging.Library.LibraryFilingService>();
         services.TryAddSingleton<ComicBaeqqer.Tagging.Sorting.IFolderSortService, ComicBaeqqer.Tagging.Sorting.FolderSortService>();
 
+        services.TryAddSingleton<ComicBaeqqer.Tagging.Folders.IFolderOperationService, ComicBaeqqer.Tagging.Folders.FolderOperationService>();
+        services.TryAddSingleton<ComicBaeqqer.Tagging.Folders.FolderSettingsFollower>();
+
         // Change log (module change-log, plan 07 7.1): IChangeLog + logging IArchiveConverter decorator (own helper, see docs/contract-changes/change-log.md)
         services.AddComicBaeqqerChangeLog();
         services.AddComicBaeqqerImageCleanup();

@@ -37,4 +37,7 @@ public interface IVolumeAssignmentStore
 
     /// <summary>Stores/overwrites an assignment (empty list = delete).</summary>
     Task SetAsync(VolumeAssignmentScope scope, string scopeKey, IReadOnlyList<ComicVineId> volumeIds, CancellationToken cancellationToken);
+
+    /// <summary>Re-keys the folder assignments of a renamed/moved folder and of its sub folders (plan 15 15.6).</summary>
+    Task MoveFolderAsync(Core.FileSystem.FileLocation from, Core.FileSystem.FileLocation to, CancellationToken cancellationToken);
 }

@@ -1,0 +1,60 @@
+@* Name of a folder: "Umbenennen …" and "Neuer Ordner …" (plan 15 15.6). Validates with IFolderOperationService.ValidateName and closes with the
+   trimmed name as a string. Opened only by WorkspaceActions (folder actions). *@
+@using ComicBaeqqer.Tagging.Folders
+@inject IFolderOperationService Folders
+
+<MudDialog>
+    <DialogContent>
+        <MudText Class="mb-2">@Prompt</MudText>
+        <MudTextField T="string" @bind-Value="_text" Immediate="true" Label="Ordnername" Variant="Variant.Outlined" AutoFocus="true"
+                      Error="@(_error is not null)" ErrorText="@_error" OnKeyDown="OnKeyDown" data-testid="foldername-text" />
+    </DialogContent>
+    <DialogActions>
+        <MudButton OnClick="Cancel" data-testid="foldername-cancel">Abbrechen</MudButton>
+        <MudButton Color="Color.Primary" Variant="Variant.Filled" OnClick="Ok" data-testid="foldername-ok">@OkText</MudButton>
+    </DialogActions>
+</MudDialog>
+
+@code {
+    [CascadingParameter]
+    private IMudDialogInstance MudDialog { get; set; } = default!;
+
+    /// <summary>Explanation above the field.</summary>
+    [Parameter]
+    public string Prompt { get; set; } = "";
+
+    /// <summary>Initial name.</summary>
+    [Parameter]
+    public string InitialName { get; set; } = "";
+
+    /// <summary>Label of the confirm button.</summary>
+    [Parameter]
+    public string OkText { get; set; } = "Umbenennen";
+
+    private string _text = "";
+    private string? _error;
+
+    protected override void OnInitialized() => _text = InitialName;
+
+    private void Cancel() => MudDialog.Cancel();
+
+    private void OnKeyDown(KeyboardEventArgs e)
+    {
+        if (e.Key == "Enter")
+        {
+            Ok();
+        }
+    }
+
+    private void Ok()
+    {
+        var name = (_text ?? "").Trim();
+        if (Folders.ValidateName(name) is not null)
+        {
+            _error = "Dieser Name ist als Ordnername nicht erlaubt (leer, Sonderzeichen wie / \\ : * ? \" < > | oder reservierter Name).";
+            return;
+        }
+
+        MudDialog.Close(DialogResult.Ok(name));
+    }
+}

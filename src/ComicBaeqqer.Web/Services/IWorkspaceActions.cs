@@ -89,6 +89,18 @@ public interface IWorkspaceActions
 
     /// <summary>Sorts all comics of the open project into folders by their tags (overview dialog, then a job).</summary>
     Task SortProjectIntoFoldersAsync();
+
+    /// <summary>Asks for a new name and renames the folder (plan 15 15.6).</summary>
+    Task RenameFolderAsync(ComicBaeqqer.Core.FileSystem.FileLocation folder);
+
+    /// <summary>Asks for a target folder (also in another share) and moves the folder; onto another volume as a job with progress.</summary>
+    Task MoveFolderAsync(ComicBaeqqer.Core.FileSystem.FileLocation folder);
+
+    /// <summary>Asks for a name and creates a folder below <paramref name="parent"/>.</summary>
+    Task NewFolderAsync(ComicBaeqqer.Core.FileSystem.FileLocation parent);
+
+    /// <summary>Moves the folder of a logged rename/move back (change log entry id).</summary>
+    Task UndoFolderOperationAsync(long changeEntryId);
 }
 
 /// <summary>Default <see cref="IWorkspaceActions"/> (module web-explorer-editor).</summary>
