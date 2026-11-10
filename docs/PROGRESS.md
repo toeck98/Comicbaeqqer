@@ -215,3 +215,9 @@ Die Paketzahl ist eine Schätzung und wird nach dem Pilot (P1) angepasst.
 | R12 | Review und Browsertest | fertig (b08849b, 4829872). Behoben: Abbruch warf beim Aufräumen eine Ausnahme statt das Ergebnis zu liefern (auch in der Ablage), Kästchen „ähnlicher Ordner“ und Radio der Ablage zeigten falschen Zustand (`checked="false"`), Plural im Rückgängig-Toast. Browser: alle Status, Basisordner inkl. Freigabe-Wurzel, Umbenennen, Ausführen, beide Rückgängig-Wege, Einstellungen, Auto-Tag-Dialog, 375 px. Nicht getestet: echter Auto-Tag-Lauf (kein Comic-Vine-Zugang), Projektansicht, NAS-Pfade. |
 
 **Stand 18.10.2026 (Nach R12):** Plan 14 fertig, 6037 Tests (6036 erfolgreich, 1 übersprungen), Build ohne Warnungen.
+
+## M11 – Plan 15 (Aufträge, Ordner, Formatzusatz, Restpunkte)
+
+| Paket | Inhalt | Status |
+|---|---|---|
+| T1 | Comic-Vine-Testserver für die Entwicklung (`tools/ComicBaeqqer.FakeComicVine`, Beispiel-Archive per `samples`, Umleitung nur in Development mit `ComicBaeqqer__Development__ComicVineTestServer__Url`, README-Abschnitt, Rauchtests) | fertig (392c50d). Abweichung: Die Basis-URL war schon einstellbar; die Umleitung ist ein Decorator um `IOnlineSettingsProvider` in Web (gespeicherte Einstellungen bleiben unverändert). „Schlüssel testen“ nutzt die im Dialog stehende Adresse, nicht die Umleitung. Der Beispiel-Satz ist nur über die Cover-Hashes geprüft, nicht im Browser durchgespielt. Plan-15-Datei war im Worktree nicht vorhanden. |
