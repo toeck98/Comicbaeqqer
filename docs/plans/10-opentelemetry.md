@@ -198,3 +198,44 @@ angegeben.
 2. Anmeldung: **ohne und mit** Anmeldung (Bearer, API-Key-Header, Basic, freie Header) samt TLS.
 3. **„Zusätzlich lokal speichern“** ist ein Schalter (Standard aus) mit einstellbarem Höchstalter, 0 = unbegrenzt.
    Das Höchstalter gibt es ebenso für den lokalen Modus.
+
+## Anhang: Spans und Metriken der Dienst-Operationen (Plan 15, Paket O1)
+
+Operationen, die keine Aufträge sind, laufen über `OperationScope` (`Core/Diagnostics`, gleiche Quelle und gleicher Zähler-Satz
+"ComicBaeqqer", ohne ASP.NET-Abhängigkeit). Jede Operation erzeugt einen Span (Name = Operationsname) und zwei Metriken:
+
+| Metrik | Art | Attribute |
+|---|---|---|
+| `comicbaeqqer.operations` | Zähler | `operation`, `status` (`ok`, `failed`, `cancelled`) |
+| `comicbaeqqer.operation.duration` | Histogramm (s) | `operation`, `status` |
+
+Der Span trägt immer `operation.name` und `operation.status`; `failed` setzt den Span-Status auf Error (Beschreibung = Code, nie eine
+Meldung mit Pfaden), eine ausgelöste Ausnahme nur mit Typ (`exception.type`). Abbruch zählt als `cancelled`, nicht als Fehler.
+Ein Lauf mit teils fehlgeschlagenen Dateien bleibt `ok` (Zähler `files.failed`); `failed` nur, wenn alle Dateien scheitern, der
+Auftrag `Failed` meldet oder die Vorlage fehlerhaft ist.
+
+| Span (Operation) | Dienst | Attribute |
+|---|---|---|
+| `duplicates find` | Duplikatsuche | `files.requested`, `duplicates.levels`, `files.examined`, `files.failed`, `duplicates.groups` |
+| `duplicates remove` | Duplikate entfernen (`BatchKind.RemoveDuplicates`) | `groups.requested`, `job.id`, `files.processed`, `files.failed`, `files.removed` |
+| `duplicates mark` | "Kein Duplikat" | wie `duplicates remove` |
+| `imagecleanup detect` | Bilderkennung | `files.requested`, `files.scanned`, `files.failed`, `candidates.added`, `candidates.skipped_as_rated` |
+| `imagecleanup run` | Bildbereinigung (`BatchKind.ImageCleanup`) | `files.requested`, `cleanup.dry_run`, `job.id`, `files.processed`, `files.failed`, `pages.removed` |
+| `library preview` | Bibliothek: Vorschau | `files.requested`, `rows.total`, `rows.runnable` |
+| `library format suffix` | Formatzusatz (je Datei, Kind von `library preview`) | `comic.file`, `format.detected`, `format.source`, `format.applied`, `format.digital`, `format.series_changed` |
+| `library file` | Bibliothek: Ablage | `files.requested`, `job.id`, `files.removed_folders`, `files.companions`, `files.processed`, `files.succeeded`, `files.failed`, `batch.outcome` |
+| `library undo` | Bibliothek: Rückgängig | `job.id`, Dateizähler, `batch.outcome` |
+| `library file after autotag` | Ablage nach Auto-Tag | `files.filed`, `files.not_filed`, `job.id` |
+| `foldersort preview` | Ordner-Sortierung: Vorschau | `rows.total`, `rows.moving` |
+| `foldersort execute` | Sortierung ausführen | `job.id`, `files.requested`, `files.moved`, `files.removed_folders`, Dateizähler, `batch.outcome` |
+| `foldersort undo` | Sortierung rückgängig | `job.id`, Dateizähler, `batch.outcome` |
+| `foldersort after autotag` | Sortierung nach Auto-Tag | `files.sorted`, `files.already_sorted`, `files.not_sorted`, `job.id` |
+| `folder rename` / `folder move` / `folder create` | `IFolderOperationService` | `folder.location` ("Share:/relativ", bei ausgeschalteten Dateinamen als `folder-<Hash>`), `folder.status`, `folder.code` |
+| `folder undo` | Ordneroperation rückgängig | `undo.change_entry`, `folder.status`, `folder.code` |
+| `undo bulkedit` | Undo-Journal (Massenbearbeitung) | `job.id`, `files.processed`, `files.failed` (zusätzlich bleibt `comicbaeqqer.files.processed` mit `action=undo`) |
+
+Hinweise: Die Auftrags-Spans (`job <aktion>`) und die Spur-Attribute der Aufträge gehören zu `JobService` (J2). Die Preset-Tabelle
+(Ports und Pfade je Produkt) ist weiterhin gegen kein echtes Produkt geprüft. Der Sender-Code (`ComicTelemetry`, `JobScope`,
+`OperationScope`) liegt in `Core`; in `Web` bleiben Konfiguration, Planer, Exporter, Endpunkt und Oberfläche, die von ASP.NET und den
+OpenTelemetry-Paketen abhängen.
+

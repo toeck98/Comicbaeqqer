@@ -1,3 +1,4 @@
+using ComicBaeqqer.Core.Diagnostics;
 using System.Collections.Concurrent;
 using System.Security.Cryptography;
 using System.Text;
@@ -79,7 +80,24 @@ public sealed partial class DuplicateFinder(
         return [.. result.Distinct(PathComparer).Order(PathComparer)];
     }
 
-    public async Task<DuplicateSearchResult> FindAsync(IReadOnlyList<string> paths, DuplicateOptions options, IProgress<DuplicateProgress>? progress, CancellationToken cancellationToken)
+    public Task<DuplicateSearchResult> FindAsync(IReadOnlyList<string> paths, DuplicateOptions options, IProgress<DuplicateProgress>? progress, CancellationToken cancellationToken)
+        => OperationScope.TraceAsync(
+            "duplicates find",
+            scope =>
+            {
+                scope.Tag("files.requested", paths?.Count ?? 0);
+                scope.Tag("duplicates.levels", options?.Levels.ToString());
+                return FindCoreAsync(paths!, options!, progress, cancellationToken);
+            },
+            (scope, result) =>
+            {
+                scope.Tag("files.examined", result.FilesExamined);
+                scope.Tag("files.failed", result.Failures.Count);
+                scope.Tag("duplicates.groups", result.Groups.Count);
+                scope.Complete(result.Cancelled ? OperationScope.Cancelled : result.FilesExamined == 0 && result.Failures.Count > 0 ? OperationScope.Failed : OperationScope.Ok, "files-failed");
+            });
+
+    private async Task<DuplicateSearchResult> FindCoreAsync(IReadOnlyList<string> paths, DuplicateOptions options, IProgress<DuplicateProgress>? progress, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(paths);
         ArgumentNullException.ThrowIfNull(options);

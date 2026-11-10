@@ -1,3 +1,4 @@
+using ComicBaeqqer.Core.Diagnostics;
 using ComicBaeqqer.Core.FileSystem;
 using ComicBaeqqer.Core.Results;
 using ComicBaeqqer.Tagging.Batch;
@@ -117,7 +118,52 @@ public sealed class FolderOperationService : IFolderOperationService
     }
 
     /// <inheritdoc />
-    public async Task<FolderOperationResult> RenameAsync(FileLocation folder, string newName, CancellationToken cancellationToken)
+    public Task<FolderOperationResult> RenameAsync(FileLocation folder, string newName, CancellationToken cancellationToken)
+        => Trace("folder rename", folder, _ => RenameCoreAsync(folder, newName, cancellationToken));
+
+    /// <inheritdoc />
+    public Task<FolderOperationResult> MoveAsync(FileLocation folder, FileLocation targetParent, IProgress<BatchProgress>? progress, CancellationToken cancellationToken)
+        => Trace("folder move", folder, _ => MoveCoreAsync(folder, targetParent, progress, cancellationToken));
+
+    /// <inheritdoc />
+    public Task<FolderOperationResult> CreateAsync(FileLocation parent, string name, CancellationToken cancellationToken)
+        => Trace("folder create", parent, _ => CreateCoreAsync(parent, name, cancellationToken));
+
+    /// <inheritdoc />
+    public Task<FolderOperationResult> UndoAsync(long changeEntryId, IProgress<BatchProgress>? progress, CancellationToken cancellationToken)
+        => Trace("folder undo", null, scope =>
+        {
+            scope.Tag("undo.change_entry", changeEntryId);
+            return UndoCoreAsync(changeEntryId, progress, cancellationToken);
+        });
+
+    private static Task<FolderOperationResult> Trace(string operation, FileLocation? folder, Func<OperationScope, Task<FolderOperationResult>> body)
+        => OperationScope.TraceAsync(
+            operation,
+            scope =>
+            {
+                if (folder is not null)
+                {
+                    var location = folder.ToString();
+                    scope.Tag("folder.location", ComicTelemetry.IncludeFileNames ? location : "folder-" + ComicTelemetry.Hash(location));
+                }
+
+                return body(scope);
+            },
+            (scope, result) =>
+            {
+                scope.Tag("folder.status", result.Status.ToString());
+                scope.Tag("folder.code", result.Code);
+                var status = result.Status switch
+                {
+                    FolderOperationStatus.Success or FolderOperationStatus.Unchanged => OperationScope.Ok,
+                    FolderOperationStatus.Cancelled => OperationScope.Cancelled,
+                    _ => OperationScope.Failed,
+                };
+                scope.Complete(status, result.Code);
+            });
+
+    private async Task<FolderOperationResult> RenameCoreAsync(FileLocation folder, string newName, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(folder);
         try
@@ -167,8 +213,7 @@ public sealed class FolderOperationService : IFolderOperationService
         }
     }
 
-    /// <inheritdoc />
-    public async Task<FolderOperationResult> MoveAsync(FileLocation folder, FileLocation targetParent, IProgress<BatchProgress>? progress, CancellationToken cancellationToken)
+    private async Task<FolderOperationResult> MoveCoreAsync(FileLocation folder, FileLocation targetParent, IProgress<BatchProgress>? progress, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(folder);
         ArgumentNullException.ThrowIfNull(targetParent);
@@ -228,8 +273,7 @@ public sealed class FolderOperationService : IFolderOperationService
         }
     }
 
-    /// <inheritdoc />
-    public async Task<FolderOperationResult> CreateAsync(FileLocation parent, string name, CancellationToken cancellationToken)
+    private async Task<FolderOperationResult> CreateCoreAsync(FileLocation parent, string name, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(parent);
         var asked = parent.Combine(name?.Trim() ?? "");
@@ -279,8 +323,7 @@ public sealed class FolderOperationService : IFolderOperationService
         }
     }
 
-    /// <inheritdoc />
-    public async Task<FolderOperationResult> UndoAsync(long changeEntryId, IProgress<BatchProgress>? progress, CancellationToken cancellationToken)
+    private async Task<FolderOperationResult> UndoCoreAsync(long changeEntryId, IProgress<BatchProgress>? progress, CancellationToken cancellationToken)
     {
         var unknown = new FileLocation("", "");
         if (_changeLog is null)

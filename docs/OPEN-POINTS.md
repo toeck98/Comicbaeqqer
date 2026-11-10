@@ -44,9 +44,10 @@ Die Einzelheiten je Paket stehen in `docs/PROGRESS.md`. Sortiert nach Wichtigkei
 
 18. **Layout und Menüs:** Das JS (Rechtsklick, Long-Press, Splitter) wurde von R7 im echten Browser geprüft; Touch-Long-Press
     bleibt ungetestet, da kein Touchgerät vorhanden war.
-19. **OpenTelemetry:** Keine Spans/Metriken für Duplikatsuche, Bildbereinigung und Bibliotheksablage; Undo hat nur eine Metrik
-    ohne Spans. Die Preset-Tabelle (Ports/Pfade je Produkt) wurde noch nie gegen ein echtes Produkt geprüft. Der Code liegt
-    in `Web` statt `Core`.
+19. **OpenTelemetry:** Duplikatsuche, Bildbereinigung, Bibliotheksablage (mit Formatzusatz), Ordner-Sortierung, Ordneroperationen und Undo haben
+    Spans und Metriken (`OperationScope`, Plan 10 Anhang). Der Emitter-Code liegt bereits in `Core`. Offen: Die Preset-Tabelle
+    (Ports/Pfade je Produkt) wurde noch nie gegen ein echtes Produkt geprüft; die Spur (`lane`) der Aufträge ergänzt J2 in
+    `JobService`.
 20. **Formate:** ComicBookLover im RAR-Kommentar wird über eine Heuristik gelesen (kein echtes RAR-Testarchiv). Bestätigungsdialog beim
     Überschreiben fremder Archivkommentare (Editor und Stapelläufe) und Wiederherstellung eines überschriebenen fremden Kommentars
     sind erledigt (Plan 15 H1). Die Tags-Spalte zeigt CR/CIX und CBL jetzt auch ohne neue Indizierung (Plan 15 X1).

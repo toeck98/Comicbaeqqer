@@ -1,3 +1,4 @@
+using ComicBaeqqer.Core.Diagnostics;
 using ComicBaeqqer.Core.FilenameParsing;
 using ComicBaeqqer.Core.Metadata;
 using ComicBaeqqer.Core.Results;
@@ -135,7 +136,21 @@ public sealed partial class LibraryFilingService
     }
 
     // Detection + choice of the user -> the series name that is written. Null NewSeries = no change.
-    private async Task<FormatPlan> PlanFormatAsync(string path, GenericMetadata metadata, FilingRequest request, CancellationToken cancellationToken)
+    private Task<FormatPlan> PlanFormatAsync(string path, GenericMetadata metadata, FilingRequest request, CancellationToken cancellationToken)
+        => OperationScope.TraceAsync(
+            "library format suffix",
+            _ => PlanFormatCoreAsync(path, metadata, request, cancellationToken),
+            (scope, plan) =>
+            {
+                scope.Tag("format.detected", plan.Detected.Kind.ToString());
+                scope.Tag("format.source", plan.Detected.Source.ToString());
+                scope.Tag("format.applied", plan.Applied.ToString());
+                scope.Tag("format.digital", plan.Digital);
+                scope.Tag("format.series_changed", plan.NewSeries is not null);
+            },
+            path);
+
+    private async Task<FormatPlan> PlanFormatCoreAsync(string path, GenericMetadata metadata, FilingRequest request, CancellationToken cancellationToken)
     {
         var library = request.Context.Settings.Library ?? new LibrarySettings();
         var detected = await DetectFormatAsync(path, metadata, request.Context, cancellationToken).ConfigureAwait(false);
