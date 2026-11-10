@@ -17,6 +17,12 @@ public sealed record GapReportRequest
     /// <summary>Restricts the owned files to this folder inside <see cref="RootName"/> ('/' separated, empty = whole root).</summary>
     public string? FolderPath { get; init; }
 
+    /// <summary>
+    /// Restricts the owned files to the files of this manual project (placeholders are ignored). Takes precedence over
+    /// <see cref="RootName"/> / <see cref="FolderPath"/>.
+    /// </summary>
+    public Guid? ProjectId { get; init; }
+
     /// <summary>Reload the issue lists from the source instead of the cache.</summary>
     public bool RefreshFromSource { get; init; }
 

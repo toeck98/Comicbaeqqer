@@ -52,6 +52,23 @@ public sealed class FolderSortLogicTests
     };
 
     [Fact]
+    public void AConflictRowWithANumberIsCountedAsMovedAndNotAsTargetExistsAsWell()
+    {
+        var numbered = Row("b.cbz", FolderSortStatus.TargetExists) with { ConflictChoice = FolderSortConflictChoice.Number, Selected = true };
+        var skipped = Row("c.cbz", FolderSortStatus.TargetExists);
+        var plan = Plan(Row("a.cbz"), numbered, skipped);
+
+        Assert.Equal(2, plan.MovingCount);
+        Assert.Equal(1, plan.TargetExistsCount); // only the skipped conflict
+        Assert.Equal("2 Dateien werden in 1 Ordner verschoben, 1 Ziel existiert", FolderSortText.PreviewSummary(plan));
+
+        // unselecting the numbered row moves nothing for it: it is a "Ziel existiert" row again
+        var unselected = FolderSortLogic.ApplySelection(plan, new Dictionary<string, bool> { [P("/down/b.cbz")] = false });
+        Assert.Equal(1, unselected.MovingCount);
+        Assert.Equal(2, unselected.TargetExistsCount);
+    }
+
+    [Fact]
     public void ExplicitChoicesWinButRowsThatCannotRunAreNeverSelected()
     {
         var plan = Plan(Row("a.cbz"), Row("b.cbz"), Row("c.cbz", FolderSortStatus.MissingData), Row("d.cbz", FolderSortStatus.TargetExists));
@@ -114,10 +131,31 @@ public sealed class FolderSortLogicTests
         Assert.Null(FolderSortLogic.AfterTagRenameWarning(settings)); // does not move
 
         settings.FileRename.Move = true;
+        // the rename folder "{series}" equals the sorting folder "{series}": the promise is made
         Assert.Contains("schon einsortiert", FolderSortLogic.AfterTagRenameWarning(settings));
 
         settings.FileRename.RenameAfterTaggingTemplate = "{series} #{issue}"; // own template without folders
         Assert.Null(FolderSortLogic.AfterTagRenameWarning(settings));
+    }
+
+    [Fact]
+    public void WarningOnlyPromisesAlreadySortedWhenBothTemplatesGiveTheSameFolder()
+    {
+        var settings = new AppSettings();
+        settings.FileRename.RenameAfterTagging = true;
+        settings.FileRename.Move = true;
+
+        settings.FileRename.Template = "{publisher}/{series}/{series} #{issue}"; // other folder than the sorting template "{series}"
+        var different = FolderSortLogic.AfterTagRenameWarning(settings)!;
+        Assert.DoesNotContain("schon einsortiert", different, StringComparison.Ordinal);
+        Assert.Contains("noch einmal", different, StringComparison.Ordinal);
+        Assert.Contains("doppelte Verschachtelung entsteht nicht", different, StringComparison.Ordinal);
+
+        settings.FolderSort.FolderTemplate = "{publisher}/{series}";
+        Assert.Contains("schon einsortiert", FolderSortLogic.AfterTagRenameWarning(settings), StringComparison.Ordinal);
+
+        settings.FileRename.Template = "{Publisher}\\{series}\\{series} #{issue}"; // case and separators do not matter
+        Assert.Contains("schon einsortiert", FolderSortLogic.AfterTagRenameWarning(settings), StringComparison.Ordinal);
     }
 
     [Fact]
@@ -561,6 +599,37 @@ public sealed class FolderSortDialogTests : DialogTestBase
     }
 
     [Fact]
+    public async Task TheTableIsBuiltForStackingItsColumnsOnNarrowScreens()
+    {
+        await OpenAsync(Row("a.cbz", isNew: true), Row("b.cbz", FolderSortStatus.TargetExists));
+
+        // no inline widths or ellipsis: the stylesheet (FolderSortDialog.razor.css) decides, so it can stack the cells at phone width
+        var table = El("sort-table");
+        Assert.Contains("cb-sort-table", table.ClassName, StringComparison.Ordinal);
+        Assert.Null(table.GetAttribute("style"));
+        var row = RowOf("a.cbz");
+        Assert.Contains("cb-sort-row", row.ClassName, StringComparison.Ordinal);
+        Assert.Equal("Bisheriger Ort", row.QuerySelector("[data-testid='sort-source']")!.GetAttribute("data-label"));
+        Assert.Equal("Neuer Ort", row.QuerySelector("[data-testid='sort-target']")!.GetAttribute("data-label"));
+        Assert.Equal("Status", row.QuerySelector("[data-testid='sort-status']")!.GetAttribute("data-label"));
+        Assert.All(new[] { "sort-source", "sort-target" }, id => Assert.Null(row.QuerySelector($"[data-testid='{id}']")!.GetAttribute("style")));
+        Assert.Contains("cb-sort-arrow", row.QuerySelectorAll("td")[2].ClassName, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void TheStylesheetStacksTheColumnsAtPhoneWidthWithoutHorizontalScrolling()
+    {
+        var css = File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "..", "..", "..", "..", "..", "src", "ComicBaeqqer.Web", "Components", "Library", "FolderSortDialog.razor.css"));
+
+        var phone = css[css.IndexOf("@media (max-width: 640px)", StringComparison.Ordinal)..];
+        Assert.Contains("overflow-x: hidden", phone, StringComparison.Ordinal);
+        Assert.Contains("thead", phone, StringComparison.Ordinal);
+        Assert.Contains("display: grid", phone, StringComparison.Ordinal);
+        Assert.Contains("white-space: normal", phone, StringComparison.Ordinal);
+        Assert.Contains("grid-column: 2", phone, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public async Task SortButtonIsDisabledWithoutSelection()
     {
         await OpenAsync(Row("a.cbz"), Row("b.cbz", FolderSortStatus.AlreadySorted));
@@ -603,6 +672,20 @@ public sealed class FolderSortDialogTests : DialogTestBase
         El("sort-template").Change("{series");
 
         WaitUntil(() => Assert.Contains("unclosed brace", El("sort-template-error").TextContent));
+        Assert.True(El("sort-ok").HasAttribute("disabled"));
+    }
+
+    [Fact]
+    public async Task TemplateErrorCodeIsShownInGerman()
+    {
+        await OpenAsync(Row("a.cbz"));
+        var detail = new ComicBaeqqer.Core.Templates.TemplateErrorInfo(ComicBaeqqer.Core.Templates.TemplateErrorCode.MissingCloseBrace, "expected '}' before end of string", 0);
+        _next = FolderSortLogicTests.Plan(Row("a.cbz", FolderSortStatus.Error)) with { TemplateError = detail.Message, TemplateErrorDetail = detail };
+
+        El("sort-template").Change("{series");
+
+        WaitUntil(() => Assert.Contains("schließende Klammer „}“ fehlt", El("sort-template-error").TextContent));
+        Assert.DoesNotContain("expected", El("sort-template-error").TextContent, StringComparison.Ordinal);
         Assert.True(El("sort-ok").HasAttribute("disabled"));
     }
 

@@ -148,6 +148,8 @@ public static class Shortcuts
         new("Editor", "Esc", "Änderung im aktuellen Feld verwerfen"),
         new("Editor", KeysOf(ShortcutAction.FieldJump), "Feldsprung: Feld oder Tab per Schnellsuche wählen"),
         new("Editor", "Tab / Umschalt+Tab", "Nächstes / voriges Feld"),
+        new("Massenbearbeitung", KeysOf(ShortcutAction.Save) + " / " + KeysOf(ShortcutAction.SaveAndNext), "Vorschau und Anwenden öffnen"),
+        new("Massenbearbeitung", KeysOf(ShortcutAction.FieldJump), "Feldsprung zu einem Feld der Massenbearbeitung"),
         new("Allgemein", KeysOf(ShortcutAction.ToggleExplorer), "Freigaben und Projekte ein-/ausklappen"),
         new("Allgemein", KeysOf(ShortcutAction.ToggleEditor), "Vorschau und Editor ein-/ausklappen"),
         new("Allgemein", KeysOf(ShortcutAction.Help), "Diese Hilfe anzeigen"),
@@ -162,6 +164,12 @@ public sealed class ShortcutHub
 {
     /// <summary>Moves the list selection by the given number of files; set by FileList.</summary>
     public Func<int, Task>? MoveFile { get; set; }
+
+    /// <summary>Starts "Vorschau &amp; Anwenden" of the bulk editor (several files selected); set by the BulkEditor, null otherwise.</summary>
+    public Func<Task>? BulkApply { get; set; }
+
+    /// <summary>Field jump targets of the bulk editor (test id of the field container, no tab); set by the BulkEditor, null otherwise.</summary>
+    public Func<IReadOnlyList<ComicBaeqqer.Web.Components.Editor.FieldJumpTarget>>? BulkFieldTargets { get; set; }
 
     /// <summary>Collapses/expands the left column; set by the WorkspaceFrame.</summary>
     public Func<Task>? ToggleExplorer { get; set; }

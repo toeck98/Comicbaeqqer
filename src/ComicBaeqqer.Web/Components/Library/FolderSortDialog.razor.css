@@ -1,0 +1,90 @@
+/* Overview of "In Ordner einsortieren" (plan 14, phone layout plan 15): a table with the columns old place / new place / status.
+   Narrow screens stack the columns under each other (no horizontal scrolling); the checkbox stays on the left of each file. */
+.cb-sort-scroll {
+    max-height: 50vh;
+    overflow: auto;
+}
+
+.cb-sort-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.85rem;
+}
+
+.cb-sort-narrow {
+    width: 24px;
+}
+
+.cb-sort-source {
+    max-width: 280px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.cb-sort-target {
+    max-width: 320px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+@media (max-width: 640px) {
+    .cb-sort-scroll {
+        overflow-x: hidden;
+    }
+
+    .cb-sort-table,
+    .cb-sort-table tbody {
+        display: block;
+        width: 100%;
+    }
+
+    .cb-sort-table thead {
+        display: none;
+    }
+
+    .cb-sort-table tr.cb-sort-group {
+        display: block;
+    }
+
+    .cb-sort-table tr.cb-sort-group td {
+        display: block;
+        overflow-wrap: anywhere;
+    }
+
+    .cb-sort-table tr.cb-sort-row {
+        display: grid;
+        grid-template-columns: 28px minmax(0, 1fr);
+        column-gap: 6px;
+        padding: 6px 0;
+        border-bottom: 1px solid var(--mud-palette-lines-default);
+    }
+
+    .cb-sort-table tr.cb-sort-row > td {
+        display: block;
+        grid-column: 2;
+        max-width: none;
+        min-width: 0;
+        white-space: normal;
+        overflow: visible;
+        text-overflow: clip;
+        overflow-wrap: anywhere;
+        padding: 1px 0;
+    }
+
+    .cb-sort-table tr.cb-sort-row > td:first-child {
+        grid-column: 1;
+        grid-row: 1 / span 3;
+    }
+
+    .cb-sort-table tr.cb-sort-row > td.cb-sort-arrow {
+        display: none;
+    }
+
+    .cb-sort-table tr.cb-sort-row > td[data-label]::before {
+        content: attr(data-label) ": ";
+        color: var(--mud-palette-text-secondary);
+        font-size: 0.75rem;
+    }
+}

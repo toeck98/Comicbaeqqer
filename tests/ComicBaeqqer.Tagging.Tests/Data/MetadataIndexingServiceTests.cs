@@ -62,6 +62,20 @@ public sealed class MetadataIndexingServiceTests : IDisposable
     }
 
     [Fact]
+    public void RefreshedRowsOfTheIndexAreRaisedAsIndexedForOpenLists()
+    {
+        var index = Substitute.For<IMetadataIndex, IIndexRowRefreshNotifier>();
+        var (service, _) = Create(index, start: false);
+        var seen = new List<IndexEntry>();
+        service.Indexed += seen.Add;
+        var entry = EntryFor("/x/a.cbz");
+
+        ((IIndexRowRefreshNotifier)index).RowRefreshed += Raise.Event<Action<IndexEntry>>(entry);
+
+        Assert.Same(entry, Assert.Single(seen));
+    }
+
+    [Fact]
     public async Task VisibleBeforeNormalBeforeBackground()
     {
         var order = new List<string>();

@@ -294,5 +294,9 @@ public sealed class ReadingListMatcherTests
         public Task<IndexEntry> IndexFileAsync(string fullPath, CancellationToken cancellationToken) => throw new NotSupportedException();
 
         public Task InvalidateAsync(FileLocation location, CancellationToken cancellationToken) => throw new NotSupportedException();
+
+        public Task<IndexEntry?> RefreshTagKindsAsync(string fullPath, IReadOnlyCollection<string> presentFormatIds, CancellationToken cancellationToken) => throw new NotSupportedException();
+
+        public Task<IndexPruneResult> PruneMissingAsync(FileLocation? scope, bool recursive, CancellationToken cancellationToken) => throw new NotSupportedException();
     }
 }

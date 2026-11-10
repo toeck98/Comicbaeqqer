@@ -315,6 +315,8 @@ public sealed class TagAndRenameServiceTests
         var path = h.BuildZip("x.cbz");
         var preview = await Create(h).PreviewAsync([new TagRenameInput(path, Meta())], Ctx(h), On with { Template = "{series" }, CancellationToken.None);
         Assert.NotNull(preview.TemplateError);
+        Assert.Equal(ComicBaeqqer.Core.Templates.TemplateErrorCode.MissingCloseBrace, preview.TemplateErrorDetail?.Code);
+        Assert.Equal(preview.TemplateError, preview.TemplateErrorDetail?.Message);
         var item = Assert.Single(preview.Items);
         Assert.True(item.Blocked);
         Assert.Contains(item.Warnings, w => w.Kind == TagRenameWarningKind.Invalid);

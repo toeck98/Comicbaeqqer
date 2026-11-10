@@ -97,6 +97,8 @@ public sealed class FolderSortServiceTests
         var plan = await rig.PreviewAsync(rig.Request(path) with { FolderTemplate = "{series" });
 
         Assert.NotNull(plan.TemplateError);
+        Assert.Equal(ComicBaeqqer.Core.Templates.TemplateErrorCode.MissingCloseBrace, plan.TemplateErrorDetail?.Code);
+        Assert.Equal(plan.TemplateError, plan.TemplateErrorDetail?.Message);
         var row = Row(plan, path);
         Assert.Equal(FolderSortStatus.Error, row.Status);
         Assert.Equal(FolderSortErrorKind.TemplateInvalid, row.ErrorKind);

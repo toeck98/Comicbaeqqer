@@ -70,7 +70,7 @@ public sealed class FolderSortService : IFolderSortService
         var matcher = new FolderNameMatcher();
         var rows = new List<FolderSortRow>(request.Paths.Count);
         var claimed = new HashSet<string>(FilingSupport.PathComparer);
-        string? templateError = null;
+        TemplateErrorInfo? templateError = null;
         foreach (var path in request.Paths)
         {
             cancellationToken.ThrowIfCancellationRequested();
@@ -94,7 +94,8 @@ public sealed class FolderSortService : IFolderSortService
             Rows = rows,
             Context = request.Context,
             FolderTemplate = folderTemplate,
-            TemplateError = templateError,
+            TemplateError = templateError?.Message,
+            TemplateErrorDetail = templateError,
             AlsoRename = request.AlsoRename,
             RemoveEmptyFolders = request.RemoveEmptyFolders ?? sort.RemoveEmptyFolders,
         };
@@ -107,7 +108,7 @@ public sealed class FolderSortService : IFolderSortService
         return conflict with { Selected = conflict.CanRun };
     }
 
-    private async Task<(FolderSortRow Row, string? TemplateError)> PreviewOneAsync(
+    private async Task<(FolderSortRow Row, TemplateErrorInfo? TemplateError)> PreviewOneAsync(
         string path,
         FolderSortRequest request,
         LibraryFolderMap map,
@@ -183,7 +184,7 @@ public sealed class FolderSortService : IFolderSortService
         }
         catch (TemplateException ex)
         {
-            return (Failed(FolderSortErrorKind.TemplateInvalid, $"The template is invalid: {ex.Message}", baseFolder), ex.Message);
+            return (Failed(FolderSortErrorKind.TemplateInvalid, $"The template is invalid: {ex.Message}", baseFolder), TemplateErrorInfo.From(ex));
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {

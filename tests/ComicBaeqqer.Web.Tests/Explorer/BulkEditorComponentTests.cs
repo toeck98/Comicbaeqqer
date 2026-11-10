@@ -88,6 +88,69 @@ public sealed class BulkEditorComponentTests : EditorUiTestBase
         Assert.Equal((MetadataField.Publisher, FieldEditMode.Set, "Carlsen"), (edit.Field, edit.Mode, edit.Value));
     }
 
+    private async Task<(IRenderedComponent<MetadataEditor> Cut, ComicBaeqqer.Web.Components.Shell.ShortcutHub Hub)> RenderBulkWithHubAsync()
+    {
+        var hub = new ComicBaeqqer.Web.Components.Shell.ShortcutHub();
+        await Workspace.SetSelectionAsync([Entry("a.cbz"), Entry("b.cbz")], Ct);
+        var cut = Render<MetadataEditor>(ps => ps.AddCascadingValue(hub));
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("[data-testid='bulk-field-Series']")));
+        return (cut, hub);
+    }
+
+    [Fact]
+    public async Task TheShortcutAppliesTheTouchedFieldsLikeTheButton()
+    {
+        var (cut, hub) = await RenderBulkWithHubAsync();
+        Assert.NotNull(hub.BulkApply);
+        Assert.Contains("Strg+S", cut.Find("[data-testid='bulk-apply']").GetAttribute("title"));
+
+        BulkInput(cut, "Publisher").Input("Carlsen");
+        cut.WaitForAssertion(() => Assert.Equal("true", cut.Find("[data-testid='bulk-field-Publisher']").GetAttribute("data-touched")));
+        await cut.InvokeAsync(() => hub.BulkApply!());
+
+        var spec = Assert.Single(Actions.ReceivedCalls(), c => c.GetMethodInfo().Name == nameof(IWorkspaceActions.BulkEditAsync)).GetArguments()[0] as BulkEditSpec;
+        Assert.Equal(MetadataField.Publisher, Assert.Single(spec!.Edits).Field);
+    }
+
+    [Fact]
+    public async Task TheShortcutDoesNothingWithoutChangesOrWithASpecError()
+    {
+        var (cut, hub) = await RenderBulkWithHubAsync();
+
+        await cut.InvokeAsync(() => hub.BulkApply!());
+        BulkInput(cut, "Title").Input("{serie}");
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("[data-testid='bulk-spec-errors']")));
+        await cut.InvokeAsync(() => hub.BulkApply!());
+
+        Assert.DoesNotContain(Actions.ReceivedCalls(), c => c.GetMethodInfo().Name == nameof(IWorkspaceActions.BulkEditAsync));
+    }
+
+    [Fact]
+    public async Task FieldJumpTargetsPointAtTheBulkFieldContainers()
+    {
+        var (cut, hub) = await RenderBulkWithHubAsync();
+
+        var targets = hub.BulkFieldTargets!();
+
+        var publisher = Assert.Single(targets, t => t.TestId == "bulk-field-Publisher");
+        Assert.Equal("Verlag", publisher.Label);
+        Assert.All(targets, t => Assert.NotEmpty(cut.FindAll($"[data-testid='{t.TestId}']")));
+    }
+
+    [Fact]
+    public async Task TheHubIsReleasedWhenTheBulkEditorIsDisposed()
+    {
+        var (cut, hub) = await RenderBulkWithHubAsync();
+
+        await Workspace.SetSelectionAsync([Entry("a.cbz")], Ct);
+
+        cut.WaitForAssertion(() =>
+        {
+            Assert.Null(hub.BulkApply);
+            Assert.Null(hub.BulkFieldTargets);
+        });
+    }
+
     [Fact]
     public async Task TheResetCrossUntouchesAFieldAgain()
     {

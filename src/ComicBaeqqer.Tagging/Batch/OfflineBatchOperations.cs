@@ -119,7 +119,7 @@ public sealed class RenameOperation(ITaggingService tagging, IFileRenamer rename
         ArgumentNullException.ThrowIfNull(paths);
         ArgumentNullException.ThrowIfNull(options);
         var items = new List<RenamePreviewItem>(paths.Count);
-        string? templateError = null;
+        TemplateErrorInfo? templateError = null;
         var claimed = new HashSet<string>(OperatingSystem.IsWindows() || OperatingSystem.IsMacOS() ? StringComparer.OrdinalIgnoreCase : StringComparer.Ordinal);
         foreach (var path in paths)
         {
@@ -136,7 +136,7 @@ public sealed class RenameOperation(ITaggingService tagging, IFileRenamer rename
             items.Add(item);
         }
 
-        return new RenamePreview(items, templateError);
+        return new RenamePreview(items, templateError?.Message) { TemplateErrorDetail = templateError };
     }
 
     /// <inheritdoc />
@@ -177,9 +177,9 @@ public sealed class RenameOperation(ITaggingService tagging, IFileRenamer rename
         }).ConfigureAwait(false);
     }
 
-    private async Task<(RenamePreviewItem Item, string? TemplateError)> PreviewOneAsync(string path, RenameBatchOptions options, CancellationToken cancellationToken)
+    private async Task<(RenamePreviewItem Item, TemplateErrorInfo? TemplateError)> PreviewOneAsync(string path, RenameBatchOptions options, CancellationToken cancellationToken)
     {
-        (RenamePreviewItem, string?) Row(string? readError, string? targetError, bool writable = true, string? templateError = null) =>
+        (RenamePreviewItem, TemplateErrorInfo?) Row(string? readError, string? targetError, bool writable = true, TemplateErrorInfo? templateError = null) =>
             (new RenamePreviewItem(new RenameTarget(path, null, false, false, false, targetError, []), readError, writable), templateError);
 
         if (OfflineBatchRunner.IsMissing(path))
@@ -230,7 +230,7 @@ public sealed class RenameOperation(ITaggingService tagging, IFileRenamer rename
         }
         catch (TemplateException ex)
         {
-            return Row(null, ex.Message, writable, ex.Message);
+            return Row(null, ex.Message, writable, TemplateErrorInfo.From(ex));
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {

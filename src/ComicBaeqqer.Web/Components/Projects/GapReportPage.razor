@@ -26,6 +26,7 @@
                     <select value="@_kind" @onchange="e => { _kind = e.Value?.ToString() ?? ScopeAll; }" data-testid="gaps-scope-kind">
                         <option value="@ScopeAll">Alle Serien meines Bestands</option>
                         <option value="@ScopeFolder">Ordner</option>
+                        <option value="@ScopeProject">Projekt</option>
                         <option value="@ScopeVolumes">Volume-ID / URL</option>
                     </select>
                 </label>
@@ -38,6 +39,22 @@
                         }
                     </select>
                     <input type="text" value="@_folder" placeholder="Ordner (leer = ganze Freigabe)" @oninput="e => { _folder = e.Value?.ToString() ?? string.Empty; }" aria-label="Ordner" data-testid="gaps-scope-folder" />
+                }
+                else if (_kind == ScopeProject)
+                {
+                    @if (_projects.Count == 0)
+                    {
+                        <span class="cb-muted" data-testid="gaps-scope-project-empty">Keine Projekte vorhanden.</span>
+                    }
+                    else
+                    {
+                        <select value="@_projectId" @onchange="e => { _projectId = e.Value?.ToString() ?? string.Empty; }" aria-label="Projekt" data-testid="gaps-scope-project">
+                            @foreach (var project in _projects)
+                            {
+                                <option value="@project.Id.ToString("D")">@project.Name</option>
+                            }
+                        </select>
+                    }
                 }
                 else if (_kind == ScopeVolumes)
                 {
@@ -167,6 +184,7 @@
     private const string ScopeAll = "all";
     private const string ScopeFolder = "folder";
     private const string ScopeVolumes = "volumes";
+    private const string ScopeProject = "project";
     private const int UnassignedLimit = 200;
     private const string SourceId = "comicvine";
 
@@ -183,6 +201,8 @@
     private string _root = string.Empty;
     private string _folder = string.Empty;
     private string _volumes = string.Empty;
+    private string _projectId = string.Empty;
+    private IReadOnlyList<Project> _projects = [];
     private bool _refresh;
     private bool _busy;
     private bool _showText;
@@ -215,6 +235,30 @@
         _ => "Fehler",
     };
 
+    protected override async Task OnInitializedAsync()
+    {
+        await LoadProjectsAsync();
+    }
+
+    private async Task LoadProjectsAsync()
+    {
+        if (Services.GetService<IProjectStore>() is not { } store)
+        {
+            return;
+        }
+
+        try
+        {
+            var owner = Services.GetService<IUserContext>() is { } user ? await user.GetProjectOwnerAsync() : null;
+            _projects = [.. (await store.GetProjectsAsync(owner, CancellationToken.None)).Where(p => p.Kind == ProjectKind.Manual).OrderBy(p => p.Name, StringComparer.CurrentCultureIgnoreCase)];
+            _projectId = _projects.Count > 0 ? _projects[0].Id.ToString("D") : string.Empty;
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            Logger.LogWarning(ex, "Loading the projects for the gap report failed");
+        }
+    }
+
     protected override void OnInitialized()
     {
         _root = RootNames.FirstOrDefault() ?? string.Empty;
@@ -240,6 +284,7 @@
     private GapReportRequest BuildRequest() => _kind switch
     {
         ScopeFolder => new GapReportRequest { RootName = _root, FolderPath = _folder, RefreshFromSource = _refresh, SourceId = SourceId },
+        ScopeProject => new GapReportRequest { ProjectId = Guid.TryParse(_projectId, out var id) ? id : null, RefreshFromSource = _refresh, SourceId = SourceId },
         ScopeVolumes => new GapReportRequest
         {
             VolumeIds = _volumes.Split([',', ';', ' ', '\n'], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries),
@@ -252,6 +297,12 @@
     private async Task RunAsync()
     {
         var request = BuildRequest();
+        if (_kind == ScopeProject && request.ProjectId is null)
+        {
+            _error = "Bitte ein Projekt auswählen.";
+            return;
+        }
+
         if (_kind == ScopeVolumes && request.VolumeIds!.Count == 0)
         {
             _error = "Bitte mindestens eine Volume-ID oder URL eingeben.";

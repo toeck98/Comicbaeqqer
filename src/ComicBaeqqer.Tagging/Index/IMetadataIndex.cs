@@ -148,7 +148,40 @@ public interface IMetadataIndex
 
     /// <summary>Removes a row (forces a re-read on next access, "Erneut prüfen").</summary>
     Task InvalidateAsync(FileLocation location, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Brings the tag-kind column of an existing, still valid row up to date after the archive was read elsewhere (plan 15 item 20):
+    /// rows indexed before plan 09 or with only the configured read formats know nothing about CR/CIX vs CBL blocks. No re-index
+    /// happens; a missing, stale (size/mtime differ) or already correct row is left alone.
+    /// </summary>
+    /// <param name="fullPath">The archive.</param>
+    /// <param name="presentFormatIds">Format ids of the tag blocks found in the archive (<c>IComicArchive.GetPresentFormats</c>).</param>
+    /// <param name="cancellationToken">Cancellation.</param>
+    /// <returns>The updated row, or null when nothing changed.</returns>
+    Task<IndexEntry?> RefreshTagKindsAsync(string fullPath, IReadOnlyCollection<string> presentFormatIds, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Removes the rows of files that no longer exist (plan 15 item 7). Only roots that are available <b>and</b> currently
+    /// reachable are touched: a root whose directory is missing or empty while the index holds rows for it (disconnected NAS
+    /// share, unmounted volume) is skipped and reported, never pruned. Rows the policy denies are kept.
+    /// </summary>
+    /// <param name="scope">Folder to check (null = every root).</param>
+    /// <param name="recursive">Include subfolders (ignored when <paramref name="scope"/> is null; then everything is checked).</param>
+    /// <param name="cancellationToken">Cancellation.</param>
+    Task<IndexPruneResult> PruneMissingAsync(FileLocation? scope, bool recursive, CancellationToken cancellationToken);
 }
+
+/// <summary>Raised after <see cref="IMetadataIndex.RefreshTagKindsAsync"/> changed a row (lists update the tags column live). Implemented by <see cref="MetadataIndex"/>.</summary>
+public interface IIndexRowRefreshNotifier
+{
+    /// <summary>Raised on the calling thread after a row was updated.</summary>
+    event Action<IndexEntry>? RowRefreshed;
+}
+
+/// <summary>Result of <see cref="IMetadataIndex.PruneMissingAsync"/>.</summary>
+/// <param name="Removed">Rows removed.</param>
+/// <param name="SkippedRoots">Names of the roots that were not checked because they are unavailable or look disconnected.</param>
+public sealed record IndexPruneResult(int Removed, IReadOnlyList<string> SkippedRoots);
 
 /// <summary>Priority of an indexing request.</summary>
 public enum IndexPriority

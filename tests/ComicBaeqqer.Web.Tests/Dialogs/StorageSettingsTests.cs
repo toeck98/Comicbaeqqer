@@ -149,6 +149,7 @@ public sealed class StorageComponentTests : BunitContext
     private readonly IOnlineCache _online = Substitute.For<IOnlineCache>();
     private readonly IImageCache _images = Substitute.For<IImageCache>();
     private readonly IThumbnailService _thumbs = Substitute.For<IThumbnailService>();
+    private readonly ComicBaeqqer.Tagging.Index.IMetadataIndex _index = Substitute.For<ComicBaeqqer.Tagging.Index.IMetadataIndex>();
     private readonly string _data = Path.Combine(Path.GetTempPath(), "cbq-storage-ui-" + Guid.NewGuid().ToString("N"));
 
     public StorageComponentTests()
@@ -170,6 +171,7 @@ public sealed class StorageComponentTests : BunitContext
         Services.AddSingleton(_online);
         Services.AddSingleton(_images);
         Services.AddSingleton(_thumbs);
+        Services.AddSingleton(_index);
         var db = Substitute.For<IAppDatabase>();
         db.OpenConnectionAsync(Arg.Any<CancellationToken>()).Returns<Task<Microsoft.Data.Sqlite.SqliteConnection>>(_ => throw new InvalidOperationException("no database in this test"));
         Services.AddSingleton(db);
@@ -246,6 +248,24 @@ public sealed class StorageComponentTests : BunitContext
         var cut = Render<StorageTab>(p => p.Add(c => c.Settings, new AppSettings()));
         Assert.Contains("kaputt", cut.Find("[data-testid=usage-error]").TextContent);
         Assert.NotEmpty(cut.FindAll("[data-testid=cache-thumbs]"));
+    }
+
+    [Fact]
+    public void Tab_PruneButtonCallsTheIndexAndReportsTheResult()
+    {
+        _index.PruneMissingAsync(null, true, Arg.Any<CancellationToken>()).Returns(new ComicBaeqqer.Tagging.Index.IndexPruneResult(3, ["NAS"]));
+        var cut = Render<StorageTab>(p => p.Add(c => c.Settings, new AppSettings()));
+
+        cut.Find("[data-testid=index-prune]").Click();
+
+        cut.WaitForAssertion(() => Assert.Equal("3 Einträge fehlender Dateien entfernt. Übersprungen (nicht erreichbar): NAS.", cut.Find("[data-testid=index-prune-message]").TextContent));
+    }
+
+    [Fact]
+    public void PruneSummaryReadsNaturalGerman()
+    {
+        Assert.Equal("Es gab nichts zu entfernen.", StorageText.PruneSummary(new(0, [])));
+        Assert.Equal("1 Eintrag einer fehlenden Datei entfernt.", StorageText.PruneSummary(new(1, [])));
     }
 
     [Fact]

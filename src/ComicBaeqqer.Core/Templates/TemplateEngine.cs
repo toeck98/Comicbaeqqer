@@ -14,18 +14,96 @@ public enum TemplateMode
     Value,
 }
 
+/// <summary>Kind of a template error: the stable code the UI translates (the exception message stays English for logs and tests).</summary>
+public enum TemplateErrorCode
+{
+    /// <summary>Anything without a dedicated code (the English message is the only detail).</summary>
+    Other,
+
+    /// <summary>A single '{' (write '{{' for the character).</summary>
+    SingleOpenBrace,
+
+    /// <summary>A field is not closed before the end of the template.</summary>
+    MissingCloseBrace,
+
+    /// <summary>A single '}' (write '}}' for the character).</summary>
+    SingleCloseBrace,
+
+    /// <summary>A '{' inside a field name.</summary>
+    UnexpectedOpenBrace,
+
+    /// <summary>'!' at the end of a field: the conversion is missing.</summary>
+    MissingConversion,
+
+    /// <summary>After the conversion neither ':' nor the end of the field follows.</summary>
+    MissingColonAfterConversion,
+
+    /// <summary>A number is used as a field name (positional fields are not supported).</summary>
+    NumericFieldName,
+
+    /// <summary>Nested fields in format specs are nested too deeply.</summary>
+    RecursionTooDeep,
+
+    /// <summary>Unknown field (<see cref="TemplateException.Argument"/> = field name).</summary>
+    UnknownField,
+
+    /// <summary>Known field but the attribute/index access cannot be resolved (<see cref="TemplateException.Argument"/> = field name).</summary>
+    CannotResolveField,
+
+    /// <summary>Unknown conversion letter (<see cref="TemplateException.Argument"/> = the letter).</summary>
+    UnknownConversion,
+
+    /// <summary>Invalid format spec after ':' (<see cref="TemplateException.Argument"/> = technical English detail).</summary>
+    InvalidFormat,
+}
+
 /// <summary>Invalid template or formatting failure (message incl. position; shown in previews, never aborts a batch).</summary>
 public sealed class TemplateException : ComicBaeqqerException
 {
-    /// <summary>Creates the exception.</summary>
+    /// <summary>Creates the exception (code <see cref="TemplateErrorCode.Other"/>).</summary>
     public TemplateException(string message, int? position = null, Exception? inner = null)
         : base(message, null, OperationStatus.Skipped, inner)
     {
         Position = position;
     }
 
+    /// <summary>Creates the exception with an error code the UI translates.</summary>
+    public TemplateException(TemplateErrorCode code, string message, int? position = null, string? argument = null, Exception? inner = null)
+        : this(message, position, inner)
+    {
+        Code = code;
+        Argument = argument;
+    }
+
     /// <summary>Character position in the template, if known.</summary>
     public int? Position { get; }
+
+    /// <summary>Error kind (<see cref="TemplateErrorCode.Other"/> when none applies).</summary>
+    public TemplateErrorCode Code { get; }
+
+    /// <summary>Detail of the code (field name, conversion letter, technical detail), null if none.</summary>
+    public string? Argument { get; }
+}
+
+/// <summary>
+/// A template error in a form that survives the service layer: code, English message and position. The UI translates it
+/// (<c>TemplateErrorText</c>), the message is for logs and tests.
+/// </summary>
+/// <param name="Code">Error kind.</param>
+/// <param name="Message">English message without position.</param>
+/// <param name="Position">0-based character position in the template, if known.</param>
+/// <param name="Argument">Detail of the code (field name, conversion letter, ...).</param>
+public sealed record TemplateErrorInfo(TemplateErrorCode Code, string Message, int? Position = null, string? Argument = null)
+{
+    /// <summary>Takes over the code of an exception.</summary>
+    public static TemplateErrorInfo From(TemplateException exception)
+    {
+        ArgumentNullException.ThrowIfNull(exception);
+        return new TemplateErrorInfo(exception.Code, exception.Message, exception.Position, exception.Argument);
+    }
+
+    /// <inheritdoc />
+    public override string ToString() => Message;
 }
 
 /// <summary>One parsed template token (literal text or a replacement field).</summary>

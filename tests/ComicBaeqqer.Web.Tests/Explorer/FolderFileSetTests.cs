@@ -91,6 +91,33 @@ public sealed class FolderFileSetTests : IDisposable
 
 
     [Fact]
+    public async Task LoadPrunesTheIndexRowsOfTheScannedFolderInTheBackground()
+    {
+        _root.Touch("a.cbz");
+        _root.Dir("Sub");
+        var set = Create(recursive: false);
+
+        await set.LoadAsync(Ct);
+
+        await WaitFor(() => !_index.Pruned.IsEmpty);
+        var (scope, recursive) = Assert.Single(_index.Pruned);
+        Assert.Equal(_root.Root, scope);
+        Assert.False(recursive);
+    }
+
+    [Fact]
+    public async Task LoadDoesNotPruneWhenTheFolderCouldNotBeListed()
+    {
+        var set = Create(new FileLocation(_root.Root.RootName, "does-not-exist"));
+
+        await set.LoadAsync(Ct);
+        await Task.Delay(100, Ct);
+
+        Assert.NotNull(set.Error);
+        Assert.True(_index.Pruned.IsEmpty);
+    }
+
+    [Fact]
     public async Task CachedIndexRowsFillTheColumnsAndTheRestIsRequestedWithNormalPriority()
     {
         _root.Touch("a.cbz");

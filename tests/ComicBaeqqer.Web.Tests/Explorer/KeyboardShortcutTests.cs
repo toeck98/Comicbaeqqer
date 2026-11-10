@@ -205,6 +205,54 @@ public sealed class KeyboardShortcutHostTests : EditorUiTestBase
         await Actions.DidNotReceive().SaveAsync();
     }
 
+    [Theory]
+    [InlineData("s")]
+    [InlineData("Enter")]
+    public async Task InBulkModeSaveAndSaveAndNextOpenThePreviewOfTheBulkEditor(string key)
+    {
+        await Workspace.SetSelectionAsync([Entry("a.cbz"), Entry("b.cbz")], Ct);
+        var applied = 0;
+        _hub.BulkApply = () =>
+        {
+            applied++;
+            return Task.CompletedTask;
+        };
+        var cut = RenderHost();
+
+        await Press(cut, key, ctrl: true, context: "text");
+
+        Assert.Equal(1, applied);
+        await Actions.DidNotReceive().SaveAsync();
+        await Actions.DidNotReceive().SaveAndNextAsync();
+    }
+
+    [Fact]
+    public async Task InBulkModeFieldJumpOffersTheBulkFields()
+    {
+        await Workspace.SetSelectionAsync([Entry("a.cbz"), Entry("b.cbz")], Ct);
+        _hub.BulkFieldTargets = () => [new FieldJumpTarget("Verlag", "bulk-field-Publisher", "", "Publisher"), new FieldJumpTarget("Serie", "bulk-field-Series", "", "Series")];
+        var module = JSInterop.SetupModule("./Components/Shell/KeyboardShortcuts.razor.js");
+        module.Mode = JSRuntimeMode.Loose;
+        var provider = Render<MudDialogProvider>();
+        var cut = RenderHost();
+
+        var pending = Press(cut, "k", ctrl: true);
+        provider.WaitForAssertion(() => Assert.Equal(2, provider.FindAll("[data-testid='jump-item']").Count));
+        provider.Find("input[data-testid='jump-query']").Input("verl");
+        provider.Find("input[data-testid='jump-query']").KeyDown(new KeyboardEventArgs { Key = "Enter" });
+        await pending;
+
+        var call = Assert.Single(module.Invocations["jumpToField"]);
+        Assert.Equal("bulk-field-Publisher", call.Arguments[0]);
+    }
+
+    [Fact]
+    public void HelpListsTheBulkEditShortcuts()
+    {
+        Assert.Contains(Shortcuts.All, s => s.Scope == "Massenbearbeitung" && s.Keys.Contains("Strg+S"));
+        Assert.Contains(Shortcuts.All, s => s.Scope == "Massenbearbeitung" && s.Keys == "Strg+K");
+    }
+
     [Fact]
     public async Task SaveDoesNothingForAReadOnlyShare()
     {
