@@ -83,6 +83,10 @@
             {
                 <MudProgressLinear Indeterminate="true" Class="mb-1" data-testid="editor-busy" />
             }
+            @if (Workspace.IsCurrentSaving)
+            {
+                <MudText Typo="Typo.caption" Class="mb-1" data-testid="editor-saving">wird gespeichert …</MudText>
+            }
             @if (Workspace.CurrentReadResult is { } read && read.Status.IsFailure())
             {
                 <MudAlert Severity="Severity.Error" Dense="true" Class="mb-1" data-testid="editor-read-error">@MessageText.HidePath(read.Message, read.Path)</MudAlert>

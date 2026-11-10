@@ -109,12 +109,50 @@ public interface IWorkspace
     /// </summary>
     TaggingContext CreateContext(bool dryRun = false, ConversionConfirmResult? conversion = null);
 
+    /// <summary>True while the file shown in the editor is written by the foreground lane ("wird gespeichert ..."): the form is read-only (plan 15 15.3).</summary>
+    bool IsCurrentSaving => false;
+
+    /// <summary>
+    /// Takes a snapshot of the form for a save through the foreground lane and validates it like <see cref="SaveCurrentAsync"/> (same
+    /// order and details: "no-file", "no-write-formats", "invalid", "unreadable-tags"). The snapshot is also returned with
+    /// "unreadable-tags" (the caller asks and continues with <see cref="SaveSnapshot.Force"/>); nothing is marked or written.
+    /// </summary>
+    SavePreparation PrepareSave(bool force) => throw new NotSupportedException();
+
+    /// <summary>Marks the file of the snapshot as being saved: while it is shown the form is read-only and the form state is kept until <see cref="CompleteSaveAsync"/>.</summary>
+    /// <returns>False if the file is already being saved.</returns>
+    bool BeginSaving(SaveSnapshot snapshot) => throw new NotSupportedException();
+
+    /// <summary>Writes the snapshot (tags, optional rename). Touches no workspace state; callable from the job thread. Never throws except cancellation turned into a Cancelled result.</summary>
+    Task<FileResult> WriteSnapshotAsync(SaveSnapshot snapshot, ConversionConfirmResult? conversion, bool overwriteForeignComment, CancellationToken cancellationToken) => throw new NotSupportedException();
+
+    /// <summary>
+    /// Finishes a save started with <see cref="BeginSaving"/>: on success the file is re-read if it is still shown (a conversion moves it);
+    /// on failure the form state is kept and restored (now, or when the file is selected again) unless <paramref name="keepChangesOnFailure"/> is false
+    /// (the user chose to discard them).
+    /// </summary>
+    Task CompleteSaveAsync(SaveSnapshot snapshot, FileResult result, bool keepChangesOnFailure, CancellationToken cancellationToken) => throw new NotSupportedException();
+
     /// <summary>
     /// The user confirmed replacing an archive comment that is not ComicBookInfo when <see cref="SaveCurrentAsync"/> writes "cbl"
     /// (plan 09 9.3; result Detail "foreign-comment" otherwise). Applies to the saves of the editor only; the UI resets it after the save.
     /// </summary>
     bool OverwriteForeignComment { get => false; set { } }
 }
+
+/// <summary>Form state of one file taken for a background save (plan 15 15.3).</summary>
+/// <param name="Entry">The file (row) the form belongs to.</param>
+/// <param name="Path">Full path of the file.</param>
+/// <param name="Edited">Copy of the form model; kept until the save succeeded so a failed save can restore it.</param>
+/// <param name="Expected">Version at load time for the concurrent-change check; null = skip it.</param>
+/// <param name="Force">The concurrent-change / unreadable-tags checks are skipped ("trotzdem speichern").</param>
+/// <param name="DamagedFormats">Write formats whose existing tag block could not be read (saving would replace it).</param>
+public sealed record SaveSnapshot(FileEntry Entry, string Path, GenericMetadata Edited, FileVersion? Expected, bool Force, IReadOnlyList<string> DamagedFormats);
+
+/// <summary>Result of <see cref="IWorkspace.PrepareSave"/>.</summary>
+/// <param name="Snapshot">The snapshot, null if there is nothing to save (no file / no form).</param>
+/// <param name="Failure">Why the snapshot may not be written (Detail "no-file", "no-write-formats", "invalid", "unreadable-tags"), null = fine.</param>
+public sealed record SavePreparation(SaveSnapshot? Snapshot, FileResult? Failure);
 
 /// <summary>Default <see cref="IWorkspace"/> (module web-explorer-editor). Constructor must not throw (pages render before any use).</summary>
 public sealed class WorkspaceState : IWorkspace, IAsyncDisposable
@@ -130,6 +168,9 @@ public sealed class WorkspaceState : IWorkspace, IAsyncDisposable
     private bool _persistPending;
     private CancellationTokenSource? _loadCts;
     private int _generation;
+    private bool _loading;
+    private readonly HashSet<string> _saving = new(StringComparer.Ordinal);
+    private readonly Dictionary<string, GenericMetadata> _restorable = new(StringComparer.Ordinal);
 
     /// <summary>Creates the workspace.</summary>
     public WorkspaceState(ITaggingService tagging, IMetadataFormatRegistry formats, ISettingsStore settings, IFileAccessPolicy? policy = null, ILogger<WorkspaceState>? logger = null, ITagAndRenameService? tagAndRename = null)
@@ -182,7 +223,31 @@ public sealed class WorkspaceState : IWorkspace, IAsyncDisposable
     public bool IsDirty { get; private set; }
 
     /// <inheritdoc />
-    public bool IsBusy { get; private set; }
+    public bool IsBusy
+    {
+        get
+        {
+            lock (_gate)
+            {
+                return _loading || IsCurrentSavingCore();
+            }
+        }
+    }
+
+    /// <inheritdoc />
+    public bool IsCurrentSaving
+    {
+        get
+        {
+            lock (_gate)
+            {
+                return IsCurrentSavingCore();
+            }
+        }
+    }
+
+    // caller holds _gate
+    private bool IsCurrentSavingCore() => Current is not null && _saving.Contains(Current.Key);
 
     /// <inheritdoc />
     public IReadOnlyList<string> ReadFormats { get; private set; }
@@ -321,6 +386,39 @@ public sealed class WorkspaceState : IWorkspace, IAsyncDisposable
     /// <inheritdoc />
     public async Task<FileResult> SaveCurrentAsync(bool force, ConversionConfirmResult? conversion, CancellationToken cancellationToken)
     {
+        var preparation = PrepareSave(force);
+        if (preparation.Failure is { } rejected)
+        {
+            return rejected;
+        }
+
+        var snapshot = preparation.Snapshot!;
+        if (!await _saveGate.WaitAsync(0, cancellationToken).ConfigureAwait(false))
+        {
+            return FileResult.Fail(snapshot.Path, OperationStatus.Skipped, "Another save is still running") with { Detail = "busy" };
+        }
+
+        try
+        {
+            SetBusy(true);
+            var result = await WriteSnapshotAsync(snapshot, conversion, _overwriteForeignComment, cancellationToken).ConfigureAwait(false);
+            if (result.Status == OperationStatus.Success)
+            {
+                result = await ReapplyAsync(snapshot, result, cancellationToken).ConfigureAwait(false);
+            }
+
+            return result;
+        }
+        finally
+        {
+            SetBusy(false);
+            _saveGate.Release();
+        }
+    }
+
+    /// <inheritdoc />
+    public SavePreparation PrepareSave(bool force)
+    {
         FileEntry? entry;
         GenericMetadata? edited;
         FileVersion? expected;
@@ -336,88 +434,155 @@ public sealed class WorkspaceState : IWorkspace, IAsyncDisposable
         var path = entry is null ? null : PathOf(entry);
         if (entry is null || path is null || edited is null)
         {
-            return FileResult.Fail(path ?? entry?.Name ?? "", OperationStatus.Skipped, "No file is loaded in the editor") with { Detail = "no-file" };
+            return new SavePreparation(null, FileResult.Fail(path ?? entry?.Name ?? "", OperationStatus.Skipped, "No file is loaded in the editor") with { Detail = "no-file" });
         }
 
+        IReadOnlyList<string> damaged = unreadable is { Count: > 0 } ? [.. WriteFormats.Where(unreadable.ContainsKey)] : [];
+        var snapshot = new SaveSnapshot(entry, path, edited, expected, force, damaged);
         if (WriteFormats.Count == 0)
         {
-            return FileResult.Fail(path, OperationStatus.Skipped, "No write tags selected") with { Detail = "no-write-formats" };
+            return new SavePreparation(snapshot, FileResult.Fail(path, OperationStatus.Skipped, "No write tags selected") with { Detail = "no-write-formats" });
         }
 
         var errors = MetadataValidator.Validate(edited).Where(i => i.IsError).ToList();
         if (errors.Count > 0)
         {
-            return FileResult.Fail(path, OperationStatus.Skipped, "Invalid values: " + string.Join("; ", errors.Select(e => e.Message))) with { Detail = "invalid" };
+            return new SavePreparation(snapshot, FileResult.Fail(path, OperationStatus.Skipped, "Invalid values: " + string.Join("; ", errors.Select(e => e.Message))) with { Detail = "invalid" });
         }
 
         // SRC-14: an existing tag block that could not be parsed would be replaced by the form content (data loss) -> confirm first.
-        if (!force && unreadable is { Count: > 0 } && WriteFormats.Where(unreadable.ContainsKey).ToList() is { Count: > 0 } damaged)
+        if (!force && damaged.Count > 0)
         {
-            return FileResult.Fail(path, OperationStatus.Skipped,
-                $"The existing {string.Join(", ", damaged)} tags of '{path}' could not be read; saving would replace them") with { Detail = "unreadable-tags" };
+            return new SavePreparation(snapshot, FileResult.Fail(path, OperationStatus.Skipped,
+                $"The existing {string.Join(", ", damaged)} tags of '{path}' could not be read; saving would replace them") with { Detail = "unreadable-tags" });
         }
 
-        if (!await _saveGate.WaitAsync(0, cancellationToken).ConfigureAwait(false))
+        return new SavePreparation(snapshot, null);
+    }
+
+    /// <inheritdoc />
+    public bool BeginSaving(SaveSnapshot snapshot)
+    {
+        ArgumentNullException.ThrowIfNull(snapshot);
+        lock (_gate)
         {
-            return FileResult.Fail(path, OperationStatus.Skipped, "Another save is still running") with { Detail = "busy" };
+            if (!_saving.Add(snapshot.Entry.Key))
+            {
+                return false;
+            }
         }
 
+        RaiseChanged();
+        return true;
+    }
+
+    /// <inheritdoc />
+    public async Task<FileResult> WriteSnapshotAsync(SaveSnapshot snapshot, ConversionConfirmResult? conversion, bool overwriteForeignComment, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(snapshot);
+        var path = snapshot.Path;
+        var expected = snapshot.Force ? null : snapshot.Expected;
         try
         {
-            SetBusy(true);
-            FileResult result;
+            var context = CreateContext(conversion: conversion) with { OverwriteForeignComment = overwriteForeignComment };
+            var renameOptions = TagAndRenameService.FromSettings(Settings.Current);
+            if (renameOptions.Enabled && ResolveTagAndRename() is { } tagAndRename)
+            {
+                // plan 07 §7.6: tags first (verified), then the rename; both steps are reported, the tag step stays when the rename fails
+                var combined = await tagAndRename.SaveAndRenameAsync(path, snapshot.Edited, context, renameOptions, expected, cancellationToken).ConfigureAwait(false);
+                return combined.ToFileResult();
+            }
+
+            return await Tagging.SaveMetadataAsync(path, snapshot.Edited, context, cancellationToken, expected).ConfigureAwait(false);
+        }
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+        {
+            return FileResult.Fail(path, OperationStatus.Cancelled, "Save cancelled");
+        }
+        catch (Exception ex)
+        {
+            _logger?.LogError(ex, "Saving tags of {Path} failed", path);
+            return FileResult.Fail(path, OperationStatus.WriteFailed, $"Saving '{path}' failed: {ex.Message}");
+        }
+    }
+
+    /// <inheritdoc />
+    public async Task CompleteSaveAsync(SaveSnapshot snapshot, FileResult result, bool keepChangesOnFailure, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(snapshot);
+        ArgumentNullException.ThrowIfNull(result);
+        var key = snapshot.Entry.Key;
+        if (result.Status == OperationStatus.Success)
+        {
+            lock (_gate)
+            {
+                _saving.Remove(key);
+                _restorable.Remove(key);
+            }
+
             try
             {
-                var renameOptions = TagAndRenameService.FromSettings(Settings.Current);
-                if (renameOptions.Enabled && ResolveTagAndRename() is { } tagAndRename)
-                {
-                    // plan 07 §7.6: tags first (verified), then the rename; both steps are reported, the tag step stays when the rename fails
-                    var combined = await tagAndRename.SaveAndRenameAsync(path, edited, CreateContext(conversion: conversion) with { OverwriteForeignComment = _overwriteForeignComment }, renameOptions, expected, cancellationToken).ConfigureAwait(false);
-                    result = combined.ToFileResult();
-                }
-                else
-                {
-                    result = await Tagging.SaveMetadataAsync(path, edited, CreateContext(conversion: conversion) with { OverwriteForeignComment = _overwriteForeignComment }, cancellationToken, expected).ConfigureAwait(false);
-                }
+                await ReapplyAsync(snapshot, result, cancellationToken).ConfigureAwait(false);
             }
-            catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+            finally
             {
-                result = FileResult.Fail(path, OperationStatus.Cancelled, "Save cancelled");
-            }
-            catch (Exception ex)
-            {
-                _logger?.LogError(ex, "Saving tags of {Path} failed", path);
-                result = FileResult.Fail(path, OperationStatus.WriteFailed, $"Saving '{path}' failed: {ex.Message}");
+                RaiseChanged();
             }
 
-            if (result.Status != OperationStatus.Success)
-            {
-                return result;
-            }
+            return;
+        }
 
-            var target = entry;
-            if (!string.IsNullOrEmpty(result.NewPath) && !string.Equals(result.NewPath, path, StringComparison.Ordinal))
+        lock (_gate)
+        {
+            _saving.Remove(key);
+            if (!keepChangesOnFailure || (Current is not null && Current.Key == key))
             {
-                target = MoveCurrentTo(entry, result.NewPath);
+                // still shown: the form simply becomes editable again with the kept changes (the baseline was never replaced)
+                _restorable.Remove(key);
             }
-
-            var reread = await ReadAsync(target, cancellationToken).ConfigureAwait(false);
-            if (reread is { } read)
+            else
             {
-                Apply(target, read.Result, read.Version, generation: null);
-                if (read.Result.Status.IsFailure())
-                {
-                    result = result with { Warnings = [.. result.Warnings, "Read Failed: " + (read.Result.Message ?? "unknown error")] };
-                }
+                // another file is shown: the changes come back when the file is selected again
+                _restorable[key] = snapshot.Edited.Clone();
             }
+        }
 
+        RaiseChanged();
+    }
+
+    // Re-reads the saved file when it is still shown (a conversion/rename moved it); a file that is no longer shown is left alone.
+    private async Task<FileResult> ReapplyAsync(SaveSnapshot snapshot, FileResult result, CancellationToken cancellationToken)
+    {
+        var entry = snapshot.Entry;
+        var path = snapshot.Path;
+        var target = entry;
+        if (!string.IsNullOrEmpty(result.NewPath) && !string.Equals(result.NewPath, path, StringComparison.Ordinal))
+        {
+            target = MoveCurrentTo(entry, result.NewPath);
+        }
+
+        bool shown;
+        lock (_gate)
+        {
+            shown = Current is not null && Current.Key == target.Key;
+        }
+
+        if (!shown)
+        {
             return result;
         }
-        finally
+
+        var reread = await ReadAsync(target, cancellationToken).ConfigureAwait(false);
+        if (reread is { } read)
         {
-            SetBusy(false);
-            _saveGate.Release();
+            Apply(target, read.Result, read.Version, generation: null);
+            if (read.Result.Status.IsFailure())
+            {
+                result = result with { Warnings = [.. result.Warnings, "Read Failed: " + (read.Result.Message ?? "unknown error")] };
+            }
         }
+
+        return result;
     }
 
     /// <inheritdoc />
@@ -629,14 +794,14 @@ public sealed class WorkspaceState : IWorkspace, IAsyncDisposable
         LoadedVersion = null;
         EditedMetadata = null;
         IsDirty = false;
-        IsBusy = false;
+        _loading = false;
     }
 
     private void SetBusy(bool busy)
     {
         lock (_gate)
         {
-            IsBusy = busy;
+            _loading = busy;
         }
 
         RaiseChanged();
@@ -678,7 +843,7 @@ public sealed class WorkspaceState : IWorkspace, IAsyncDisposable
             cts = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
             _loadCts = cts;
             generation = ++_generation;
-            IsBusy = true;
+            _loading = true;
         }
 
         RaiseChanged();
@@ -696,7 +861,7 @@ public sealed class WorkspaceState : IWorkspace, IAsyncDisposable
             {
                 if (generation == _generation)
                 {
-                    IsBusy = false;
+                    _loading = false;
                 }
             }
 
@@ -744,6 +909,12 @@ public sealed class WorkspaceState : IWorkspace, IAsyncDisposable
             EditedMetadata = result.Metadata.Clone();
             LoadedVersion = version;
             IsDirty = false;
+            if (_restorable.Remove(entry.Key, out var kept) && !result.Status.IsFailure())
+            {
+                // a background save of this file failed while another file was shown: the changes come back (plan 15 15.3)
+                EditedMetadata = kept;
+                IsDirty = !kept.ValueEquals(LoadedMetadata);
+            }
         }
     }
 

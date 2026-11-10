@@ -14,8 +14,9 @@ using NSubstitute.ExceptionExtensions;
 namespace ComicBaeqqer.Web.Tests.Explorer;
 
 /// <summary>Save flow, dirty guard, save-and-next and tag removal (spec 08 §1.7, §1.14, §2.2, GM-01, GM-02, plan 01/02).</summary>
-public sealed class EditorActionsTests : EditorWorkspaceTestBase
+public sealed class EditorActionsTests : EditorWorkspaceTestBase, IAsyncDisposable
 {
+    private readonly JobService _jobs = new(Substitute.For<ComicBaeqqer.Tagging.Projects.IProjectStore>(), Substitute.For<IFileAccessPolicy>(), TimeProvider.System, Microsoft.Extensions.Logging.Abstractions.NullLogger<JobService>.Instance);
     private readonly IUiDialogService _ui = Substitute.For<IUiDialogService>();
     private readonly IDialogLauncher _dialogs = Substitute.For<IDialogLauncher>();
     private readonly WorkspaceActions _actions;
@@ -25,10 +26,17 @@ public sealed class EditorActionsTests : EditorWorkspaceTestBase
         var services = new ServiceCollection();
         services.AddSingleton(Settings);
         services.AddSingleton(Tagging);
-        _actions = new WorkspaceActions(Workspace, Substitute.For<IJobService>(), _dialogs, _ui, services.BuildServiceProvider());
+        _jobs.StartAsync(CancellationToken.None).GetAwaiter().GetResult();
+        _actions = new WorkspaceActions(Workspace, _jobs, _dialogs, _ui, services.BuildServiceProvider());
         Settings.Current.General.PromptOnSave = false;
         _ui.AskSaveDiscardCancelAsync(default!, default!).ReturnsForAnyArgs(Task.FromResult(DirtyDecision.Cancel));
         _ui.ConfirmAsync(default!, default!).ReturnsForAnyArgs(Task.FromResult(true));
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        await _jobs.StopAsync(CancellationToken.None);
+        _jobs.Dispose();
     }
 
     private async Task<FileEntry> DirtyFileAsync(string name = "a.cbz")
@@ -360,9 +368,72 @@ public sealed class EditorActionsTests : EditorWorkspaceTestBase
         SaveReturns(FileResult.Ok(a.FullPath!));
 
         await _actions.SaveAndNextAsync();
+        await _actions.BackgroundSaveCompletion;
 
         Assert.Equal("b.cbz", Workspace.Current!.Name);
         Assert.False(Workspace.IsDirty);
+        await Tagging.Received(1).SaveMetadataAsync(a.FullPath!, Arg.Any<GenericMetadata>(), Arg.Any<TaggingContext>(), Arg.Any<CancellationToken>(), Arg.Any<FileVersion?>());
+        _ui.Received().Notify(Arg.Is<string>(t => t.StartsWith("Gespeichert: a.cbz")), NotificationLevel.Success);
+    }
+
+    [Fact]
+    public async Task SaveAndNextMovesOnWithoutWaitingForTheWrite_J2()
+    {
+        var a = Entry("a.cbz");
+        var b = Entry("b.cbz");
+        SetOf(a, b);
+        await Workspace.SetSelectionAsync([a], Ct);
+        Edit(m => m.Series = "x");
+        var write = new TaskCompletionSource<FileResult>();
+        var started = new TaskCompletionSource();
+        Tagging.SaveMetadataAsync(Arg.Any<string>(), Arg.Any<GenericMetadata>(), Arg.Any<TaggingContext>(), Arg.Any<CancellationToken>(), Arg.Any<FileVersion?>())
+            .Returns(_ =>
+            {
+                started.TrySetResult();
+                return write.Task;
+            });
+
+        await _actions.SaveAndNextAsync().WaitAsync(TimeSpan.FromSeconds(10), Ct);
+
+        Assert.Equal("b.cbz", Workspace.Current!.Name); // moved on although the write is still running
+        await started.Task.WaitAsync(TimeSpan.FromSeconds(10), Ct);
+        Assert.False(_actions.BackgroundSaveCompletion.IsCompleted);
+        _ui.DidNotReceive().Notify(Arg.Is<string>(t => t.StartsWith("Gespeichert")), Arg.Any<NotificationLevel>());
+
+        write.SetResult(FileResult.Ok(a.FullPath!));
+        await _actions.BackgroundSaveCompletion.WaitAsync(TimeSpan.FromSeconds(10), Ct);
+        _ui.Received().Notify(Arg.Is<string>(t => t.StartsWith("Gespeichert: a.cbz")), NotificationLevel.Success);
+        Assert.Equal("b.cbz", Workspace.Current!.Name);
+    }
+
+    [Fact]
+    public async Task TheSavedFileIsReadOnlyAndShowsSavingUntilTheWriteIsDone_J2()
+    {
+        var entry = await DirtyFileAsync();
+        var write = new TaskCompletionSource<FileResult>();
+        var started = new TaskCompletionSource();
+        Tagging.SaveMetadataAsync(Arg.Any<string>(), Arg.Any<GenericMetadata>(), Arg.Any<TaggingContext>(), Arg.Any<CancellationToken>(), Arg.Any<FileVersion?>())
+            .Returns(_ =>
+            {
+                started.TrySetResult();
+                return write.Task;
+            });
+
+        var save = _actions.SaveAsync();
+        await started.Task.WaitAsync(TimeSpan.FromSeconds(10), Ct);
+
+        Assert.True(Workspace.IsCurrentSaving);
+        Assert.True(Workspace.IsBusy);
+        Edit(m => m.Series = "ignored"); // the form is read-only
+        Assert.Equal("Edited", Workspace.EditedMetadata!.Series);
+        Assert.True(await _actions.ConfirmLeaveCurrentAsync()); // being saved is not "unsaved changes"
+        await _ui.DidNotReceiveWithAnyArgs().AskSaveDiscardCancelAsync(default!, default!);
+
+        write.SetResult(FileResult.Ok(entry.FullPath!));
+        await save.WaitAsync(TimeSpan.FromSeconds(10), Ct);
+        Assert.False(Workspace.IsCurrentSaving);
+        Assert.False(Workspace.IsBusy);
+        Assert.False(Workspace.IsDirty); // reloaded
     }
 
     [Fact]
@@ -374,13 +445,31 @@ public sealed class EditorActionsTests : EditorWorkspaceTestBase
         SaveReturns(FileResult.Ok(a.FullPath!));
 
         await _actions.SaveAndNextAsync();
+        await _actions.BackgroundSaveCompletion;
 
         Assert.Equal("a.cbz", Workspace.Current!.Name);
         _ui.Received().Notify(Arg.Is<string>(s => s.Contains("letzte")), NotificationLevel.Info);
     }
 
     [Fact]
-    public async Task SaveAndNextDoesNotMoveOnAfterAFailedSave()
+    public async Task AFailedPlainSaveKeepsTheFormChanges_J2()
+    {
+        var a = Entry("a.cbz");
+        SetOf(a);
+        await Workspace.SetSelectionAsync([a], Ct);
+        Edit(m => m.Series = "x");
+        SaveReturns(FileResult.Fail(a.FullPath!, OperationStatus.WriteFailed, "no"));
+
+        Assert.False(await _actions.SaveCoreAsync(askConfirmation: false));
+
+        Assert.False(Workspace.IsCurrentSaving);
+        Assert.True(Workspace.IsDirty);
+        Assert.Equal("x", Workspace.EditedMetadata!.Series);
+        await _ui.Received(1).ShowErrorAsync("Speichern fehlgeschlagen", Arg.Is<string>(m => m.Contains("a.cbz")), Arg.Any<string?>());
+    }
+
+    [Fact]
+    public async Task AFailedSaveAndNextRestoresTheChangesWhenTheFileIsSelectedAgain_J2()
     {
         var a = Entry("a.cbz");
         var b = Entry("b.cbz");
@@ -390,9 +479,13 @@ public sealed class EditorActionsTests : EditorWorkspaceTestBase
         SaveReturns(FileResult.Fail(a.FullPath!, OperationStatus.WriteFailed, "no"));
 
         await _actions.SaveAndNextAsync();
+        await _actions.BackgroundSaveCompletion;
 
-        Assert.Equal("a.cbz", Workspace.Current!.Name);
+        Assert.Equal("b.cbz", Workspace.Current!.Name); // moved on at once
+        await _ui.Received(1).ShowErrorAsync("Speichern fehlgeschlagen", Arg.Is<string>(m => m.Contains("a.cbz")), Arg.Any<string?>());
+        await Workspace.SetSelectionAsync([a], Ct);
         Assert.True(Workspace.IsDirty);
+        Assert.Equal("x", Workspace.EditedMetadata!.Series);
     }
 
     // ---- delete tags --------------------------------------------------------------------------------------------------
