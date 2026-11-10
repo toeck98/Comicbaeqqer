@@ -20,8 +20,7 @@ Die Einzelheiten je Paket stehen in `docs/PROGRESS.md`. Sortiert nach Wichtigkei
 5. **Bildentfernungs-Jobs** (Bildbereinigung) lassen sich nur pro Datei, nicht als ganzer Job zurücknehmen.
 6. **Ganze-Version-Wiederherstellung mit „erzwingen“** kann nach Seitenoperationen eine veraltete Seitenliste zurückbringen.
 7. **Index:** Einträge fehlender Dateien bleiben im Metadaten-Index stehen (kein automatisches Aufräumen).
-8. **Nicht dauerhaft gespeichert** (weil `AppSettings` eingefroren war): Cover-Option im Auto-Tag, Einstellungen der
-   Bildbereinigung (Automatisch entfernen, Mindestwerte), gemerkte Auswahl des Cover-Vergleichs (nur im Speicher).
+8. **Erledigt (Plan 15 V1):** Cover-Optionen des Auto-Tags, Einstellungen der Bildbereinigung (Automatisch entfernen, Mindestwerte) und die gemerkte Auswahl des Cover-Vergleichs liegen jetzt in `AppSettings` (`AutoTag`, `ImageCleanup`, `CoverCompare`); alte `settings.json` ohne diese Felder lädt mit Standardwerten.
 9. **Cover-Vergleich** ist im Dialog „Ausgabe auswählen“ nicht eingebunden (dort fehlt der Dateipfad im Auftrag).
 10. **Lücken-Report:** Bereich „Projekt“ fehlt (nur alle / Ordner / Volume-ID).
 11. **Tastaturkürzel** sind im Massenbearbeitungsmodus nicht verdrahtet.
@@ -41,9 +40,7 @@ Die Einzelheiten je Paket stehen in `docs/PROGRESS.md`. Sortiert nach Wichtigkei
     Änderungsprotokoll las das Archiv ohne Pfadsperre, während eine andere Sitzung es austauschte, und wandte das alte
     Inhaltsverzeichnis auf die neue Datei an („size mismatch“). `ZipArchiver` liest das Verzeichnis jetzt bei Fehlern
     neu ein und prüft den Dateistempel am geöffneten Handle. 30 Volllauf-Läufe und 480 belastete Läufe ohne Fehler.
-16. **Eingefrorene Dateien** (Verträge, `AppSettings`, `BatchKind` u. a.) haben mehrere Erweiterungen erzwungen, die als
-    Notizen unter `docs/contract-changes/` liegen. Bei Gelegenheit in die Verträge übernehmen und die Dateien freigeben.
-17. **Startindex:** Das Autopilot-Skript liegt nur unter `~/.claude/...`; für spätere Arbeit nicht mehr nötig.
+16. **Erledigt (Plan 15 V1):** Die Notizen unter `docs/contract-changes/` sind in die Verträge übernommen (DI-Registrierung von `HistoryRestoreService` und `ITagAndRenameService`, Einstellungen), die Freeze-Regeln sind aufgehoben.
 
 ## Neu seit Plan 8–10 (Stand 17.10.2026)
 

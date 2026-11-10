@@ -145,21 +145,6 @@ public sealed class TagAndRenameService(
 
     private readonly ILogger _logger = logger ?? NullLogger<TagAndRenameService>.Instance;
 
-    /// <summary>Creates the service from the container (not registered in the frozen DI file).</summary>
-    public static TagAndRenameService Create(IServiceProvider services)
-    {
-        ArgumentNullException.ThrowIfNull(services);
-        return new TagAndRenameService(
-            (ITaggingService)services.GetService(typeof(ITaggingService))!,
-            (IFileRenamer)services.GetService(typeof(IFileRenamer))!,
-            (IComicArchiveFactory)services.GetService(typeof(IComicArchiveFactory))!,
-            (ISafeFileOperations)services.GetService(typeof(ISafeFileOperations))!,
-            (IPathLockProvider)services.GetService(typeof(IPathLockProvider))!,
-            (IFileEventBus)services.GetService(typeof(IFileEventBus))!,
-            (IFileAccessPolicy)services.GetService(typeof(IFileAccessPolicy))!,
-            services.GetService(typeof(ILogger<TagAndRenameService>)) as ILogger<TagAndRenameService>);
-    }
-
     /// <summary>Rename-after-tagging options from the settings (switch + optional own template).</summary>
     public static TagRenameOptions FromSettings(AppSettings settings)
     {

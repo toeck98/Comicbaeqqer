@@ -491,12 +491,14 @@ Bitte die Optionen wählen und mit „Starten“ den Auto-Tag beginnen.</MudText
         _rateLimit = null;
     }
 
-    private void Start()
+    private async Task Start()
     {
         if (!CanStart)
         {
             return;
         }
+
+        await SaveCoverOptionsAsync();
 
         var (ids, _) = VolumeInput.ParseList(_volumeText, ComicVineIdKind.Volume);
         var perFolder = new Dictionary<string, IReadOnlyList<ComicVineId>>(StringComparer.Ordinal);
@@ -532,6 +534,28 @@ Bitte die Optionen wählen und mit „Starten“ den Auto-Tag beginnen.</MudText
         };
         var options = AutoTagOptionsBuilder.Build(SettingsStore.Current, values);
         MudDialog.Close(DialogResult.Ok(new AutoTagStartResult(options, _remember && _scope == IdentificationScope.FixedVolumes && RememberLabel is not null, _rememberTemplate && RememberLabel is not null, _moveToLibrary && _libraryConfigured, _moveToLibrary && _libraryConfigured && Request.HasGeneralFiles ? _generalChoice : "", _sortIntoFolders)));
+    }
+
+    /// <summary>Stores the cover options of the run as the new defaults (plan 15 15.7 item 8); a failure only costs the persistence.</summary>
+    private async Task SaveCoverOptionsAsync()
+    {
+        var current = SettingsStore.Current;
+        if (current.AutoTag.RequireCoverConfirmation == !_numberSuffices && current.AutoTag.CompareAllCoversWhenNoNumber == _compareAll)
+        {
+            return;
+        }
+
+        try
+        {
+            var copy = current.Clone();
+            copy.AutoTag.RequireCoverConfirmation = !_numberSuffices;
+            copy.AutoTag.CompareAllCoversWhenNoNumber = _compareAll;
+            await SettingsStore.SaveAsync(copy, CancellationToken.None);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            Logger.LogWarning(ex, "Could not store the auto-tag cover options");
+        }
     }
 
     private void Cancel() => MudDialog.Cancel();

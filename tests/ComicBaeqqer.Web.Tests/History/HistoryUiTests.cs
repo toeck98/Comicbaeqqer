@@ -67,6 +67,7 @@ public sealed class HistoryUiTests : HistoryHostBase
         }
 
         _ctx.Services.AddSingleton(Archives);
+        _ctx.Services.AddSingleton(Service);
         _ctx.Services.AddSingleton(Factory.Services.GetRequiredService<IMetadataFormatRegistry>());
         _ctx.Services.AddSingleton(Factory.Services.GetRequiredService<IFileAccessPolicy>());
         _ctx.Services.AddSingleton(_workspace);

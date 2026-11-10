@@ -11,6 +11,7 @@
 @inject IImageHasher Hasher
 @inject IImageCache ImageCache
 @inject IThumbnailService Thumbnails
+@inject IServiceProvider Services
 
 <div class="cb-cover-compare" data-testid="cover-compare" tabindex="0" @onkeydown="OnKeyDown" @onkeydown:preventDefault="@_preventKey" style="outline:none;">
     <div class="d-flex align-center flex-wrap" style="gap:8px;">
@@ -214,6 +215,16 @@
     };
 
     /// <inheritdoc />
+    protected override void OnInitialized()
+    {
+        // remembered cover choices survive restarts (plan 15 15.7 item 8); without a settings store the memory stays process-local
+        if (Services.GetService(typeof(ISettingsStore)) is ISettingsStore store)
+        {
+            CoverChoiceMemory.Seed(store.Current.CoverCompare?.Choices ?? []);
+        }
+    }
+
+    /// <inheritdoc />
     protected override async Task OnParametersSetAsync()
     {
         var next = (Urls ?? []).Where(u => !string.IsNullOrWhiteSpace(u)).Select(u => u!).ToList();
@@ -316,8 +327,31 @@
 
         _selected = index;
         CoverChoiceMemory.Remember(FilePath, CandidateKey, index);
+        await PersistChoicesAsync();
         await OnCoverChosen.InvokeAsync(index);
         await ReportAsync();
+    }
+
+    private async Task PersistChoicesAsync()
+    {
+        if (Services.GetService(typeof(ISettingsStore)) is not ISettingsStore store)
+        {
+            return;
+        }
+
+        try
+        {
+            var copy = store.Current.Clone();
+            copy.CoverCompare.Choices = CoverChoiceMemory.Snapshot();
+            await store.SaveAsync(copy, CancellationToken.None);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            if (Services.GetService(typeof(ILoggerFactory)) is ILoggerFactory factory)
+            {
+                factory.CreateLogger<CoverCompare>().LogWarning(ex, "Could not store the cover choice");
+            }
+        }
     }
 
     private string ThumbTitle(int index, CoverPairScore? score) =>

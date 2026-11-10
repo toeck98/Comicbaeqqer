@@ -59,7 +59,7 @@ public sealed partial class WorkspaceActions
             var tagged = await run(paths, progress, ct).ConfigureAwait(false);
             try
             {
-                var service = TagAndRenameService.Create(Services);
+                var service = Services.GetRequiredService<ITagAndRenameService>();
                 var renamed = await TagRenameBatch.RenameWrittenAsync(service, tagged, context, options, ct).ConfigureAwait(false);
                 if (renamed.RenameProblems > 0)
                 {

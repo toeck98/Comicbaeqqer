@@ -11,7 +11,7 @@ using Microsoft.Extensions.DependencyInjection.Extensions;
 
 namespace ComicBaeqqer.Online.DependencyInjection;
 
-/// <summary>DI registration of ComicBaeqqer.Online. FROZEN shared file (owned by nobody).</summary>
+/// <summary>DI registration of ComicBaeqqer.Online. Shared file (the freeze was lifted with plan 15).</summary>
 public static class OnlineServiceCollectionExtensions
 {
     /// <summary>Registers metadata sources, cache, rate limiters, image cache and the maintenance service. Requires AddComicBaeqqerCore.</summary>

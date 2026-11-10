@@ -14,9 +14,7 @@ using Microsoft.Extensions.Options;
 namespace ComicBaeqqer.Core.DependencyInjection;
 
 /// <summary>
-/// DI registration of ComicBaeqqer.Core. FROZEN shared file (owned by nobody): implementers fill the registered classes,
-/// they do not change registrations. Need a new service? Use an internal helper inside your own class, or request a change
-/// in docs/contract-changes/&lt;module&gt;.md.
+/// DI registration of ComicBaeqqer.Core. Shared file (the freeze was lifted with plan 15): register new services here.
 /// </summary>
 public static class CoreServiceCollectionExtensions
 {

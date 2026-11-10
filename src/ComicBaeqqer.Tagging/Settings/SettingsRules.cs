@@ -24,6 +24,8 @@ internal static class SettingsRules
         ["Explorer.RecursiveMaxResults"] = (1, 10_000_000),
         ["Explorer.IndexParallelism"] = (1, 64),
         ["Explorer.ThumbnailCacheMaxMb"] = (0, 1_000_000),
+        ["ImageCleanup.MinimumPages"] = (1, 999),
+        ["ImageCleanup.MinArchives"] = (2, 999),
         ["BulkEdit.UndoRetentionDays"] = (0, 36_500),
         ["BulkEdit.UndoMaxSizeMb"] = (0, 1_000_000),
         ["Sources.ComicVine.MaxRateLimitWaitSeconds"] = (0, 86_400),
@@ -88,6 +90,11 @@ internal static class SettingsRules
                 property.SetValue(owner, Convert.ChangeType(clamped, property.PropertyType, System.Globalization.CultureInfo.InvariantCulture));
             }
         }
+
+        // tolerant loading: groups missing from an old settings.json keep their defaults, an explicit null gets them too
+        settings.ImageCleanup ??= new ImageCleanupSettings();
+        settings.CoverCompare ??= new CoverCompareSettings();
+        settings.CoverCompare.Choices = [.. (settings.CoverCompare.Choices ?? []).Where(c => c is not null && !string.IsNullOrEmpty(c.Key) && c.Index >= 0).TakeLast(CoverCompareSettings.MaxChoices)];
 
         var filename = settings.FilenameParsing;
         if (filename.ProtofoliusIssueNumberScheme)

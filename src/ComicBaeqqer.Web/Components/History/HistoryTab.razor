@@ -4,6 +4,7 @@
 @implements IDisposable
 @inject IWorkspace Workspace
 @inject IServiceProvider Services
+@inject HistoryRestoreService RestoreService
 @inject IUiDialogService Ui
 
 <div class="cb-history" data-testid="history-tab">
@@ -249,7 +250,7 @@
     {
         try
         {
-            var result = await HistoryRestoreService.Create(Services).RestoreTrashAsync(blob, CancellationToken.None);
+            var result = await RestoreService.RestoreTrashAsync(blob, CancellationToken.None);
             if (result.Status == OperationStatus.Success)
             {
                 Ui.Notify(result.Message ?? "Wiederhergestellt.", NotificationLevel.Success);

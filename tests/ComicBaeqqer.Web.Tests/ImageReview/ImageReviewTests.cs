@@ -474,6 +474,39 @@ public sealed class ImageCleanupPageTests : ImageReviewTestBase
     private static CleanupResult Result(params CleanupFileResult[] files) => new(Guid.NewGuid(), files, false);
 
     [Fact]
+    public async Task ChangedValuesAreStoredAndLoadedAgain()
+    {
+        var store = Services.GetRequiredService<ComicBaeqqer.Tagging.Settings.ISettingsStore>();
+        ComicBaeqqer.Tagging.Settings.AppSettings? saved = null;
+        store.SaveAsync(Arg.Do<ComicBaeqqer.Tagging.Settings.AppSettings>(s => saved = s), Arg.Any<CancellationToken>())
+            .Returns(new ComicBaeqqer.Tagging.Settings.SettingsValidationResult(new Dictionary<string, string>()));
+        var page = Open();
+
+        page.Find("[data-testid='auto-remove']").Change(false);
+        page.Find("[data-testid='min-pages']").Change("6");
+        page.Find("[data-testid='min-archives']").Change("4");
+
+        await Eventually(() =>
+        {
+            Assert.NotNull(saved);
+            Assert.False(saved.ImageCleanup.AutoRemove);
+            Assert.Equal(6, saved.ImageCleanup.MinimumPages);
+            Assert.Equal(4, saved.ImageCleanup.MinArchives);
+        });
+
+        // a fresh page starts with the stored values
+        var settings = new ComicBaeqqer.Tagging.Settings.AppSettings();
+        settings.ImageCleanup.AutoRemove = false;
+        settings.ImageCleanup.MinimumPages = 8;
+        settings.ImageCleanup.MinArchives = 6;
+        store.Current.Returns(settings);
+        var again = Track(Render<ImageCleanupPage>());
+        Assert.False(again.Find("[data-testid='auto-remove']").HasAttribute("checked"));
+        Assert.Equal("8", again.Find("[data-testid='min-pages']").GetAttribute("value"));
+        Assert.Equal("6", again.Find("[data-testid='min-archives']").GetAttribute("value"));
+    }
+
+    [Fact]
     public void AutomaticRemovalIsOnByDefaultAndOffShowsAHint()
     {
         var page = Open();

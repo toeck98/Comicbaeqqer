@@ -75,7 +75,7 @@ public sealed record RestoreOutcome(IReadOnlyList<FileResult> Results)
 /// <summary>
 /// Restores files from the change log (plan 07 7.1, E2): whole versions (stored original tag files), selected single fields (also for
 /// many files at once), trash items. Every restore is itself a logged change (<see cref="ChangeAction.Restore"/>). Files that were moved
-/// or renamed are found through the path history. Created through <see cref="Create"/> (no DI registration needed).
+/// or renamed are found through the path history. Registered as a singleton in the web DI extensions.
 /// </summary>
 public sealed class HistoryRestoreService
 {
@@ -94,14 +94,6 @@ public sealed class HistoryRestoreService
         _formats = formats;
         _policy = policy;
     }
-
-    /// <summary>Resolves the service from the container (it is not registered itself; see docs/contract-changes/web-explorer-editor.md).</summary>
-    public static HistoryRestoreService Create(IServiceProvider services) =>
-        new(
-            (IChangeLog)services.GetService(typeof(IChangeLog))!,
-            (IComicArchiveFactory)services.GetService(typeof(IComicArchiveFactory))!,
-            (IMetadataFormatRegistry)services.GetService(typeof(IMetadataFormatRegistry))!,
-            (IFileAccessPolicy)services.GetService(typeof(IFileAccessPolicy))!);
 
     /// <summary>Label of a field name for the UI.</summary>
     public static string LabelOf(string field) =>

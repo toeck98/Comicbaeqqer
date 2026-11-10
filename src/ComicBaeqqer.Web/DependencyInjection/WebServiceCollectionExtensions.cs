@@ -27,6 +27,7 @@ public static class WebServiceCollectionExtensions
         services.AddHostedService(sp => sp.GetRequiredService<JobService>());
         services.AddHostedService<MaintenanceService>();
 
+        services.TryAddSingleton<HistoryRestoreService>();
         services.TryAddSingleton<IFileBrowserService, FileBrowserService>();
         services.TryAddSingleton<IImageUrlBuilder, ImageUrlBuilder>();
 

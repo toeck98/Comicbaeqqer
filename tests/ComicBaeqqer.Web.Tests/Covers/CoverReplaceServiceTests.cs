@@ -304,7 +304,7 @@ public sealed class CoverReplaceServiceTests : HistoryHostBase
         var entry = (await EntriesAsync(path)).Last();
         var blob = Assert.Single(await Log.GetBlobsAsync(entry.Id, Ct), b => b.Kind == ChangeBlobKind.TrashImage);
 
-        var restore = await ComicBaeqqer.Web.Services.HistoryRestoreService.Create(Factory.Services).RestoreTrashAsync(blob, Ct);
+        var restore = await Factory.Services.GetRequiredService<ComicBaeqqer.Web.Services.HistoryRestoreService>().RestoreTrashAsync(blob, Ct);
 
         Assert.Equal(OperationStatus.Success, restore.Status);
         Assert.Equal(old, File.ReadAllBytes(restore.NewPath!));

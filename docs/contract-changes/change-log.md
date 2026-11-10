@@ -2,7 +2,7 @@
 
 ## DI-Registrierung des Änderungsprotokolls
 
-* Status: umgesetzt (E1)
+* Status: umgesetzt (E1; Freigabe der Dateien mit Plan 15 V1 aufgehoben)
 * Datei/Typ: `src/ComicBaeqqer.Tagging/DependencyInjection/TaggingServiceCollectionExtensions.cs`, `AddComicBaeqqerTagging`
 * Änderung: eine Zeile `services.AddComicBaeqqerChangeLog();` (plus `using ComicBaeqqer.Tagging.History;`). Die Registrierung selbst
   (IChangeLog, Aktivator als Hosted Service, Decorator um `IArchiveConverter`) liegt im modul-eigenen Helper
@@ -11,6 +11,8 @@
 * Betroffene Module: alle (nur Registrierung).
 
 ## Nicht-brechende Erweiterungen fremder Dateien (additiv, siehe SCOPE von E1)
+
+* Status: umgesetzt (E1; alle Erweiterungen sind im Code, Stand Plan 15 V1 geprüft: keine Übergangslösung mehr offen)
 
 * `AppSettings.History` (`HistorySettings`: MaxLogSizeMb 5120, MaxTrashSizeMb 10240, KeepTrash true, DeleteOldEntries false, MaxAgeDays 365).
 * `TaggingService`, `RenameOperation`, `BulkEditService`: ein optionaler letzter Konstruktorparameter `IChangeLog? changeLog = null`

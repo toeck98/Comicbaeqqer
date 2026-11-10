@@ -2,6 +2,8 @@
 
 Additive Aenderungen, keine bestehende Signatur wurde veraendert.
 
+* Status: umgesetzt (E10); der DI-Teil (`TagAndRenameService.Create(IServiceProvider)`) ist mit bd6fe5a sauber umgesetzt: `ITagAndRenameService` ist in `AddComicBaeqqerTagging` registriert, `Create` entfernt. `WorkspaceState` bekommt nur noch den optionalen Konstruktorparameter `ITagAndRenameService? tagAndRename` (der `IServiceProvider`-Parameter entfiel), `WorkspaceActions` und `TagRenamePreviewDialog` lösen den Dienst über DI auf.
+
 * Neu `Tagging/Services/TagAndRenameService.cs`: `ITagAndRenameService` (Preview, SaveAndRename, AutoTagAndRename, RenameAfterTags),
   `TagRenameBatch.RenameWrittenAsync` (zweiter Schritt fuer Auto-Tag und Massenbearbeitung). Nicht in der eingefrorenen DI-Datei
   registriert; erzeugt ueber `TagAndRenameService.Create(IServiceProvider)` (wie `HistoryRestoreService`).
