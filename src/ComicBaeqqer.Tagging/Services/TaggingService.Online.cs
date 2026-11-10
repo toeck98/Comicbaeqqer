@@ -176,6 +176,8 @@ public sealed partial class TaggingService
         {
             // Plan 09 section 9.2: the addition of an earlier run must not disturb the search ("Spider-Man (DE)" -> "Spider-Man").
             var stripped = SeriesNameTemplate.StripAny([seriesTemplate, .. options.SeriesNameStripTemplates, settings.AutoTag.SeriesNameTemplate], terms.Series);
+            // Plan 15 15.5: the format suffixes of the library filing ("(TPB)", "(One-Shot)", "(Annual)", "(Digital)") are removed as well.
+            stripped = Library.FormatSuffix.Strip(stripped, settings.Library);
             if (!string.Equals(stripped, terms.Series, StringComparison.Ordinal))
             {
                 log($"Searching for series '{stripped}' (addition removed from '{terms.Series}')");

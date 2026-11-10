@@ -136,13 +136,17 @@ Bitte die Optionen wählen und mit „Starten“ den Auto-Tag beginnen.</MudText
             <label class="d-flex align-center" title="Der Serien-Suchbegriff gilt für alle ausgewählten Archive. Alle Archive sollten zur selben Serie gehören."><input type="checkbox" checked="@_specifySearch" @onchange="e => _specifySearch = e.Value is true" data-testid="opt-specify" /> &nbsp;Seriensuche für alle festlegen:</label>
             <input type="text" style="flex:1;padding:4px;" disabled="@(!_specifySearch)" value="@_searchString" @oninput="e => _searchString = e.Value?.ToString() ?? string.Empty" aria-label="Seriensuche" data-testid="opt-search-string" />
         </div>
-        <div class="d-flex align-center mt-2" style="gap:8px;" title="Text ohne Klammern wird angehängt (z. B. ' (DE)'), sonst Vorlage mit {series}, z. B. '{series} [{publisher}]'. Leer lässt den Namen von Comic Vine unverändert.">
+        <div class="d-flex align-center mt-2" style="gap:8px;" title="Text ohne geschweifte Klammern wird angehängt (z. B. ' (DE)' oder '(Digital)'; runde und eckige Klammern gehören zum Text), sonst Vorlage mit {series}, z. B. '{series} [{publisher}]'. Leer lässt den Namen von Comic Vine unverändert.">
             <span>Seriennamen-Zusatz:</span>
             <input type="text" style="flex:1;padding:4px;border:1px solid var(--mud-palette-lines-inputs, #888);border-radius:4px;" value="@_seriesTemplate" @oninput="e => _seriesTemplate = e.Value?.ToString() ?? string.Empty" aria-label="Seriennamen-Zusatz" data-testid="opt-series-template" />
         </div>
         @if (SeriesTemplateError is { } templateError)
         {
             <MudText Color="Color.Error" Typo="Typo.caption" data-testid="series-template-invalid">Ungültige Vorlage: @templateError</MudText>
+        }
+        else if (SeriesNameTemplate.IsShortForm(_seriesTemplate))
+        {
+            <MudText Typo="Typo.caption" data-testid="series-template-short">Wird als Zusatz angehängt: „@SeriesNameTemplate.Apply(_seriesTemplate, "Serienname", new ComicBaeqqer.Core.Metadata.GenericMetadata(), null)“</MudText>
         }
         @if (RememberLabel is not null)
         {

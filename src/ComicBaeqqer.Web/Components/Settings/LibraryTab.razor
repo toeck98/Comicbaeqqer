@@ -2,6 +2,7 @@
 @* Settings tab "Ablage" (module web-dialogs-projects; docs/plans/09-ablage-serienzusatz-formate.md section 9.1): any number of download folders and
    exactly one target folder (library) per category (Comics, Manga). Folders are chosen with the folder picker; the store validates on save
    (share exists, target folders in writable shares). CONTRACT: parameters Settings (editable clone) and Validation. *@
+@using ComicBaeqqer.Tagging.Library
 @using ComicBaeqqer.Web.Components.Library
 @inject IDialogLauncher Dialogs
 
@@ -126,6 +127,16 @@
     <label class="d-block"><input type="checkbox" checked="@Settings.Library.RemoveEmptyFolders" @onchange="e => Settings.Library.RemoveEmptyFolders = e.Value is true" data-testid="library-remove-empty" /> Leere Download-Unterordner und Quellordner nach dem Verschieben entfernen</label>
     <label class="d-block"><input type="checkbox" checked="@Settings.Library.TakeCompanionFiles" @onchange="e => Settings.Library.TakeCompanionFiles = e.Value is true" data-testid="library-companions" /> Begleitdateien im Serienordner (z. B. cover.jpg, series.json) mitnehmen</label>
     <label class="d-block"><input type="checkbox" checked="@Settings.Library.MoveAfterAutoTag" @onchange="e => Settings.Library.MoveAfterAutoTag = e.Value is true" data-testid="library-move-after-autotag" /> Nach Auto-Tag in Bibliothek verschieben (Vorgabe für den Auto-Tag-Dialog)</label>
+    <MudText Typo="Typo.subtitle2" Class="mt-3 mb-1">Format-Zusatz am Seriennamen</MudText>
+    <MudText Typo="Typo.caption" Class="d-block mb-1">Beim Verschieben in die Bibliothek wird erkannt, ob ein Heft ein TPB, One-Shot oder Annual ist, und der Zusatz an den Seriennamen (Tag) gehängt, z. B. „Batman (TPB)“. Dadurch landet es auch im passenden Serienordner. Ein Name, der den Zusatz schon trägt, bekommt ihn nicht doppelt.</MudText>
+    <label class="d-block"><input type="checkbox" checked="@Settings.Library.AppendFormatSuffix" @onchange="e => Settings.Library.AppendFormatSuffix = e.Value is true" data-testid="library-format-suffix" /> Format-Zusatz anhängen</label>
+    <div class="d-flex align-center mb-1" style="gap:12px;flex-wrap:wrap;" data-testid="library-suffix-texts">
+        <label>TPB: <input type="text" style="width:110px;padding:4px;" placeholder="@FormatSuffix.DefaultTpb" value="@Settings.Library.SuffixTpb" @onchange="e => Settings.Library.SuffixTpb = e.Value?.ToString() ?? string.Empty" aria-label="Zusatz für TPB" data-testid="library-suffix-tpb" /></label>
+        <label>One-Shot: <input type="text" style="width:110px;padding:4px;" placeholder="@FormatSuffix.DefaultOneShot" value="@Settings.Library.SuffixOneShot" @onchange="e => Settings.Library.SuffixOneShot = e.Value?.ToString() ?? string.Empty" aria-label="Zusatz für One-Shot" data-testid="library-suffix-oneshot" /></label>
+        <label>Annual: <input type="text" style="width:110px;padding:4px;" placeholder="@FormatSuffix.DefaultAnnual" value="@Settings.Library.SuffixAnnual" @onchange="e => Settings.Library.SuffixAnnual = e.Value?.ToString() ?? string.Empty" aria-label="Zusatz für Annual" data-testid="library-suffix-annual" /></label>
+        <label>Digital: <input type="text" style="width:110px;padding:4px;" placeholder="@FormatSuffix.DefaultDigital" value="@Settings.Library.SuffixDigital" @onchange="e => Settings.Library.SuffixDigital = e.Value?.ToString() ?? string.Empty" aria-label="Zusatz für Digital" data-testid="library-suffix-digital" /></label>
+    </div>
+    <label class="d-block"><input type="checkbox" checked="@Settings.Library.DetectDigital" @onchange="e => Settings.Library.DetectDigital = e.Value is true" data-testid="library-detect-digital" /> „Digital“ automatisch erkennen (Dateiname, Format oder Scan-Information); sonst nur von Hand in der Vorschau</label>
 </div>
 
 @code {

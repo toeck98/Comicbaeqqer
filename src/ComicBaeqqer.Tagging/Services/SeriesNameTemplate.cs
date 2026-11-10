@@ -16,7 +16,11 @@ public static class SeriesNameTemplate
     /// <summary>Extra template variable: start year of the Comic Vine volume.</summary>
     public const string StartYearField = "volume_start_year";
 
-    /// <summary>Normalises the setting: blank -> null (no template), text without braces -> "{series}" + text, else unchanged.</summary>
+    /// <summary>
+    /// Normalises the setting: blank -> null (no template), text without a curly brace is the short form "append text" ->
+    /// <c>{series}</c> + text, else unchanged. A short form that starts with a round or square bracket ("(Digital)", "[DE]") gets the
+    /// separating space ("{series} (Digital)"), so the series and the addition do not grow together (plan 15, item 22).
+    /// </summary>
     public static string? Normalize(string? setting)
     {
         if (string.IsNullOrWhiteSpace(setting))
@@ -24,8 +28,17 @@ public static class SeriesNameTemplate
             return null;
         }
 
-        return setting.Contains('{', StringComparison.Ordinal) ? setting : "{series}" + setting.Replace("}", "}}", StringComparison.Ordinal);
+        if (setting.Contains('{', StringComparison.Ordinal))
+        {
+            return setting;
+        }
+
+        var text = setting.Replace("}", "}}", StringComparison.Ordinal);
+        return "{series}" + (text[0] is '(' or '[' ? " " : "") + text;
     }
+
+    /// <summary>True when the setting is the short form "append text" (no curly brace): an addition, not a template.</summary>
+    public static bool IsShortForm(string? setting) => !string.IsNullOrWhiteSpace(setting) && !setting.Contains('{', StringComparison.Ordinal);
 
     /// <summary>Returns an error text when the setting is not a usable template (syntax error, no {series}, unknown field), else null.</summary>
     public static string? Validate(string? setting)

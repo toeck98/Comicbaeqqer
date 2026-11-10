@@ -54,6 +54,7 @@ public static class LibraryFilingLogic
         FilingWarnings.AlreadyInPlace => "Liegt schon am Ziel",
         FilingWarnings.SimilarFolder => "Ähnlicher Ordner im Ziel vorhanden (siehe Vorschlag unten)",
         FilingWarnings.LibraryUndecided => "Bibliothek wählen, sonst wird die Datei nicht verschoben",
+        FilingWarnings.FormatSuffixNotWritable => "Die Tags dieser Datei sind schreibgeschützt: kein Format-Zusatz am Seriennamen",
         FilingWarnings.FieldContradictsFolder => warning.Message.Contains("say manga", StringComparison.Ordinal)
             ? "Metadaten sagen Manga, Ordner ist Comic"
             : "Metadaten sagen Comic, Ordner ist Manga",
@@ -84,6 +85,57 @@ public static class LibraryFilingLogic
         FilingConflict.Different => [FilingResolution.Skip, FilingResolution.KeepBoth, FilingResolution.Replace],
         _ => [],
     };
+
+    /// <summary>Text of the automatic choice: "automatisch (erkannt: TPB)".</summary>
+    public static string AutoFormatText(FormatDetection detected) => $"automatisch (erkannt: {FormatSuffix.DisplayName(detected.Kind)})";
+
+    /// <summary>German text of one choice of the format suffix list.</summary>
+    public static string FormatChoiceText(FormatChoiceKind kind, FormatDetection detected) => kind switch
+    {
+        FormatChoiceKind.Auto => AutoFormatText(detected),
+        FormatChoiceKind.None => "keiner",
+        FormatChoiceKind.Tpb => "TPB",
+        FormatChoiceKind.OneShot => "One-Shot",
+        FormatChoiceKind.Annual => "Annual",
+        _ => kind.ToString(),
+    };
+
+    /// <summary>The choices of the format suffix list in display order.</summary>
+    public static IReadOnlyList<FormatChoiceKind> FormatChoices { get; } =
+        [FormatChoiceKind.Auto, FormatChoiceKind.None, FormatChoiceKind.Tpb, FormatChoiceKind.OneShot, FormatChoiceKind.Annual];
+
+    /// <summary>Parses the value of the format select; unknown text means automatic.</summary>
+    public static FormatChoiceKind ParseFormatChoice(string? value) => Enum.TryParse<FormatChoiceKind>(value, out var kind) ? kind : FormatChoiceKind.Auto;
+
+    /// <summary>
+    /// Sets the format choice and/or the Digital choice for some rows (one row, or all marked rows with the bulk list). A null
+    /// <paramref name="kind"/> / <paramref name="digital"/> leaves that part as it is. Returns a new dictionary.
+    /// </summary>
+    public static Dictionary<string, FormatChoice> WithFormat(IReadOnlyDictionary<string, FormatChoice> current, IEnumerable<string> paths, FormatChoiceKind? kind, bool? digital)
+    {
+        var result = new Dictionary<string, FormatChoice>(current, StringComparer.Ordinal);
+        foreach (var path in paths)
+        {
+            var old = result.TryGetValue(path, out var existing) ? existing : new FormatChoice();
+            var updated = new FormatChoice(kind ?? old.Kind, digital ?? old.Digital);
+            if (updated == new FormatChoice())
+            {
+                result.Remove(path);
+            }
+            else
+            {
+                result[path] = updated;
+            }
+        }
+
+        return result;
+    }
+
+    /// <summary>The paths of the marked rows (selected and executable): the target of the bulk selection.</summary>
+    public static IReadOnlyList<string> MarkedPaths(FilingPreview preview) => [.. preview.Rows.Where(r => r.Selected && r.CanRun).Select(r => r.Source)];
+
+    /// <summary>"Serie: Batman → Batman (TPB)" for rows that get a suffix, otherwise "".</summary>
+    public static string NewSeriesText(FilingRow row) => row.NewSeries is null ? "" : $"Serie: {row.Series} → {row.NewSeries}";
 
     /// <summary>"Nicht bereit: Serie, Nummer" or "" for ready rows.</summary>
     public static string NotReadyText(FilingRow row) =>

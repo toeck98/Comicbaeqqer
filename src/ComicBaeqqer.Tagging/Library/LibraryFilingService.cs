@@ -1,5 +1,7 @@
 using ComicBaeqqer.Core.Archives;
 using ComicBaeqqer.Core.FileSystem;
+using ComicBaeqqer.Core.FilenameParsing;
+using ComicBaeqqer.Online.Sources;
 using ComicBaeqqer.Core.Metadata;
 using ComicBaeqqer.Core.Renaming;
 using ComicBaeqqer.Core.Results;
@@ -28,7 +30,9 @@ public sealed partial class LibraryFilingService(
     IFileEventBus events,
     IComicFileScanner scanner,
     IFilingIo? io = null,
-    IChangeLog? changeLog = null) : ILibraryFilingService
+    IChangeLog? changeLog = null,
+    IMetadataSourceRegistry? sources = null,
+    IFilenameParser? filenameParser = null) : ILibraryFilingService
 {
     private const int MaxFullPathWindows = 32_000;
     private const int MaxFullPathPosix = 4_000;
@@ -177,13 +181,13 @@ public sealed partial class LibraryFilingService(
         }
         catch (Exception ex)
         {
-            return (Failed($"Cannot read '{path}': {ex.Message}"), null);
+            return (Failed(ForDisplay($"Cannot read '{path}': {ex.Message}", path)), null);
         }
 
         var problem = OfflineBatchRunner.ReadProblem(path, read);
         if (problem is not null)
         {
-            return (Failed(problem.Message ?? $"Cannot read '{path}'"), null);
+            return (Failed(ForDisplay(problem.Message ?? $"Cannot read '{path}'", path)), null);
         }
 
         var metadata = read.Metadata;
@@ -196,6 +200,21 @@ public sealed partial class LibraryFilingService(
         var resolution = ResolveLibrary(userChoice, folderCategory, request.GeneralChoice, metadata.Manga);
         var category = resolution.Category ?? "";
         var warnings = new List<FilingWarning>();
+        var format = await PlanFormatAsync(path, metadata, request, cancellationToken).ConfigureAwait(false);
+        if (format.NewSeries is not null && policy.GetWriteBlockReason(path) is { } blocked)
+        {
+            // The suffix goes into the series tag first; a source whose tags cannot be written gets none (the target stays consistent).
+            warnings.Add(new FilingWarning(FilingWarnings.FormatSuffixNotWritable, $"The format suffix cannot be added: {blocked}"));
+            format = format with { Applied = FormatKind.None, Digital = false, NewSeries = null };
+        }
+
+        var namingMetadata = metadata;
+        if (format.NewSeries is not null)
+        {
+            namingMetadata = metadata.Clone();
+            namingMetadata.Series = format.NewSeries;
+        }
+
         if (resolution.Source == LibrarySource.Folder)
         {
             var contradiction = FolderContradiction(folderCategory!, metadata.Manga);
@@ -224,6 +243,11 @@ public sealed partial class LibraryFilingService(
             CategorySource = resolution.Source,
             FolderCategory = folderCategory,
             Target = target,
+            Detected = format.Detected,
+            FormatChoice = format.Choice,
+            AppliedFormat = format.Applied,
+            AppliedDigital = format.Digital,
+            NewSeries = format.NewSeries,
             Ready = ready,
             MissingFields = missing,
             Conflict = conflict,
@@ -264,7 +288,7 @@ public sealed partial class LibraryFilingService(
         RenameNameResult name;
         try
         {
-            name = renamer.DetermineName(metadata, Path.GetFileName(path.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar)), extension, options);
+            name = renamer.DetermineName(namingMetadata, Path.GetFileName(path.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar)), extension, options);
         }
         catch (TemplateException ex)
         {
@@ -282,7 +306,7 @@ public sealed partial class LibraryFilingService(
             // Plan 11 11.3: no folder part in the filing template -> the file goes into the series folder of the target folder.
             try
             {
-                var series2 = SeriesFolderPath(metadata, seriesOptions.SeriesFolderTemplate, request.Context);
+                var series2 = SeriesFolderPath(namingMetadata, seriesOptions.SeriesFolderTemplate, request.Context);
                 if (series2.Length > 0)
                 {
                     name = name with { RelativePath = series2 + "/" + name.RelativePath };
@@ -340,6 +364,20 @@ public sealed partial class LibraryFilingService(
         }
 
         return (Row(null, target.TargetPath, conflict), null);
+    }
+
+    // Plan 11 (R10): read errors of the preview name the display path of the file, never the absolute path on the server.
+    private string ForDisplay(string message, string path)
+    {
+        var display = policy.ToDisplayPath(path);
+        if (string.IsNullOrEmpty(display))
+        {
+            return message;
+        }
+
+        var text = message.Replace(path, display, StringComparison.OrdinalIgnoreCase);
+        var full = Path.GetFullPath(path);
+        return string.Equals(full, path, StringComparison.OrdinalIgnoreCase) ? text : text.Replace(full, display, StringComparison.OrdinalIgnoreCase);
     }
 
     private async Task<FilingConflict> ClassifyConflictAsync(string source, string target, CancellationToken cancellationToken)
@@ -480,12 +518,13 @@ public sealed partial class LibraryFilingService(
         }).ConfigureAwait(false);
 
         var companions = new List<string>();
+        var duplicateCompanions = new List<string>();
         var sourceDirectories = moved.Select(m => m.SourceDirectory).Distinct(PathComparer).ToList();
         if (takeCompanions && !options.Context.DryRun && !cancellationToken.IsCancellationRequested)
         {
             foreach (var pair in moved.DistinctBy(m => m.SourceDirectory + "\0" + m.TargetDirectory, PathComparer))
             {
-                companions.AddRange(await TakeCompanionsAsync(pair.SourceDirectory, pair.TargetDirectory, jobId, cancellationToken).ConfigureAwait(false));
+                companions.AddRange(await TakeCompanionsAsync(pair.SourceDirectory, pair.TargetDirectory, jobId, duplicateCompanions, cancellationToken).ConfigureAwait(false));
             }
         }
 
@@ -514,7 +553,7 @@ public sealed partial class LibraryFilingService(
             summaries = finished.Summaries;
         }
 
-        return new FilingRunResult(batch, jobId, removed, companions) { Folders = summaries };
+        return new FilingRunResult(batch, jobId, removed, companions) { Folders = summaries, DuplicateCompanionFiles = duplicateCompanions };
     }
 
     private static StringComparer PathComparer => FilingSupport.PathComparer;
@@ -541,6 +580,17 @@ public sealed partial class LibraryFilingService(
         if (options.Context.DryRun)
         {
             return OfflineBatchRunner.Skipped(path, $"Dry run: '{path}' would be filed to '{row.Target}'", "dry-run") with { NewPath = row.Target };
+        }
+
+        if (row.NewSeries is not null && !(row.Conflict != FilingConflict.None && row.Resolution == FilingResolution.Skip))
+        {
+            // Plan 15 15.5: the series tag (with the format suffix) is written before the move, under the same job id. The tag write
+            // takes the path lock itself, so it runs before ours.
+            var tagProblem = await WriteSeriesTagAsync(row, options, cancellationToken).ConfigureAwait(false);
+            if (tagProblem is not null)
+            {
+                return tagProblem;
+            }
         }
 
         await using var sourceLock = await locks.AcquireAsync(Path.GetFullPath(path), cancellationToken).ConfigureAwait(false);
@@ -708,7 +758,27 @@ public sealed partial class LibraryFilingService(
         return CompanionImageExtensions.Contains(extension, StringComparer.OrdinalIgnoreCase) && CompanionStems.Contains(stem, StringComparer.OrdinalIgnoreCase);
     }
 
-    private async Task<List<string>> TakeCompanionsAsync(string sourceDirectory, string targetDirectory, Guid jobId, CancellationToken cancellationToken)
+    // "cover (1).jpg", "series - Copy.json", "folder - Kopie (2).png": the file name of a simple copy of a companion file (plan 15, item 21).
+    private static readonly System.Text.RegularExpressions.Regex CopyNamePattern = new(
+        @"^(?<base>.+?)(?:\s\(\d+\)|\s-\s(?:Copy|Kopie)(?:\s\(\d+\))?)$",
+        System.Text.RegularExpressions.RegexOptions.IgnoreCase | System.Text.RegularExpressions.RegexOptions.CultureInvariant,
+        TimeSpan.FromSeconds(1));
+
+    /// <summary>The file name a simple copy was made of ("cover (1).jpg" -> "cover.jpg"); null when the name is no copy name of a companion.</summary>
+    internal static string? CopySourceName(string fileName)
+    {
+        var stem = Path.GetFileNameWithoutExtension(fileName);
+        var match = CopyNamePattern.Match(stem);
+        if (!match.Success)
+        {
+            return null;
+        }
+
+        var original = match.Groups["base"].Value + Path.GetExtension(fileName);
+        return IsCompanion(original) ? original : null;
+    }
+
+    private async Task<List<string>> TakeCompanionsAsync(string sourceDirectory, string targetDirectory, Guid jobId, List<string> duplicates, CancellationToken cancellationToken)
     {
         var taken = new List<string>();
         if (!Directory.Exists(sourceDirectory) || PathComparer.Equals(Path.GetFullPath(sourceDirectory), Path.GetFullPath(targetDirectory)))
@@ -718,13 +788,36 @@ public sealed partial class LibraryFilingService(
 
         var comicsLeft = Directory.EnumerateFileSystemEntries(sourceDirectory)
             .Any(e => ComicExtensions.Contains(Path.GetExtension(e), StringComparer.OrdinalIgnoreCase) || Directory.Exists(e) && ComicExtensions.Contains(Path.GetExtension(e), StringComparer.OrdinalIgnoreCase));
-        foreach (var file in Directory.EnumerateFiles(sourceDirectory).Where(f => IsCompanion(Path.GetFileName(f))).Order(PathComparer))
+        foreach (var file in Directory.EnumerateFiles(sourceDirectory).Where(f => IsCompanion(Path.GetFileName(f)) || CopySourceName(Path.GetFileName(f)) is not null).Order(PathComparer))
         {
             cancellationToken.ThrowIfCancellationRequested();
-            var target = Path.Combine(targetDirectory, Path.GetFileName(file));
+            var name = Path.GetFileName(file);
+            if (CopySourceName(name) is { } originalName)
+            {
+                // A simple copy ("cover (1).jpg"): only a real copy of a companion file (same content) counts. It is not taken along
+                // and, once no other comic needs it, goes to the trash so the folder can be removed.
+                if (!comicsLeft
+                    && await IsCopyOfAsync(file, [Path.Combine(sourceDirectory, originalName), Path.Combine(targetDirectory, originalName)], cancellationToken).ConfigureAwait(false)
+                    && await TrashCompanionCopyAsync(file, jobId, cancellationToken).ConfigureAwait(false))
+                {
+                    duplicates.Add(file);
+                }
+
+                continue;
+            }
+
+            var target = Path.Combine(targetDirectory, name);
             if (File.Exists(target) || Directory.Exists(target))
             {
-                continue; // companions never overwrite
+                // companions never overwrite; the same content in the library means the source is a leftover copy
+                if (!comicsLeft && File.Exists(target)
+                    && await IsCopyOfAsync(file, [target], cancellationToken).ConfigureAwait(false)
+                    && await TrashCompanionCopyAsync(file, jobId, cancellationToken).ConfigureAwait(false))
+                {
+                    duplicates.Add(file);
+                }
+
+                continue;
             }
 
             try
@@ -759,6 +852,39 @@ public sealed partial class LibraryFilingService(
         }
 
         return taken;
+    }
+
+    // True when the file has the same content as one of the candidates that exist (checksum compare).
+    private async Task<bool> IsCopyOfAsync(string file, IEnumerable<string> candidates, CancellationToken cancellationToken)
+    {
+        foreach (var candidate in candidates)
+        {
+            if (!File.Exists(candidate) || PathComparer.Equals(Path.GetFullPath(candidate), Path.GetFullPath(file)))
+            {
+                continue;
+            }
+
+            try
+            {
+                if (await SameContentAsync(file, candidate, cancellationToken).ConfigureAwait(false))
+                {
+                    return true;
+                }
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            {
+                // unreadable: not a copy we can prove
+            }
+        }
+
+        return false;
+    }
+
+    // Moves a leftover copy of a companion file into the change log trash (undoable). False when that is not possible.
+    private async Task<bool> TrashCompanionCopyAsync(string file, Guid jobId, CancellationToken cancellationToken)
+    {
+        await using var fileLock = await locks.AcquireAsync(Path.GetFullPath(file), cancellationToken).ConfigureAwait(false);
+        return await TrashAsync(file, $"Copy of a companion file '{Path.GetFileName(file)}' removed after filing", jobId, cancellationToken).ConfigureAwait(false) is null;
     }
 
     // Removes the emptied folder and its empty parents inside the download area; never a configured folder (or a share root).
