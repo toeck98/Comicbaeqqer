@@ -255,6 +255,41 @@ public sealed class GapReportServiceTests : IDisposable
     }
 
     [Fact]
+    public async Task ProjectScopeOnlyCountsTheFilesOfThatProject()
+    {
+        Cv("10", CvIssue("1"), CvIssue("2"), CvIssue("3"));
+        Own("10", "A", "1", folder: "P"); // f0 (in the project)
+        Own("10", "A", "2", folder: "P"); // f1 (in the project)
+        Own("10", "A", "3", folder: "Q"); // f2 (not in the project)
+        Own(null, "Loose", "7", folder: "Q"); // f3 (not in the project)
+        var projectId = Guid.NewGuid();
+        await _database.EnsureSchemaAsync(ProjectStore.Migrations, CancellationToken.None);
+        using (var connection = await _database.OpenConnectionAsync(CancellationToken.None))
+        {
+            using var project = connection.CreateCommand();
+            project.CommandText = "INSERT INTO projects (id, name, shared, created_utc, modified_utc) VALUES ($id, 'P', 1, '2026-01-01', '2026-01-01')";
+            project.Parameters.AddWithValue("$id", projectId.ToString("D"));
+            project.ExecuteNonQuery();
+            foreach (var file in new[] { "P/f0.cbz", "P/f1.cbz" })
+            {
+                using var item = connection.CreateCommand();
+                item.CommandText = "INSERT INTO project_items (item_id, project_id, root_name, relative_path, path_key, sort_order, added_utc) VALUES ($i, $p, 'lib', $f, $f, 0, '2026-01-01')";
+                item.Parameters.AddWithValue("$i", Guid.NewGuid().ToString("D"));
+                item.Parameters.AddWithValue("$p", projectId.ToString("D"));
+                item.Parameters.AddWithValue("$f", file);
+                item.ExecuteNonQuery();
+            }
+        }
+
+        var report = await _service.BuildAsync(new GapReportRequest { ProjectId = projectId }, null, CancellationToken.None);
+
+        var series = Assert.Single(report.Series);
+        Assert.Equal((3, 2, 1), (series.Known, series.Owned, series.Missing));
+        Assert.Equal("3", Assert.Single(series.MissingIssues).Number);
+        Assert.Empty(report.Unassigned);
+    }
+
+    [Fact]
     public async Task RefreshOptionIsPassedToTheSource()
     {
         Cv("10", CvIssue("1"));

@@ -115,4 +115,33 @@ public sealed class GapReportPageTests : ProjectComponentTestBase
         page.Find("[data-testid='gaps-export-text']").Click();
         Assert.Contains("Batman (1 missing): #2", page.Find("[data-testid='gaps-text']").TextContent);
     }
+
+    [Fact]
+    public async Task ProjectScopeOffersTheManualProjectsAndPassesTheSelection()
+    {
+        var manual = Proj("Mein Projekt");
+        var smart = new Project { Id = Guid.NewGuid(), Name = "Schlau", Kind = ProjectKind.Smart };
+        Env.Store.GetProjectsAsync(Arg.Any<string?>(), Arg.Any<CancellationToken>()).Returns([manual, smart]);
+        var page = Open();
+        page.Find("[data-testid='gaps-scope-kind']").Change("project");
+
+        var options = page.FindAll("[data-testid='gaps-scope-project'] option");
+        Assert.Equal(["Mein Projekt"], options.Select(o => o.TextContent));
+        page.Find("[data-testid='gaps-run']").Click();
+
+        await Eventually(() => Assert.NotEmpty(page.FindAll("[data-testid='gaps-row-10']")));
+        _ = _gaps.Received(1).BuildAsync(Arg.Is<GapReportRequest>(r => r.ProjectId == manual.Id), Arg.Any<IProgress<GapProgress>?>(), Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public void ProjectScopeWithoutProjectsShowsAHintAndDoesNotRun()
+    {
+        Env.Store.GetProjectsAsync(Arg.Any<string?>(), Arg.Any<CancellationToken>()).Returns([]);
+        var page = Open();
+        page.Find("[data-testid='gaps-scope-kind']").Change("project");
+
+        Assert.Contains("Keine Projekte", page.Find("[data-testid='gaps-scope-project-empty']").TextContent);
+        page.Find("[data-testid='gaps-run']").Click();
+        Assert.Contains("Projekt auswählen", page.Find("[data-testid='gaps-error']").TextContent);
+    }
 }

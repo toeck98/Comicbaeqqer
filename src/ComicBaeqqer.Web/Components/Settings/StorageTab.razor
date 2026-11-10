@@ -5,6 +5,7 @@
 @using ComicBaeqqer.Online.Images
 @using ComicBaeqqer.Tagging.Data
 @using ComicBaeqqer.Tagging.History
+@using ComicBaeqqer.Tagging.Index
 @* Settings tab "Speicher & Verlauf" (module web-dialogs-projects; plan 07 section 7.1): editable limits of the change log and the trash (GB),
    optional age limit, usage bars from IChangeLog.GetUsageAsync, breakdown by action, other caches with "Leeren".
    Shrinking the limits is confirmed on save (StorageLimitGuard, SettingsPage).
@@ -73,6 +74,15 @@
             </tr>
         }
     </table>
+    @if (Services.GetService<IMetadataIndex>() is not null)
+    {
+        <MudButton Variant="Variant.Outlined" Size="Size.Small" Class="mt-2" Disabled="_busy" OnClick="PruneIndexAsync" data-testid="index-prune">Index aufräumen</MudButton>
+        <MudText Typo="Typo.caption" Class="d-block">Entfernt Einträge von Dateien, die es nicht mehr gibt. Getrennte oder nicht erreichbare Freigaben werden übersprungen.</MudText>
+        @if (_pruneMessage is not null)
+        {
+            <MudText Typo="Typo.caption" Class="d-block mt-1" data-testid="index-prune-message">@_pruneMessage</MudText>
+        }
+    }
     @if (TelemetryUsage() is { } telemetryUsage)
     {
         <MudText Typo="Typo.caption" Class="d-block mt-2" data-testid="telemetry-usage">@telemetryUsage</MudText>
@@ -90,6 +100,7 @@
     private string? _usageError;
     private string? _cleanupMessage;
     private string? _cacheMessage;
+    private string? _pruneMessage;
     private bool _cacheFailed;
     private bool _busy;
     private List<CacheRow> _caches = [];
@@ -219,6 +230,33 @@
         await using var command = connection.CreateCommand();
         command.CommandText = "DELETE FROM metadata_index";
         await command.ExecuteNonQueryAsync();
+    }
+
+    private async Task PruneIndexAsync()
+    {
+        if (Services.GetService<IMetadataIndex>() is not { } index)
+        {
+            return;
+        }
+
+        _busy = true;
+        _pruneMessage = null;
+        try
+        {
+            var result = await index.PruneMissingAsync(null, true, CancellationToken.None);
+            _pruneMessage = StorageText.PruneSummary(result);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            Logger.LogWarning(ex, "Pruning the index failed");
+            _pruneMessage = "Der Index konnte nicht aufgeräumt werden: " + ex.Message;
+        }
+        finally
+        {
+            _busy = false;
+        }
+
+        await RefreshCachesAsync();
     }
 
     private async Task ClearAsync(CacheRow row)

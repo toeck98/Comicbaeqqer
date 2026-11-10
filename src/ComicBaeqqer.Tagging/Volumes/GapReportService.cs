@@ -231,10 +231,22 @@ public sealed partial class GapReportService : IGapReportService
 
     private async Task<List<OwnedRow>> ReadOwnedAsync(GapReportRequest request, CancellationToken ct)
     {
+        if (request.ProjectId is not null)
+        {
+            // the project tables may not exist yet when no project was ever used (idempotent)
+            await _database.EnsureSchemaAsync(ProjectStore.Migrations, ct).ConfigureAwait(false);
+        }
+
         await using var connection = await _database.OpenConnectionAsync(ct).ConfigureAwait(false);
         await using var command = connection.CreateCommand();
         var sql = new StringBuilder("SELECT root_name, relative_path, source_series_id, series, issue, year FROM metadata_index WHERE read_error IS NULL");
-        if (!string.IsNullOrEmpty(request.RootName))
+        if (request.ProjectId is { } projectId)
+        {
+            // files of one project: the item references (root + path key) select the index rows (the key columns use the same normalisation)
+            sql.Append(" AND EXISTS (SELECT 1 FROM project_items pi WHERE pi.project_id = $project AND pi.root_name = metadata_index.root_name COLLATE NOCASE AND pi.path_key = metadata_index.path_key)");
+            command.Parameters.AddWithValue("$project", projectId.ToString("D"));
+        }
+        else if (!string.IsNullOrEmpty(request.RootName))
         {
             sql.Append(" AND root_name = $root");
             command.Parameters.AddWithValue("$root", request.RootName);

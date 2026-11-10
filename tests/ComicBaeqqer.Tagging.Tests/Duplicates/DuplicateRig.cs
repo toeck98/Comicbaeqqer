@@ -64,6 +64,8 @@ internal sealed class TestIndex(IComicArchiveFactory archives, IFileAccessPolicy
     public Task<(int NotIndexed, int WithoutTags)> CountCoverageAsync(IReadOnlyCollection<string> rootNames, CancellationToken cancellationToken) => Task.FromResult((0, 0));
 
     public Task InvalidateAsync(FileLocation location, CancellationToken cancellationToken) => Task.CompletedTask;
+
+    public Task<IndexPruneResult> PruneMissingAsync(FileLocation? scope, bool recursive, CancellationToken cancellationToken) => Task.FromResult(new IndexPruneResult(0, []));
 }
 
 /// <summary>Real ZIP stack, change log, fingerprints and the finder, with an in-memory index and a substituted project store.</summary>

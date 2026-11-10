@@ -148,7 +148,22 @@ public interface IMetadataIndex
 
     /// <summary>Removes a row (forces a re-read on next access, "Erneut prüfen").</summary>
     Task InvalidateAsync(FileLocation location, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Removes the rows of files that no longer exist (plan 15 item 7). Only roots that are available <b>and</b> currently
+    /// reachable are touched: a root whose directory is missing or empty while the index holds rows for it (disconnected NAS
+    /// share, unmounted volume) is skipped and reported, never pruned. Rows the policy denies are kept.
+    /// </summary>
+    /// <param name="scope">Folder to check (null = every root).</param>
+    /// <param name="recursive">Include subfolders (ignored when <paramref name="scope"/> is null; then everything is checked).</param>
+    /// <param name="cancellationToken">Cancellation.</param>
+    Task<IndexPruneResult> PruneMissingAsync(FileLocation? scope, bool recursive, CancellationToken cancellationToken);
 }
+
+/// <summary>Result of <see cref="IMetadataIndex.PruneMissingAsync"/>.</summary>
+/// <param name="Removed">Rows removed.</param>
+/// <param name="SkippedRoots">Names of the roots that were not checked because they are unavailable or look disconnected.</param>
+public sealed record IndexPruneResult(int Removed, IReadOnlyList<string> SkippedRoots);
 
 /// <summary>Priority of an indexing request.</summary>
 public enum IndexPriority

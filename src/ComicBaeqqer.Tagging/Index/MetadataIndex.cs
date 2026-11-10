@@ -284,6 +284,128 @@ public sealed class MetadataIndex : IMetadataIndex, IIndexChangeNotifier, IDispo
         RaiseIndexChanged();
     }
 
+    /// <inheritdoc />
+    public async Task<IndexPruneResult> PruneMissingAsync(FileLocation? scope, bool recursive, CancellationToken cancellationToken)
+    {
+        await EnsureSchemaAsync(cancellationToken).ConfigureAwait(false);
+        var removed = 0;
+        var skipped = new List<string>();
+        var roots = Policy.Roots.Where(r => scope is null || string.Equals(r.Name, scope.RootName, StringComparison.OrdinalIgnoreCase)).ToList();
+        foreach (var root in roots)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            if (!IsReachable(root))
+            {
+                skipped.Add(root.Name);
+                continue;
+            }
+
+            var prefix = scope?.RelativePath.Trim('/') ?? string.Empty;
+            if (scope is not null && prefix.Length > 0 && !(Policy.Resolve(scope, FileAccessKind.List) is { Allowed: true, FullPath: { } folderPath } && Directory.Exists(folderPath)))
+            {
+                skipped.Add(root.Name);
+                continue;
+            }
+
+            var stale = new List<string>();
+            var rows = new List<(string Relative, string Key)>();
+            await using (var connection = await Database.OpenConnectionAsync(cancellationToken).ConfigureAwait(false))
+            {
+                await using var select = connection.CreateCommand();
+                select.CommandText = "SELECT relative_path, path_key FROM metadata_index WHERE root_name = $root";
+                select.Parameters.AddWithValue("$root", root.Name);
+                await using var reader = await select.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
+                while (await reader.ReadAsync(cancellationToken).ConfigureAwait(false))
+                {
+                    rows.Add((reader.GetString(0), reader.GetString(1)));
+                }
+            }
+
+            foreach (var (relative, key) in rows)
+            {
+                if (scope is not null && !InScope(relative, prefix, scope is not null && recursive))
+                {
+                    continue;
+                }
+
+                cancellationToken.ThrowIfCancellationRequested();
+                var check = Policy.Resolve(new FileLocation(root.Name, relative), FileAccessKind.Read);
+                if (!check.Allowed || check.FullPath is null)
+                {
+                    continue; // denied rows are kept: nothing proves the file is gone
+                }
+
+                if (!File.Exists(check.FullPath) && !Directory.Exists(check.FullPath))
+                {
+                    stale.Add(key);
+                }
+            }
+
+            if (stale.Count == 0)
+            {
+                continue;
+            }
+
+            await using var deleteConnection = await Database.OpenConnectionAsync(cancellationToken).ConfigureAwait(false);
+            await using var transaction = (SqliteTransaction)await deleteConnection.BeginTransactionAsync(cancellationToken).ConfigureAwait(false);
+            foreach (var key in stale)
+            {
+                await using var delete = deleteConnection.CreateCommand();
+                delete.Transaction = transaction;
+                delete.CommandText = "DELETE FROM metadata_index WHERE root_name = $root AND path_key = $key";
+                delete.Parameters.AddWithValue("$root", root.Name);
+                delete.Parameters.AddWithValue("$key", key);
+                removed += await delete.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false);
+            }
+
+            await transaction.CommitAsync(cancellationToken).ConfigureAwait(false);
+        }
+
+        if (removed > 0)
+        {
+            RaiseIndexChanged();
+        }
+
+        return new IndexPruneResult(removed, skipped);
+    }
+
+    private static bool InScope(string relative, string prefix, bool recursive)
+    {
+        var rest = relative;
+        if (prefix.Length > 0)
+        {
+            if (!relative.StartsWith(prefix + "/", OperatingSystem.IsWindows() ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal))
+            {
+                return false;
+            }
+
+            rest = relative[(prefix.Length + 1)..];
+        }
+
+        return recursive || !rest.Contains('/', StringComparison.Ordinal);
+    }
+
+    /// <summary>
+    /// A root is reachable when it is available, its directory exists and it is not empty: an empty directory is what an
+    /// unmounted share or a disconnected drive looks like, so nothing is pruned there.
+    /// </summary>
+    private static bool IsReachable(FileRoot root)
+    {
+        if (!root.Available)
+        {
+            return false;
+        }
+
+        try
+        {
+            return Directory.Exists(root.FullPath) && Directory.EnumerateFileSystemEntries(root.FullPath).Any();
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            return false;
+        }
+    }
+
     /// <summary>Waits until all file event handlers started so far finished (tests, shutdown).</summary>
     public async Task WaitForPendingEventsAsync()
     {

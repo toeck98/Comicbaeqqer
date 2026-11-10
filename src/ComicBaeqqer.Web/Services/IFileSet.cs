@@ -279,6 +279,7 @@ public sealed class FolderFileSet : IFileSet
 
             StartWatcher();
             await ApplyIndexAsync(token).ConfigureAwait(false);
+            StartPrune(version, token);
         }
         catch (OperationCanceledException)
         {
@@ -404,6 +405,38 @@ public sealed class FolderFileSet : IFileSet
         Error = error;
         IsTruncated = truncated;
         Publish(folders, Recursive ? SortRecursive(files) : [.. files.OrderBy(f => f.Name, NaturalComparer.Instance)]);
+    }
+
+    /// <summary>
+    /// After a successful scan the index rows of files that vanished are removed (plan 15 item 7). Runs in the background, only
+    /// when the listing had no error and was not truncated; the index itself refuses to prune a share that looks disconnected.
+    /// </summary>
+    private void StartPrune(int version, CancellationToken token)
+    {
+        if (Error is not null || IsTruncated || Folder is null || version != Volatile.Read(ref _loadVersion) || token.IsCancellationRequested)
+        {
+            return;
+        }
+
+        var folder = Folder;
+        var recursive = Recursive;
+        _ = Task.Run(
+            async () =>
+            {
+                try
+                {
+                    await Index.PruneMissingAsync(folder, recursive, token).ConfigureAwait(false);
+                }
+                catch (OperationCanceledException)
+                {
+                    // the folder was left
+                }
+                catch (Exception ex)
+                {
+                    _logger?.LogDebug(ex, "Pruning the index rows of {Folder} failed", folder);
+                }
+            },
+            CancellationToken.None);
     }
 
     private static FileEntry[] SortRecursive(List<FileEntry> files) =>

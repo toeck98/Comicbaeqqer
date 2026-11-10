@@ -154,6 +154,91 @@ public sealed class MetadataIndexTests : IDisposable
     }
 
     [Fact]
+    public async Task PruneRemovesRowsOfMissingFilesOnly()
+    {
+        Spidey("keep.cbz");
+        Spidey("gone.cbz");
+        Spidey("sub/gone2.cbz");
+        Spidey("sub/keep2.cbz");
+        foreach (var name in new[] { "keep.cbz", "gone.cbz", "sub/gone2.cbz", "sub/keep2.cbz" })
+        {
+            await _f.Index.IndexFileAsync(_f.P(name), Ct);
+        }
+
+        File.Delete(_f.P("gone.cbz"));
+        File.Delete(_f.P("sub/gone2.cbz"));
+        var changed = 0;
+        _f.Index.IndexChanged += () => changed++;
+
+        var result = await _f.Index.PruneMissingAsync(null, true, Ct);
+
+        Assert.Equal(2, result.Removed);
+        Assert.DoesNotContain("Lib", result.SkippedRoots);
+        Assert.Equal("2", await _f.ScalarAsync("SELECT COUNT(*) FROM metadata_index"));
+        Assert.Equal(1, changed);
+        Assert.Empty(await _f.Index.GetAsync([(_f.Loc("gone.cbz"), new FileVersion(1, DateTime.UtcNow))], Ct));
+        Assert.Equal(0, (await _f.Index.PruneMissingAsync(null, true, Ct)).Removed);
+    }
+
+    [Fact]
+    public async Task PruneFolderScopeRespectsRecursion()
+    {
+        Spidey("sub/a.cbz");
+        Spidey("sub/deep/b.cbz");
+        Spidey("other/c.cbz");
+        foreach (var name in new[] { "sub/a.cbz", "sub/deep/b.cbz", "other/c.cbz" })
+        {
+            await _f.Index.IndexFileAsync(_f.P(name), Ct);
+        }
+
+        File.Delete(_f.P("sub/a.cbz"));
+        File.Delete(_f.P("sub/deep/b.cbz"));
+        File.Delete(_f.P("other/c.cbz"));
+
+        Assert.Equal(1, (await _f.Index.PruneMissingAsync(_f.Loc("sub"), false, Ct)).Removed); // direct children only
+        Assert.Equal("2", await _f.ScalarAsync("SELECT COUNT(*) FROM metadata_index"));
+        Assert.Equal(1, (await _f.Index.PruneMissingAsync(_f.Loc("sub"), true, Ct)).Removed);
+        Assert.Equal("1", await _f.ScalarAsync("SELECT COUNT(*) FROM metadata_index")); // other/ untouched
+    }
+
+    [Fact]
+    public async Task PruneKeepsRowsOfAnUnreachableOrEmptyShare()
+    {
+        Spidey("a.cbz");
+        await _f.Index.IndexFileAsync(_f.P("a.cbz"), Ct);
+        _f.BuildZip("keep.cbz");
+        await _f.Index.IndexFileAsync(_f.P("keep.cbz"), Ct);
+
+        // share looks unmounted: the directory is there but empty
+        File.Delete(_f.P("a.cbz"));
+        File.Delete(_f.P("keep.cbz"));
+        var empty = await _f.Index.PruneMissingAsync(null, true, Ct);
+        Assert.Equal(0, empty.Removed);
+        Assert.Contains("Lib", empty.SkippedRoots);
+
+        // share directory vanished completely
+        Directory.Delete(_f.Root, true);
+        var missing = await _f.Index.PruneMissingAsync(_f.Loc(""), true, Ct);
+        Assert.Equal(0, missing.Removed);
+        Assert.Equal(["Lib"], missing.SkippedRoots);
+        Assert.Equal("2", await _f.ScalarAsync("SELECT COUNT(*) FROM metadata_index"));
+    }
+
+    [Fact]
+    public async Task PruneSkipsAFolderThatDoesNotExist()
+    {
+        Spidey("sub/a.cbz");
+        Spidey("keep.cbz");
+        await _f.Index.IndexFileAsync(_f.P("sub/a.cbz"), Ct);
+        Directory.Delete(Path.GetDirectoryName(_f.P("sub/a.cbz"))!, true);
+
+        var result = await _f.Index.PruneMissingAsync(_f.Loc("sub"), true, Ct);
+
+        Assert.Equal(0, result.Removed);
+        Assert.Equal("1", await _f.ScalarAsync("SELECT COUNT(*) FROM metadata_index"));
+    }
+
+    [Fact]
     public async Task FindByIssueId()
     {
         Spidey("a.cbz");

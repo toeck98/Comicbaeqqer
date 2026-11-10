@@ -1,5 +1,6 @@
 using System.Globalization;
 using ComicBaeqqer.Tagging.History;
+using ComicBaeqqer.Tagging.Index;
 using ComicBaeqqer.Tagging.Settings;
 using ComicBaeqqer.Web.Components.History;
 using ComicBaeqqer.Web.Services;
@@ -71,6 +72,20 @@ public static class StorageText
     public static string ActionLabel(HistoryArea area, ChangeAction action) => area == HistoryArea.Trash
         ? action == ChangeAction.Convert ? "Originale vor Konvertierung" : "Bilder und Dateien (" + HistoryText.Action(action) + ")"
         : HistoryText.Action(action);
+
+    /// <summary>German summary of "Index aufräumen" ("3 Einträge entfernt. Übersprungen (nicht erreichbar): NAS.").</summary>
+    public static string PruneSummary(IndexPruneResult result)
+    {
+        var text = result.Removed switch
+        {
+            0 => "Es gab nichts zu entfernen.",
+            1 => "1 Eintrag einer fehlenden Datei entfernt.",
+            var n => n.ToString(German) + " Einträge fehlender Dateien entfernt.",
+        };
+        return result.SkippedRoots.Count == 0
+            ? text
+            : text + " Übersprungen (nicht erreichbar): " + string.Join(", ", result.SkippedRoots) + ".";
+    }
 
     /// <summary>Compact footer text, e.g. "Protokoll 3,2 von 5 GB belegt · Papierkorb 1 von 10 GB belegt".</summary>
     public static string Footer(ChangeLogUsage usage) =>
