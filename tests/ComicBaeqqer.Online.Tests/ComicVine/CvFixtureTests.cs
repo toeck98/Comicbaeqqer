@@ -103,6 +103,22 @@ public sealed class CvFixtureTests
     }
 
     [Fact]
+    public async Task CacheOnly_MissReturnsNullWithoutARequest_HitIsServedFromTheCache()
+    {
+        var env = NewEnv();
+        var cacheOnly = new MetadataRequestOptions { CacheOnly = true };
+
+        Assert.Null(await env.Source.FetchSeriesAsync("23437", cacheOnly, TestContext.Current.CancellationToken));
+        Assert.Null(await env.Source.FetchIssueAsync("111265", cacheOnly, TestContext.Current.CancellationToken));
+        Assert.Empty(env.Requests);
+
+        await env.Source.FetchSeriesAsync("23437", MetadataRequestOptions.Default, TestContext.Current.CancellationToken);
+        Assert.Single(env.Requests);
+        AssertSeries((await env.Source.FetchSeriesAsync("23437", cacheOnly, TestContext.Current.CancellationToken))!, Expected("comic_series_result"));
+        Assert.Single(env.Requests);
+    }
+
+    [Fact]
     public async Task FetchIssuesInSeries_TwoRequests_NoCredits()
     {
         var env = NewEnv();
