@@ -232,3 +232,5 @@ Die Paketzahl ist eine Schätzung und wird nach dem Pilot (P1) angepasst.
 | J3 | Cover-Massenaktion im Hintergrund | offen |
 | I1 | Ideen (Dashboard-Verlauf, Kürzel, Reader-Prüfung) | offen |
 | R13 | Review und Browsertest | offen |
+
+**F1 (Ordner umbenennen/verschieben/neu): fertig (6ce3fe3, 7b3a96c).** Abweichungen: Ordner-Verschieben über Laufwerke nutzt eigenen Kopierweg (Datei für Datei mit SHA-256-Prüfung) statt SafeFileOperations.MoveAsync, damit es Fortschritt gibt (neues BatchKind.MoveFolder); Ordner mit Verknüpfungen werden nicht kopiert. Duplikate-Ignorierliste und Seiten-Fingerabdrücke folgen Ordnerverschiebungen nicht (nur Einzeldateien); Index, Projekte, Entpack-Cache, Serienzusatz/Volume-IDs pro Ordner folgen. Baum aktualisiert sich über IFileEventBus (deckt auch leere Ordner entfernen und Auto-Tag-Verschiebungen ab). F2 wirkt auf Ordner im Baum und in der Liste (Fokus per Tab/Klick auf die Zeile). Nicht im Browser geprüft.
