@@ -33,11 +33,33 @@ public abstract class ProjectComponentTestBase : ExplorerComponentTestBase
         Services.AddSingleton<IFileAccessPolicy>(Env.Policy);
     }
 
+    private JobService? _jobService;
+
+    /// <summary>A real, started job service registered as <see cref="IJobService"/> (pages that start jobs and wait for them).</summary>
+    protected JobService UseRealJobService()
+    {
+        if (_jobService is not null)
+        {
+            return _jobService;
+        }
+
+        _jobService = new JobService(Env.Store, Env.Policy, TimeProvider.System, Microsoft.Extensions.Logging.Abstractions.NullLogger<JobService>.Instance);
+        _jobService.StartAsync(CancellationToken.None).GetAwaiter().GetResult();
+        Services.AddSingleton<IJobService>(_jobService);
+        return _jobService;
+    }
+
     protected override void Dispose(bool disposing)
     {
         base.Dispose(disposing);
         if (disposing)
         {
+            if (_jobService is not null)
+            {
+                _jobService.StopAsync(CancellationToken.None).GetAwaiter().GetResult();
+                _jobService.Dispose();
+            }
+
             Env.Dispose();
         }
     }

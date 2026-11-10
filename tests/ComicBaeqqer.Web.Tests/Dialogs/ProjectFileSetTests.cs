@@ -355,4 +355,21 @@ public sealed class ProjectFileSetTests : IDisposable
             env.Dispose();
         }
     }
+
+    [Fact]
+    public async Task HiddenEntriesDisappearFromTheProjectListButStayInTheProject()
+    {
+        var one = _env.Touch("Comics", "Marvel/a.cbz");
+        var two = _env.Touch("Comics", "Marvel/b.cbz");
+        _env.Setup([_env.Item(one, 0), _env.Item(two, 1)]);
+        var set = Create();
+        await set.LoadAsync(Ct);
+
+        set.HideEntries([one]);
+
+        Assert.Equal(["b.cbz"], set.Entries.Select(e => e.Name));
+        await set.LoadAsync(Ct);
+        Assert.Equal(["b.cbz"], set.Entries.Select(e => e.Name));
+        await _env.Store.DidNotReceiveWithAnyArgs().RemoveItemsAsync(default, default!, default);
+    }
 }

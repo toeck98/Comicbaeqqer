@@ -185,7 +185,9 @@ public sealed partial class ImageCleanupService(
             progress?.Report(new CleanupProgress(i, paths.Count, path));
             try
             {
-                results.Add(await CleanupCoreAsync(path, options, black, white, cancellationToken).ConfigureAwait(false));
+                var fileResult = await CleanupCoreAsync(path, options, black, white, cancellationToken).ConfigureAwait(false);
+                results.Add(fileResult);
+                progress?.Report(new CleanupProgress(i + 1, paths.Count, path, fileResult));
             }
             catch (OperationCanceledException)
             {

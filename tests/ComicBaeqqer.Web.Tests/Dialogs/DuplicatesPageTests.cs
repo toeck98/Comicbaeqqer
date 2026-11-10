@@ -19,6 +19,7 @@ public sealed class DuplicatesPageTests : ProjectComponentTestBase
 
     public DuplicatesPageTests()
     {
+        UseRealJobService();
         Services.AddSingleton(_search);
         Services.AddSingleton(_finder);
         Services.AddSingleton(_ignores);
@@ -431,5 +432,28 @@ public sealed class DuplicatesPageTests : ProjectComponentTestBase
 
         Assert.Equal("gleichwertig, nach Dateigröße und Datum gewählt", DuplicateTexts.Reasons([]));
         Assert.Equal("Fertig", DuplicateTexts.Phase("Done"));
+    }
+
+    [Fact]
+    public void TheRemovalRunsAsAJobOfTheGeneralJobList()
+    {
+        var group = Group();
+        var keep = group.Members[0].FullPath;
+        var other = group.Members[1].FullPath;
+        _finder.PlanRemovalAsync(keep, Arg.Any<IReadOnlyList<string>>(), Arg.Any<CancellationToken>()).Returns(Plan(keep, (other, true)));
+        _finder.RemoveAsync(Arg.Any<IReadOnlyList<DuplicateRemovalRequest>>(), Arg.Any<IProgress<DuplicateProgress>?>(), Arg.Any<CancellationToken>())
+            .Returns(new DuplicateRemovalResult(Guid.NewGuid(), [new FileResult(other, OperationStatus.Success, "ok") { Detail = "trashed" }], false));
+        var page = Open(Done(group));
+        page.Find("[data-testid='dups-remove-g1']").Click();
+        page.WaitForAssertion(() => Assert.NotEmpty(page.FindAll("[data-testid='dups-confirm']")));
+
+        page.Find("[data-testid='dups-confirm-yes']").Click();
+
+        page.WaitForAssertion(() => Assert.Contains("1 Dateien in den Papierkorb verschoben", page.Find("[data-testid='dups-result']").TextContent));
+        var job = Assert.Single(Services.GetRequiredService<ComicBaeqqer.Web.Services.IJobService>().GetJobs());
+        Assert.Equal(ComicBaeqqer.Tagging.Batch.BatchKind.RemoveDuplicates, job.Kind);
+        Assert.Equal("Dubletten entfernen (1 Datei)", job.Title);
+        Assert.Equal([other], job.Paths);
+        Assert.Equal(ComicBaeqqer.Web.Services.JobState.Succeeded, job.State);
     }
 }

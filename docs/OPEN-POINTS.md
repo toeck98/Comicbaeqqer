@@ -17,17 +17,15 @@ Die Einzelheiten je Paket stehen in `docs/PROGRESS.md`. Sortiert nach Wichtigkei
 
 4. **Papierkorb-Wiederherstellung von Bildern:** Ein aus dem Papierkorb zurückgeholtes Bild landet in einem Ordner
    „(Papierkorb)“, statt als Seite wieder ins Archiv eingefügt zu werden.
-5. **Bildentfernungs-Jobs** (Bildbereinigung) lassen sich nur pro Datei, nicht als ganzer Job zurücknehmen.
+5. **Erledigt (Plan 15 J1):** Bildbereinigungs-Aufträge lassen sich in der Auftragsliste als ganzer Auftrag zurücknehmen („Rückgängig“ holt die entfernten Bilder aller Dateien des Auftrags aus dem Papierkorb). Das Zurückholen nutzt dieselbe Wiederherstellung wie der Verlauf je Datei; ob das Bild als Seite zurück ins Archiv kommt, hängt an Restpunkt 4 (H1).
 6. **Ganze-Version-Wiederherstellung mit „erzwingen“** kann nach Seitenoperationen eine veraltete Seitenliste zurückbringen.
 7. **Index:** Einträge fehlender Dateien bleiben im Metadaten-Index stehen (kein automatisches Aufräumen).
 8. **Erledigt (Plan 15 V1):** Cover-Optionen des Auto-Tags, Einstellungen der Bildbereinigung (Automatisch entfernen, Mindestwerte) und die gemerkte Auswahl des Cover-Vergleichs liegen jetzt in `AppSettings` (`AutoTag`, `ImageCleanup`, `CoverCompare`); alte `settings.json` ohne diese Felder lädt mit Standardwerten.
 9. **Cover-Vergleich** ist im Dialog „Ausgabe auswählen“ nicht eingebunden (dort fehlt der Dateipfad im Auftrag).
 10. **Lücken-Report:** Bereich „Projekt“ fehlt (nur alle / Ordner / Volume-ID).
 11. **Tastaturkürzel** sind im Massenbearbeitungsmodus nicht verdrahtet.
-12. **Bildbereinigung/Dubletten-Entfernung** laufen als Jobs auf der Seite statt über die allgemeine Jobliste
-    (`BatchKind` war eingefroren); sie stehen aber im Änderungsprotokoll.
-13. **Auto-Tag:** „Archive nach Erfolg aus Liste entfernen“ fehlt mangels Vertragsfeld; der Prüfdialog nimmt
-    „Tags löschen/Auto-Imprint“ aus den Einstellungen.
+12. **Erledigt (Plan 15 J1):** Bildbereinigung (Anwenden, nicht der Trockenlauf) und Dubletten-Entfernung laufen über die allgemeine Auftragsliste (`BatchKind.ImageCleanup`, `BatchKind.RemoveDuplicates`). Die Suche nach Kandidaten (Erkennung) und der Trockenlauf bleiben seitenlokal.
+13. **Erledigt (Plan 15 J1):** Auto-Tag hat die Einstellung und den Start-Dialog-Schalter „Archive nach Erfolg aus Liste entfernen“ (blendet erfolgreich getaggte Dateien in der Dateiliste aus, nichts wird gelöscht); der Prüfdialog nimmt „Tags löschen/Auto-Imprint“ aus den Startoptionen des Laufs.
 
 ## Nur mit Unit-Tests, nicht im Browser geprüft
 

@@ -5,11 +5,13 @@
 @implements IDisposable
 @using ComicBaeqqer.Core.FileSystem
 @using ComicBaeqqer.Tagging.Projects
+@using ComicBaeqqer.Tagging.Batch
 @inject IImageCleanupService Cleanup
 @inject IFileAccessPolicy Policy
 @inject IWorkspace Workspace
 @inject IProjectStore Projects
 @inject IUserContext User
+@inject IJobService Jobs
 @inject IDialogService Dialogs
 @inject IUiDialogService Ui
 @inject ILogger<ImageCleanupPage> Logger
@@ -155,6 +157,8 @@
     public string? FolderQuery { get; set; }
 
     private CancellationTokenSource? _cts;
+    private readonly CancellationTokenSource _pageCts = new();
+    private Guid? _jobId;
     private List<CleanupFileResult> _marked = [];
     private List<CleanupFileResult> _blocked = [];
 
@@ -303,7 +307,14 @@
         }
     }
 
-    private void CancelRun() => _cts?.Cancel();
+    private void CancelRun()
+    {
+        _cts?.Cancel();
+        if (_jobId is { } id)
+        {
+            Jobs.Cancel(id);
+        }
+    }
 
     private async Task DryRunAsync()
     {
@@ -353,16 +364,76 @@
         }
     }
 
+    /// <summary>
+    /// Removes the blacklisted images as a job of the general job list (plan 15 12): visible in the jobs panel, cancellable there and
+    /// undoable as a whole job. The page waits for the job to show the summary and the lists of marked / blocked files.
+    /// </summary>
     private async Task ApplyAsync(IReadOnlyList<string> paths, bool? autoRemove = null)
     {
-        var result = await RunAsync((progress, ct) => Cleanup.CleanupAsync(paths, Options(dryRun: false, autoRemove), progress, ct));
-        if (result is null)
+        var options = Options(dryRun: false, autoRemove);
+        var jobId = Guid.NewGuid();
+        CleanupResult? captured = null;
+        _busy = true;
+        _progress = null;
+        _message = null;
+        _jobId = jobId;
+        try
         {
-            return;
-        }
+            var owner = await User.GetUserNameAsync();
+            Jobs.Enqueue(new JobRequest
+            {
+                Id = jobId,
+                Title = $"Bildbereinigung ({paths.Count} {(paths.Count == 1 ? "Datei" : "Dateien")})",
+                Kind = BatchKind.ImageCleanup,
+                Paths = paths,
+                Owner = owner ?? string.Empty,
+                Run = async (list, progress, ct) =>
+                {
+                    var sync = new Progress<CleanupProgress>(p => progress.Report(ImageJobs.ToBatchProgress(p)));
+                    var result = await Cleanup.CleanupAsync(list, options, sync, ct);
+                    captured = result;
+                    return ImageJobs.ToBatchResult(result);
+                },
+            });
+            Ui.Notify("Bildbereinigung gestartet (siehe Aufträge).", NotificationLevel.Info);
+            var finished = await Jobs.WaitFinishedAsync(jobId, snapshot => _ = InvokeAsync(() =>
+            {
+                _progress = new CleanupProgress(snapshot.Done, snapshot.Total, snapshot.CurrentPath ?? string.Empty);
+                StateHasChanged();
+            }), _pageCts.Token);
+            if (captured is null)
+            {
+                if (finished.State == JobState.Cancelled)
+                {
+                    _message = "Abgebrochen.";
+                }
+                else
+                {
+                    Logger.LogWarning("Image cleanup job failed: {Message}", finished.Message);
+                    _error = "Der Auftrag ist fehlgeschlagen: " + finished.Message;
+                }
 
-        Remember(result);
-        _message = ImageReviewLogic.SummaryText(result, dryRun: false) + (result.Cancelled ? " (abgebrochen)" : string.Empty);
+                return;
+            }
+
+            Remember(captured);
+            _message = ImageReviewLogic.SummaryText(captured, dryRun: false) + (captured.Cancelled ? " (abgebrochen)" : string.Empty);
+        }
+        catch (OperationCanceledException)
+        {
+            // page left: the job keeps running in the job list
+        }
+        catch (Exception ex)
+        {
+            Logger.LogWarning(ex, "Image cleanup job could not be started");
+            _error = "Der Auftrag ist fehlgeschlagen: " + ex.Message;
+        }
+        finally
+        {
+            _busy = false;
+            _progress = null;
+            _jobId = null;
+        }
     }
 
     private void Remember(CleanupResult result)
@@ -393,5 +464,9 @@
         }
     }
 
-    public void Dispose() => _cts?.Cancel();
+    public void Dispose()
+    {
+        _cts?.Cancel();
+        _pageCts.Cancel(); // only stops waiting; a running cleanup job continues in the job list
+    }
 }
