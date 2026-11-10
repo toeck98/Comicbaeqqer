@@ -72,13 +72,13 @@
 
         @if (_plan is { Rows.Count: > 0 } plan)
         {
-            <div style="max-height:50vh;overflow:auto;">
-                <table style="width:100%;border-collapse:collapse;font-size:0.85rem;" data-testid="sort-table">
+            <div class="cb-sort-scroll">
+                <table class="cb-sort-table" data-testid="sort-table">
                     <thead>
                         <tr style="text-align:left;">
-                            <th style="width:24px;"></th>
+                            <th class="cb-sort-narrow"></th>
                             <th>Bisheriger Ort</th>
-                            <th style="width:20px;"></th>
+                            <th class="cb-sort-narrow"></th>
                             <th>Neuer Ort</th>
                             <th>Status</th>
                         </tr>
@@ -88,7 +88,7 @@
                         {
                             foreach (var group in FolderSortLogic.Group(plan))
                             {
-                                <tr data-testid="sort-group-row" data-folder="@group.Folder">
+                                <tr class="cb-sort-group" data-testid="sort-group-row" data-folder="@group.Folder">
                                     <td colspan="5" style="padding-top:6px;">
                                         <strong data-testid="sort-group-title" title="@(group.Folder is null ? "" : Display(group.Folder))">@(group.Folder is null ? "(kein Zielordner)" : Display(group.Folder))</strong>
                                         @if (group.IsNew)
@@ -171,18 +171,18 @@
     private RenderFragment RowTemplate(FolderSortRow row) => __builder =>
     {
         var source = row.Source;
-        <tr data-testid="sort-row" data-path="@source" data-status="@row.Status" style="@(row.Status == FolderSortStatus.Error ? "background:var(--mud-palette-error-hover,rgba(244,67,54,.12));" : "")">
+        <tr class="cb-sort-row" data-testid="sort-row" data-path="@source" data-status="@row.Status" style="@(row.Status == FolderSortStatus.Error ? "background:var(--mud-palette-error-hover,rgba(244,67,54,.12));" : "")">
             <td><input type="checkbox" disabled="@(!row.CanRun)" checked="@(row.Selected && row.CanRun)" @onchange="e => Toggle(source, e.Value is true)" aria-label="Einsortieren" data-testid="sort-include" /></td>
-            <td title="@Display(source)" style="max-width:280px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;" data-testid="sort-source">@Display(source)</td>
-            <td>→</td>
-            <td title="@(row.Target is null ? "" : Display(row.Target))" style="max-width:320px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;" data-testid="sort-target">
+            <td class="cb-sort-source" data-label="Bisheriger Ort" title="@Display(source)" data-testid="sort-source">@Display(source)</td>
+            <td class="cb-sort-arrow" aria-hidden="true">→</td>
+            <td class="cb-sort-target" data-label="Neuer Ort" title="@(row.Target is null ? "" : Display(row.Target))" data-testid="sort-target">
                 @(row.Target is null ? "–" : Display(row.Target))
                 @if (row.CreatesFolder && row.Status != FolderSortStatus.AlreadySorted)
                 {
                     <span class="ml-1" style="@NewStyle" title="Der Ordner wird neu angelegt" data-testid="sort-new">neu</span>
                 }
             </td>
-            <td data-testid="sort-status" style="@(row.Status is FolderSortStatus.Error or FolderSortStatus.MissingData ? "color:var(--mud-palette-error);" : "")">
+            <td class="cb-sort-status" data-label="Status" data-testid="sort-status" style="@(row.Status is FolderSortStatus.Error or FolderSortStatus.MissingData ? "color:var(--mud-palette-error);" : "")">
                 <span data-testid="sort-status-text">@FolderSortText.StatusText(row)</span>
                 @if (row.Status == FolderSortStatus.TargetExists)
                 {

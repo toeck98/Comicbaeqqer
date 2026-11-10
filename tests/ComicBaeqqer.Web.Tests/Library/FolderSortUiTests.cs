@@ -599,6 +599,37 @@ public sealed class FolderSortDialogTests : DialogTestBase
     }
 
     [Fact]
+    public async Task TheTableIsBuiltForStackingItsColumnsOnNarrowScreens()
+    {
+        await OpenAsync(Row("a.cbz", isNew: true), Row("b.cbz", FolderSortStatus.TargetExists));
+
+        // no inline widths or ellipsis: the stylesheet (FolderSortDialog.razor.css) decides, so it can stack the cells at phone width
+        var table = El("sort-table");
+        Assert.Contains("cb-sort-table", table.ClassName, StringComparison.Ordinal);
+        Assert.Null(table.GetAttribute("style"));
+        var row = RowOf("a.cbz");
+        Assert.Contains("cb-sort-row", row.ClassName, StringComparison.Ordinal);
+        Assert.Equal("Bisheriger Ort", row.QuerySelector("[data-testid='sort-source']")!.GetAttribute("data-label"));
+        Assert.Equal("Neuer Ort", row.QuerySelector("[data-testid='sort-target']")!.GetAttribute("data-label"));
+        Assert.Equal("Status", row.QuerySelector("[data-testid='sort-status']")!.GetAttribute("data-label"));
+        Assert.All(new[] { "sort-source", "sort-target" }, id => Assert.Null(row.QuerySelector($"[data-testid='{id}']")!.GetAttribute("style")));
+        Assert.Contains("cb-sort-arrow", row.QuerySelectorAll("td")[2].ClassName, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void TheStylesheetStacksTheColumnsAtPhoneWidthWithoutHorizontalScrolling()
+    {
+        var css = File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "..", "..", "..", "..", "..", "src", "ComicBaeqqer.Web", "Components", "Library", "FolderSortDialog.razor.css"));
+
+        var phone = css[css.IndexOf("@media (max-width: 640px)", StringComparison.Ordinal)..];
+        Assert.Contains("overflow-x: hidden", phone, StringComparison.Ordinal);
+        Assert.Contains("thead", phone, StringComparison.Ordinal);
+        Assert.Contains("display: grid", phone, StringComparison.Ordinal);
+        Assert.Contains("white-space: normal", phone, StringComparison.Ordinal);
+        Assert.Contains("grid-column: 2", phone, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public async Task SortButtonIsDisabledWithoutSelection()
     {
         await OpenAsync(Row("a.cbz"), Row("b.cbz", FolderSortStatus.AlreadySorted));
