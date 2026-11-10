@@ -83,7 +83,7 @@
         }
 
         <MudStack Row="true" Class="mt-2" AlignItems="AlignItems.Center">
-            <MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="ApplyAsync" Disabled="@(!_model.HasChanges || SpecErrors.Count > 0 || _busy)" data-testid="bulk-apply">Vorschau &amp; Anwenden …</MudButton>
+            <MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="ApplyAsync" Disabled="@(!_model.HasChanges || SpecErrors.Count > 0 || _busy)" title="@Shortcuts.Tip("Vorschau und Anwenden", ShortcutAction.Save)" data-testid="bulk-apply">Vorschau &amp; Anwenden …</MudButton>
             <MudText Typo="Typo.caption" data-testid="bulk-touched-count">@_model.TouchedCount Feld(er) geändert</MudText>
         </MudStack>
     }
@@ -103,12 +103,40 @@
     private readonly Dictionary<MetadataField, Credit> _newCredits = [];
     private bool _subscribed;
 
+    /// <summary>Link to the keyboard shortcut host of the workspace frame (Strg+S / Strg+Enter apply, Strg+K jumps to a field).</summary>
+    [CascadingParameter]
+    public ShortcutHub? Hub { get; set; }
+
+    private Func<Task>? _hubApply;
+    private Func<IReadOnlyList<FieldJumpTarget>>? _hubTargets;
+
+    /// <summary>Field jump targets of the bulk fields: the field containers are always rendered, whatever the mode.</summary>
+    internal IReadOnlyList<FieldJumpTarget> FieldTargets() =>
+        _model is null ? [] : [.. _model.Fields.Select(f => new FieldJumpTarget(f.Label, "bulk-field-" + f.Field, string.Empty, f.Field.ToString()))];
+
+    private Task ApplyFromShortcutAsync() => InvokeAsync(async () =>
+    {
+        if (_model is { HasChanges: true } && SpecErrors.Count == 0 && !_busy)
+        {
+            await ApplyAsync();
+            StateHasChanged();
+        }
+    });
+
     private bool IsProject => Workspace.FileSet?.Kind == FileSetKind.Project;
 
     private IReadOnlyList<string> SpecErrors => _model is { HasChanges: true } ? BulkEditEvaluator.Validate(_model.BuildSpec()) : [];
 
     protected override async Task OnInitializedAsync()
     {
+        if (Hub is not null)
+        {
+            _hubApply = ApplyFromShortcutAsync;
+            _hubTargets = FieldTargets;
+            Hub.BulkApply = _hubApply;
+            Hub.BulkFieldTargets = _hubTargets;
+        }
+
         Workspace.Changed += OnWorkspaceChanged;
         _subscribed = true;
         await LoadAsync();
@@ -312,6 +340,19 @@
 
     public async ValueTask DisposeAsync()
     {
+        if (Hub is not null)
+        {
+            if (ReferenceEquals(Hub.BulkApply, _hubApply))
+            {
+                Hub.BulkApply = null;
+            }
+
+            if (ReferenceEquals(Hub.BulkFieldTargets, _hubTargets))
+            {
+                Hub.BulkFieldTargets = null;
+            }
+        }
+
         if (_subscribed)
         {
             Workspace.Changed -= OnWorkspaceChanged;

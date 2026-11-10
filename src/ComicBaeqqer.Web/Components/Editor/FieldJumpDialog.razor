@@ -52,11 +52,15 @@
     [Parameter]
     public bool IncludeFields { get; set; } = true;
 
+    /// <summary>Fields to offer instead of the editor fields (bulk editing: the fields of the bulk editor); null = the editor fields.</summary>
+    [Parameter]
+    public IReadOnlyList<FieldJumpTarget>? FieldTargets { get; set; }
+
     protected override void OnInitialized()
     {
         if (IncludeFields)
         {
-            _items.AddRange(FieldJumpTargets.All);
+            _items.AddRange(FieldTargets ?? FieldJumpTargets.All);
         }
 
         if (Services.GetService<IActionCatalog>() is { } catalog)

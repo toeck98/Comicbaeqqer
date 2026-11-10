@@ -65,6 +65,9 @@
         {
             switch (action)
             {
+                case ShortcutAction.Save or ShortcutAction.SaveAndNext when CanBulkApply():
+                    await Hub!.BulkApply!();
+                    break;
                 case ShortcutAction.Save when CanSave():
                     await Actions.SaveAsync();
                     break;
@@ -104,6 +107,11 @@
 
     private bool SingleFileOpen() => Workspace.Current is not null && !Workspace.IsBulkMode;
 
+    private bool BulkOpen() => Workspace.IsBulkMode;
+
+    /// <summary>Several files are selected: Strg+S / Strg+Enter open "Vorschau &amp; Anwenden" of the bulk editor.</summary>
+    private bool CanBulkApply() => BulkOpen() && !Workspace.IsBusy && Hub?.BulkApply is not null;
+
     private bool CanSave() => SingleFileOpen() && !Workspace.IsBusy && Workspace.LoadedMetadata is not null
         && EditorReadOnly.Reason(Workspace.Current, Browser.GetRoots()) is null;
 
@@ -111,7 +119,12 @@
 
     private async Task OpenPaletteAsync()
     {
-        var parameters = new DialogParameters<FieldJumpDialog> { { x => x.IncludeFields, SingleFileOpen() } };
+        var bulkTargets = BulkOpen() ? Hub?.BulkFieldTargets?.Invoke() : null;
+        var parameters = new DialogParameters<FieldJumpDialog>
+        {
+            { x => x.IncludeFields, SingleFileOpen() || bulkTargets is { Count: > 0 } },
+            { x => x.FieldTargets, bulkTargets },
+        };
         var dialog = await Dialogs.ShowAsync<FieldJumpDialog>("Befehlspalette", parameters, new DialogOptions { MaxWidth = MaxWidth.Small, FullWidth = true, CloseOnEscapeKey = true });
         var result = await dialog.Result;
         switch (result)
