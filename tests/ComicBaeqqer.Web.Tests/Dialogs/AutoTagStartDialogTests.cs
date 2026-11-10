@@ -350,6 +350,34 @@ public sealed class AutoTagStartDialogTests : DialogTestBase
 
     // ---- plan 09 9.1: "Nach Auto-Tag in Bibliothek verschieben" ----
 
+    [Fact]
+    public async Task ChangedCoverOptionsAreStoredWhenTheRunStarts()
+    {
+        VolumeReturns("4605", "X-Men", 1991, 280);
+        AppSettings? saved = null;
+        SettingsStore.SaveAsync(Arg.Do<AppSettings>(s => saved = s), Arg.Any<CancellationToken>()).Returns(new SettingsValidationResult(new Dictionary<string, string>()));
+        var task = Open();
+        El("opt-number-suffices").Change(true);
+        El("opt-compare-all").Change(true);
+
+        El("start-ok").Click();
+        Assert.NotNull(await task);
+
+        Assert.NotNull(saved);
+        Assert.False(saved.AutoTag.RequireCoverConfirmation);
+        Assert.True(saved.AutoTag.CompareAllCoversWhenNoNumber);
+    }
+
+    [Fact]
+    public async Task UnchangedCoverOptionsDoNotTouchTheSettingsFile()
+    {
+        var task = Open();
+        El("start-ok").Click();
+        Assert.NotNull(await task);
+
+        await SettingsStore.DidNotReceive().SaveAsync(Arg.Any<AppSettings>(), Arg.Any<CancellationToken>());
+    }
+
     private void LibraryConfigured() => Settings.Library.Targets = [new LibraryTargetSetting { Category = "comic", Root = "Comics", Path = "Bibliothek" }];
 
     [Fact]

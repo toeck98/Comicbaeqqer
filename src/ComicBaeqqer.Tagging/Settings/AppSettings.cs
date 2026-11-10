@@ -69,6 +69,12 @@ public sealed class AppSettings
     /// <summary>Sorting tagged files into folders by their tags ("Einsortieren", docs/plans/14-nach-tags-einsortieren.md 14.4).</summary>
     public FolderSortSettings FolderSort { get; set; } = new();
 
+    /// <summary>Image cleanup page: automatic removal and minimum values (plan 15 15.7 item 8).</summary>
+    public ImageCleanupSettings ImageCleanup { get; set; } = new();
+
+    /// <summary>Cover comparison: remembered choice of the alternate cover per file and candidate (plan 15 15.7 item 8).</summary>
+    public CoverCompareSettings CoverCompare { get; set; } = new();
+
     /// <summary>Deep copy (JSON round trip; complete).</summary>
     public AppSettings Clone() =>
         JsonSerializer.Deserialize<AppSettings>(JsonSerializer.Serialize(this, SerializerOptions), SerializerOptions) ?? new AppSettings();
@@ -357,6 +363,39 @@ public sealed class AutoTagSettings
 
     /// <summary>What happens to the old cover when <see cref="SetCoverOnline"/> is on: "" = removed (trash), "InnerCover" or "Story" = kept with that page type.</summary>
     public string CoverKeepOldAs { get; set; } = "";
+}
+
+/// <summary>Image cleanup ("Bildbereinigung") settings: defaults of the cleanup page.</summary>
+public sealed class ImageCleanupSettings
+{
+    /// <summary>Remove matching images automatically instead of only marking them (default true).</summary>
+    public bool AutoRemove { get; set; } = true;
+
+    /// <summary>Archives with fewer pages than this are left alone (default 3).</summary>
+    public int MinimumPages { get; set; } = 3;
+
+    /// <summary>An image must occur in at least this many archives to become a candidate (default 3).</summary>
+    public int MinArchives { get; set; } = 3;
+}
+
+/// <summary>One remembered cover choice: the key (file + candidate) and the chosen alternate cover index.</summary>
+public sealed class CoverChoiceEntry
+{
+    /// <summary>Key built by the cover comparison (file path + candidate key).</summary>
+    public string Key { get; set; } = "";
+
+    /// <summary>Index of the chosen cover (0 = main cover).</summary>
+    public int Index { get; set; }
+}
+
+/// <summary>Cover comparison: remembered choices, oldest first and capped by <see cref="MaxChoices"/>.</summary>
+public sealed class CoverCompareSettings
+{
+    /// <summary>Upper bound of remembered choices; the oldest ones are dropped.</summary>
+    public const int MaxChoices = 500;
+
+    /// <summary>Remembered choices (oldest first).</summary>
+    public List<CoverChoiceEntry> Choices { get; set; } = [];
 }
 
 /// <summary>Group "Quick Tag".</summary>

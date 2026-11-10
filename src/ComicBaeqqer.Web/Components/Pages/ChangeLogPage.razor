@@ -7,6 +7,7 @@
 @using ComicBaeqqer.Web.Components.History
 @implements IDisposable
 @inject IServiceProvider Services
+@inject HistoryRestoreService RestoreService
 @inject IWorkspaceActions Actions
 @inject IUiDialogService Ui
 
@@ -427,7 +428,7 @@
     {
         try
         {
-            var result = await HistoryRestoreService.Create(Services).RestoreTrashAsync(blob, CancellationToken.None);
+            var result = await RestoreService.RestoreTrashAsync(blob, CancellationToken.None);
             if (result.Status == OperationStatus.Success)
             {
                 Ui.Notify(result.Message ?? "Wiederhergestellt.", NotificationLevel.Success);

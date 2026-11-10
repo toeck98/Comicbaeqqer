@@ -21,7 +21,7 @@ public abstract class HistoryHostBase : HostTestBase, IAsyncLifetime
 
     protected IComicArchiveFactory Archives => Factory.Services.GetRequiredService<IComicArchiveFactory>();
 
-    protected HistoryRestoreService Service => HistoryRestoreService.Create(Factory.Services);
+    protected HistoryRestoreService Service => Factory.Services.GetRequiredService<HistoryRestoreService>();
 
     protected string Comic(string name = "a.cbz") => TestArchives.CreateCbz(Path.Combine(RootDirectory, name), 2);
 
@@ -68,6 +68,15 @@ public abstract class HistoryHostBase : HostTestBase, IAsyncLifetime
 /// <summary>Plan 07 7.1 restore (E2): whole versions, single fields, conflicts, missing/moved files, trash, restore is logged.</summary>
 public sealed class HistoryRestoreServiceTests : HistoryHostBase
 {
+    [Fact]
+    public void ServicesFormerlyCreatedByHandAreRegisteredInTheContainer()
+    {
+        // plan 15 15.7 item 16: no Create(IServiceProvider) workaround any more
+        Assert.Same(Service, Factory.Services.GetRequiredService<HistoryRestoreService>());
+        var tagAndRename = Factory.Services.GetRequiredService<ComicBaeqqer.Tagging.Services.ITagAndRenameService>();
+        Assert.Same(tagAndRename, Factory.Services.GetRequiredService<ComicBaeqqer.Tagging.Services.ITagAndRenameService>());
+    }
+
     [Fact]
     public async Task SingleFieldRestoreOnlyTouchesThatFieldAndIsLogged()
     {

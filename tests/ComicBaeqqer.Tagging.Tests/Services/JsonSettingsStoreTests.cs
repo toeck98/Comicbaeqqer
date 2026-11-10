@@ -666,4 +666,76 @@ public sealed class JsonSettingsStoreTests
         await store.SaveAsync(settings, CancellationToken.None);
         Assert.Equal("abc", provider.Current.ComicVine.ApiKey);
     }
+
+    // ---- plan 15 15.7 item 8: image cleanup and cover comparison settings ----------------------------------------
+
+    [Fact]
+    public async Task OldSettingsFileWithoutTheNewGroupsGetsDefaults()
+    {
+        var (store, dir) = await LoadAsync("""{ "schemaVersion": 1, "fileRename": { "template": "{series}" } }""");
+        using (dir)
+        {
+            Assert.Empty(store.LoadWarnings);
+            Assert.True(store.Current.ImageCleanup.AutoRemove);
+            Assert.Equal(3, store.Current.ImageCleanup.MinimumPages);
+            Assert.Equal(3, store.Current.ImageCleanup.MinArchives);
+            Assert.Empty(store.Current.CoverCompare.Choices);
+        }
+    }
+
+    [Fact]
+    public async Task NullGroupsAndOutOfRangeValuesAreRepairedOnLoad()
+    {
+        var (store, dir) = await LoadAsync("""{ "imageCleanup": { "minimumPages": 0, "minArchives": 1 }, "coverCompare": null }""");
+        using (dir)
+        {
+            Assert.Equal(1, store.Current.ImageCleanup.MinimumPages);
+            Assert.Equal(2, store.Current.ImageCleanup.MinArchives);
+            Assert.NotNull(store.Current.CoverCompare);
+        }
+
+        var (store2, dir2) = await LoadAsync("""{ "imageCleanup": null, "coverCompare": { "choices": [ { "key": "", "index": 1 }, { "key": "a", "index": -1 }, { "key": "ok", "index": 2 } ] } }""");
+        using (dir2)
+        {
+            Assert.True(store2.Current.ImageCleanup.AutoRemove);
+            var kept = Assert.Single(store2.Current.CoverCompare.Choices);
+            Assert.Equal("ok", kept.Key);
+        }
+    }
+
+    [Fact]
+    public async Task ImageCleanupAndCoverChoicesSurviveASaveAndReload()
+    {
+        using var dir = new SettingsDir();
+        var store = dir.Store();
+        await store.LoadAsync(CancellationToken.None);
+        var copy = store.Current.Clone();
+        copy.ImageCleanup.AutoRemove = false;
+        copy.ImageCleanup.MinimumPages = 7;
+        copy.ImageCleanup.MinArchives = 5;
+        copy.CoverCompare.Choices = [new CoverChoiceEntry { Key = "A-X", Index = 2 }];
+        await store.SaveAsync(copy, CancellationToken.None);
+
+        var again = dir.Store();
+        await again.LoadAsync(CancellationToken.None);
+        Assert.False(again.Current.ImageCleanup.AutoRemove);
+        Assert.Equal(7, again.Current.ImageCleanup.MinimumPages);
+        Assert.Equal(5, again.Current.ImageCleanup.MinArchives);
+        var choice = Assert.Single(again.Current.CoverCompare.Choices);
+        Assert.Equal(("A-X", 2), (choice.Key, choice.Index));
+    }
+
+    [Fact]
+    public async Task CoverChoicesAreCappedKeepingTheNewest()
+    {
+        using var dir = new SettingsDir();
+        var store = dir.Store();
+        await store.LoadAsync(CancellationToken.None);
+        var copy = store.Current.Clone();
+        copy.CoverCompare.Choices = [.. Enumerable.Range(0, CoverCompareSettings.MaxChoices + 10).Select(i => new CoverChoiceEntry { Key = "k" + i, Index = 1 })];
+        await store.SaveAsync(copy, CancellationToken.None);
+
+        Assert.Equal(CoverCompareSettings.MaxChoices, store.Current.CoverCompare.Choices.Count);
+        Assert.Equal("k10", store.Current.CoverCompare.Choices[0].Key);
+    }
 }

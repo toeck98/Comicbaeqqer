@@ -13,6 +13,7 @@
 @inject IDialogService Dialogs
 @inject IUiDialogService Ui
 @inject ILogger<ImageCleanupPage> Logger
+@inject ISettingsStore SettingsStore
 
 <PageTitle>Bildbereinigung – ComicBäqqer</PageTitle>
 
@@ -58,9 +59,9 @@
     </fieldset>
 
     <div class="d-flex align-center" style="gap:16px;flex-wrap:wrap;">
-        <label><input type="checkbox" role="switch" checked="@_autoRemove" @onchange="e => _autoRemove = e.Value is true" data-testid="auto-remove" /> <b>Automatisch entfernen</b></label>
-        <label>Mindestzahl Seiten <input type="number" min="1" max="999" value="@_minPages" @onchange="e => _minPages = int.TryParse(e.Value?.ToString(), out var v) && v > 0 ? v : _minPages" style="width:4em;" data-testid="min-pages" /></label>
-        <label>Mindestzahl Archive für Kandidaten <input type="number" min="2" max="999" value="@_minArchives" @onchange="e => _minArchives = int.TryParse(e.Value?.ToString(), out var v) && v >= 2 ? v : _minArchives" style="width:4em;" data-testid="min-archives" /></label>
+        <label><input type="checkbox" role="switch" checked="@_autoRemove" @onchange="OnAutoRemoveChanged" data-testid="auto-remove" /> <b>Automatisch entfernen</b></label>
+        <label>Mindestzahl Seiten <input type="number" min="1" max="999" value="@_minPages" @onchange="OnMinPagesChanged" style="width:4em;" data-testid="min-pages" /></label>
+        <label>Mindestzahl Archive für Kandidaten <input type="number" min="2" max="999" value="@_minArchives" @onchange="OnMinArchivesChanged" style="width:4em;" data-testid="min-archives" /></label>
     </div>
     @if (!_autoRemove)
     {
@@ -159,6 +160,10 @@
 
     protected override void OnInitialized()
     {
+        var saved = SettingsStore.Current.ImageCleanup;
+        _autoRemove = saved.AutoRemove;
+        _minPages = Math.Clamp(saved.MinimumPages, 1, 999);
+        _minArchives = Math.Clamp(saved.MinArchives, 2, 999);
         _root = Policy.Roots.FirstOrDefault()?.Name ?? string.Empty;
         _scope = Workspace.Selection.Count > 0 ? ScopeKind.Selection : ScopeKind.Folder;
         if (ExplorerUrls.FromQuery(RootQuery, FolderQuery) is { } scoped && Policy.Roots.Any(r => string.Equals(r.Name, scoped.RootName, StringComparison.OrdinalIgnoreCase)))
@@ -167,6 +172,41 @@
             _root = scoped.RootName;
             _folder = scoped.RelativePath;
             _scope = ScopeKind.Folder;
+        }
+    }
+
+    private Task OnAutoRemoveChanged(ChangeEventArgs e)
+    {
+        _autoRemove = e.Value is true;
+        return SaveSettingsAsync();
+    }
+
+    private Task OnMinPagesChanged(ChangeEventArgs e)
+    {
+        _minPages = int.TryParse(e.Value?.ToString(), out var v) && v > 0 ? Math.Min(v, 999) : _minPages;
+        return SaveSettingsAsync();
+    }
+
+    private Task OnMinArchivesChanged(ChangeEventArgs e)
+    {
+        _minArchives = int.TryParse(e.Value?.ToString(), out var v) && v >= 2 ? Math.Min(v, 999) : _minArchives;
+        return SaveSettingsAsync();
+    }
+
+    /// <summary>Stores the page values as the new defaults (plan 15 15.7 item 8); a failure only costs the persistence.</summary>
+    private async Task SaveSettingsAsync()
+    {
+        try
+        {
+            var copy = SettingsStore.Current.Clone();
+            copy.ImageCleanup.AutoRemove = _autoRemove;
+            copy.ImageCleanup.MinimumPages = _minPages;
+            copy.ImageCleanup.MinArchives = _minArchives;
+            await SettingsStore.SaveAsync(copy, CancellationToken.None);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            Logger.LogWarning(ex, "Could not store the image cleanup settings");
         }
     }
 

@@ -124,8 +124,7 @@ public sealed class WorkspaceState : IWorkspace, IAsyncDisposable
     private readonly IFileAccessPolicy? _policy;
     private readonly ILogger? _logger;
     private readonly SemaphoreSlim _persistGate = new(1, 1);
-    private readonly IServiceProvider? _services;
-    private ITagAndRenameService? _tagAndRename;
+    private readonly ITagAndRenameService? _tagAndRename;
     private volatile bool _overwriteForeignComment;
     private CancellationTokenSource? _persistCts;
     private bool _persistPending;
@@ -133,10 +132,9 @@ public sealed class WorkspaceState : IWorkspace, IAsyncDisposable
     private int _generation;
 
     /// <summary>Creates the workspace.</summary>
-    public WorkspaceState(ITaggingService tagging, IMetadataFormatRegistry formats, ISettingsStore settings, IFileAccessPolicy? policy = null, ILogger<WorkspaceState>? logger = null, ITagAndRenameService? tagAndRename = null, IServiceProvider? services = null)
+    public WorkspaceState(ITaggingService tagging, IMetadataFormatRegistry formats, ISettingsStore settings, IFileAccessPolicy? policy = null, ILogger<WorkspaceState>? logger = null, ITagAndRenameService? tagAndRename = null)
     {
         _tagAndRename = tagAndRename;
-        _services = services;
         Tagging = tagging;
         Formats = formats;
         Settings = settings;
@@ -318,22 +316,7 @@ public sealed class WorkspaceState : IWorkspace, IAsyncDisposable
         RaiseChanged();
     }
 
-    private ITagAndRenameService? ResolveTagAndRename()
-    {
-        if (_tagAndRename is null && _services is not null)
-        {
-            try
-            {
-                _tagAndRename = TagAndRenameService.Create(_services);
-            }
-            catch (Exception ex) when (ex is NullReferenceException or InvalidOperationException)
-            {
-                _logger?.LogWarning(ex, "The rename-after-tagging service is not available");
-            }
-        }
-
-        return _tagAndRename;
-    }
+    private ITagAndRenameService? ResolveTagAndRename() => _tagAndRename;
 
     /// <inheritdoc />
     public async Task<FileResult> SaveCurrentAsync(bool force, ConversionConfirmResult? conversion, CancellationToken cancellationToken)

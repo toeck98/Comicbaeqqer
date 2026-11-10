@@ -2,7 +2,7 @@
    und Warnungen (zu lang, Kollision, ungültig, Nur-Lesen). Wird per IDialogService geöffnet; Parameter Request; schließt mit
    MudDialog.Close(DialogResult.Ok(true)) oder Cancel(). Es wird nichts geschrieben, bevor "Speichern und umbenennen" gedrückt wurde. *@
 @using ComicBaeqqer.Tagging.Services
-@inject IServiceProvider Services
+@inject ITagAndRenameService TagAndRename
 @inject ILogger<TagRenamePreviewDialog> Logger
 
 <MudDialog>
@@ -93,7 +93,7 @@
     {
         try
         {
-            _preview = await TagAndRenameService.Create(Services).PreviewAsync(Request.Inputs, Request.Context, Request.Options, CancellationToken.None);
+            _preview = await TagAndRename.PreviewAsync(Request.Inputs, Request.Context, Request.Options, CancellationToken.None);
         }
         catch (Exception ex)
         {

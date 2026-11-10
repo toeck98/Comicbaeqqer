@@ -16,7 +16,7 @@ using Microsoft.Extensions.DependencyInjection.Extensions;
 
 namespace ComicBaeqqer.Tagging.DependencyInjection;
 
-/// <summary>DI registration of ComicBaeqqer.Tagging. FROZEN shared file (owned by nobody).</summary>
+/// <summary>DI registration of ComicBaeqqer.Tagging. Shared file (the freeze was lifted with plan 15).</summary>
 public static class TaggingServiceCollectionExtensions
 {
     /// <summary>
@@ -64,6 +64,7 @@ public static class TaggingServiceCollectionExtensions
         // Batch operations (tagging-services)
         services.TryAddSingleton<IAutoTagOperation, AutoTagOperation>();
         services.TryAddSingleton<IRenameOperation, RenameOperation>();
+        services.TryAddSingleton<ITagAndRenameService, TagAndRenameService>();
         services.TryAddSingleton<IConvertOperation, ConvertOperation>();
         services.TryAddSingleton<IRemoveTagsOperation, RemoveTagsOperation>();
         services.TryAddSingleton<ICopyTagsOperation, CopyTagsOperation>();

@@ -1,6 +1,6 @@
 @* Restore preview and confirmation (plan 07 7.1): alt -> neu per file and field, conflict hint when a field changed again later, the user
    decides per line. Whole version restores of files that changed afterwards need an explicit tick. The restore itself is a logged change. *@
-@inject IServiceProvider Services
+@inject HistoryRestoreService RestoreService
 @inject IUiDialogService Ui
 
 <div class="cb-restore" data-testid="restore-panel">
@@ -121,7 +121,7 @@
         _checked.Clear();
         try
         {
-            var preview = await HistoryRestoreService.Create(Services).PreviewAsync(Request, CancellationToken.None);
+            var preview = await RestoreService.PreviewAsync(Request, CancellationToken.None);
             _preview = preview;
             foreach (var file in preview.Files.Where(f => f.Problem is null))
             {
@@ -167,7 +167,7 @@
                 .SelectMany(f => f.Lines.Select(l => HistoryRestoreService.LineKey(f.FullPath, l.Field)))
                 .Where(k => !_checked.Contains(k))
                 .ToHashSet(StringComparer.Ordinal);
-            var outcome = await HistoryRestoreService.Create(Services).ApplyAsync(Request, excluded, _force, CancellationToken.None);
+            var outcome = await RestoreService.ApplyAsync(Request, excluded, _force, CancellationToken.None);
             Ui.Notify(HistoryText.OutcomeText(outcome), outcome.Failed > 0 ? NotificationLevel.Warning : NotificationLevel.Success);
             if (outcome.Failed > 0)
             {

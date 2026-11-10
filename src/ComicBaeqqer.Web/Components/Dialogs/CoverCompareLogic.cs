@@ -1,4 +1,4 @@
-using System.Collections.Concurrent;
+using ComicBaeqqer.Tagging.Settings;
 using ComicBaeqqer.Tagging.Identification;
 
 namespace ComicBaeqqer.Web.Components.Dialogs;
@@ -117,25 +117,102 @@ public static class CoverCompareLogic
 }
 
 /// <summary>
-/// Remembers which alternate cover of an online candidate the user picked for a file (in memory for the process lifetime; the
-/// choice feeds <see cref="CoverCompareLogic.EffectiveScore"/>). Thread-safe.
+/// Remembers which alternate cover of an online candidate the user picked for a file. The choice feeds
+/// <see cref="CoverCompareLogic.EffectiveScore"/>. Kept in memory and persisted in <c>AppSettings.CoverCompare</c> (plan 15 15.7 item 8):
+/// <see cref="Seed"/> loads the stored choices, <see cref="Snapshot"/> yields the entries to store (oldest first, capped). Thread-safe.
 /// </summary>
 public static class CoverChoiceMemory
 {
-    private static readonly ConcurrentDictionary<string, int> Choices = new(StringComparer.Ordinal);
+    private static readonly Lock Gate = new();
+    private static readonly Dictionary<string, int> Choices = new(StringComparer.Ordinal);
+    private static readonly List<string> Order = [];
 
-    /// <summary>Stores the chosen cover index.</summary>
-    public static void Remember(string? filePath, string? candidateKey, int index) =>
-        Choices[CoverCompareLogic.ChoiceKey(filePath, candidateKey)] = index;
+    /// <summary>Stores the chosen cover index (the entry becomes the newest one).</summary>
+    public static void Remember(string? filePath, string? candidateKey, int index)
+    {
+        var key = CoverCompareLogic.ChoiceKey(filePath, candidateKey);
+        lock (Gate)
+        {
+            if (Choices.ContainsKey(key))
+            {
+                Order.Remove(key);
+            }
+
+            Choices[key] = index;
+            Order.Add(key);
+            Trim();
+        }
+    }
 
     /// <summary>The remembered index or null.</summary>
-    public static int? Recall(string? filePath, string? candidateKey) =>
-        Choices.TryGetValue(CoverCompareLogic.ChoiceKey(filePath, candidateKey), out var i) ? i : null;
+    public static int? Recall(string? filePath, string? candidateKey)
+    {
+        lock (Gate)
+        {
+            return Choices.TryGetValue(CoverCompareLogic.ChoiceKey(filePath, candidateKey), out var i) ? i : null;
+        }
+    }
 
     /// <summary>Forgets one choice.</summary>
-    public static void Forget(string? filePath, string? candidateKey) =>
-        Choices.TryRemove(CoverCompareLogic.ChoiceKey(filePath, candidateKey), out _);
+    public static void Forget(string? filePath, string? candidateKey)
+    {
+        var key = CoverCompareLogic.ChoiceKey(filePath, candidateKey);
+        lock (Gate)
+        {
+            if (Choices.Remove(key))
+            {
+                Order.Remove(key);
+            }
+        }
+    }
 
     /// <summary>Forgets everything.</summary>
-    public static void Clear() => Choices.Clear();
+    public static void Clear()
+    {
+        lock (Gate)
+        {
+            Choices.Clear();
+            Order.Clear();
+        }
+    }
+
+    /// <summary>Adds stored choices that are not known yet (a choice made in this process wins); they count as older than the current ones.</summary>
+    public static void Seed(IEnumerable<CoverChoiceEntry> stored)
+    {
+        ArgumentNullException.ThrowIfNull(stored);
+        lock (Gate)
+        {
+            var insert = 0;
+            foreach (var entry in stored)
+            {
+                if (entry is null || string.IsNullOrEmpty(entry.Key) || entry.Index < 0 || Choices.ContainsKey(entry.Key))
+                {
+                    continue;
+                }
+
+                Choices[entry.Key] = entry.Index;
+                Order.Insert(insert++, entry.Key);
+            }
+
+            Trim();
+        }
+    }
+
+    /// <summary>The choices to store, oldest first, at most <see cref="CoverCompareSettings.MaxChoices"/>.</summary>
+    public static List<CoverChoiceEntry> Snapshot()
+    {
+        lock (Gate)
+        {
+            return [.. Order.Select(k => new CoverChoiceEntry { Key = k, Index = Choices[k] })];
+        }
+    }
+
+    private static void Trim()
+    {
+        while (Order.Count > CoverCompareSettings.MaxChoices)
+        {
+            Choices.Remove(Order[0]);
+            Order.RemoveAt(0);
+        }
+    }
 }

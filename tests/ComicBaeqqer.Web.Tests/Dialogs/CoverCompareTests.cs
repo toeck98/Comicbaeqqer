@@ -169,6 +169,28 @@ public sealed class CoverCompareComponentTests : DialogTestBase
     }
 
     [Fact]
+    public void AChoiceIsStoredInTheSettingsAndStoredChoicesArePreselected()
+    {
+        ComicBaeqqer.Tagging.Settings.AppSettings? saved = null;
+        SettingsStore.SaveAsync(Arg.Do<ComicBaeqqer.Tagging.Settings.AppSettings>(s => saved = s), Arg.Any<CancellationToken>())
+            .Returns(new ComicBaeqqer.Tagging.Settings.SettingsValidationResult(new Dictionary<string, string>()));
+        var cut = Cut();
+        cut.WaitForAssertion(() => Assert.Contains("100", Score(cut, 2)), TimeSpan.FromSeconds(10));
+
+        cut.Find("[data-testid='cmp-thumb-1']").Click();
+
+        var entry = Assert.Single(saved!.CoverCompare.Choices);
+        Assert.Equal(CoverCompareLogic.ChoiceKey(File, "i1"), entry.Key);
+        Assert.Equal(1, entry.Index);
+
+        // after a restart the memory is empty; the stored choice is loaded from the settings
+        CoverChoiceMemory.Clear();
+        Settings.CoverCompare.Choices = [new ComicBaeqqer.Tagging.Settings.CoverChoiceEntry { Key = CoverCompareLogic.ChoiceKey(File, "i1"), Index = 0 }];
+        var again = Cut();
+        again.WaitForAssertion(() => Assert.Contains("a.jpg", again.Find("[data-testid='cmp-remote']").GetAttribute("src")!), TimeSpan.FromSeconds(10));
+    }
+
+    [Fact]
     public void ARememberedChoiceIsPreselectedOnTheNextRender()
     {
         CoverChoiceMemory.Remember(File, "i1", 1);
@@ -288,5 +310,47 @@ public sealed class CoverCompareIntegrationTests : DialogTestBase
         El("cover-compare").KeyDown(new KeyboardEventArgs { Key = "Enter" });
 
         Assert.Same(second, await task);
+    }
+
+    [Fact]
+    public void ChoiceMemoryCanBeSeededAndSnapshottedOldestFirst()
+    {
+        CoverChoiceMemory.Clear();
+        try
+        {
+            CoverChoiceMemory.Remember("/a.cbz", "new", 1);
+            CoverChoiceMemory.Seed([new ComicBaeqqer.Tagging.Settings.CoverChoiceEntry { Key = CoverCompareLogic.ChoiceKey("/b.cbz", "old"), Index = 3 }]);
+            CoverChoiceMemory.Seed([new ComicBaeqqer.Tagging.Settings.CoverChoiceEntry { Key = CoverCompareLogic.ChoiceKey("/a.cbz", "new"), Index = 9 }]); // memory wins
+
+            Assert.Equal(3, CoverChoiceMemory.Recall("/b.cbz", "old"));
+            Assert.Equal(1, CoverChoiceMemory.Recall("/a.cbz", "new"));
+            var snapshot = CoverChoiceMemory.Snapshot();
+            Assert.Equal([CoverCompareLogic.ChoiceKey("/b.cbz", "old"), CoverCompareLogic.ChoiceKey("/a.cbz", "new")], snapshot.Select(e => e.Key));
+        }
+        finally
+        {
+            CoverChoiceMemory.Clear();
+        }
+    }
+
+    [Fact]
+    public void ChoiceMemoryDropsTheOldestBeyondTheCap()
+    {
+        CoverChoiceMemory.Clear();
+        try
+        {
+            for (var i = 0; i < ComicBaeqqer.Tagging.Settings.CoverCompareSettings.MaxChoices + 5; i++)
+            {
+                CoverChoiceMemory.Remember("/f.cbz", "c" + i, 1);
+            }
+
+            Assert.Equal(ComicBaeqqer.Tagging.Settings.CoverCompareSettings.MaxChoices, CoverChoiceMemory.Snapshot().Count);
+            Assert.Null(CoverChoiceMemory.Recall("/f.cbz", "c0"));
+            Assert.NotNull(CoverChoiceMemory.Recall("/f.cbz", "c504"));
+        }
+        finally
+        {
+            CoverChoiceMemory.Clear();
+        }
     }
 }
