@@ -215,3 +215,20 @@ Die Paketzahl ist eine Schätzung und wird nach dem Pilot (P1) angepasst.
 | R12 | Review und Browsertest | fertig (b08849b, 4829872). Behoben: Abbruch warf beim Aufräumen eine Ausnahme statt das Ergebnis zu liefern (auch in der Ablage), Kästchen „ähnlicher Ordner“ und Radio der Ablage zeigten falschen Zustand (`checked="false"`), Plural im Rückgängig-Toast. Browser: alle Status, Basisordner inkl. Freigabe-Wurzel, Umbenennen, Ausführen, beide Rückgängig-Wege, Einstellungen, Auto-Tag-Dialog, 375 px. Nicht getestet: echter Auto-Tag-Lauf (kein Comic-Vine-Zugang), Projektansicht, NAS-Pfade. |
 
 **Stand 18.10.2026 (Nach R12):** Plan 14 fertig, 6037 Tests (6036 erfolgreich, 1 übersprungen), Build ohne Warnungen.
+
+## M11 – Plan 15 (Aufträge im Hintergrund, Ordner-Operationen, Format-Zusatz, Restpunkte)
+
+| Paket | Inhalt | Status |
+|---|---|---|
+| V1 | Verträge übernehmen, Freeze aufheben, Einstellungen dauerhaft | offen |
+| F1 | Ordner umbenennen/verschieben/neu | offen |
+| T1 | Comic-Vine-Testserver | offen |
+| J1 | Status „Benutzeraktion nötig“, Bildbereinigung in der Auftragsliste | offen |
+| B1 | Format-Zusatz in der Ablage | offen |
+| H1 | Verlauf/Papierkorb-Restpunkte | offen |
+| J2 | Zwei Spuren, Tags im Hintergrund speichern | offen |
+| X1 | Kleinere Lücken | offen |
+| O1 | OpenTelemetry | offen |
+| J3 | Cover-Massenaktion im Hintergrund | offen |
+| I1 | Ideen (Dashboard-Verlauf, Kürzel, Reader-Prüfung) | offen |
+| R13 | Review und Browsertest | offen |
