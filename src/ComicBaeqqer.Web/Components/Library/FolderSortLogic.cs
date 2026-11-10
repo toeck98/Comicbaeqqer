@@ -113,7 +113,9 @@ public static class FolderSortLogic
 
     /// <summary>
     /// Warning of plan 14 14.3 "doppelte Ordnerbildung" (settings tab and auto-tag dialog): "Umbenennen nach dem Taggen" is on, moves files
-    /// and its template has folder parts, so the file is already moved into a folder by the rename. Null when that is not the case.
+    /// and its template has folder parts, so the file is already moved into a folder by the rename. "Schon einsortiert" is only promised
+    /// when the folder part of the rename template equals the sorting folder template; otherwise the file is sorted once more (without
+    /// nesting the folders twice). Null when that is not the case.
     /// </summary>
     public static string? AfterTagRenameWarning(Tagging.Settings.AppSettings settings)
     {
@@ -125,10 +127,28 @@ public static class FolderSortLogic
         }
 
         var template = string.IsNullOrWhiteSpace(rename.RenameAfterTaggingTemplate) ? rename.Template : rename.RenameAfterTaggingTemplate;
-        return template?.Contains('/', StringComparison.Ordinal) == true || template?.Contains('\\', StringComparison.Ordinal) == true
-            ? "„Umbenennen nach dem Taggen“ ist an, verschiebt Dateien und die Vorlage enthält Ordner („/“): Die Datei wird dann schon durch das Umbenennen in einen Ordner verschoben. Eine doppelte Verschachtelung entsteht trotzdem nicht (die Datei gilt dann als „schon einsortiert“)."
-            : null;
+        var renameFolders = FolderPartOf(template);
+        if (renameFolders is null)
+        {
+            return null;
+        }
+
+        const string Start = "„Umbenennen nach dem Taggen“ ist an, verschiebt Dateien und die Vorlage enthält Ordner („/“): Die Datei wird dann schon durch das Umbenennen in einen Ordner verschoben. ";
+        var sortFolders = NormalizeTemplate(settings.FolderSort?.EffectiveTemplate(settings.Library));
+        return string.Equals(renameFolders, sortFolders, StringComparison.OrdinalIgnoreCase)
+            ? Start + "Beide Vorlagen ergeben denselben Ordner, die Datei gilt danach als „schon einsortiert“."
+            : Start + "Die Ordner der beiden Vorlagen sind verschieden: Die Datei wird danach noch einmal in den Ordner der Einsortieren-Vorlage gelegt. Eine doppelte Verschachtelung entsteht nicht.";
     }
+
+    /// <summary>The folder part of a rename template (everything before its last "/"), normalised; null when the template has no folder part.</summary>
+    private static string? FolderPartOf(string? template)
+    {
+        var normalized = NormalizeTemplate(template);
+        var slash = normalized.LastIndexOf('/');
+        return slash > 0 ? normalized[..slash] : null;
+    }
+
+    private static string NormalizeTemplate(string? template) => (template ?? string.Empty).Replace('\\', '/').Trim().Trim('/');
 
     /// <summary>"3 Dateien" / "1 Datei".</summary>
     public static string Files(int count) => count == 1 ? "1 Datei" : string.Create(CultureInfo.InvariantCulture, $"{count} Dateien");

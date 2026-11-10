@@ -52,6 +52,23 @@ public sealed class FolderSortLogicTests
     };
 
     [Fact]
+    public void AConflictRowWithANumberIsCountedAsMovedAndNotAsTargetExistsAsWell()
+    {
+        var numbered = Row("b.cbz", FolderSortStatus.TargetExists) with { ConflictChoice = FolderSortConflictChoice.Number, Selected = true };
+        var skipped = Row("c.cbz", FolderSortStatus.TargetExists);
+        var plan = Plan(Row("a.cbz"), numbered, skipped);
+
+        Assert.Equal(2, plan.MovingCount);
+        Assert.Equal(1, plan.TargetExistsCount); // only the skipped conflict
+        Assert.Equal("2 Dateien werden in 1 Ordner verschoben, 1 Ziel existiert", FolderSortText.PreviewSummary(plan));
+
+        // unselecting the numbered row moves nothing for it: it is a "Ziel existiert" row again
+        var unselected = FolderSortLogic.ApplySelection(plan, new Dictionary<string, bool> { [P("/down/b.cbz")] = false });
+        Assert.Equal(1, unselected.MovingCount);
+        Assert.Equal(2, unselected.TargetExistsCount);
+    }
+
+    [Fact]
     public void ExplicitChoicesWinButRowsThatCannotRunAreNeverSelected()
     {
         var plan = Plan(Row("a.cbz"), Row("b.cbz"), Row("c.cbz", FolderSortStatus.MissingData), Row("d.cbz", FolderSortStatus.TargetExists));
@@ -114,10 +131,31 @@ public sealed class FolderSortLogicTests
         Assert.Null(FolderSortLogic.AfterTagRenameWarning(settings)); // does not move
 
         settings.FileRename.Move = true;
+        // the rename folder "{series}" equals the sorting folder "{series}": the promise is made
         Assert.Contains("schon einsortiert", FolderSortLogic.AfterTagRenameWarning(settings));
 
         settings.FileRename.RenameAfterTaggingTemplate = "{series} #{issue}"; // own template without folders
         Assert.Null(FolderSortLogic.AfterTagRenameWarning(settings));
+    }
+
+    [Fact]
+    public void WarningOnlyPromisesAlreadySortedWhenBothTemplatesGiveTheSameFolder()
+    {
+        var settings = new AppSettings();
+        settings.FileRename.RenameAfterTagging = true;
+        settings.FileRename.Move = true;
+
+        settings.FileRename.Template = "{publisher}/{series}/{series} #{issue}"; // other folder than the sorting template "{series}"
+        var different = FolderSortLogic.AfterTagRenameWarning(settings)!;
+        Assert.DoesNotContain("schon einsortiert", different, StringComparison.Ordinal);
+        Assert.Contains("noch einmal", different, StringComparison.Ordinal);
+        Assert.Contains("doppelte Verschachtelung entsteht nicht", different, StringComparison.Ordinal);
+
+        settings.FolderSort.FolderTemplate = "{publisher}/{series}";
+        Assert.Contains("schon einsortiert", FolderSortLogic.AfterTagRenameWarning(settings), StringComparison.Ordinal);
+
+        settings.FileRename.Template = "{Publisher}\\{series}\\{series} #{issue}"; // case and separators do not matter
+        Assert.Contains("schon einsortiert", FolderSortLogic.AfterTagRenameWarning(settings), StringComparison.Ordinal);
     }
 
     [Fact]

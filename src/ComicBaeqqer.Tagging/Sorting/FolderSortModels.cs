@@ -212,8 +212,11 @@ public sealed record FolderSortPlan
     /// <summary>Number of files with missing data.</summary>
     public int MissingDataCount => Rows.Count(r => r.Status == FolderSortStatus.MissingData);
 
-    /// <summary>Number of files whose target exists.</summary>
-    public int TargetExistsCount => Rows.Count(r => r.Status == FolderSortStatus.TargetExists);
+    /// <summary>
+    /// Number of files whose target exists and that are not moved. A conflict row with "mit Nummer anhängen" that is selected is moved
+    /// (counted in <see cref="MovingCount"/>) and is not counted here a second time.
+    /// </summary>
+    public int TargetExistsCount => Rows.Count(r => r.Status == FolderSortStatus.TargetExists && !(r.Selected && r.CanRun));
 
     /// <summary>Number of files that cannot be sorted (errors).</summary>
     public int ErrorCount => Rows.Count(r => r.Status == FolderSortStatus.Error);
