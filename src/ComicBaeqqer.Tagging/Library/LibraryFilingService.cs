@@ -1,3 +1,4 @@
+using ComicBaeqqer.Core.Diagnostics;
 using ComicBaeqqer.Core.Archives;
 using ComicBaeqqer.Core.FileSystem;
 using ComicBaeqqer.Core.FilenameParsing;
@@ -47,7 +48,65 @@ public sealed partial class LibraryFilingService(
     // ---------------------------------------------------------------------------------------------------- preview
 
     /// <inheritdoc />
-    public async Task<FilingPreview> PreviewAsync(IReadOnlyList<string> paths, FilingRequest request, CancellationToken cancellationToken)
+    public Task<FilingPreview> PreviewAsync(IReadOnlyList<string> paths, FilingRequest request, CancellationToken cancellationToken)
+        => OperationScope.TraceAsync(
+            "library preview",
+            scope =>
+            {
+                scope.Tag("files.requested", paths?.Count ?? 0);
+                return PreviewCoreAsync(paths!, request, cancellationToken);
+            },
+            (scope, preview) =>
+            {
+                scope.Tag("rows.total", preview.Rows.Count);
+                scope.Tag("rows.runnable", preview.Rows.Count(r => r.CanRun));
+                scope.Complete(preview.TemplateError is null ? OperationScope.Ok : OperationScope.Failed, "template-error");
+            });
+
+    /// <inheritdoc />
+    public Task<FilingRunResult> RunAsync(FilingPreview approved, FilingRunOptions options, IProgress<BatchProgress>? progress, CancellationToken cancellationToken)
+        => OperationScope.TraceAsync(
+            "library file",
+            scope =>
+            {
+                scope.Tag("files.requested", approved?.Selected.Count() ?? 0);
+                return RunCoreAsync(approved!, options, progress, cancellationToken);
+            },
+            (scope, result) =>
+            {
+                scope.Tag("job.id", result.JobId.ToString());
+                scope.Tag("files.removed_folders", result.RemovedFolders.Count);
+                scope.Tag("files.companions", result.CompanionFiles.Count);
+                BatchTelemetry.Describe(scope, result.Batch);
+            });
+
+    /// <inheritdoc />
+    public Task<BatchResult> UndoAsync(Guid jobId, CancellationToken cancellationToken)
+        => OperationScope.TraceAsync(
+            "library undo",
+            scope =>
+            {
+                scope.Tag("job.id", jobId.ToString());
+                return UndoCoreAsync(jobId, cancellationToken);
+            },
+            BatchTelemetry.Describe);
+
+    /// <inheritdoc />
+    public Task<FilingAfterTagResult> FileAfterTaggingAsync(BatchResult tagged, TaggingContext context, Guid? jobId, CancellationToken cancellationToken, string generalChoice = GeneralLibraryChoices.ByField)
+        => OperationScope.TraceAsync(
+            "library file after autotag",
+            scope => FileAfterTaggingCoreAsync(tagged, context, jobId, cancellationToken, generalChoice),
+            (scope, result) =>
+            {
+                scope.Tag("files.filed", result.Filed);
+                scope.Tag("files.not_filed", result.NotFiled);
+                if (result.JobId is { } id)
+                {
+                    scope.Tag("job.id", id.ToString());
+                }
+            });
+
+    private async Task<FilingPreview> PreviewCoreAsync(IReadOnlyList<string> paths, FilingRequest request, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(paths);
         ArgumentNullException.ThrowIfNull(request);
@@ -449,8 +508,7 @@ public sealed partial class LibraryFilingService(
 
     // ------------------------------------------------------------------------------------------------------- run
 
-    /// <inheritdoc />
-    public async Task<FilingRunResult> RunAsync(FilingPreview approved, FilingRunOptions options, IProgress<BatchProgress>? progress, CancellationToken cancellationToken)
+    private async Task<FilingRunResult> RunCoreAsync(FilingPreview approved, FilingRunOptions options, IProgress<BatchProgress>? progress, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(approved);
         ArgumentNullException.ThrowIfNull(options);
@@ -897,8 +955,7 @@ public sealed partial class LibraryFilingService(
 
     // ------------------------------------------------------------------------------------------------------ undo
 
-    /// <inheritdoc />
-    public async Task<BatchResult> UndoAsync(Guid jobId, CancellationToken cancellationToken)
+    private async Task<BatchResult> UndoCoreAsync(Guid jobId, CancellationToken cancellationToken)
     {
         var started = DateTimeOffset.UtcNow;
         var results = new List<FileResult>();
@@ -985,8 +1042,7 @@ public sealed partial class LibraryFilingService(
 
     // ------------------------------------------------------------------------------------------- after auto-tag
 
-    /// <inheritdoc />
-    public async Task<FilingAfterTagResult> FileAfterTaggingAsync(BatchResult tagged, TaggingContext context, Guid? jobId, CancellationToken cancellationToken, string generalChoice = GeneralLibraryChoices.ByField)
+    private async Task<FilingAfterTagResult> FileAfterTaggingCoreAsync(BatchResult tagged, TaggingContext context, Guid? jobId, CancellationToken cancellationToken, string generalChoice = GeneralLibraryChoices.ByField)
     {
         ArgumentNullException.ThrowIfNull(tagged);
         ArgumentNullException.ThrowIfNull(context);

@@ -34,6 +34,12 @@ public static class ComicTelemetry
     /// <summary>File duration in seconds (tags: action, status).</summary>
     public static readonly Histogram<double> FileDuration = Meter.CreateHistogram<double>("comicbaeqqer.file.duration", "s", "Duration of the processing of one file");
 
+    /// <summary>Service operations that are not jobs (tags: operation, status = ok|failed|cancelled), see <see cref="OperationScope"/>.</summary>
+    public static readonly Counter<long> Operations = Meter.CreateCounter<long>("comicbaeqqer.operations", "{operation}", "Service operations by name and status");
+
+    /// <summary>Duration of service operations in seconds (tags: operation, status).</summary>
+    public static readonly Histogram<double> OperationDuration = Meter.CreateHistogram<double>("comicbaeqqer.operation.duration", "s", "Duration of service operations");
+
     /// <summary>Comic Vine requests (tags: endpoint, outcome).</summary>
     public static readonly Counter<long> ComicVineRequests = Meter.CreateCounter<long>("comicbaeqqer.comicvine.requests", "{request}", "Comic Vine requests");
 

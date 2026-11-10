@@ -1,3 +1,4 @@
+using ComicBaeqqer.Core.Diagnostics;
 using ComicBaeqqer.Core.FileSystem;
 using ComicBaeqqer.Core.Metadata;
 using ComicBaeqqer.Core.Renaming;
@@ -57,7 +58,62 @@ public sealed class FolderSortService : IFolderSortService
     // ---------------------------------------------------------------------------------------------------------- preview
 
     /// <inheritdoc />
-    public async Task<FolderSortPlan> PreviewAsync(FolderSortRequest request, CancellationToken cancellationToken)
+    public Task<FolderSortPlan> PreviewAsync(FolderSortRequest request, CancellationToken cancellationToken)
+        => OperationScope.TraceAsync(
+            "foldersort preview",
+            _ => PreviewCoreAsync(request, cancellationToken),
+            (scope, plan) =>
+            {
+                scope.Tag("rows.total", plan.Rows.Count);
+                scope.Tag("rows.moving", plan.MovingCount);
+                scope.Complete(plan.TemplateError is null ? OperationScope.Ok : OperationScope.Failed, "template-error");
+            });
+
+    /// <inheritdoc />
+    public Task<FolderSortRunResult> ExecuteAsync(FolderSortPlan plan, Guid jobId, IProgress<BatchProgress>? progress, CancellationToken cancellationToken)
+        => OperationScope.TraceAsync(
+            "foldersort execute",
+            scope =>
+            {
+                scope.Tag("job.id", jobId.ToString());
+                scope.Tag("files.requested", plan?.MovingCount ?? 0);
+                return ExecuteCoreAsync(plan!, jobId, progress, cancellationToken);
+            },
+            (scope, result) =>
+            {
+                scope.Tag("files.moved", result.Moved);
+                scope.Tag("files.removed_folders", result.RemovedFolders.Count);
+                BatchTelemetry.Describe(scope, result.Batch);
+            });
+
+    /// <inheritdoc />
+    public Task<BatchResult> UndoAsync(Guid jobId, CancellationToken cancellationToken)
+        => OperationScope.TraceAsync(
+            "foldersort undo",
+            scope =>
+            {
+                scope.Tag("job.id", jobId.ToString());
+                return UndoCoreAsync(jobId, cancellationToken);
+            },
+            BatchTelemetry.Describe);
+
+    /// <inheritdoc />
+    public Task<FolderSortAfterTagResult> SortAfterTaggingAsync(BatchResult afterLibrary, TaggingContext context, Guid? jobId, CancellationToken cancellationToken, IReadOnlyCollection<string>? filedIntoLibrary = null)
+        => OperationScope.TraceAsync(
+            "foldersort after autotag",
+            _ => SortAfterTaggingCoreAsync(afterLibrary, context, jobId, cancellationToken, filedIntoLibrary),
+            (scope, result) =>
+            {
+                scope.Tag("files.sorted", result.Sorted);
+                scope.Tag("files.already_sorted", result.AlreadySorted);
+                scope.Tag("files.not_sorted", result.NotSorted);
+                if (result.JobId is { } id)
+                {
+                    scope.Tag("job.id", id.ToString());
+                }
+            });
+
+    private async Task<FolderSortPlan> PreviewCoreAsync(FolderSortRequest request, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(request);
         ArgumentNullException.ThrowIfNull(request.Paths);
@@ -376,8 +432,7 @@ public sealed class FolderSortService : IFolderSortService
 
     // -------------------------------------------------------------------------------------------------------- execute
 
-    /// <inheritdoc />
-    public async Task<FolderSortRunResult> ExecuteAsync(FolderSortPlan plan, Guid jobId, IProgress<BatchProgress>? progress, CancellationToken cancellationToken)
+    private async Task<FolderSortRunResult> ExecuteCoreAsync(FolderSortPlan plan, Guid jobId, IProgress<BatchProgress>? progress, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(plan);
         var map = new LibraryFolderMap(plan.Context.Settings.Library);
@@ -514,8 +569,7 @@ public sealed class FolderSortService : IFolderSortService
 
     // ------------------------------------------------------------------------------------------------------------ undo
 
-    /// <inheritdoc />
-    public async Task<BatchResult> UndoAsync(Guid jobId, CancellationToken cancellationToken)
+    private async Task<BatchResult> UndoCoreAsync(Guid jobId, CancellationToken cancellationToken)
     {
         var started = DateTimeOffset.UtcNow;
         if (_changeLog is null)
@@ -580,8 +634,7 @@ public sealed class FolderSortService : IFolderSortService
 
     // --------------------------------------------------------------------------------------------------- after auto-tag
 
-    /// <inheritdoc />
-    public async Task<FolderSortAfterTagResult> SortAfterTaggingAsync(BatchResult afterLibrary, TaggingContext context, Guid? jobId, CancellationToken cancellationToken, IReadOnlyCollection<string>? filedIntoLibrary = null)
+    private async Task<FolderSortAfterTagResult> SortAfterTaggingCoreAsync(BatchResult afterLibrary, TaggingContext context, Guid? jobId, CancellationToken cancellationToken, IReadOnlyCollection<string>? filedIntoLibrary = null)
     {
         ArgumentNullException.ThrowIfNull(afterLibrary);
         ArgumentNullException.ThrowIfNull(context);

@@ -1,3 +1,4 @@
+using ComicBaeqqer.Core.Diagnostics;
 using System.Globalization;
 using System.Text;
 using ComicBaeqqer.Core.FileSystem;
@@ -24,6 +25,36 @@ public sealed partial class DuplicateFinder
     private static readonly HashSet<MetadataFieldKind> NotTakenOverKinds = [MetadataFieldKind.Pages, MetadataFieldKind.PageAttribute, MetadataFieldKind.CreditAttribute, MetadataFieldKind.Internal];
 
     // ---- removal ----------------------------------------------------------------------------------------------------
+
+    public Task<DuplicateRemovalResult> RemoveAsync(IReadOnlyList<DuplicateRemovalRequest> requests, IProgress<DuplicateProgress>? progress, CancellationToken cancellationToken)
+        => OperationScope.TraceAsync(
+            "duplicates remove",
+            scope =>
+            {
+                scope.Tag("groups.requested", requests?.Count ?? 0);
+                return RemoveCoreAsync(requests!, progress, cancellationToken);
+            },
+            DescribeRemoval);
+
+    public Task<DuplicateRemovalResult> MarkNotDuplicateAsync(IReadOnlyList<string> paths, string user, CancellationToken cancellationToken)
+        => OperationScope.TraceAsync(
+            "duplicates mark",
+            scope =>
+            {
+                scope.Tag("files.requested", paths?.Count ?? 0);
+                return MarkNotDuplicateCoreAsync(paths!, user, cancellationToken);
+            },
+            DescribeRemoval);
+
+    private static void DescribeRemoval(OperationScope scope, DuplicateRemovalResult result)
+    {
+        var failed = result.Files.Count(f => f.Status.IsFailure());
+        scope.Tag("job.id", result.JobId.ToString());
+        scope.Tag("files.processed", result.Files.Count);
+        scope.Tag("files.failed", failed);
+        scope.Tag("files.removed", result.Removed);
+        scope.Complete(result.Cancelled ? OperationScope.Cancelled : result.Files.Count > 0 && failed == result.Files.Count ? OperationScope.Failed : OperationScope.Ok, "files-failed");
+    }
 
     public async Task<DuplicateRemovalPlan> PlanRemovalAsync(string keepPath, IReadOnlyList<string> removePaths, CancellationToken cancellationToken)
     {
@@ -80,7 +111,7 @@ public sealed partial class DuplicateFinder
 
     private static StringComparison PathComparison => OperatingSystem.IsWindows() ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal;
 
-    public async Task<DuplicateRemovalResult> RemoveAsync(IReadOnlyList<DuplicateRemovalRequest> requests, IProgress<DuplicateProgress>? progress, CancellationToken cancellationToken)
+    private async Task<DuplicateRemovalResult> RemoveCoreAsync(IReadOnlyList<DuplicateRemovalRequest> requests, IProgress<DuplicateProgress>? progress, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(requests);
         var jobId = ChangeLogContext.Current?.JobId ?? Guid.NewGuid(); // inside a job of the job list the change log entries carry that job id (whole-job undo)
@@ -356,7 +387,7 @@ public sealed partial class DuplicateFinder
 
     // ---- not a duplicate --------------------------------------------------------------------------------------------
 
-    public async Task<DuplicateRemovalResult> MarkNotDuplicateAsync(IReadOnlyList<string> paths, string user, CancellationToken cancellationToken)
+    private async Task<DuplicateRemovalResult> MarkNotDuplicateCoreAsync(IReadOnlyList<string> paths, string user, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(paths);
         var jobId = Guid.NewGuid();

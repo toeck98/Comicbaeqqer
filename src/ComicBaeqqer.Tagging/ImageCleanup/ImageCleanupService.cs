@@ -1,3 +1,4 @@
+using ComicBaeqqer.Core.Diagnostics;
 using System.Collections.Concurrent;
 using System.Globalization;
 using System.Security.Cryptography;
@@ -104,7 +105,44 @@ public sealed partial class ImageCleanupService(
     }
 
     /// <inheritdoc />
-    public async Task<DetectionResult> DetectCandidatesAsync(IReadOnlyList<string> paths, DetectionOptions options, IProgress<CleanupProgress>? progress, CancellationToken cancellationToken)
+    public Task<DetectionResult> DetectCandidatesAsync(IReadOnlyList<string> paths, DetectionOptions options, IProgress<CleanupProgress>? progress, CancellationToken cancellationToken)
+        => OperationScope.TraceAsync(
+            "imagecleanup detect",
+            scope =>
+            {
+                scope.Tag("files.requested", paths?.Count ?? 0);
+                return DetectCandidatesCoreAsync(paths!, options, progress, cancellationToken);
+            },
+            (scope, result) =>
+            {
+                scope.Tag("files.scanned", result.FilesScanned);
+                scope.Tag("files.failed", result.FilesFailed.Count);
+                scope.Tag("candidates.added", result.CandidatesAdded);
+                scope.Tag("candidates.skipped_as_rated", result.SkippedAsRated);
+                scope.Complete(result.Cancelled ? OperationScope.Cancelled : result.FilesScanned == 0 && result.FilesFailed.Count > 0 ? OperationScope.Failed : OperationScope.Ok, "files-failed");
+            });
+
+    /// <inheritdoc />
+    public Task<CleanupResult> CleanupAsync(IReadOnlyList<string> paths, CleanupOptions options, IProgress<CleanupProgress>? progress, CancellationToken cancellationToken)
+        => OperationScope.TraceAsync(
+            "imagecleanup run",
+            scope =>
+            {
+                scope.Tag("files.requested", paths?.Count ?? 0);
+                scope.Tag("cleanup.dry_run", options?.DryRun ?? false);
+                return CleanupRunAsync(paths!, options!, progress, cancellationToken);
+            },
+            (scope, result) =>
+            {
+                var failed = result.Files.Count(f => f.FileResult is { Status: var s } && s.IsFailure());
+                scope.Tag("job.id", result.JobId.ToString());
+                scope.Tag("files.processed", result.Files.Count);
+                scope.Tag("files.failed", failed);
+                scope.Tag("pages.removed", result.PageCount);
+                scope.Complete(result.Cancelled ? OperationScope.Cancelled : result.Files.Count > 0 && failed == result.Files.Count ? OperationScope.Failed : OperationScope.Ok, "files-failed");
+            });
+
+    private async Task<DetectionResult> DetectCandidatesCoreAsync(IReadOnlyList<string> paths, DetectionOptions options, IProgress<CleanupProgress>? progress, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(paths);
         ArgumentNullException.ThrowIfNull(options);
@@ -151,8 +189,7 @@ public sealed partial class ImageCleanupService(
         return new DetectionResult(ordered.Count, [.. failures], added, skipped, false);
     }
 
-    /// <inheritdoc />
-    public async Task<CleanupResult> CleanupAsync(IReadOnlyList<string> paths, CleanupOptions options, IProgress<CleanupProgress>? progress, CancellationToken cancellationToken)
+    private async Task<CleanupResult> CleanupRunAsync(IReadOnlyList<string> paths, CleanupOptions options, IProgress<CleanupProgress>? progress, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(paths);
         ArgumentNullException.ThrowIfNull(options);

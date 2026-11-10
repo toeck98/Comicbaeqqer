@@ -93,7 +93,27 @@ public sealed class UndoJournal : IUndoJournal
     private sealed record RestorePlan(string Path, List<Item> Items, FileVersion Version, bool Changed);
 
     /// <inheritdoc />
-    public async Task<UndoResult> UndoAsync(Guid jobId, Func<IReadOnlyList<string>, Task<bool>> confirmChanged, IProgress<BatchProgress>? progress, CancellationToken cancellationToken)
+    public Task<UndoResult> UndoAsync(Guid jobId, Func<IReadOnlyList<string>, Task<bool>> confirmChanged, IProgress<BatchProgress>? progress, CancellationToken cancellationToken)
+        => ComicBaeqqer.Core.Diagnostics.OperationScope.TraceAsync(
+            "undo bulkedit",
+            scope =>
+            {
+                scope.Tag("job.id", jobId.ToString());
+                return UndoCoreAsync(jobId, confirmChanged, progress, cancellationToken);
+            },
+            (scope, result) =>
+            {
+                var failed = result.Results.Count(r => r.Status.IsFailure());
+                scope.Tag("files.processed", result.Results.Count);
+                scope.Tag("files.failed", failed);
+                scope.Complete(
+                    result.Results.Count > 0 && failed == result.Results.Count ? ComicBaeqqer.Core.Diagnostics.OperationScope.Failed
+                    : result.Results.Any(r => r.Status == OperationStatus.Cancelled) ? ComicBaeqqer.Core.Diagnostics.OperationScope.Cancelled
+                    : ComicBaeqqer.Core.Diagnostics.OperationScope.Ok,
+                    "files-failed");
+            });
+
+    private async Task<UndoResult> UndoCoreAsync(Guid jobId, Func<IReadOnlyList<string>, Task<bool>> confirmChanged, IProgress<BatchProgress>? progress, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(confirmChanged);
         var entries = (await ChangeLog.QueryAsync(new ChangeLogQuery { JobId = jobId, OldestFirst = true, Limit = 100000 }, cancellationToken).ConfigureAwait(false))
