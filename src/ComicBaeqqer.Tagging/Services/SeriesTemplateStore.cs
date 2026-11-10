@@ -18,6 +18,9 @@ public interface ISeriesTemplateStore
 
     /// <summary>Stores/overwrites a template (blank = delete).</summary>
     Task SetAsync(VolumeAssignmentScope scope, string scopeKey, string? template, CancellationToken cancellationToken);
+
+    /// <summary>Re-keys the folder templates of a renamed/moved folder and of its sub folders (plan 15 15.6).</summary>
+    Task MoveFolderAsync(Core.FileSystem.FileLocation from, Core.FileSystem.FileLocation to, CancellationToken cancellationToken);
 }
 
 /// <summary>Default <see cref="ISeriesTemplateStore"/> (table <c>series_name_templates</c>, component "series-name-templates").</summary>
@@ -111,6 +114,15 @@ public sealed class SeriesTemplateStore(IAppDatabase database, TimeProvider time
         }
 
         await command.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false);
+    }
+
+    /// <inheritdoc />
+    public async Task MoveFolderAsync(Core.FileSystem.FileLocation from, Core.FileSystem.FileLocation to, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(from);
+        ArgumentNullException.ThrowIfNull(to);
+        await EnsureSchemaAsync(cancellationToken).ConfigureAwait(false);
+        await FolderKeyMover.MoveAsync(Database, "series_name_templates", from, to, cancellationToken).ConfigureAwait(false);
     }
 
     private async Task EnsureSchemaAsync(CancellationToken cancellationToken)

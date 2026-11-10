@@ -139,6 +139,15 @@ public sealed class VolumeAssignmentStore(IAppDatabase database, TimeProvider ti
     /// Normalises a scope key: folders "Root:/rel" -> lower-cased root + path key (case-folded on Windows, unchanged elsewhere,
     /// '\' -> '/', no trailing '/'); projects -> GUID in "D" format when parseable.
     /// </summary>
+    /// <inheritdoc />
+    public async Task MoveFolderAsync(Core.FileSystem.FileLocation from, Core.FileSystem.FileLocation to, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(from);
+        ArgumentNullException.ThrowIfNull(to);
+        await EnsureSchemaAsync(cancellationToken).ConfigureAwait(false);
+        await FolderKeyMover.MoveAsync(Database, "volume_assignments", from, to, cancellationToken).ConfigureAwait(false);
+    }
+
     internal static string Normalize(VolumeAssignmentScope scope, string key)
     {
         var text = key.Trim();

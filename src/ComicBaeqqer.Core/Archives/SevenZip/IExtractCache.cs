@@ -281,11 +281,34 @@ public sealed class ExtractCache : IExtractCache, IDisposable
             if (fileEvent.Kind is FileEventKind.Changed or FileEventKind.Deleted or FileEventKind.Moved)
             {
                 Invalidate(fileEvent.Path);
+                if (fileEvent.Kind is FileEventKind.Moved or FileEventKind.Deleted)
+                {
+                    InvalidateBelow(fileEvent.Path);
+                }
             }
         }
         catch (Exception ex)
         {
             _logger.LogDebug(ex, "Extract cache event handling failed");
+        }
+    }
+
+    // A renamed/moved/deleted FOLDER: the cached extractions of every archive below it belong to paths that no longer exist (plan 15 15.6).
+    private void InvalidateBelow(string folderPath)
+    {
+        if (string.IsNullOrEmpty(folderPath))
+        {
+            return;
+        }
+
+        var prefix = Path.GetFullPath(folderPath).TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar) + Path.DirectorySeparatorChar;
+        var comparison = OperatingSystem.IsWindows() ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal;
+        foreach (var path in _byPath.Keys)
+        {
+            if (path.StartsWith(prefix, comparison))
+            {
+                Invalidate(path);
+            }
         }
     }
 

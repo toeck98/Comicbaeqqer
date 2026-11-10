@@ -61,6 +61,12 @@ public enum ChangeAction
 
     /// <summary>File sorted into a folder by its tags where it lies (plan 14); the change log can move it back.</summary>
     SortIntoFolder,
+
+    /// <summary>A folder was renamed (plan 15 15.6; the undo moves it back).</summary>
+    RenameFolder,
+
+    /// <summary>A folder was moved to another parent folder, also across shares (plan 15 15.6; the undo moves it back).</summary>
+    MoveFolder,
 }
 
 /// <summary>Life cycle of an entry. An entry is created BEFORE the write (Pending).</summary>
