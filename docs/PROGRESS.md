@@ -220,7 +220,7 @@ Die Paketzahl ist eine Schätzung und wird nach dem Pilot (P1) angepasst.
 
 | Paket | Inhalt | Status |
 |---|---|---|
-| V1 | Verträge übernehmen, Freeze aufheben, Einstellungen dauerhaft | fertig (bd6fe5a, fbdab9e); Abweichungen: `HistoryRestoreService` (Singleton, Web-DI) und `ITagAndRenameService` (Tagging-DI) sind registriert, die `Create(IServiceProvider)`-Helfer entfernt, `WorkspaceState` ohne `IServiceProvider`-Parameter. Neu in `AppSettings`: `ImageCleanup` (AutoRemove, MinimumPages, MinArchives) und `CoverCompare.Choices` (max. 500, älteste fallen weg); Cover-Optionen des Auto-Tags (Nummer genügt / alle Cover vergleichen) werden beim Start des Laufs gespeichert, `SetCoverOnline`/`CoverKeepOldAs` speicherte der Cover-Massendialog schon. Alte `settings.json` und `null`-Gruppen laden tolerant. Noch offen (andere Pakete): `BatchKind` für Bildbereinigung (J1), Auto-Tag-Schalter für Bildbereinigung, Toolbar-Knopf zur Bildbereinigung; `CoverChoiceMemory` bleibt prozessweit statisch (Seed aus den Einstellungen beim ersten Öffnen des Vergleichs). Ein Gesamtlauf zeigte einmal einen Zeitfehler in `WorkspaceFrameLayoutTests` (einzeln grün). |
+| V1 | Verträge übernehmen, Freeze aufheben, Einstellungen dauerhaft | offen |
 | F1 | Ordner umbenennen/verschieben/neu | offen |
 | T1 | Comic-Vine-Testserver | offen |
 | J1 | Status „Benutzeraktion nötig“, Bildbereinigung in der Auftragsliste | offen |
@@ -232,3 +232,5 @@ Die Paketzahl ist eine Schätzung und wird nach dem Pilot (P1) angepasst.
 | J3 | Cover-Massenaktion im Hintergrund | offen |
 | I1 | Ideen (Dashboard-Verlauf, Kürzel, Reader-Prüfung) | offen |
 | R13 | Review und Browsertest | offen |
+
+V1 (Plan 15, Verträge/Freeze/Einstellungen): fertig (bd6fe5a, fbdab9e); Abweichungen: `HistoryRestoreService` (Singleton, Web-DI) und `ITagAndRenameService` (Tagging-DI) sind registriert, die `Create(IServiceProvider)`-Helfer entfernt, `WorkspaceState` ohne `IServiceProvider`-Parameter. Neu in `AppSettings`: `ImageCleanup` (AutoRemove, MinimumPages, MinArchives) und `CoverCompare.Choices` (max. 500, älteste fallen weg); Cover-Optionen des Auto-Tags (Nummer genügt / alle Cover vergleichen) werden beim Start des Laufs gespeichert, `SetCoverOnline`/`CoverKeepOldAs` speicherte der Cover-Massendialog schon. Alte `settings.json` und `null`-Gruppen laden tolerant. Noch offen (andere Pakete): `BatchKind` für Bildbereinigung (J1), Auto-Tag-Schalter für Bildbereinigung, Toolbar-Knopf zur Bildbereinigung; `CoverChoiceMemory` bleibt prozessweit statisch (Seed aus den Einstellungen beim ersten Öffnen des Vergleichs). Ein Gesamtlauf zeigte einmal einen Zeitfehler in `WorkspaceFrameLayoutTests` (einzeln grün).
