@@ -124,6 +124,7 @@ Bitte die Optionen wählen und mit „Starten“ den Auto-Tag beginnen.</MudText
             </fieldset>
         }
         <label class="d-block" title="Erfolgreich getaggte Dateien werden dort, wo sie liegen, in Ordner nach ihren Tags einsortiert (Ordnervorlage unter Einstellungen › Einsortieren)."><input type="checkbox" checked="@_sortIntoFolders" @onchange="e => _sortIntoFolders = e.Value is true" data-testid="opt-sort-folders" /> Nach Auto-Tag in Ordner einsortieren</label>
+        <label class="d-block" title="Erfolgreich getaggte Archive verschwinden nach dem Lauf aus der Dateiliste (die Dateien bleiben auf der Festplatte)."><input type="checkbox" checked="@_removeFromList" @onchange="e => _removeFromList = e.Value is true" data-testid="opt-remove-from-list" /> Archive nach Erfolg aus Liste entfernen</label>
         @if (_sortIntoFolders && _moveToLibrary && _libraryConfigured)
         {
             <MudAlert Severity="Severity.Info" Dense="true" Class="my-1" data-testid="sort-library-hint">Dateien, die in die Bibliothek verschoben werden, werden nicht einsortiert. Die übrigen werden im Download-Ordner nach Tags einsortiert.</MudAlert>
@@ -201,6 +202,7 @@ Bitte die Optionen wählen und mit „Starten“ den Auto-Tag beginnen.</MudText
     private bool _compareAll;
     private bool _moveToLibrary;
     private bool _sortIntoFolders;
+    private bool _removeFromList;
     private string? _sortRenameWarning;
     private void SetGeneral(string choice) => _generalChoice = choice;
 
@@ -269,6 +271,7 @@ Bitte die Optionen wählen und mit „Starten“ den Auto-Tag beginnen.</MudText
         _libraryConfigured = s.Library.Targets.Count > 0;
         _moveToLibrary = s.Library.MoveAfterAutoTag;
         _sortIntoFolders = s.FolderSort.SortAfterAutoTag;
+        _removeFromList = s.AutoTag.RemoveFromListAfterSuccess;
         _sortRenameWarning = ComicBaeqqer.Web.Components.Library.FolderSortLogic.AfterTagRenameWarning(s);
         _threshold = Math.Clamp(s.IssueIdentifier.SeriesMatchIdentifyThreshold, 1, 100);
         _seriesTemplate = _seriesTemplateInitial = s.AutoTag.SeriesNameTemplate ?? "";
@@ -533,7 +536,7 @@ Bitte die Optionen wählen und mit „Starten“ den Auto-Tag beginnen.</MudText
             SeriesNameStripTemplates = [.. _rememberedTemplates.Append(_seriesTemplateInitial).Where(t => t.Length > 0).Distinct(StringComparer.Ordinal)],
         };
         var options = AutoTagOptionsBuilder.Build(SettingsStore.Current, values);
-        MudDialog.Close(DialogResult.Ok(new AutoTagStartResult(options, _remember && _scope == IdentificationScope.FixedVolumes && RememberLabel is not null, _rememberTemplate && RememberLabel is not null, _moveToLibrary && _libraryConfigured, _moveToLibrary && _libraryConfigured && Request.HasGeneralFiles ? _generalChoice : "", _sortIntoFolders)));
+        MudDialog.Close(DialogResult.Ok(new AutoTagStartResult(options, _remember && _scope == IdentificationScope.FixedVolumes && RememberLabel is not null, _rememberTemplate && RememberLabel is not null, _moveToLibrary && _libraryConfigured, _moveToLibrary && _libraryConfigured && Request.HasGeneralFiles ? _generalChoice : "", _sortIntoFolders, _removeFromList)));
     }
 
     /// <summary>Stores the cover options of the run as the new defaults (plan 15 15.7 item 8); a failure only costs the persistence.</summary>

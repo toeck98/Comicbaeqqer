@@ -1,7 +1,7 @@
 @* Jobs (module web-explorer-editor). Spec: docs/ARCHITECTURE.md (Jobs panel), docs/spec/09-gui-dialogs.md §5, §8.
    Lists IJobService.GetJobs() (Subscribe + InvokeAsync, throttled): title, owner, state, progress i/n, current file (file name only),
    rate-limit wait, candidate cover, log (monospace, capped), per-file results with OperationStatus (German labels), buttons Abbrechen,
-   Fehlgeschlagene wiederholen, Entfernen, Rückgängig, Treffer prüfen (auto-tag review, IWorkspaceActions.ReviewAutoTagResultsAsync). *@
+   Fehlgeschlagene wiederholen, Entfernen, Rückgängig, Jetzt auswählen (auto-tag review, IWorkspaceActions.ReviewAutoTagResultsAsync). *@
 @implements IDisposable
 @inject IJobService Jobs
 @inject IWorkspaceActions Actions
@@ -27,7 +27,7 @@
             <MudPaper Class="pa-2 mb-2" Outlined="true" data-testid="@("job-" + job.Id)">
                 <div class="d-flex align-center flex-wrap" style="gap: 8px">
                     <MudText Typo="Typo.subtitle1" Class="flex-grow-1" data-testid="job-title">@job.Title</MudText>
-                    <MudChip T="string" Size="Size.Small" Color="@StateColor(job.State)" data-testid="job-state">@JobsText.StateLabel(job.State)</MudChip>
+                    <MudChip T="string" Size="Size.Small" Color="@StateColor(job.State)" Icon="@(JobsText.NeedsAttention(job.State) ? Icons.Material.Filled.WarningAmber : null)" data-testid="job-state">@JobsText.StateLabel(job.State)</MudChip>
                 </div>
                 <MudText Typo="Typo.caption" data-testid="job-meta">
                     @JobsText.KindLabel(job.Kind)@(string.IsNullOrEmpty(job.Owner) ? "" : " · " + job.Owner)@(job.StartedUtc is { } started ? " · gestartet " + started.ToLocalTime().ToString("HH:mm:ss", System.Globalization.CultureInfo.InvariantCulture) : "")
@@ -56,6 +56,14 @@
                 {
                     <MudText Typo="Typo.caption" data-testid="job-summary">@JobsText.Summary(job.Results)</MudText>
                 }
+                @if (job.State == JobState.NeedsUserAction)
+                {
+                    <MudText Typo="Typo.body2" Color="Color.Warning" data-testid="job-review-hint">@JobStateRules.OpenReviews(job.Result?.Files ?? job.Results) brauchen eine Auswahl.</MudText>
+                }
+                else if (JobsText.ReviewHint(job) is { } reviewHint)
+                {
+                    <MudText Typo="Typo.body2" Color="Color.Warning" data-testid="job-review-hint">@reviewHint.</MudText>
+                }
                 <div class="d-flex flex-wrap mt-1" style="gap: 4px">
                     @if (JobsText.CanCancel(job))
                     {
@@ -67,7 +75,7 @@
                     }
                     @if (JobsText.CanReview(job))
                     {
-                        <MudButton Variant="Variant.Outlined" Size="Size.Small" OnClick="() => ReviewAsync(job)" data-testid="job-review">Treffer prüfen</MudButton>
+                        <MudButton Variant="Variant.Outlined" Size="Size.Small" OnClick="() => ReviewAsync(job)" data-testid="job-review">Jetzt auswählen</MudButton>
                     }
                     @if (job.CanUndo)
                     {
@@ -174,7 +182,7 @@
     {
         JobState.Running or JobState.Cancelling => Color.Info,
         JobState.Succeeded => Color.Success,
-        JobState.CompletedWithErrors => Color.Warning,
+        JobState.CompletedWithErrors or JobState.NeedsUserAction => Color.Warning,
         JobState.Failed => Color.Error,
         _ => Color.Default,
     };

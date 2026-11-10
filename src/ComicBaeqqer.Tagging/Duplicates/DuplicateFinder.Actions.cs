@@ -83,7 +83,7 @@ public sealed partial class DuplicateFinder
     public async Task<DuplicateRemovalResult> RemoveAsync(IReadOnlyList<DuplicateRemovalRequest> requests, IProgress<DuplicateProgress>? progress, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(requests);
-        var jobId = Guid.NewGuid();
+        var jobId = ChangeLogContext.Current?.JobId ?? Guid.NewGuid(); // inside a job of the job list the change log entries carry that job id (whole-job undo)
         var results = new List<FileResult>();
         if (changeLog is null)
         {

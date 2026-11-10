@@ -382,8 +382,10 @@ public sealed partial class WorkspaceActions
             var failed = files.Count(f => f.Status.IsFailure());
             Ui.Notify(snapshot.State == JobState.Failed
                     ? $"{title} fehlgeschlagen: {snapshot.Message}"
-                    : $"{title} beendet: {ok} erfolgreich" + (failed > 0 ? $", {failed} fehlgeschlagen" : "") + ".",
-                snapshot.State is JobState.Failed || failed > 0 ? NotificationLevel.Warning : NotificationLevel.Success);
+                    : snapshot.State == JobState.NeedsUserAction
+                        ? $"{title}: Benutzeraktion nötig ({JobStateRules.OpenReviews(files)} brauchen eine Auswahl, siehe Aufträge)."
+                        : $"{title} beendet: {ok} erfolgreich" + (failed > 0 ? $", {failed} fehlgeschlagen" : "") + ".",
+                snapshot.State is JobState.Failed or JobState.NeedsUserAction || failed > 0 ? NotificationLevel.Warning : NotificationLevel.Success);
             if (!pathsChange)
             {
                 _ = ReloadQuietlyAsync();

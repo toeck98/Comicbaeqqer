@@ -18,6 +18,7 @@ public static class JobsText
         JobState.CompletedWithErrors => "Mit Fehlern beendet",
         JobState.Failed => "Fehlgeschlagen",
         JobState.Cancelled => "Abgebrochen",
+        JobState.NeedsUserAction => "Benutzeraktion nötig",
         _ => state.ToString(),
     };
 
@@ -53,6 +54,9 @@ public static class JobsText
         BatchKind.ReplaceCovers => "Cover einsetzen",
         BatchKind.ApplyMatches => "Treffer anwenden",
         BatchKind.SortIntoFolder => "In Ordner einsortieren",
+        BatchKind.MoveToLibrary => "In Bibliothek verschieben",
+        BatchKind.ImageCleanup => "Bildbereinigung",
+        BatchKind.RemoveDuplicates => "Dubletten entfernen",
         _ => kind.ToString(),
     };
 
@@ -136,6 +140,24 @@ public static class JobsText
     /// <summary>True if the auto-tag review applies (finished job with matches that need a decision).</summary>
     public static bool CanReview(JobSnapshot job) =>
         job.IsFinished && job.Kind == BatchKind.AutoTag && (job.Result?.Files ?? job.Results).Any(f => f.Status.NeedsReview());
+
+    /// <summary>
+    /// Hint for a finished job whose files need a manual choice but that also has real failures, so it stays "Mit Fehlern beendet"
+    /// ("2 brauchen eine Auswahl"); null if not applicable.
+    /// </summary>
+    public static string? ReviewHint(JobSnapshot job)
+    {
+        if (!job.IsFinished || job.State == JobState.NeedsUserAction || job.Kind != BatchKind.AutoTag)
+        {
+            return null;
+        }
+
+        var open = JobStateRules.OpenReviews(job.Result?.Files ?? job.Results);
+        return open > 0 ? string.Create(CultureInfo.InvariantCulture, $"{open} brauchen eine Auswahl") : null;
+    }
+
+    /// <summary>True if the state asks for the user (warning colour and icon).</summary>
+    public static bool NeedsAttention(JobState state) => state == JobState.NeedsUserAction;
 
     /// <summary>Counts per status for the summary line, in a stable order, German ("3 Erfolgreich, 1 Übersprungen").</summary>
     public static string Summary(IEnumerable<FileResult> results) =>

@@ -156,7 +156,7 @@ public sealed partial class ImageCleanupService(
     {
         ArgumentNullException.ThrowIfNull(paths);
         ArgumentNullException.ThrowIfNull(options);
-        var jobId = Guid.NewGuid();
+        var jobId = ChangeLogContext.Current?.JobId ?? Guid.NewGuid(); // inside a job of the job list the change log entries carry that job id (whole-job undo)
         var results = new List<CleanupFileResult>();
         IReadOnlyList<ImageListEntry> black;
         IReadOnlyList<ImageListEntry> white;

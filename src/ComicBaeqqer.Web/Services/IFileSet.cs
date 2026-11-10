@@ -133,6 +133,14 @@ public interface IFileSet : IAsyncDisposable
 
     /// <summary>Requests index data for rows that became visible (virtualisation callback).</summary>
     void RequestVisible(IReadOnlyList<FileEntry> visibleEntries);
+
+    /// <summary>
+    /// Removes the given files from the displayed list until the set is disposed ("Archive nach Erfolg aus Liste entfernen", plan 15 13);
+    /// nothing is deleted. Default: no-op.
+    /// </summary>
+    void HideEntries(IReadOnlyCollection<FileLocation> locations)
+    {
+    }
 }
 
 /// <summary>Creates file sets (module web-explorer-editor for folders; ProjectFileSet is implemented by web-dialogs-projects).</summary>
@@ -164,6 +172,7 @@ public sealed class FolderFileSet : IFileSet
     private readonly ILogger? _logger;
     private readonly IDisposable _eventSubscription;
     private FileEntry[] _entries = [];
+    private readonly HashSet<FileLocation> _hidden = new(FileLocation.Comparer);
     private Dictionary<FileLocation, int> _positions = new(FileLocation.Comparer);
     private CancellationTokenSource? _loadScope;
     private int _loadVersion;
@@ -419,10 +428,29 @@ public sealed class FolderFileSet : IFileSet
         Version = entry.LastWriteUtc is { } written ? new FileVersion(entry.Size ?? 0, written.UtcDateTime) : null,
     };
 
+    /// <inheritdoc />
+    public void HideEntries(IReadOnlyCollection<FileLocation> locations)
+    {
+        ArgumentNullException.ThrowIfNull(locations);
+        lock (_gate)
+        {
+            _hidden.UnionWith(locations);
+            _entries = [.. _entries.Where(e => e.Location is null || !_hidden.Contains(e.Location))];
+            RebuildPositions();
+        }
+
+        RaiseChanged();
+    }
+
     private void Publish(IReadOnlyList<BrowserEntry> folders, FileEntry[] entries)
     {
         lock (_gate)
         {
+            if (_hidden.Count > 0)
+            {
+                entries = [.. entries.Where(e => e.Location is null || !_hidden.Contains(e.Location))];
+            }
+
             // keep index data of rows that are unchanged (same size + mtime) so a reload does not blank the columns
             var old = _entries;
             if (old.Length > 0)

@@ -617,6 +617,34 @@ public sealed class AutoTagStartDialogTests : DialogTestBase
         El("start-cancel").Click();
         Assert.Null(await task);
     }
+
+    // ---- plan 15 13: "Archive nach Erfolg aus Liste entfernen" ----
+
+    [Fact]
+    public async Task RemoveFromListSwitchIsOffByDefaultAndTheResultSaysSo()
+    {
+        var task = Open();
+
+        Assert.False(El("opt-remove-from-list").HasAttribute("checked"));
+        El("start-ok").Click();
+
+        Assert.False((await task)!.RemoveFromList);
+    }
+
+    [Fact]
+    public async Task RemoveFromListSwitchStartsWithTheSettingAndCanBeChangedPerRun()
+    {
+        Settings.AutoTag.RemoveFromListAfterSuccess = true;
+        var task = Open();
+        Assert.True(El("opt-remove-from-list").HasAttribute("checked"));
+        El("start-ok").Click();
+        Assert.True((await task)!.RemoveFromList);
+
+        var second = Open();
+        El("opt-remove-from-list").Change(false);
+        El("start-ok").Click();
+        Assert.False((await second)!.RemoveFromList);
+    }
 }
 
 /// <summary>Option mapping, summary texts and remembering (pure logic behind the auto-tag dialogs).</summary>

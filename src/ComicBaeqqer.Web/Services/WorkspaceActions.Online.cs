@@ -177,6 +177,7 @@ public sealed partial class WorkspaceActions
             Run = (list, progress, ct) => WithSortStep(LibraryStep(WithRenameStep(WithCoverStep((l, p, c) => operation.RunAsync(l, batch, p, c), coverOptions), batch.Context, renameOptions), batch.Context, jobId, start.MoveToLibrary, hasGeneral ? start.GeneralChoice : GeneralLibraryChoices.Undecided), batch.Context, jobId, start.SortIntoFolders)(list, progress, ct),
             Owner = owner,
             ProjectId = projectId,
+            StartOptions = start.Options,
         });
 
         var finished = await FollowJobAsync(job.Id).ConfigureAwait(false);
@@ -187,6 +188,55 @@ public sealed partial class WorkspaceActions
         }
 
         await ShowAutoTagSummaryAsync(finished, formatNames).ConfigureAwait(false);
+        if (start.RemoveFromList)
+        {
+            await RemoveSucceededFromListAsync(finished).ConfigureAwait(false);
+        }
+    }
+
+    /// <summary>
+    /// "Archive nach Erfolg aus Liste entfernen" (plan 15 13): hides the successfully tagged files (old and new path) in the file list and drops
+    /// them from the selection. The files stay on disk; a failed or undecided file stays listed.
+    /// </summary>
+    private async Task RemoveSucceededFromListAsync(JobSnapshot job)
+    {
+        try
+        {
+            var policy = Services.GetService<IFileAccessPolicy>();
+            if (policy is null || Workspace.FileSet is not { } fileSet)
+            {
+                return;
+            }
+
+            var done = (job.Result?.Files ?? job.Results).Where(f => f.Status == OperationStatus.Success).ToList();
+            var locations = new List<FileLocation>();
+            foreach (var path in done.SelectMany(f => new[] { f.Path, f.NewPath }).Where(p => !string.IsNullOrEmpty(p)))
+            {
+                if (policy.ToLocation(path!) is { } location)
+                {
+                    locations.Add(location);
+                }
+            }
+
+            if (locations.Count == 0)
+            {
+                return;
+            }
+
+            fileSet.HideEntries(locations);
+            var hidden = new HashSet<string>(locations.Select(l => l.ToString()), StringComparer.OrdinalIgnoreCase);
+            var remaining = Workspace.Selection.Where(e => e.Location is null || !hidden.Contains(e.Location.ToString())).ToList();
+            if (remaining.Count != Workspace.Selection.Count)
+            {
+                await Workspace.SetSelectionAsync(remaining, CancellationToken.None).ConfigureAwait(false);
+            }
+
+            Ui.Notify($"{done.Count} Archiv(e) aus der Liste entfernt.", NotificationLevel.Info);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            Log?.LogWarning(ex, "Could not remove the tagged archives from the list");
+        }
     }
 
     // True if any file is general (plan 11 11.1): in a general download folder or outside every download folder.
@@ -211,6 +261,7 @@ public sealed partial class WorkspaceActions
                 var updated = AutoTagOptionsBuilder.WithPersistedDefaults(settings.Current, start.Options);
                 updated.Library.MoveAfterAutoTag = start.MoveToLibrary; // like the other switches: the choice is the default of the next run
                 updated.FolderSort.SortAfterAutoTag = start.SortIntoFolders;
+                updated.AutoTag.RemoveFromListAfterSuccess = start.RemoveFromList;
                 await settings.SaveAsync(updated, CancellationToken.None).ConfigureAwait(false);
             }
         }
@@ -322,10 +373,39 @@ public sealed partial class WorkspaceActions
             return;
         }
 
-        var reviewed = await Dialogs.ShowAutoTagReviewAsync(new AutoTagReviewRequest(items)).ConfigureAwait(false);
+        // "clear tags" / "auto imprint" come from the start dialog of the run, not from the settings (plan 15 13)
+        var startOptions = job.StartOptions as AutoTagOptions;
+        var reviewed = await Dialogs.ShowAutoTagReviewAsync(new AutoTagReviewRequest(items, startOptions?.ClearExistingTags, startOptions?.AutoImprint)).ConfigureAwait(false);
         if (reviewed is null)
         {
             return;
+        }
+
+        // written and deliberately skipped files are resolved: the job recomputes its state (all resolved = Succeeded, plan 15 15.1)
+        var replaced = new List<FileResult>(reviewed.Results);
+        foreach (var path in reviewed.SkippedPaths ?? [])
+        {
+            if (reviewed.Results.All(r => !string.Equals(r.Path, path, StringComparison.OrdinalIgnoreCase)))
+            {
+                replaced.Add(new AutoTagFileResult(path, OperationStatus.Skipped, "Bei der Auswahl übersprungen.") { Detail = "review-skipped" });
+            }
+        }
+
+        if (replaced.Count > 0)
+        {
+            var updated = await Jobs.UpdateResultsAsync(jobId, replaced, CancellationToken.None).ConfigureAwait(false);
+            if (updated is not null)
+            {
+                var open = JobStateRules.OpenReviews(updated.Result?.Files ?? updated.Results);
+                if (updated.State == JobState.Succeeded)
+                {
+                    Ui.Notify("Alle Treffer sind erledigt; der Auftrag ist erfolgreich beendet.", NotificationLevel.Success);
+                }
+                else if (open > 0)
+                {
+                    Ui.Notify($"Noch {open} Archiv(e) brauchen eine Auswahl.", NotificationLevel.Info);
+                }
+            }
         }
 
         if (reviewed.Results.Count > 0)

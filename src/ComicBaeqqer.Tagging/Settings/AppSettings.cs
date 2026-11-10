@@ -328,6 +328,9 @@ public sealed class AutoTagSettings
     /// <summary>Clear existing tags when applying downloaded metadata (only applies when a match is applied, #845).</summary>
     public bool ClearTags { get; set; }
 
+    /// <summary>Remove successfully tagged archives from the file list after the run (default of the start dialog switch "Archive nach Erfolg aus Liste entfernen", plan 15 13; the files stay on disk).</summary>
+    public bool RemoveFromListAfterSuccess { get; set; }
+
     /// <summary>Publishers excluded from searches (normalised on save: trimmed, de-duplicated, "Name-" removal syntax applied, CLI-22).</summary>
     public List<string> PublisherFilter { get; set; } = ["Panini Comics", "Abril", "Planeta DeAgostini", "Editorial Televisa", "Dino Comics"];
 

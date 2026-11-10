@@ -50,6 +50,12 @@ public enum BatchKind
 
     /// <summary>Sort files into folders by their tags where they lie (plan 14).</summary>
     SortIntoFolder,
+
+    /// <summary>Remove blacklisted images from archives (image cleanup, plan 07 7.10; plan 15 12).</summary>
+    ImageCleanup,
+
+    /// <summary>Remove duplicate files, keeping one file per group (duplicate finder, plan 15 12).</summary>
+    RemoveDuplicates,
 }
 
 /// <summary>Overall outcome of a batch (spec 07 §6.2 "Port").</summary>

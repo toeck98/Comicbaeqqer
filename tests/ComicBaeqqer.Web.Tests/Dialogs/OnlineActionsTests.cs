@@ -415,4 +415,121 @@ public sealed class OnlineActionsTests
         await _ui.Received(2).ShowMessageAsync("Treffer prüfen", Arg.Any<string>(), Arg.Any<MudBlazor.Severity>());
         await _dialogs.DidNotReceiveWithAnyArgs().ShowAutoTagReviewAsync(default!);
     }
+
+    [Fact]
+    public async Task ReviewTakesClearTagsAndAutoImprintFromTheStartOptionsOfTheRun()
+    {
+        var low = new AutoTagFileResult("/srv/comics/X-Men/c.cbz", OperationStatus.LowConfidence, "l");
+        var job = Finished(JobState.NeedsUserAction, low) with { StartOptions = new AutoTagOptions { ClearExistingTags = true, AutoImprint = true } };
+        _jobs.Get(job.Id).Returns(job);
+        _appSettings.AutoTag.ClearTags = false;
+        AutoTagReviewRequest? request = null;
+        _dialogs.ShowAutoTagReviewAsync(Arg.Do<AutoTagReviewRequest>(r => request = r)).Returns(Task.FromResult<AutoTagReviewResult?>(null));
+
+        await _actions.ReviewAutoTagResultsAsync(job.Id);
+
+        Assert.True(request!.ClearTags);
+        Assert.True(request.AutoImprint);
+    }
+
+    [Fact]
+    public async Task ReviewWithoutStartOptionsLeavesTheDialogToTheSettings()
+    {
+        var job = Finished(JobState.NeedsUserAction, new AutoTagFileResult("/x/c.cbz", OperationStatus.LowConfidence, "l"));
+        _jobs.Get(job.Id).Returns(job);
+        AutoTagReviewRequest? request = null;
+        _dialogs.ShowAutoTagReviewAsync(Arg.Do<AutoTagReviewRequest>(r => request = r)).Returns(Task.FromResult<AutoTagReviewResult?>(null));
+
+        await _actions.ReviewAutoTagResultsAsync(job.Id);
+
+        Assert.Null(request!.ClearTags);
+        Assert.Null(request.AutoImprint);
+    }
+
+    [Fact]
+    public async Task ReviewResultsAndSkipsAreHandedToTheJobService()
+    {
+        var written = new AutoTagFileResult("/x/b.cbz", OperationStatus.Success);
+        var job = Finished(JobState.NeedsUserAction, new AutoTagFileResult("/x/b.cbz", OperationStatus.MultipleMatches), new AutoTagFileResult("/x/c.cbz", OperationStatus.LowConfidence));
+        _jobs.Get(job.Id).Returns(job);
+        _dialogs.ShowAutoTagReviewAsync(Arg.Any<AutoTagReviewRequest>()).Returns(Task.FromResult<AutoTagReviewResult?>(new AutoTagReviewResult([written], ["/x/c.cbz"])));
+        IReadOnlyList<FileResult>? replaced = null;
+        _jobs.UpdateResultsAsync(job.Id, Arg.Do<IReadOnlyList<FileResult>>(r => replaced = r), Arg.Any<CancellationToken>())
+            .Returns(Task.FromResult<JobSnapshot?>(job with { State = JobState.Succeeded }));
+
+        await _actions.ReviewAutoTagResultsAsync(job.Id);
+
+        Assert.Equal(["/x/b.cbz", "/x/c.cbz"], replaced!.Select(r => r.Path));
+        Assert.Equal([OperationStatus.Success, OperationStatus.Skipped], replaced!.Select(r => r.Status));
+        _ui.Received().Notify(Arg.Is<string>(m => m.Contains("erfolgreich beendet")), NotificationLevel.Success);
+    }
+
+    [Fact]
+    public async Task ReviewThatSkipsNothingAndWritesNothingLeavesTheJobAlone()
+    {
+        var job = Finished(JobState.NeedsUserAction, new AutoTagFileResult("/x/b.cbz", OperationStatus.MultipleMatches));
+        _jobs.Get(job.Id).Returns(job);
+        _dialogs.ShowAutoTagReviewAsync(Arg.Any<AutoTagReviewRequest>()).Returns(Task.FromResult<AutoTagReviewResult?>(new AutoTagReviewResult([], [])));
+
+        await _actions.ReviewAutoTagResultsAsync(job.Id);
+
+        await _jobs.DidNotReceiveWithAnyArgs().UpdateResultsAsync(default, default!, Ct);
+    }
+
+    [Fact]
+    public async Task TheStartOptionsOfTheRunAreStoredInTheJobRequestAndTheRemoveSwitchIsPersisted()
+    {
+        Select(File("a.cbz"));
+        var options = new AutoTagOptions { ClearExistingTags = true };
+        _dialogs.ShowAutoTagStartAsync(Arg.Any<AutoTagStartRequest>()).Returns(Task.FromResult<AutoTagStartResult?>(new AutoTagStartResult(options, false, RemoveFromList: true)));
+        _actions.FollowJobOverride = _ => Task.FromResult<JobSnapshot?>(null);
+
+        await _actions.AutoTagAsync();
+
+        Assert.Same(options, _enqueued!.StartOptions);
+        await _settings.Received().SaveAsync(Arg.Is<AppSettings>(s => s.AutoTag.RemoveFromListAfterSuccess), Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task RemoveFromListHidesTheSuccessfulFilesAndKeepsTheOthers()
+    {
+        var okEntry = File("a.cbz");
+        var badEntry = File("b.cbz");
+        Select(okEntry, badEntry);
+        var policy = Substitute.For<IFileAccessPolicy>();
+        policy.ToLocation(Arg.Any<string>()).Returns(call => new FileLocation("Comics", "X-Men/" + Path.GetFileName(call.ArgAt<string>(0))));
+        var set = Substitute.For<IFileSet>();
+        set.Kind.Returns(FileSetKind.Folder);
+        _workspace.FileSet.Returns(set);
+        var services = new ServiceCollection()
+            .AddSingleton(_tagging).AddSingleton(_operation).AddSingleton(_settings).AddSingleton(_store).AddSingleton(policy)
+            .AddSingleton<IMetadataFormatRegistry>(new MetadataFormatRegistry([new ComicBaeqqer.Core.Tags.ComicInfoFormat()]))
+            .BuildServiceProvider();
+        var actions = new WorkspaceActions(_workspace, _jobs, _dialogs, _ui, services);
+        _dialogs.ShowAutoTagStartAsync(Arg.Any<AutoTagStartRequest>()).Returns(Task.FromResult<AutoTagStartResult?>(new AutoTagStartResult(new AutoTagOptions(), false, RemoveFromList: true)));
+        var finished = Finished(JobState.CompletedWithErrors, FileResult.Ok("/srv/comics/X-Men/a.cbz"), FileResult.Fail("/srv/comics/X-Men/b.cbz", OperationStatus.NoMatch, "n"));
+        actions.FollowJobOverride = _ => Task.FromResult<JobSnapshot?>(finished);
+        _jobs.Get(finished.Id).Returns(finished);
+
+        await actions.AutoTagAsync();
+
+        set.Received(1).HideEntries(Arg.Is<IReadOnlyCollection<FileLocation>>(l => l.Count == 1 && l.Single().RelativePath == "X-Men/a.cbz"));
+        await _workspace.Received().SetSelectionAsync(Arg.Is<IReadOnlyList<FileEntry>>(s => s.Count == 1 && s[0].Name == "b.cbz"), Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task WithoutTheRemoveSwitchTheListStaysAsItIs()
+    {
+        Select(File("a.cbz"));
+        var set = Substitute.For<IFileSet>();
+        _workspace.FileSet.Returns(set);
+        _dialogs.ShowAutoTagStartAsync(Arg.Any<AutoTagStartRequest>()).Returns(Task.FromResult<AutoTagStartResult?>(new AutoTagStartResult(new AutoTagOptions(), false)));
+        var finished = Finished(JobState.Succeeded, FileResult.Ok("/srv/comics/X-Men/a.cbz"));
+        _actions.FollowJobOverride = _ => Task.FromResult<JobSnapshot?>(finished);
+        _jobs.Get(finished.Id).Returns(finished);
+
+        await _actions.AutoTagAsync();
+
+        set.DidNotReceiveWithAnyArgs().HideEntries(default!);
+    }
 }
