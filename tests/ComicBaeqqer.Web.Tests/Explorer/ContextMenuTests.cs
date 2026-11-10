@@ -19,10 +19,12 @@ namespace ComicBaeqqer.Web.Tests.Explorer;
 public sealed class ContextMenuTests : ProjectComponentTestBase
 {
     private readonly ContextMenuService _menu = new();
+    private readonly ComicBaeqqer.Tagging.Folders.IFolderOperationService _folderOps = NSubstitute.Substitute.For<ComicBaeqqer.Tagging.Folders.IFolderOperationService>();
 
     public ContextMenuTests()
     {
         Services.AddSingleton<IContextMenuService>(_menu);
+        Services.AddSingleton(_folderOps);
         Services.AddSingleton<IActionCatalog>(sp => ActivatorUtilities.CreateInstance<ActionCatalog>(sp));
         Services.AddSingleton(sp => ActivatorUtilities.CreateInstance<FolderMenuActions>(sp));
     }
@@ -399,7 +401,7 @@ public sealed class ContextMenuTests : ProjectComponentTestBase
 
         Assert.Equal("Sub", _menu.Current!.Header);
         Assert.Equal(
-            ["folder-open", "folder-open-sub", "-", "folder-add-project", "folder-add-project-sub", "-", "folder-sort", "folder-auto-tag", "folder-clean-images", "folder-duplicates", "folder-quality", "folder-gaps", "-", "folder-remember-volume", "folder-copy-path"],
+            ["folder-open", "folder-open-sub", "-", "folder-new", "folder-rename", "folder-move", "-", "folder-add-project", "folder-add-project-sub", "-", "folder-sort", "folder-auto-tag", "folder-clean-images", "folder-duplicates", "folder-quality", "folder-gaps", "-", "folder-remember-volume", "folder-copy-path"],
             _menu.Current.Items.Select(i => i.Id));
         Assert.True(_menu.Current.Items[0].Bold);
         await host.WaitForAssertionAsync(() => host.Find("[data-testid='ctx-folder-open']"));
@@ -442,6 +444,45 @@ public sealed class ContextMenuTests : ProjectComponentTestBase
                 "/bildbereinigung?freigabe=Test&ordner=Marvel%2FX-Men",
             ],
             Nav.History.Reverse().Select(h => h.Uri).ToArray());
+    }
+
+    [Fact]
+    public async Task FolderMenuOffersRenameMoveAndNewFolderAndDelegatesToTheActions()
+    {
+        var actions = Services.GetRequiredService<IWorkspaceActions>();
+        var catalog = Services.GetRequiredService<IActionCatalog>();
+        var folder = new FileLocation("Test", "Marvel");
+
+        var items = ContextMenuBuilder.FolderItems(Ops, folder, catalog.CreateContext());
+        foreach (var id in new[] { "folder-new", "folder-rename", "folder-move" })
+        {
+            Assert.True(items.Single(i => i.Id == id).Enabled);
+        }
+
+        Assert.Equal("F2", items.Single(i => i.Id == "folder-rename").Shortcut);
+        Assert.Equal("Umbenennen …", items.Single(i => i.Id == "folder-rename").Label);
+        await items.Single(i => i.Id == "folder-rename").Execute!();
+        await items.Single(i => i.Id == "folder-move").Execute!();
+        await items.Single(i => i.Id == "folder-new").Execute!();
+        await actions.Received(1).RenameFolderAsync(folder);
+        await actions.Received(1).MoveFolderAsync(folder);
+        await actions.Received(1).NewFolderAsync(folder);
+    }
+
+    [Fact]
+    public void RenameAndMoveAreDisabledWithAGermanReasonForBlockedFolders()
+    {
+        var catalog = Services.GetRequiredService<IActionCatalog>();
+        var folder = new FileLocation("Test", "Comics");
+        _folderOps.CheckFolder(folder).Returns(new ComicBaeqqer.Tagging.Folders.FolderOperationResult(ComicBaeqqer.Tagging.Folders.FolderOperationStatus.Blocked, "role-folder", "x", folder));
+
+        var items = ContextMenuBuilder.FolderItems(Ops, folder, catalog.CreateContext());
+
+        var rename = items.Single(i => i.Id == "folder-rename");
+        Assert.False(rename.Enabled);
+        Assert.Contains("Einstellungen", rename.Reason, StringComparison.Ordinal);
+        Assert.False(items.Single(i => i.Id == "folder-move").Enabled);
+        Assert.True(items.Single(i => i.Id == "folder-new").Enabled);
     }
 
     [Fact]

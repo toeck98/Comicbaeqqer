@@ -445,6 +445,54 @@ public sealed class RootsTreeComponentTests : ExplorerComponentTestBase
     }
 
     [Fact]
+    public async Task FolderEventsRefreshTheLoadedParentNodeImmediately()
+    {
+        var root = new FileLocation("Test", "");
+        var listing = new List<BrowserEntry> { new("Marvel", root.Combine("Marvel"), "/x", true, null, null, false) };
+        Browser.ListAsync(root, false, Arg.Any<CancellationToken>()).Returns(_ => new DirectoryListing(root, null, [.. listing], [], null));
+        var bus = new ComicBaeqqer.Core.FileSystem.FileEventBus();
+        var policy = Substitute.For<ComicBaeqqer.Core.FileSystem.IFileAccessPolicy>();
+        policy.ToLocation(Arg.Any<string>()).Returns(call => call.Arg<string>().Replace('\\', '/') == "/data/test" ? root : null);
+        Services.AddSingleton<ComicBaeqqer.Core.FileSystem.IFileEventBus>(bus);
+        Services.AddSingleton(policy);
+        var cut = RenderWithProviders<RootsTree>();
+        cut.Find("button.cb-tree-toggle").Click();
+        Assert.DoesNotContain("Neu", cut.Markup);
+
+        listing.Add(new BrowserEntry("Neu", root.Combine("Neu"), "/y", true, null, null, false));
+        listing.RemoveAt(0);
+        bus.Publish(new ComicBaeqqer.Core.FileSystem.FileEvent(ComicBaeqqer.Core.FileSystem.FileEventKind.Moved, "/data/test/Marvel", "/data/test/Neu"));
+
+        await Eventually(() => Assert.Contains("Neu", cut.Markup));
+        Assert.DoesNotContain("Marvel", cut.Markup);
+    }
+
+    [Fact]
+    public async Task F2OnAFolderOfTheTreeRenamesIt()
+    {
+        var root = new FileLocation("Test", "");
+        var marvel = root.Combine("Marvel");
+        Browser.ListAsync(root, false, Arg.Any<CancellationToken>()).Returns(new DirectoryListing(root, null, [new BrowserEntry("Marvel", marvel, "/x", true, null, null, false)], [], null));
+        var cut = RenderWithProviders<RootsTree>();
+        cut.Find("button.cb-tree-toggle").Click();
+        var row = cut.FindAll(".cb-tree-row").First(r => r.TextContent.Contains("Marvel"));
+
+        await row.KeyDownAsync(new Microsoft.AspNetCore.Components.Web.KeyboardEventArgs { Key = "F2" });
+
+        await Actions.Received(1).RenameFolderAsync(marvel);
+    }
+
+    [Fact]
+    public async Task F2OnAShareRootDoesNothing()
+    {
+        var cut = RenderWithProviders<RootsTree>();
+
+        await cut.FindAll(".cb-tree-row")[0].KeyDownAsync(new Microsoft.AspNetCore.Components.Web.KeyboardEventArgs { Key = "F2" });
+
+        await Actions.DidNotReceiveWithAnyArgs().RenameFolderAsync(default!);
+    }
+
+    [Fact]
     public void NoRootsShowsAHint()
     {
         Browser.GetRoots().Returns([]);

@@ -101,7 +101,7 @@
 
 @code {
     private RenderFragment RowView(ListRow row) => @<div class="cb-row @(IsSelected(row) ? "selected" : "") @(IsFocus(row) ? "focus" : "")" role="row" data-key="@row.Key" data-cb-ctx="@CtxOf(row)" aria-selected="@(IsSelected(row) ? "true" : "false")"
-         style="grid-template-columns:@GridTemplate; height:32px" draggable="@(row.IsFolder ? "false" : "true")"
+         style="grid-template-columns:@GridTemplate; height:32px" draggable="@(row.IsFolder ? "false" : "true")" tabindex="@(row.IsFolder ? 0 : null)" @onkeydown="e => OnRowKeyAsync(row, e)"
          @onclick="e => OnRowClickAsync(row, e)" @ondragstart="() => OnDragStartAsync(row)">
         <span class="cb-cell">
             @if (!row.IsFolder)
@@ -540,6 +540,15 @@
 
     private bool RootReadOnly(FileEntry file) =>
         file.Location is { } loc && Browser.GetRoots().FirstOrDefault(r => string.Equals(r.Name, loc.RootName, StringComparison.OrdinalIgnoreCase)) is { ReadOnly: true };
+
+    // F2 on a folder row renames the folder (plan 15 15.6).
+    private async Task OnRowKeyAsync(ListRow row, KeyboardEventArgs e)
+    {
+        if (e.Key == "F2" && row.Folder is { AccessDenied: false } folder)
+        {
+            await FolderOps.RenameAsync(folder.Location);
+        }
+    }
 
     private async Task OnRowClickAsync(ListRow row, MouseEventArgs e)
     {

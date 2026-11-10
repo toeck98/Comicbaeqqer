@@ -50,6 +50,9 @@ public enum BatchKind
 
     /// <summary>Sort files into folders by their tags where they lie (plan 14).</summary>
     SortIntoFolder,
+
+    /// <summary>Move of a folder onto another volume (plan 15 15.6): copy, verify, remove, with progress.</summary>
+    MoveFolder,
 }
 
 /// <summary>Overall outcome of a batch (spec 07 §6.2 "Port").</summary>

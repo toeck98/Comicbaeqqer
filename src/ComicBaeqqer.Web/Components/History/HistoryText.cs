@@ -39,6 +39,8 @@ public static class HistoryText
         ChangeAction.MoveImage => "Bild verschieben",
         ChangeAction.MoveToLibrary => "In Bibliothek verschoben",
         ChangeAction.SortIntoFolder => "In Ordner einsortiert",
+        ChangeAction.RenameFolder => "Ordner umbenannt",
+        ChangeAction.MoveFolder => "Ordner verschoben",
         _ => "Sonstiges",
     };
 

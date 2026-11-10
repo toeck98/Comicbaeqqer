@@ -137,6 +137,10 @@ public static class ContextMenuBuilder
             new ContextMenuItem { Id = "folder-open", Label = "Öffnen", Icon = Icons.Material.Filled.FolderOpen, Bold = true, Execute = () => ops.OpenAsync(folder) },
             Entry("folder-open-sub", "Mit Unterordnern anzeigen", Icons.Material.Filled.AccountTree, () => ops.OpenWithSubfoldersAsync(folder)),
             ContextMenuItem.Separator,
+            Entry("folder-new", "Neuer Ordner …", Icons.Material.Filled.CreateNewFolder, () => ops.NewFolderAsync(folder), writeBlock),
+            Entry("folder-rename", "Umbenennen …", Icons.Material.Filled.DriveFileRenameOutline, () => ops.RenameAsync(folder), ops.FolderBlockReason(folder)) with { Shortcut = "F2" },
+            Entry("folder-move", "Verschieben nach …", Icons.Material.Filled.DriveFileMove, () => ops.MoveAsync(folder), ops.FolderBlockReason(folder)),
+            ContextMenuItem.Separator,
             Entry("folder-add-project", "Ordner zu Projekt hinzufügen", Icons.Material.Filled.PlaylistAdd, () => ops.AddToProjectAsync(folder, false), projectBlock),
             Entry("folder-add-project-sub", "Ordner mit Unterordnern zu Projekt hinzufügen", Icons.Material.Filled.PlaylistAddCheck, () => ops.AddToProjectAsync(folder, true), projectBlock),
             ContextMenuItem.Separator,
@@ -251,6 +255,21 @@ public sealed class FolderMenuActions
         _browser.GetRoots().FirstOrDefault(r => string.Equals(r.Name, folder.RootName, StringComparison.OrdinalIgnoreCase)) is { ReadOnly: true }
             ? "Nur-Lesen-Freigabe."
             : null;
+
+    /// <summary>Why the folder cannot be renamed or moved (share root, configured folder, read-only share, ...), or null.</summary>
+    public string? FolderBlockReason(FileLocation folder) =>
+        _services.GetService<ComicBaeqqer.Tagging.Folders.IFolderOperationService>() is { } service && service.CheckFolder(folder) is { } blocked
+            ? FolderOperationText.Reason(blocked)
+            : null;
+
+    /// <summary>Renames the folder (name dialog; F2).</summary>
+    public Task RenameAsync(FileLocation folder) => _services.GetRequiredService<IWorkspaceActions>().RenameFolderAsync(folder);
+
+    /// <summary>Moves the folder (folder picker, also into another share).</summary>
+    public Task MoveAsync(FileLocation folder) => _services.GetRequiredService<IWorkspaceActions>().MoveFolderAsync(folder);
+
+    /// <summary>Creates a folder inside the folder (name dialog).</summary>
+    public Task NewFolderAsync(FileLocation folder) => _services.GetRequiredService<IWorkspaceActions>().NewFolderAsync(folder);
 
     /// <summary>Opens the folder in the explorer.</summary>
     public Task OpenAsync(FileLocation folder) => Go(ExplorerUrls.For(folder));
