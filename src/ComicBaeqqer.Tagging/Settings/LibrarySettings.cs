@@ -114,6 +114,30 @@ public sealed class LibrarySettings
 
     /// <summary>Patterns (<c>*</c> and <c>?</c>, e.g. <c>*.nfo</c>, <c>Thumbs.db</c>) of entries that are NOT taken along with a whole folder (default none).</summary>
     public List<string> ExcludePatterns { get; set; } = [];
+
+    /// <summary>
+    /// Append the detected format (TPB, One-Shot, Annual) to the series name when a file is filed into the library (plan 15 15.5;
+    /// default on). Off: only a choice made by hand in the filing preview appends a suffix.
+    /// </summary>
+    public bool AppendFormatSuffix { get; set; } = true;
+
+    /// <summary>Suffix text of a TPB (default <c>(TPB)</c>; blank = default).</summary>
+    public string SuffixTpb { get; set; } = ComicBaeqqer.Tagging.Library.FormatSuffix.DefaultTpb;
+
+    /// <summary>Suffix text of a One-Shot (default <c>(One-Shot)</c>; blank = default).</summary>
+    public string SuffixOneShot { get; set; } = ComicBaeqqer.Tagging.Library.FormatSuffix.DefaultOneShot;
+
+    /// <summary>Suffix text of an Annual (default <c>(Annual)</c>; blank = default).</summary>
+    public string SuffixAnnual { get; set; } = ComicBaeqqer.Tagging.Library.FormatSuffix.DefaultAnnual;
+
+    /// <summary>Suffix text of "Digital" (default <c>(Digital)</c>; blank = default).</summary>
+    public string SuffixDigital { get; set; } = ComicBaeqqer.Tagging.Library.FormatSuffix.DefaultDigital;
+
+    /// <summary>
+    /// Set "(Digital)" automatically when the file name, the Format field or the scan information says so (plan 15 15.5; default off:
+    /// Digital is only set by hand).
+    /// </summary>
+    public bool DetectDigital { get; set; }
 }
 
 /// <summary>Ids of the filing modes in the settings (plan 11 11.3).</summary>

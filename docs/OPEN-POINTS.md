@@ -50,9 +50,14 @@ Die Einzelheiten je Paket stehen in `docs/PROGRESS.md`. Sortiert nach Wichtigkei
 20. **Formate:** ComicBookLover im RAR-Kommentar wird über eine Heuristik gelesen (kein echtes RAR-Testarchiv). Bestätigungsdialog beim
     Überschreiben fremder Archivkommentare (Editor und Stapelläufe) und Wiederherstellung eines überschriebenen fremden Kommentars
     sind erledigt (Plan 15 H1). Die Tags-Spalte zeigt CR/CIX und CBL erst vollständig nach neuer Indizierung.
-21. **Ablage:** Einfache Kopien von Begleitdateien werden nicht erkannt; nach dem Auto-Tag verschobene Dateien tauchen im
-    alten Ordner nicht mehr auf, bis die Liste neu geladen wird.
-22. **Seriennamen-Zusatz (S1):** Kurzform mit Klammern wird als Vorlage behandelt; Tests für das neue Dialogfeld sind dünn.
+21. **Ablage:** **Teilweise erledigt (Plan 15 B1):** Einfache Kopien von Begleitdateien (`cover (1).jpg`, `series - Copy.json`,
+    `series.json` mit gleichem Inhalt wie im Ziel) werden bei der Ablage erkannt und in den Papierkorb gelegt, sobald kein anderes
+    Heft sie mehr braucht (Schalter „Begleitdateien mitnehmen“). Erledigt mit F1: Der Ordnerbaum folgt den Dateiereignissen, nach
+    dem Auto-Tag verschobene Dateien verschwinden sofort aus dem alten Ordner.
+22. **Erledigt (Plan 15 B1):** Seriennamen-Zusatz: Die Kurzform mit Klammern (`(Digital)`, `[DE]`) gilt als Zusatz mit Leerzeichen
+    (`{series} (Digital)`), der Dialog zeigt „Wird als Zusatz angehängt“; bUnit-Tests für das Feld (Kurzform, Vorlage, ungültig,
+    ohne `{series}`).
+23. **Erledigt (Plan 15 B1):** Lesefehler in der Vorschau der Ablage nennen den Anzeigepfad statt des absoluten Serverpfads (Plan 11, R10).
 
 ## Ideen (nicht geplant)
 

@@ -392,6 +392,11 @@ public sealed partial class ComicVineSource : IMetadataSource
             }
         }
 
+        if (ctx.Options.CacheOnly)
+        {
+            return null;
+        }
+
         JsonDocument doc;
         try
         {
@@ -620,6 +625,11 @@ public sealed partial class ComicVineSource : IMetadataSource
                 var series = await GetSeriesForIssueAsync(ctx, cachedIssue, rec.SeriesId, cancellationToken).ConfigureAwait(false);
                 return CvMapper.MapIssue(cachedIssue, series, ctx.Cv);
             }
+        }
+
+        if (ctx.Options.CacheOnly)
+        {
+            return null;
         }
 
         JsonDocument doc;

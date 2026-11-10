@@ -63,6 +63,9 @@ public static class FilingWarnings
     /// <summary>A similar folder exists in the target folder (plan 11 11.3); the user may use it instead of creating a new one.</summary>
     public const string SimilarFolder = "similar-folder";
 
+    /// <summary>The series tag of the file cannot be written (read-only source), so it gets no format suffix (plan 15 15.5).</summary>
+    public const string FormatSuffixNotWritable = "format-suffix-not-writable";
+
     /// <summary>The library of the file is not decided yet (general folder, no choice): the user must choose one; such rows are not moved.</summary>
     public const string LibraryUndecided = "library-undecided";
 }
@@ -93,6 +96,24 @@ public sealed record FilingRow
 
     /// <summary>Absolute target path (null if it cannot be determined, see <see cref="Error"/>).</summary>
     public string? Target { get; init; }
+
+    /// <summary>Format found by the detection (plan 15 15.5); <see cref="FormatDetection.Empty"/> when nothing was detected.</summary>
+    public FormatDetection Detected { get; init; } = FormatDetection.Empty;
+
+    /// <summary>Choice of the user for the format suffix (default: automatic).</summary>
+    public FormatChoice FormatChoice { get; init; } = new();
+
+    /// <summary>Format that is appended to the series name (the choice, or the detection in automatic mode and when the setting is on).</summary>
+    public FormatKind AppliedFormat { get; init; }
+
+    /// <summary>True when "(Digital)" is appended (the check box, or the detection when "Digital automatisch erkennen" is on).</summary>
+    public bool AppliedDigital { get; init; }
+
+    /// <summary>
+    /// The series name WITH the suffix, written to the series tag before the file is moved (null = the series tag stays as it is: no
+    /// suffix, or the name already carries it).
+    /// </summary>
+    public string? NewSeries { get; init; }
 
     /// <summary>True when all required fields are present.</summary>
     public bool Ready { get; init; } = true;
@@ -159,6 +180,9 @@ public sealed record FilingRequest
     /// <summary>Category per source path overriding the Manga field (preview switch per file or series).</summary>
     public IReadOnlyDictionary<string, string>? CategoryOverrides { get; init; }
 
+    /// <summary>Format suffix choice per source path (plan 15 15.5); files without an entry use the detection.</summary>
+    public IReadOnlyDictionary<string, FormatChoice>? FormatChoices { get; init; }
+
     /// <summary>
     /// Choice for files of general download folders and files outside every download folder (see <see cref="GeneralLibraryChoices"/>).
     /// Default <see cref="GeneralLibraryChoices.ByField"/> (the behaviour before plan 11); pass <see cref="GeneralLibraryChoices.Undecided"/>
@@ -192,6 +216,9 @@ public sealed record FilingRunResult(BatchResult Batch, Guid JobId, IReadOnlyLis
 {
     /// <summary>One summary per whole folder that was taken along (plan 11 11.3).</summary>
     public IReadOnlyList<FolderRunSummary> Folders { get; init; } = [];
+
+    /// <summary>Source companion files that were simple copies ("cover (1).jpg") or had the same content as the file in the library and went to the trash (plan 15, item 21).</summary>
+    public IReadOnlyList<string> DuplicateCompanionFiles { get; init; } = [];
 }
 
 /// <summary>Result of the optional filing step after an auto-tag run.</summary>

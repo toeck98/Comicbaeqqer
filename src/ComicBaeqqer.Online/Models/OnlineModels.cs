@@ -22,6 +22,12 @@ public sealed record MetadataRequestOptions
     /// <summary>Bypass the cache and refresh it from the source ("Neu suchen" / "Refresh from source", KI-REQ-05).</summary>
     public bool RefreshCache { get; init; }
 
+    /// <summary>
+    /// Answer from the cache only (plan 15 15.5): a cache miss returns null (single series / issue lookups) instead of calling the
+    /// source. Used by the format detection of the library filing, which must never wait for the network.
+    /// </summary>
+    public bool CacheOnly { get; init; }
+
     /// <summary>Receives rate-limit waits (must be marshalled to the UI with InvokeAsync by the consumer).</summary>
     public IProgress<RateLimitWait>? RateLimitProgress { get; init; }
 

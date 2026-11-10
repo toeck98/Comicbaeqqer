@@ -198,6 +198,10 @@ internal static class SettingsRules
         }
 
         library.Targets = targets;
+        library.SuffixTpb = ComicBaeqqer.Tagging.Library.FormatSuffix.CleanText(library.SuffixTpb, ComicBaeqqer.Tagging.Library.FormatSuffix.DefaultTpb);
+        library.SuffixOneShot = ComicBaeqqer.Tagging.Library.FormatSuffix.CleanText(library.SuffixOneShot, ComicBaeqqer.Tagging.Library.FormatSuffix.DefaultOneShot);
+        library.SuffixAnnual = ComicBaeqqer.Tagging.Library.FormatSuffix.CleanText(library.SuffixAnnual, ComicBaeqqer.Tagging.Library.FormatSuffix.DefaultAnnual);
+        library.SuffixDigital = ComicBaeqqer.Tagging.Library.FormatSuffix.CleanText(library.SuffixDigital, ComicBaeqqer.Tagging.Library.FormatSuffix.DefaultDigital);
         library.HintDismissed = (library.HintDismissed ?? "").Trim();
         library.FilingTemplate = (library.FilingTemplate ?? "").Trim();
         library.DefaultModeForFiles = FilingModeIds.Normalize(library.DefaultModeForFiles, FilingModeIds.Files);

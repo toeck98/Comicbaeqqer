@@ -87,6 +87,22 @@
 
         @if (_preview is { Rows.Count: > 0 })
         {
+            <div class="d-flex align-center mb-2" style="gap:8px;flex-wrap:wrap;" data-testid="filing-format-bulk">
+                <span>Zusatz für alle markierten Zeilen:</span>
+                <select aria-label="Format-Zusatz für alle markierten Zeilen" @onchange="e => SetFormatBulkAsync(e.Value?.ToString() ?? string.Empty)" data-testid="filing-format-bulk-choice">
+                    <option value="" selected="@true">(unverändert)</option>
+                    @foreach (var choice in LibraryFilingLogic.FormatChoices)
+                    {
+                        <option value="@choice">@(choice == FormatChoiceKind.Auto ? "automatisch" : LibraryFilingLogic.FormatChoiceText(choice, FormatDetection.Empty))</option>
+                    }
+                </select>
+                <select aria-label="Digital für alle markierten Zeilen" @onchange="e => SetDigitalBulkAsync(e.Value?.ToString() ?? string.Empty)" data-testid="filing-digital-bulk-choice">
+                    <option value="" selected="@true">Digital: unverändert</option>
+                    <option value="on">Digital setzen</option>
+                    <option value="off">Digital entfernen</option>
+                    <option value="auto">Digital automatisch</option>
+                </select>
+            </div>
             <div style="max-height:50vh;overflow:auto;" data-testid="filing-groups">
                 @foreach (var group in LibraryFilingLogic.Group(_preview))
                 {
@@ -128,7 +144,20 @@
                                                 }
                                             </select>
                                         </td>
+                                        <td data-testid="filing-format" style="width:190px;">
+                                            <select aria-label="Format-Zusatz dieser Datei" value="@row.FormatChoice.Kind" @onchange="e => SetRowFormatAsync(row.Source, e.Value?.ToString() ?? string.Empty)" data-testid="filing-row-format">
+                                                @foreach (var choice in LibraryFilingLogic.FormatChoices)
+                                                {
+                                                    <option value="@choice" selected="@(choice == row.FormatChoice.Kind)">@LibraryFilingLogic.FormatChoiceText(choice, row.Detected)</option>
+                                                }
+                                            </select>
+                                            <label class="ml-1"><input type="checkbox" checked="@row.AppliedDigital" @onchange="e => SetRowDigitalAsync(row.Source, e.Value is true)" aria-label="Digital" data-testid="filing-row-digital" /> Digital</label>
+                                        </td>
                                         <td data-testid="filing-status">
+                                            @if (row.NewSeries is not null)
+                                            {
+                                                <div style="font-size:0.8rem;" data-testid="filing-new-series">@LibraryFilingLogic.NewSeriesText(row)</div>
+                                            }
                                             @if (row.Error is not null)
                                             {
                                                 <div style="color:var(--mud-palette-error);" data-testid="filing-error">@ErrorText(row)</div>
@@ -321,6 +350,7 @@
     private readonly Dictionary<string, bool> _selection = new(StringComparer.Ordinal);
     private readonly Dictionary<string, FilingResolution> _resolutions = new(StringComparer.Ordinal);
     private readonly Dictionary<string, string> _categories = new(StringComparer.Ordinal);
+    private Dictionary<string, FormatChoice> _formats = new(StringComparer.Ordinal);
     private readonly HashSet<string> _required = new(StringComparer.Ordinal);
     private readonly Dictionary<string, bool> _entrySelection = new(StringComparer.Ordinal);
     private readonly Dictionary<string, FilingResolution> _entryResolutions = new(StringComparer.Ordinal);
@@ -390,6 +420,7 @@
                 Template = _template,
                 RequiredFields = [.. FilingFields.All.Where(_required.Contains)],
                 CategoryOverrides = _categories.Count == 0 ? null : new Dictionary<string, string>(_categories),
+                FormatChoices = _formats.Count == 0 ? null : new Dictionary<string, FormatChoice>(_formats),
                 GeneralChoice = Request.GeneralChoice,
                 Options = new LibraryFilingOptions
                 {
@@ -604,6 +635,68 @@
 
         // The library decides the target, readiness and conflicts: rebuild; an explicit choice makes an undecided row selectable.
         _selection.Remove(source);
+        await LoadAsync();
+    }
+
+    // Format suffix (plan 15 15.5): the target folder depends on it, so the preview is built again; selections stay.
+    private async Task SetRowFormatAsync(string source, string value)
+    {
+        _formats = LibraryFilingLogic.WithFormat(_formats, [source], LibraryFilingLogic.ParseFormatChoice(value), null);
+        await LoadAsync();
+    }
+
+    private async Task SetRowDigitalAsync(string source, bool digital)
+    {
+        _formats = LibraryFilingLogic.WithFormat(_formats, [source], null, digital);
+        await LoadAsync();
+    }
+
+    private async Task SetFormatBulkAsync(string value)
+    {
+        if (_preview is null || value.Length == 0)
+        {
+            return;
+        }
+
+        _formats = LibraryFilingLogic.WithFormat(_formats, LibraryFilingLogic.MarkedPaths(_preview), LibraryFilingLogic.ParseFormatChoice(value), null);
+        await LoadAsync();
+    }
+
+    private async Task SetDigitalBulkAsync(string value)
+    {
+        if (_preview is null || value.Length == 0)
+        {
+            return;
+        }
+
+        var paths = LibraryFilingLogic.MarkedPaths(_preview);
+        if (value == "auto")
+        {
+            // back to the detection: drop the manual Digital choice, keep the format choice
+            var result = new Dictionary<string, FormatChoice>(_formats, StringComparer.Ordinal);
+            foreach (var path in paths)
+            {
+                if (result.TryGetValue(path, out var old))
+                {
+                    var updated = old with { Digital = null };
+                    if (updated == new FormatChoice())
+                    {
+                        result.Remove(path);
+                    }
+                    else
+                    {
+                        result[path] = updated;
+                    }
+                }
+            }
+
+            _formats = result;
+        }
+        else
+        {
+            _formats = LibraryFilingLogic.WithFormat(_formats, paths, null, value == "on");
+        }
+
         await LoadAsync();
     }
 

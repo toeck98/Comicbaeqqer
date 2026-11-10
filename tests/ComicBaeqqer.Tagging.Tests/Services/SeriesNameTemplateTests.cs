@@ -168,6 +168,41 @@ public sealed class SeriesNameTemplateTests
         Assert.Equal("Saga", terms.Series);
     }
 
+    [Theory]
+    [InlineData("Saga (TPB)")]
+    [InlineData("Saga (One-Shot)")]
+    [InlineData("Saga (Annual)")]
+    [InlineData("Saga (TPB) (Digital)")]
+    [InlineData("Saga (Digital)")]
+    public async Task FormatSuffixesOfTheLibraryFilingAreStrippedBeforeSearching(string seriesTag)
+    {
+        using var rig = new OnlineRig();
+        rig.SourceReturns(CvIssue());
+        rig.IdentifierReturns(IdentificationOutcome.SingleGoodMatch, OperationStatus.Success, OnlineRig.Candidate("1001"));
+        var path = rig.Tagged("d.cbz", seriesTag);
+
+        await rig.Service.AutoTagFileAsync(path, rig.Context(), Auto(), null, CancellationToken.None);
+
+        var terms = (GenericMetadata)rig.Identifier.ReceivedCalls().Single(c => c.GetMethodInfo().Name == nameof(IIssueIdentifier.IdentifyAsync)).GetArguments()[1]!;
+        Assert.Equal("Saga", terms.Series);
+    }
+
+    [Fact]
+    public async Task CustomFormatSuffixTextsAreStrippedBeforeSearchingToo()
+    {
+        using var rig = new OnlineRig();
+        rig.SourceReturns(CvIssue());
+        rig.IdentifierReturns(IdentificationOutcome.SingleGoodMatch, OperationStatus.Success, OnlineRig.Candidate("1001"));
+        var settings = new AppSettings();
+        settings.Library.SuffixTpb = "[Sammelband]";
+        var path = rig.Tagged("e.cbz", "Saga [Sammelband]");
+
+        await rig.Service.AutoTagFileAsync(path, rig.Context(settings), Auto(), null, CancellationToken.None);
+
+        var terms = (GenericMetadata)rig.Identifier.ReceivedCalls().Single(c => c.GetMethodInfo().Name == nameof(IIssueIdentifier.IdentifyAsync)).GetArguments()[1]!;
+        Assert.Equal("Saga", terms.Series);
+    }
+
     [Fact]
     public async Task FolderTemplateOverridesTheOption()
     {
