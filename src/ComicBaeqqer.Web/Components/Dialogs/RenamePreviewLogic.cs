@@ -144,7 +144,7 @@ public static class RenamePreviewLogic
     /// excluded rows never run). Returns the same template error state.
     /// </summary>
     public static RenamePreview Approved(RenamePreview preview, ISet<string> excluded) =>
-        new([.. preview.Items.Where(i => i.WillRename && !excluded.Contains(i.Target.SourcePath))], preview.TemplateError);
+        new([.. preview.Items.Where(i => i.WillRename && !excluded.Contains(i.Target.SourcePath))], preview.TemplateError) { TemplateErrorDetail = preview.TemplateErrorDetail };
 
     /// <summary>Options of the preview and of the run (renamer options are re-created from the CURRENT settings every time, GD-31).</summary>
     public static RenameBatchOptions BuildOptions(AppSettings settings, TaggingContext context)

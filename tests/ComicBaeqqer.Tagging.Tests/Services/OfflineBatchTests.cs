@@ -154,6 +154,8 @@ public sealed class OfflineBatchTests
         var options = RenameOptions(h, "{series");
         var preview = await op.PreviewAsync([a], options, CancellationToken.None);
         Assert.NotNull(preview.TemplateError);
+        Assert.Equal(ComicBaeqqer.Core.Templates.TemplateErrorCode.MissingCloseBrace, preview.TemplateErrorDetail?.Code);
+        Assert.Equal(preview.TemplateError, preview.TemplateErrorDetail?.Message);
         var result = await op.RunAsync([a], options, null, CancellationToken.None);
         Assert.Equal(BatchOutcome.Failed, result.Outcome);
         Assert.Equal(OperationStatus.Skipped, result.Files[0].Status);

@@ -20,7 +20,7 @@
         @if (_preview?.TemplateError is { } templateError)
         {
             <MudAlert Severity="Severity.Error" Class="mb-2" data-testid="tagrename-template-error">
-                Die Umbenennungsvorlage ist ungültig: @templateError<br />Es wird nichts gespeichert. Bitte die Vorlage korrigieren.
+                Die Umbenennungsvorlage ist ungültig: @TemplateErrorText.German(_preview.TemplateErrorDetail, templateError)<br />Es wird nichts gespeichert. Bitte die Vorlage korrigieren.
             </MudAlert>
         }
 

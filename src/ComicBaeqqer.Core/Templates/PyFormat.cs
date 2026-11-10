@@ -80,7 +80,7 @@ internal static class PyFormat
                     return Str(value);
                 }
 
-                throw new TemplateException($"unsupported format string passed to {TypeName(value)}.__format__");
+                throw FormatError($"unsupported format string passed to {TypeName(value)}.__format__");
         }
     }
 
@@ -257,10 +257,13 @@ internal static class PyFormat
         return new Spec(fill, align, sign, alt, zero, width, grouping, precision, rest);
     }
 
+    /// <summary>An invalid format spec: the code is translated by the UI, the technical English detail travels as argument.</summary>
+    private static TemplateException FormatError(string message) => new(TemplateErrorCode.InvalidFormat, message, null, message);
+
     private static Spec Parse(string spec, string typeName)
     {
         var parsed = ParseSpec(spec, typeName, out var error);
-        return parsed ?? throw new TemplateException(error ?? "Invalid format specifier");
+        return parsed ?? throw FormatError(error ?? "Invalid format specifier");
     }
 
     private static string PadText(string text, Spec spec, char defaultAlign)
@@ -293,27 +296,27 @@ internal static class PyFormat
         var spec = Parse(specText, "str");
         if (spec.Sign is not null)
         {
-            throw new TemplateException("Sign not allowed in string format specifier");
+            throw FormatError("Sign not allowed in string format specifier");
         }
 
         if (spec.Alt)
         {
-            throw new TemplateException("Alternate form (#) not allowed in string format specifier");
+            throw FormatError("Alternate form (#) not allowed in string format specifier");
         }
 
         if (spec.Align == '=')
         {
-            throw new TemplateException("'=' alignment not allowed in string format specifier");
+            throw FormatError("'=' alignment not allowed in string format specifier");
         }
 
         if (spec.Grouping is not null)
         {
-            throw new TemplateException($"Cannot specify '{spec.Grouping}' with 's'.");
+            throw FormatError($"Cannot specify '{spec.Grouping}' with 's'.");
         }
 
         if (spec.Type is not ("" or "s"))
         {
-            throw new TemplateException($"Unknown format code '{spec.Type}' for object of type 'str'");
+            throw FormatError($"Unknown format code '{spec.Type}' for object of type 'str'");
         }
 
         if (spec.Precision is { } p && PyText.CodePointCount(value) > p)
@@ -407,12 +410,12 @@ internal static class PyFormat
 
         if (type is not ("d" or "n" or "b" or "o" or "x" or "X" or "c"))
         {
-            throw new TemplateException($"Unknown format code '{type}' for object of type 'int'");
+            throw FormatError($"Unknown format code '{type}' for object of type 'int'");
         }
 
         if (spec.Precision is not null)
         {
-            throw new TemplateException("Precision not allowed in integer format specifier");
+            throw FormatError("Precision not allowed in integer format specifier");
         }
 
         var negative = value < 0;
@@ -421,12 +424,12 @@ internal static class PyFormat
         {
             if (spec.Sign is not null || spec.Alt)
             {
-                throw new TemplateException("Sign not allowed with integer format specifier 'c'");
+                throw FormatError("Sign not allowed with integer format specifier 'c'");
             }
 
             if (value is < 0 or > 0x10FFFF || (value is >= 0xD800 and <= 0xDFFF))
             {
-                throw new TemplateException("%c arg not in range(0x110000)");
+                throw FormatError("%c arg not in range(0x110000)");
             }
 
             return PadText(char.ConvertFromUtf32((int)value), spec, '>');
@@ -466,7 +469,7 @@ internal static class PyFormat
         {
             if (g == ',' && type is not ("d" or "n"))
             {
-                throw new TemplateException($"Cannot specify ',' with '{type}'.");
+                throw FormatError($"Cannot specify ',' with '{type}'.");
             }
 
             digits = Group(digits, g, groupSize);
@@ -498,7 +501,7 @@ internal static class PyFormat
         var type = spec.Type;
         if (type is not ("" or "e" or "E" or "f" or "F" or "g" or "G" or "%" or "n"))
         {
-            throw new TemplateException($"Unknown format code '{type}' for object of type 'float'");
+            throw FormatError($"Unknown format code '{type}' for object of type 'float'");
         }
 
         var negative = value < 0 || (value == 0 && double.IsNegative(value));

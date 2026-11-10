@@ -62,7 +62,7 @@
 
         @if (_plan?.TemplateError is { } templateError)
         {
-            <MudAlert Severity="Severity.Error" Class="mb-2" data-testid="sort-template-error">Die Ordnervorlage ist ungültig: @templateError</MudAlert>
+            <MudAlert Severity="Severity.Error" Class="mb-2" data-testid="sort-template-error">Die Ordnervorlage ist ungültig: @TemplateErrorText.German(_plan.TemplateErrorDetail, templateError)</MudAlert>
         }
 
         @if (_loadError is not null)

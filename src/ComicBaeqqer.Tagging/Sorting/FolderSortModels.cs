@@ -185,6 +185,9 @@ public sealed record FolderSortPlan
     /// <summary>Template error (shown once), null if valid.</summary>
     public string? TemplateError { get; init; }
 
+    /// <summary>The template error with its code (the UI translates it); null if valid or when only <see cref="TemplateError"/> is set.</summary>
+    public ComicBaeqqer.Core.Templates.TemplateErrorInfo? TemplateErrorDetail { get; init; }
+
     /// <summary>True when the file names come from the rename template.</summary>
     public bool AlsoRename { get; init; }
 

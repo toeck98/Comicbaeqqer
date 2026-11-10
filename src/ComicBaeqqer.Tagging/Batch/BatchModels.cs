@@ -193,7 +193,11 @@ public sealed record RenamePreviewItem(RenameTarget Target, string? ReadError, b
 /// <summary>Rename preview (rebuilt from scratch on every preview, GD-30).</summary>
 /// <param name="Items">Rows in input order.</param>
 /// <param name="TemplateError">Template error (shown once, disables OK, GD-32).</param>
-public sealed record RenamePreview(IReadOnlyList<RenamePreviewItem> Items, string? TemplateError);
+public sealed record RenamePreview(IReadOnlyList<RenamePreviewItem> Items, string? TemplateError)
+{
+    /// <summary>The template error with its code (the UI translates it); null if valid. <see cref="TemplateError"/> is its English message.</summary>
+    public ComicBaeqqer.Core.Templates.TemplateErrorInfo? TemplateErrorDetail { get; init; }
+}
 
 /// <summary>Rename batch with preview.</summary>
 public interface IRenameOperation : IBatchOperation<RenameBatchOptions>

@@ -45,7 +45,7 @@ internal static class TemplateParser
 
                 if (i + 1 >= n)
                 {
-                    throw new TemplateException("Single '{' encountered in format string", i);
+                    throw new TemplateException(TemplateErrorCode.SingleOpenBrace, "Single '{' encountered in format string", i);
                 }
 
                 Flush();
@@ -67,7 +67,7 @@ internal static class TemplateParser
 
                 if (depth != 0)
                 {
-                    throw new TemplateException("expected '}' before end of string", i);
+                    throw new TemplateException(TemplateErrorCode.MissingCloseBrace, "expected '}' before end of string", i);
                 }
 
                 tokens.Add(ParseField(template[(i + 1)..j], i));
@@ -85,7 +85,7 @@ internal static class TemplateParser
                     continue;
                 }
 
-                throw new TemplateException("Single '}' encountered in format string", i);
+                throw new TemplateException(TemplateErrorCode.SingleCloseBrace, "Single '}' encountered in format string", i);
             }
             else
             {
@@ -126,7 +126,7 @@ internal static class TemplateParser
             var ch = inner[k];
             if (ch == '{')
             {
-                throw new TemplateException("unexpected '{' in field name", position);
+                throw new TemplateException(TemplateErrorCode.UnexpectedOpenBrace, "unexpected '{' in field name", position);
             }
 
             if (ch == '[')
@@ -155,7 +155,7 @@ internal static class TemplateParser
             {
                 if (k + 1 >= m)
                 {
-                    throw new TemplateException("end of string while looking for conversion specifier", position);
+                    throw new TemplateException(TemplateErrorCode.MissingConversion, "end of string while looking for conversion specifier", position);
                 }
 
                 var convLen = char.IsHighSurrogate(inner[k + 1]) && k + 2 < m ? 2 : 1;
@@ -165,7 +165,7 @@ internal static class TemplateParser
                 {
                     if (inner[k] != ':')
                     {
-                        throw new TemplateException("expected ':' after conversion specifier", position);
+                        throw new TemplateException(TemplateErrorCode.MissingColonAfterConversion, "expected ':' after conversion specifier", position);
                     }
 
                     spec = inner[(k + 1)..];
@@ -192,7 +192,7 @@ internal static class TemplateParser
         name = PyText.Fold(name);
         if (name.Length > 0 && name.All(ch => CharUnicodeInfo.GetDecimalDigitValue(ch) >= 0 || CharUnicodeInfo.GetDigitValue(ch) >= 0))
         {
-            throw new TemplateException("cannot use a number as a field name", position);
+            throw new TemplateException(TemplateErrorCode.NumericFieldName, "cannot use a number as a field name", position);
         }
 
         return new TemplateToken(null, name, conversion, spec, op.Length == 0 ? null : op[0], op.Length == 0 ? null : replacement, position);

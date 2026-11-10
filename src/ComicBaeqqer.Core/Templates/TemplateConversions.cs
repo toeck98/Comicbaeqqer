@@ -80,7 +80,7 @@ internal static class TemplateConversions
             case "a":
                 return PyFormat.Str(value);
             default:
-                return IsDigit(conversion) ? "" : throw new TemplateException($"Unknown conversion specifier {conversion}");
+                return IsDigit(conversion) ? "" : throw new TemplateException(TemplateErrorCode.UnknownConversion, $"Unknown conversion specifier {conversion}", null, conversion);
         }
     }
 

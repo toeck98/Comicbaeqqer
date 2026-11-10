@@ -48,7 +48,7 @@ internal sealed class TemplateRenderer
     {
         if (depth < 0)
         {
-            throw new TemplateException("Max string recursion exceeded");
+            throw new TemplateException(TemplateErrorCode.RecursionTooDeep, "Max string recursion exceeded");
         }
 
         var texts = new List<string>();
@@ -116,9 +116,12 @@ internal sealed class TemplateRenderer
             {
                 if (_value)
                 {
-                    throw new TemplateException(_values.TryGetValue(argUsed, out _) || argUsed.StartsWith("credit_", StringComparison.Ordinal)
-                        ? $"Cannot resolve field '{name}'"
-                        : $"Unknown field '{{{name}}}'", token.Position);
+                    var known = _values.TryGetValue(argUsed, out _) || argUsed.StartsWith("credit_", StringComparison.Ordinal);
+                    throw new TemplateException(
+                        known ? TemplateErrorCode.CannotResolveField : TemplateErrorCode.UnknownField,
+                        known ? $"Cannot resolve field '{name}'" : $"Unknown field '{{{name}}}'",
+                        token.Position,
+                        name);
                 }
 
                 texts.Add(ReFormat(token));

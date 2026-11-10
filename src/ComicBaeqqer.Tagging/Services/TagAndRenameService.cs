@@ -77,7 +77,11 @@ public sealed record TagRenamePreviewItem(
 }
 
 /// <summary>Combined preview of several files.</summary>
-public sealed record TagRenamePreview(IReadOnlyList<TagRenamePreviewItem> Items, string? TemplateError);
+public sealed record TagRenamePreview(IReadOnlyList<TagRenamePreviewItem> Items, string? TemplateError)
+{
+    /// <summary>The template error with its code (the UI translates it); null if valid. <see cref="TemplateError"/> is its English message.</summary>
+    public ComicBaeqqer.Core.Templates.TemplateErrorInfo? TemplateErrorDetail { get; init; }
+}
 
 /// <summary>Separate result of the two steps for one file.</summary>
 public sealed record TagRenameResult(string Path, FileResult TagStep, FileResult? RenameStep)
@@ -175,7 +179,7 @@ public sealed class TagAndRenameService(
         ArgumentNullException.ThrowIfNull(context);
         ArgumentNullException.ThrowIfNull(options);
         var items = new List<TagRenamePreviewItem>(inputs.Count);
-        string? templateError = null;
+        TemplateErrorInfo? templateError = null;
         var claimed = new HashSet<string>(OperatingSystem.IsWindows() || OperatingSystem.IsMacOS() ? StringComparer.OrdinalIgnoreCase : StringComparer.Ordinal);
         foreach (var input in inputs)
         {
@@ -183,7 +187,7 @@ public sealed class TagAndRenameService(
             var changes = await DiffAsync(input, context, cancellationToken).ConfigureAwait(false);
             var warnings = new List<TagRenameWarning>();
             RenameTarget? target = null;
-            string? rowTemplateError = null;
+            TemplateErrorInfo? rowTemplateError = null;
             var writable = true;
             if (!Writable(input.Path, out var readOnlyReason))
             {
@@ -197,7 +201,7 @@ public sealed class TagAndRenameService(
                 templateError ??= rowTemplateError;
                 if (rowTemplateError is not null)
                 {
-                    warnings.Add(new TagRenameWarning(TagRenameWarningKind.Invalid, rowTemplateError));
+                    warnings.Add(new TagRenameWarning(TagRenameWarningKind.Invalid, rowTemplateError.Message));
                 }
 
                 if (target is not null && rowTemplateError is null)
@@ -211,10 +215,10 @@ public sealed class TagAndRenameService(
                 }
             }
 
-            items.Add(new TagRenamePreviewItem(input.Path, changes, target, warnings, writable, rowTemplateError));
+            items.Add(new TagRenamePreviewItem(input.Path, changes, target, warnings, writable, rowTemplateError?.Message));
         }
 
-        return new TagRenamePreview(items, templateError);
+        return new TagRenamePreview(items, templateError?.Message) { TemplateErrorDetail = templateError };
     }
 
     /// <inheritdoc />
@@ -396,7 +400,7 @@ public sealed class TagAndRenameService(
         return (read.Metadata, null);
     }
 
-    private (RenameTarget? Target, string? TemplateError) ComputeTarget(string path, GenericMetadata metadata, TaggingContext context, TagRenameOptions options)
+    private (RenameTarget? Target, TemplateErrorInfo? TemplateError) ComputeTarget(string path, GenericMetadata metadata, TaggingContext context, TagRenameOptions options)
     {
         var renamerOptions = RenamerOptions(context, options);
         string extension;
@@ -420,7 +424,7 @@ public sealed class TagAndRenameService(
         }
         catch (TemplateException ex)
         {
-            return (new RenameTarget(path, null, false, false, false, ex.Message, []), ex.Message);
+            return (new RenameTarget(path, null, false, false, false, ex.Message, []), TemplateErrorInfo.From(ex));
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {

@@ -607,6 +607,20 @@ public sealed class FolderSortDialogTests : DialogTestBase
     }
 
     [Fact]
+    public async Task TemplateErrorCodeIsShownInGerman()
+    {
+        await OpenAsync(Row("a.cbz"));
+        var detail = new ComicBaeqqer.Core.Templates.TemplateErrorInfo(ComicBaeqqer.Core.Templates.TemplateErrorCode.MissingCloseBrace, "expected '}' before end of string", 0);
+        _next = FolderSortLogicTests.Plan(Row("a.cbz", FolderSortStatus.Error)) with { TemplateError = detail.Message, TemplateErrorDetail = detail };
+
+        El("sort-template").Change("{series");
+
+        WaitUntil(() => Assert.Contains("schließende Klammer „}“ fehlt", El("sort-template-error").TextContent));
+        Assert.DoesNotContain("expected", El("sort-template-error").TextContent, StringComparison.Ordinal);
+        Assert.True(El("sort-ok").HasAttribute("disabled"));
+    }
+
+    [Fact]
     public async Task SaveAsDefaultStoresTheTemplate()
     {
         AppSettings? saved = null;
