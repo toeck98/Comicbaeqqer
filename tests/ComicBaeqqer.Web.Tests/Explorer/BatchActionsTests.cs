@@ -18,6 +18,8 @@ public sealed class BatchActionsTests : EditorWorkspaceTestBase
     private readonly IDialogLauncher _dialogs = Substitute.For<IDialogLauncher>();
     private readonly IJobService _jobs = Substitute.For<IJobService>();
     private readonly IFilenameParser _parser = Substitute.For<IFilenameParser>();
+    private readonly IComicArchiveFactory _archives = Substitute.For<IComicArchiveFactory>();
+    private readonly IParseFilenamesOperation _parseOperation = Substitute.For<IParseFilenamesOperation>();
     private readonly WorkspaceActions _actions;
     private JobRequest? _enqueued;
 
@@ -30,7 +32,8 @@ public sealed class BatchActionsTests : EditorWorkspaceTestBase
         services.AddSingleton(Substitute.For<IRenameOperation>());
         services.AddSingleton(Substitute.For<IConvertOperation>());
         services.AddSingleton(Substitute.For<ICopyTagsOperation>());
-        services.AddSingleton(Substitute.For<IParseFilenamesOperation>());
+        services.AddSingleton(_parseOperation);
+        services.AddSingleton(_archives);
         _actions = new WorkspaceActions(Workspace, _jobs, _dialogs, _ui, services.BuildServiceProvider());
         _ui.ConfirmAsync(default!, default!).ReturnsForAnyArgs(Task.FromResult(true));
         _jobs.Enqueue(Arg.Any<JobRequest>()).Returns(call =>
@@ -123,6 +126,59 @@ public sealed class BatchActionsTests : EditorWorkspaceTestBase
         Assert.Equal("Batman", Workspace.EditedMetadata.Series); // untouched by the empty parsed series
         Assert.True(Workspace.IsDirty);
         _jobs.DidNotReceiveWithAnyArgs().Enqueue(default!);
+    }
+
+    private void ForeignCommentOn(string comment, bool hasCbl = false)
+    {
+        var archive = Substitute.For<IComicArchive>();
+        archive.GetComment().Returns(comment);
+        archive.HasTags("cbl").Returns(hasCbl);
+        _archives.Open(Arg.Any<string>()).Returns(archive);
+    }
+
+    [Fact]
+    public async Task BatchWriteOfComicBookLoverAsksOnceBeforeReplacingForeignComments_H1()
+    {
+        await SelectManyAsync("a.cbz", "b.cbz");
+        Workspace.SetWriteFormats(["cr", "cbl"]);
+        ForeignCommentOn("Scanned by Hans");
+
+        await _actions.ParseFilenameAsync();
+
+        await _ui.Received(1).ConfirmAsync("Vorhandene Archivkommentare", Arg.Is<string>(m => m.Contains("2 Archive") && m.Contains("a.cbz")), Arg.Any<string>(), Arg.Any<string>(), Arg.Any<bool>());
+        Assert.NotNull(_enqueued);
+        var batch = _enqueued.Run;
+        await batch([], new Progress<BatchProgress>(), Ct);
+        await _parseOperation.Received(1).RunAsync(Arg.Any<IReadOnlyList<string>>(), Arg.Is<ParseFilenamesBatchOptions>(o => o.Context.OverwriteForeignComment), Arg.Any<IProgress<BatchProgress>>(), Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task DecliningTheForeignCommentQuestionStartsNoBatch_H1()
+    {
+        await SelectManyAsync("a.cbz", "b.cbz");
+        Workspace.SetWriteFormats(["cbl"]);
+        ForeignCommentOn("Scanned by Hans");
+        _ui.ConfirmAsync(default!, default!, default!, default!, default).ReturnsForAnyArgs(call => Task.FromResult(call.ArgAt<string>(0) != "Vorhandene Archivkommentare"));
+
+        await _actions.ParseFilenameAsync();
+
+        _jobs.DidNotReceiveWithAnyArgs().Enqueue(default!);
+    }
+
+    [Theory]
+    [InlineData("", false, "cbl")]
+    [InlineData("a ComicBookInfo block", true, "cbl")]
+    [InlineData("Scanned by Hans", false, "cr")]
+    public async Task NoQuestionWhenNothingForeignWouldBeReplaced_H1(string comment, bool hasCbl, string format)
+    {
+        await SelectManyAsync("a.cbz", "b.cbz");
+        Workspace.SetWriteFormats([format]);
+        ForeignCommentOn(comment, hasCbl);
+
+        await _actions.ParseFilenameAsync();
+
+        await _ui.DidNotReceive().ConfirmAsync("Vorhandene Archivkommentare", Arg.Any<string>(), Arg.Any<string>(), Arg.Any<string>(), Arg.Any<bool>());
+        Assert.NotNull(_enqueued);
     }
 
     [Fact]

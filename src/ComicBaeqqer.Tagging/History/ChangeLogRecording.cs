@@ -155,6 +155,13 @@ public static class ChangeLogRecording
             cancellationToken.ThrowIfCancellationRequested();
             if (!archive.HasTags(id))
             {
+                if (string.Equals(id, "cbl", StringComparison.Ordinal) && archive.GetComment() is { Length: > 0 } foreign)
+                {
+                    // A foreign archive comment that a ComicBookInfo write may replace after the user confirmed: keep it byte-exact so the
+                    // change log can give it back (plan 15 H1, item 20). A write that is refused discards the entry together with the blob.
+                    blobs.Add(new ChangeBlobInput(ChangeBlobKind.OriginalTags, ArchiveComment.FormatId, ForeignCommentName, System.Text.Encoding.UTF8.GetBytes(foreign)));
+                }
+
                 continue;
             }
 
@@ -264,6 +271,9 @@ public static class ChangeLogRecording
             System.Diagnostics.Trace.TraceWarning($"Change log update failed: {ex.Message}");
         }
     }
+
+    /// <summary>File name of a stored foreign archive comment.</summary>
+    internal const string ForeignCommentName = "ArchiveComment.txt";
 
     internal static string RawName(string formatId) => formatId switch
     {

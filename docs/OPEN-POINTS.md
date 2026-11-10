@@ -15,10 +15,10 @@ Die Einzelheiten je Paket stehen in `docs/PROGRESS.md`. Sortiert nach Wichtigkei
 
 ## Funktionale Lücken (klein)
 
-4. **Papierkorb-Wiederherstellung von Bildern:** Ein aus dem Papierkorb zurückgeholtes Bild landet in einem Ordner
-   „(Papierkorb)“, statt als Seite wieder ins Archiv eingefügt zu werden.
+4. **Erledigt (Plan 15 H1):** Ein aus dem Papierkorb zurückgeholtes Bild wird als Seite an der alten Position ins Archiv eingefügt
+   (ersetzte Bilder werden zurückgetauscht); nur bei fehlendem Archiv bleibt der Ordner „(Papierkorb)“.
 5. **Bildentfernungs-Jobs** (Bildbereinigung) lassen sich nur pro Datei, nicht als ganzer Job zurücknehmen.
-6. **Ganze-Version-Wiederherstellung mit „erzwingen“** kann nach Seitenoperationen eine veraltete Seitenliste zurückbringen.
+6. **Erledigt (Plan 15 H1):** Die Ganze-Version-Wiederherstellung baut die Seitenliste nach Seitenoperationen aus dem aktuellen Archiv neu.
 7. **Index:** Einträge fehlender Dateien bleiben im Metadaten-Index stehen (kein automatisches Aufräumen).
 8. **Erledigt (Plan 15 V1):** Cover-Optionen des Auto-Tags, Einstellungen der Bildbereinigung (Automatisch entfernen, Mindestwerte) und die gemerkte Auswahl des Cover-Vergleichs liegen jetzt in `AppSettings` (`AutoTag`, `ImageCleanup`, `CoverCompare`); alte `settings.json` ohne diese Felder lädt mit Standardwerten.
 9. **Cover-Vergleich** ist im Dialog „Ausgabe auswählen“ nicht eingebunden (dort fehlt der Dateipfad im Auftrag).
@@ -49,9 +49,9 @@ Die Einzelheiten je Paket stehen in `docs/PROGRESS.md`. Sortiert nach Wichtigkei
 19. **OpenTelemetry:** Keine Spans/Metriken für Duplikatsuche, Bildbereinigung und Bibliotheksablage; Undo hat nur eine Metrik
     ohne Spans. Die Preset-Tabelle (Ports/Pfade je Produkt) wurde noch nie gegen ein echtes Produkt geprüft. Der Code liegt
     in `Web` statt `Core`.
-20. **Formate:** ComicBookLover im RAR-Kommentar wird über eine Heuristik gelesen (kein echtes RAR-Testarchiv). Es fehlt der
-    Bestätigungsdialog beim Überschreiben fremder Archivkommentare (nur die Technik dafür ist da) und die Wiederherstellung
-    eines überschriebenen fremden Kommentars. Die Tags-Spalte zeigt CR/CIX und CBL erst vollständig nach neuer Indizierung.
+20. **Formate:** ComicBookLover im RAR-Kommentar wird über eine Heuristik gelesen (kein echtes RAR-Testarchiv). Bestätigungsdialog beim
+    Überschreiben fremder Archivkommentare (Editor und Stapelläufe) und Wiederherstellung eines überschriebenen fremden Kommentars
+    sind erledigt (Plan 15 H1). Die Tags-Spalte zeigt CR/CIX und CBL erst vollständig nach neuer Indizierung.
 21. **Ablage:** Einfache Kopien von Begleitdateien werden nicht erkannt; nach dem Auto-Tag verschobene Dateien tauchen im
     alten Ordner nicht mehr auf, bis die Liste neu geladen wird.
 22. **Seriennamen-Zusatz (S1):** Kurzform mit Klammern wird als Vorlage behandelt; Tests für das neue Dialogfeld sind dünn.

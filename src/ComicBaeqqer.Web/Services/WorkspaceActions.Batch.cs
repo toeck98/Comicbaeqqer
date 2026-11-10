@@ -56,9 +56,15 @@ public sealed partial class WorkspaceActions
         }
 
         var operation = Services.GetRequiredService<ICopyTagsOperation>();
+        var copyContext = await ConfirmForeignCommentsAsync(Workspace.CreateContext(), paths, destination).ConfigureAwait(false);
+        if (copyContext is null)
+        {
+            return;
+        }
+
         var batch = new CopyTagsBatchOptions
         {
-            Context = Workspace.CreateContext(),
+            Context = copyContext,
             Copy = new CopyTagsOptions { SourceFormats = source, DestinationFormats = destination },
         };
         await EnqueueAsync("Tags kopieren", BatchKind.CopyTags, paths, (list, progress, ct) => operation.RunAsync(list, batch, progress, ct)).ConfigureAwait(false);
@@ -154,7 +160,13 @@ public sealed partial class WorkspaceActions
             }
 
             var operation = Services.GetRequiredService<IParseFilenamesOperation>();
-            var batch = new ParseFilenamesBatchOptions { Context = Workspace.CreateContext(), Parser = options, PreferFilename = true };
+            var parseContext = await ConfirmForeignCommentsAsync(Workspace.CreateContext(), paths).ConfigureAwait(false);
+            if (parseContext is null)
+            {
+                return;
+            }
+
+            var batch = new ParseFilenamesBatchOptions { Context = parseContext, Parser = options, PreferFilename = true };
             await EnqueueAsync("Dateiname parsen", BatchKind.ParseFilenames, paths, (list, progress, ct) => operation.RunAsync(list, batch, progress, ct)).ConfigureAwait(false);
             return;
         }
@@ -197,7 +209,13 @@ public sealed partial class WorkspaceActions
             }
 
             var operation = Services.GetRequiredService<IApplyCblOperation>();
-            var batch = new ApplyCblBatchOptions { Context = Workspace.CreateContext(), Cbl = cbl };
+            var cblContext = await ConfirmForeignCommentsAsync(Workspace.CreateContext(), paths).ConfigureAwait(false);
+            if (cblContext is null)
+            {
+                return;
+            }
+
+            var batch = new ApplyCblBatchOptions { Context = cblContext, Cbl = cbl };
             await EnqueueAsync("CBL-Transformation", BatchKind.ApplyCbl, paths, (list, progress, ct) => operation.RunAsync(list, batch, progress, ct)).ConfigureAwait(false);
             return;
         }

@@ -294,6 +294,11 @@ public sealed partial class ComicArchive : IComicArchive
     public async Task<FileResult> WriteRawTagsAsync(string formatId, byte[]? content, WriteTagsOptions options, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(options);
+        if (string.Equals(formatId, ArchiveComment.FormatId, StringComparison.Ordinal))
+        {
+            return await WriteRawCommentAsync(content, options, cancellationToken).ConfigureAwait(false);
+        }
+
         if (Formats.Find(formatId) is not { } format)
         {
             return FileResult.Fail(Path, OperationStatus.WriteFailed, $"Cannot write tags to '{Path}': unknown metadata format '{formatId}'");
@@ -326,6 +331,42 @@ public sealed partial class ComicArchive : IComicArchive
             },
             options.DryRun,
             cancellationToken).ConfigureAwait(false);
+    }
+
+    /// <summary>Writes the archive comment verbatim (ZIP only), used to give back a foreign comment that a ComicBookInfo write replaced.</summary>
+    private Task<FileResult> WriteRawCommentAsync(byte[]? content, WriteTagsOptions options, CancellationToken cancellationToken)
+    {
+        if (Archiver is null || Format != ArchiveFormat.Zip)
+        {
+            return Task.FromResult(FileResult.Fail(Path, OperationStatus.WriteFailed, $"Cannot write the archive comment of '{Path}': only ZIP/CBZ archives can be written"));
+        }
+
+        var text = content is null ? "" : Encoding.UTF8.GetString(content);
+        return WriteLockedAsync(
+            options.ExpectedVersion,
+            options.PreserveLastWriteTime,
+            () =>
+            {
+                string existing;
+                _gate.Wait();
+                try
+                {
+                    existing = Archiver.GetComment();
+                }
+                finally
+                {
+                    _gate.Release();
+                }
+
+                if (string.Equals(existing, text, StringComparison.Ordinal))
+                {
+                    return Task.FromResult<(ArchiveChangeSet?, List<string>)>((null, []));
+                }
+
+                return Task.FromResult<(ArchiveChangeSet?, List<string>)>((new ArchiveChangeSet { NewComment = text, Verify = a => string.Equals(a.GetComment(), text, StringComparison.Ordinal) }, []));
+            },
+            options.DryRun,
+            cancellationToken);
     }
 
     /// <inheritdoc />

@@ -30,7 +30,7 @@ public abstract class EditorWorkspaceTestBase : IDisposable
 
     protected ISettingsStore Settings { get; } = Substitute.For<ISettingsStore>();
 
-    protected IMetadataFormatRegistry Formats { get; } = new MetadataFormatRegistry([new ComicInfoFormat()]);
+    protected IMetadataFormatRegistry Formats { get; } = new MetadataFormatRegistry([new ComicInfoFormat(), new ComicBookInfoFormat()]);
 
     protected WorkspaceState Workspace { get; }
 
