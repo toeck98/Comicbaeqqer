@@ -1,5 +1,7 @@
 # tagging-data (E7, smart projects) - additive contract changes
 
+Status: umgesetzt (E7; im Code vorhanden, keine Übergangslösung offen).
+
 Only additions, no existing signature changed:
 
 * `IndexEntry` (Index/IMetadataIndex.cs): new init properties for filter fields (Month, Imprint, Genres, Tags, Characters, Teams,

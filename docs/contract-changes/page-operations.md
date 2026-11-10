@@ -2,6 +2,8 @@
 
 Alle Änderungen sind additiv.
 
+* Status: umgesetzt (E3; im Code vorhanden, keine Übergangslösung offen).
+
 ## IComicArchive (Core/Archives/IComicArchive.cs)
 
 * Neue Members: `RemovePagesAsync(IReadOnlyList<int>, PageOperationOptions, ct)`, `AddPageAsync(byte[], string fileName, int position, ...)`,

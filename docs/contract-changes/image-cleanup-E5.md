@@ -15,5 +15,6 @@ Alle Änderungen sind additiv; neue Dateien in `src/ComicBaeqqer.Tagging/ImageCl
   * `EnumerateArchives(folder, recursive)` für den Ordnerbereich; Projekt/Auswahl übergibt die UI als Pfadliste.
 * **Mindestseitenzahl:** `CleanupOptions.MinimumPages` und `HistorySettings.MinPagesAfterPageEdit` (Seitenoperationen) gelten beide, der größere Wert gewinnt.
 * **CBR:** ohne `AllowConversion` nur Meldung `NeedsConversion`; mit Zustimmung wird erst nach CBZ konvertiert (Original bleibt) und die Kopie bereinigt.
-* **Offen für E6/spätere Pakete:** Einstellungen (Schalter „Automatisch entfernen“, Mindesthäufigkeit, Parallelität) liegen noch nicht in `AppSettings` (eingefroren), die UI übergibt sie über die Options-Records; Schalter beim Auto-Tag ruft `CleanupFileAsync`.
+* **Status: umgesetzt (bd6fe5a):** Die Einstellungen liegen jetzt in `AppSettings.ImageCleanup` (`AutoRemove`, `MinimumPages`, `MinArchives`); die Bildbereinigungsseite lädt und speichert sie. Der Schalter beim Auto-Tag (`CleanupFileAsync`) bleibt ein eigener Punkt (nicht Teil von V1).
+* **Ursprünglich offen für E6/spätere Pakete:** Einstellungen (Schalter „Automatisch entfernen“, Mindesthäufigkeit, Parallelität) liegen noch nicht in `AppSettings` (eingefroren), die UI übergibt sie über die Options-Records; Schalter beim Auto-Tag ruft `CleanupFileAsync`.
   Beispielpfade der Warteschlange sind volle Serverpfade (UI wandelt über `IFileAccessPolicy.ToLocation`).

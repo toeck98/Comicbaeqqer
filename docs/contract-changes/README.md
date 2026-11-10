@@ -1,5 +1,8 @@
 # Vertragsänderungen (contract changes)
 
+> **Seit Plan 15 (Paket V1) sind alle Notizen abgearbeitet und die Freeze-Regeln aufgehoben** (siehe `docs/IMPLEMENTATION-PLAN.md` §3).
+> Die Notizen bleiben als Verlauf liegen; neue Verträge werden direkt geändert.
+
 Hier melden Module Änderungen an **eingefrorenen Dateien** oder an **öffentlichen Verträgen anderer Module** an
 (siehe `docs/IMPLEMENTATION-PLAN.md`, Abschnitt „Regeln für Implementierer“). Niemand ändert solche Dateien selbst.
 

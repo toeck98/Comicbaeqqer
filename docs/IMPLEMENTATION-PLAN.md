@@ -64,6 +64,10 @@ Module können **sofort** beginnen (fremde Dienste in Tests per NSubstitute erse
 
 ## 2. Eingefrorene Dateien (FROZEN, gehören niemandem)
 
+> **Aufgehoben seit Plan 15 (Paket V1):** Alle hier genannten Dateien dürfen wieder normal geändert werden (die Notizen unter
+> `docs/contract-changes/` sind abgearbeitet). Die Tabelle bleibt als Verlauf stehen. Für neue Arbeit gelten nur noch die
+> Querschnittsregeln 5, 9, 10, 11 und 13 in Abschnitt 3.
+
 Änderungen nur über `docs/contract-changes/<modul>.md` (siehe dort), umgesetzt vom Lead auf `main`.
 
 | Bereich | Dateien |
@@ -80,21 +84,24 @@ Module können **sofort** beginnen (fremde Dienste in Tests per NSubstitute erse
 
 ## 3. Regeln für Implementierer
 
-1. **Nur eigene Dateien ändern.** Neue Dateien nur in eigenen Ordnern (Namespace = Ordner-Namespace). Ein eigener
+> Seit Plan 15 (V1) sind die Regeln 1–4 (Dateibesitz, stabile Verträge, Änderungswünsche, NuGet-Pakete) und alle „eingefroren“-Hinweise
+> aufgehoben. Weiter gelten die Querschnittsregeln 5, 9, 10, 11 und 13 (sowie 6–8 und 12 als Arbeitsweise).
+
+1. **[Aufgehoben seit Plan 15]** **Nur eigene Dateien ändern.** Neue Dateien nur in eigenen Ordnern (Namespace = Ordner-Namespace). Ein eigener
    `_Imports.razor` in einem eigenen Komponentenordner ist erlaubt. Styles und Skripte der Web-Module nur als
    CSS-Isolation (`Komponente.razor.css`) bzw. kollokiertes JS-Modul (`Komponente.razor.js`, per `IJSRuntime` importiert)
    im eigenen Ordner; `wwwroot/**` gehört web-explorer-editor (Downloads wie der Projekt-CSV-Export laufen über ein eigenes
    kollokiertes JS-Modul mit `DotNetStreamReference`).
-2. **Verträge sind stabil.** Alle im Grundgerüst öffentlich deklarierten Typen und Member (Interfaces, Records, Enums,
+2. **[Aufgehoben seit Plan 15]** **Verträge sind stabil.** Alle im Grundgerüst öffentlich deklarierten Typen und Member (Interfaces, Records, Enums,
    Optionen, öffentliche Methoden-Signaturen) bleiben unverändert – auch in eigenen Dateien, denn andere Module rufen sie
    auf. Erlaubt: Methodenrümpfe füllen, `private`/`internal` Member und Typen ergänzen, **Konstruktoren eigener
    Implementierungsklassen** um Parameter erweitern, sofern der Parametertyp in DI registriert ist (DI löst sie automatisch auf;
    andere Module instanziieren fremde Implementierungen nicht, sondern nutzen Interfaces/NSubstitute). Neue öffentliche
    Member an eigenen Klassen sind erlaubt, andere Module dürfen sich aber nicht darauf verlassen.
-3. **Vertrag reicht nicht?** Zuerst eine interne Hilfsklasse im eigenen Ordner. Wenn das nicht genügt: Änderungswunsch in
+3. **[Aufgehoben seit Plan 15]** **Vertrag reicht nicht?** Zuerst eine interne Hilfsklasse im eigenen Ordner. Wenn das nicht genügt: Änderungswunsch in
    `docs/contract-changes/<modul>.md` eintragen (exakte Signatur, Grund, betroffene Module). **Nie** eingefrorene oder fremde
    Dateien „kurz mal“ ändern.
-4. **Keine neuen NuGet-Pakete** (zentral in `Directory.Packages.props`, eingefroren). Bedarf über contract-changes melden.
+4. **[Aufgehoben seit Plan 15]** **Keine neuen NuGet-Pakete** (zentral in `Directory.Packages.props`, eingefroren). Bedarf über contract-changes melden.
    SharpCompress und ImageSharp sind ausdrücklich ausgeschlossen.
 5. **Immer die ganze Solution bauen und testen**, bevor committet/gemergt wird:
    `dotnet build ComicBaeqqer.slnx` (0 Warnungen, `TreatWarningsAsErrors` in `src/`) und
