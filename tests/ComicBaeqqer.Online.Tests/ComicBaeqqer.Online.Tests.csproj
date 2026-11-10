@@ -6,6 +6,7 @@
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="..\..\src\ComicBaeqqer.Online\ComicBaeqqer.Online.csproj" />
+    <ProjectReference Include="../../tools/ComicBaeqqer.FakeComicVine/ComicBaeqqer.FakeComicVine.csproj" />
   </ItemGroup>
   <ItemGroup>
     <PackageReference Include="Microsoft.NET.Test.Sdk" />
