@@ -7,6 +7,41 @@ namespace ComicBaeqqer.Online.RateLimiting;
 /// <param name="Interval">Sliding window length.</param>
 public sealed record RateLimitRule(int Limit, TimeSpan Interval);
 
+/// <summary>Priority of a rate-limited request (plan 15 15.2): a foreground request is served before background requests of the same bucket.</summary>
+public enum RateLimitPriority
+{
+    /// <summary>Long running background work (auto-tag batches); yields to foreground requests.</summary>
+    Background,
+
+    /// <summary>Requests the user waits for (online search, manual choice); the default.</summary>
+    Foreground,
+}
+
+/// <summary>
+/// Ambient priority of the current async flow. The job service pushes <see cref="RateLimitPriority.Background"/> around background jobs;
+/// everything else (UI calls, foreground jobs) keeps the default <see cref="RateLimitPriority.Foreground"/>.
+/// </summary>
+public static class RateLimitPriorityContext
+{
+    private static readonly AsyncLocal<RateLimitPriority?> CurrentValue = new();
+
+    /// <summary>Priority of the current async flow (default <see cref="RateLimitPriority.Foreground"/>).</summary>
+    public static RateLimitPriority Current => CurrentValue.Value ?? RateLimitPriority.Foreground;
+
+    /// <summary>Sets the priority until the returned scope is disposed.</summary>
+    public static IDisposable Push(RateLimitPriority priority)
+    {
+        var previous = CurrentValue.Value;
+        CurrentValue.Value = priority;
+        return new Scope(previous);
+    }
+
+    private sealed class Scope(RateLimitPriority? previous) : IDisposable
+    {
+        public void Dispose() => CurrentValue.Value = previous;
+    }
+}
+
 /// <summary>Options of one acquire.</summary>
 public sealed record RateLimitAcquireOptions
 {
@@ -21,6 +56,9 @@ public sealed record RateLimitAcquireOptions
 
     /// <summary>Max total wait; exceeded -> <see cref="MetadataSourceException"/> with kind RateLimit (status RateLimited). Null = unlimited.</summary>
     public TimeSpan? MaxWait { get; init; }
+
+    /// <summary>Priority; null = the ambient <see cref="RateLimitPriorityContext.Current"/>. Background requests wait while a foreground request of the bucket is waiting.</summary>
+    public RateLimitPriority? Priority { get; init; }
 }
 
 /// <summary>

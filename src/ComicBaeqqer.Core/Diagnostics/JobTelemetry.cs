@@ -22,6 +22,10 @@ public sealed class JobScope : IDisposable
         _activity = ComicTelemetry.Source.StartActivity("job " + action, ActivityKind.Internal, parentContext: default);
         _activity?.SetTag("job.action", action);
         _activity?.SetTag("job.files", fileCount);
+        if (JobLaneContext.Current is { } lane)
+        {
+            _activity?.SetTag("job.lane", lane);
+        }
     }
 
     /// <summary>Starts the root span of a job. <paramref name="action"/> is a stable lower-case name such as "autotag".</summary>

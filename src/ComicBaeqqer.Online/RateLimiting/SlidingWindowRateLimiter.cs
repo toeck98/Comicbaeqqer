@@ -12,6 +12,8 @@ namespace ComicBaeqqer.Online.RateLimiting;
 /// </summary>
 public sealed class SlidingWindowRateLimiter : IKeyedRateLimiter
 {
+    private static readonly TimeSpan YieldInterval = TimeSpan.FromMilliseconds(100);
+
     private readonly ConcurrentDictionary<string, Bucket> _buckets = new(StringComparer.Ordinal);
     private volatile IReadOnlyList<RateLimitRule> _rules;
 
@@ -38,11 +40,32 @@ public sealed class SlidingWindowRateLimiter : IKeyedRateLimiter
         ArgumentNullException.ThrowIfNull(bucketKey);
         ArgumentNullException.ThrowIfNull(options);
         var bucket = _buckets.GetOrAdd(bucketKey, _ => new Bucket());
+        var foreground = (options.Priority ?? RateLimitPriorityContext.Current) == RateLimitPriority.Foreground;
+        if (foreground)
+        {
+            Interlocked.Increment(ref bucket.ForegroundWaiters);
+        }
+
+        try
+        {
+            await AcquireCoreAsync(bucket, foreground, options, cancellationToken).ConfigureAwait(false);
+        }
+        finally
+        {
+            if (foreground)
+            {
+                Interlocked.Decrement(ref bucket.ForegroundWaiters);
+            }
+        }
+    }
+
+    private async Task AcquireCoreAsync(Bucket bucket, bool foreground, RateLimitAcquireOptions options, CancellationToken cancellationToken)
+    {
         var waited = TimeSpan.Zero;
         while (true)
         {
             cancellationToken.ThrowIfCancellationRequested();
-            var wait = TryAcquire(bucket);
+            var wait = TryAcquire(bucket, foreground);
             if (wait is null)
             {
                 return;
@@ -129,7 +152,7 @@ public sealed class SlidingWindowRateLimiter : IKeyedRateLimiter
     private TimeSpan Now() => TimeProvider.GetElapsedTime(0, TimeProvider.GetTimestamp());
 
     /// <summary>Consumes a slot and returns null, or returns the time until the next request is allowed.</summary>
-    private TimeSpan? TryAcquire(Bucket bucket)
+    private TimeSpan? TryAcquire(Bucket bucket, bool foreground)
     {
         lock (bucket.Gate)
         {
@@ -138,6 +161,12 @@ public sealed class SlidingWindowRateLimiter : IKeyedRateLimiter
             if (wait is not null)
             {
                 return wait;
+            }
+
+            if (!foreground && Volatile.Read(ref bucket.ForegroundWaiters) > 0)
+            {
+                // a foreground request is registered for this bucket: leave the free slot to it and look again shortly
+                return YieldInterval;
             }
 
             bucket.Log.Enqueue(now);
@@ -220,6 +249,9 @@ public sealed class SlidingWindowRateLimiter : IKeyedRateLimiter
         public Queue<TimeSpan> Log { get; } = new();
 
         public TimeSpan BlockedUntil { get; set; }
+
+        // number of foreground acquires currently in flight (background acquires yield while this is > 0)
+        public int ForegroundWaiters;
     }
 }
 

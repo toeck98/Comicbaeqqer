@@ -32,6 +32,16 @@ public enum JobState
     NeedsUserAction,
 }
 
+/// <summary>Lane of a job (plan 15 15.2): each lane runs one job at a time, the two lanes run in parallel.</summary>
+public enum JobLane
+{
+    /// <summary>Long runs (auto-tag, rename, convert, filing, bulk edit ...); the default.</summary>
+    Background,
+
+    /// <summary>Short writes the user triggered directly (save tags, manual choice in the review dialog, single cover).</summary>
+    Foreground,
+}
+
 /// <summary>A job to enqueue. <see cref="Run"/> is invoked on a background thread with the paths (also for "retry failed").</summary>
 public sealed record JobRequest
 {
@@ -46,6 +56,9 @@ public sealed record JobRequest
 
     /// <summary>The work: typically <c>(paths, progress, ct) =&gt; operation.RunAsync(paths, options, progress, ct)</c>.</summary>
     public required Func<IReadOnlyList<string>, IProgress<BatchProgress>, CancellationToken, Task<BatchResult>> Run { get; init; }
+
+    /// <summary>Lane the job runs in (default <see cref="JobLane.Background"/>).</summary>
+    public JobLane Lane { get; init; } = JobLane.Background;
 
     /// <summary>Owner (user name, IUserContext) – jobs are visible to everyone, owners are displayed.</summary>
     public string Owner { get; init; } = "";
@@ -75,6 +88,9 @@ public sealed record JobSnapshot
 
     /// <summary>Kind.</summary>
     public required BatchKind Kind { get; init; }
+
+    /// <summary>Lane the job runs in.</summary>
+    public JobLane Lane { get; init; } = JobLane.Background;
 
     /// <summary>State.</summary>
     public required JobState State { get; init; }

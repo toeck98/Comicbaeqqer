@@ -266,4 +266,131 @@ public sealed class JobServiceTests : IAsyncDisposable
         _jobs.Enqueue(request);
         Assert.Throws<InvalidOperationException>(() => _jobs.Enqueue(request));
     }
+
+    [Fact]
+    public async Task ForegroundLaneRunsInParallelToABlockedBackgroundJob()
+    {
+        var gate = new TaskCompletionSource();
+        var background = _jobs.Enqueue(Request(async (_, _, _) =>
+        {
+            await gate.Task;
+            return Result(FileResult.Ok("a.cbz"));
+        }));
+        var foreground = _jobs.Enqueue(Request((_, _, _) => Task.FromResult(Result(FileResult.Ok("b.cbz")))) with { Lane = JobLane.Foreground });
+
+        var done = await WaitFinishedAsync(foreground.Id);
+        Assert.Equal(JobLane.Foreground, done.Lane);
+        Assert.False(_jobs.Get(background.Id)!.IsFinished);
+        Assert.Equal(JobLane.Background, _jobs.Get(background.Id)!.Lane);
+
+        gate.SetResult();
+        await WaitFinishedAsync(background.Id);
+    }
+
+    [Fact]
+    public async Task EachLaneRunsItsJobsStrictlyInOrder()
+    {
+        var order = new List<string>();
+        var gateF1 = new TaskCompletionSource();
+        var gateB1 = new TaskCompletionSource();
+        var f1Started = new TaskCompletionSource();
+        var b1Started = new TaskCompletionSource();
+        JobRequest Job(string name, TaskCompletionSource? started, TaskCompletionSource? gate, JobLane lane) => Request(async (_, _, _) =>
+        {
+            lock (order)
+            {
+                order.Add(name + " start");
+            }
+
+            started?.TrySetResult();
+            if (gate is not null)
+            {
+                await gate.Task;
+            }
+
+            lock (order)
+            {
+                order.Add(name + " end");
+            }
+
+            return Result();
+        }) with { Lane = lane };
+
+        var f1 = _jobs.Enqueue(Job("f1", f1Started, gateF1, JobLane.Foreground));
+        var f2 = _jobs.Enqueue(Job("f2", null, null, JobLane.Foreground));
+        var b1 = _jobs.Enqueue(Job("b1", b1Started, gateB1, JobLane.Background));
+        var b2 = _jobs.Enqueue(Job("b2", null, null, JobLane.Background));
+        await f1Started.Task.WaitAsync(TimeSpan.FromSeconds(10), Ct);
+        await b1Started.Task.WaitAsync(TimeSpan.FromSeconds(10), Ct); // both lanes are busy at the same time
+
+        Assert.Equal(JobState.Queued, _jobs.Get(f2.Id)!.State);
+        Assert.Equal(JobState.Queued, _jobs.Get(b2.Id)!.State);
+        gateF1.SetResult();
+        gateB1.SetResult();
+        foreach (var id in new[] { f1.Id, f2.Id, b1.Id, b2.Id })
+        {
+            await WaitFinishedAsync(id);
+        }
+
+        lock (order)
+        {
+            Assert.True(order.IndexOf("f1 end") < order.IndexOf("f2 start"));
+            Assert.True(order.IndexOf("b1 end") < order.IndexOf("b2 start"));
+        }
+    }
+
+    [Fact]
+    public async Task ForegroundWriteOnALockedFileWaitsOnlyForThatFile()
+    {
+        var locks = new PathLockProvider();
+        var held = new TaskCompletionSource();
+        var release = new TaskCompletionSource();
+        var background = _jobs.Enqueue(Request(async (_, _, ct) =>
+        {
+            await using var _ = await locks.AcquireAsync("a.cbz", ct);
+            held.SetResult();
+            await release.Task;
+            return Result(FileResult.Ok("a.cbz"));
+        }));
+        await held.Task.WaitAsync(TimeSpan.FromSeconds(10), Ct);
+
+        BatchResult Write(string path) => Result(FileResult.Ok(path));
+        JobRequest Foreground(string path) => Request(async (_, _, ct) =>
+        {
+            await using var _ = await locks.AcquireAsync(path, ct);
+            return Write(path);
+        }, [path]) with { Lane = JobLane.Foreground };
+
+        // another file is written while the background job holds a.cbz
+        var other = _jobs.Enqueue(Foreground("b.cbz"));
+        Assert.Equal(JobState.Succeeded, (await WaitFinishedAsync(other.Id)).State);
+
+        // the locked file waits until the background job lets go
+        var locked = _jobs.Enqueue(Foreground("a.cbz"));
+        await Task.Delay(50, Ct);
+        Assert.False(_jobs.Get(locked.Id)!.IsFinished);
+        release.SetResult();
+        Assert.Equal(JobState.Succeeded, (await WaitFinishedAsync(locked.Id)).State);
+        await WaitFinishedAsync(background.Id);
+    }
+
+    [Fact]
+    public async Task BackgroundJobsRunWithBackgroundRateLimitPriorityAndForegroundJobsDoNot()
+    {
+        var seen = new Dictionary<JobLane, Online.RateLimiting.RateLimitPriority>();
+        JobRequest Probe(JobLane lane) => Request((_, _, _) =>
+        {
+            lock (seen)
+            {
+                seen[lane] = Online.RateLimiting.RateLimitPriorityContext.Current;
+            }
+
+            return Task.FromResult(Result());
+        }) with { Lane = lane };
+
+        await WaitFinishedAsync(_jobs.Enqueue(Probe(JobLane.Background)).Id);
+        await WaitFinishedAsync(_jobs.Enqueue(Probe(JobLane.Foreground)).Id);
+        Assert.Equal(Online.RateLimiting.RateLimitPriority.Background, seen[JobLane.Background]);
+        Assert.Equal(Online.RateLimiting.RateLimitPriority.Foreground, seen[JobLane.Foreground]);
+    }
 }
