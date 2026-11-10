@@ -65,6 +65,8 @@ internal sealed class TestIndex(IComicArchiveFactory archives, IFileAccessPolicy
 
     public Task InvalidateAsync(FileLocation location, CancellationToken cancellationToken) => Task.CompletedTask;
 
+    public Task<IndexEntry?> RefreshTagKindsAsync(string fullPath, IReadOnlyCollection<string> presentFormatIds, CancellationToken cancellationToken) => Task.FromResult<IndexEntry?>(null);
+
     public Task<IndexPruneResult> PruneMissingAsync(FileLocation? scope, bool recursive, CancellationToken cancellationToken) => Task.FromResult(new IndexPruneResult(0, []));
 }
 

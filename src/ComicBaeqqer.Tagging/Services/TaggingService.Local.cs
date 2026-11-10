@@ -96,6 +96,7 @@ public sealed partial class TaggingService
                 UserEdits = options.UserEdits,
             });
             warnings.AddRange(result.ApplyDefaultPageList(archive.GetPageNames()));
+            await RefreshIndexAsync(path, archive, cancellationToken).ConfigureAwait(false);
             return new LocalMetadataResult
             {
                 Path = path,
@@ -116,6 +117,31 @@ public sealed partial class TaggingService
         {
             _logger.LogWarning(ex, "Reading local metadata of {Path} failed", path);
             return ReadFailed(path, $"Cannot read '{path}': {ex.Message}");
+        }
+    }
+
+    /// <summary>
+    /// Updates the tag-kind column of the index row of an archive that was just read, so the file list shows CR/CIX and CBL without
+    /// indexing the file again (plan 15 item 20). Best effort: never fails the read.
+    /// </summary>
+    private async Task RefreshIndexAsync(string path, IComicArchive archive, CancellationToken cancellationToken)
+    {
+        if (MetadataIndex is null)
+        {
+            return;
+        }
+
+        try
+        {
+            await MetadataIndex.RefreshTagKindsAsync(path, archive.GetPresentFormats(), cancellationToken).ConfigureAwait(false);
+        }
+        catch (OperationCanceledException)
+        {
+            throw;
+        }
+        catch (Exception ex)
+        {
+            _logger.LogDebug(ex, "Refreshing the index row of {Path} failed", Path.GetFileName(path));
         }
     }
 

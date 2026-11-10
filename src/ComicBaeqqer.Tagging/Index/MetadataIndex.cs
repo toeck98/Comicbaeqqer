@@ -17,7 +17,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 namespace ComicBaeqqer.Tagging.Index;
 
 /// <summary>Default <see cref="IMetadataIndex"/> (module tagging-data).</summary>
-public sealed class MetadataIndex : IMetadataIndex, IIndexChangeNotifier, IDisposable
+public sealed class MetadataIndex : IMetadataIndex, IIndexChangeNotifier, IIndexRowRefreshNotifier, IDisposable
 {
     /// <summary>Marker of rows that carry all columns of schema version 2 (<c>detail_level</c>); older rows are re-indexed in the background.</summary>
     public const int CurrentDetailLevel = 1;
@@ -94,6 +94,9 @@ public sealed class MetadataIndex : IMetadataIndex, IIndexChangeNotifier, IDispo
 
     /// <inheritdoc />
     public event Action? IndexChanged;
+
+    /// <inheritdoc />
+    public event Action<IndexEntry>? RowRefreshed;
 
     /// <summary>Database.</summary>
     public IAppDatabase Database { get; }
@@ -282,6 +285,65 @@ public sealed class MetadataIndex : IMetadataIndex, IIndexChangeNotifier, IDispo
         command.Parameters.AddWithValue("$key", PathKey(location.RelativePath));
         await command.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false);
         RaiseIndexChanged();
+    }
+
+    /// <inheritdoc />
+    public async Task<IndexEntry?> RefreshTagKindsAsync(string fullPath, IReadOnlyCollection<string> presentFormatIds, CancellationToken cancellationToken)
+    {
+        ArgumentException.ThrowIfNullOrEmpty(fullPath);
+        ArgumentNullException.ThrowIfNull(presentFormatIds);
+        var check = Policy.Check(fullPath, FileAccessKind.Read);
+        if (!check.Allowed || check.FullPath is null || Policy.ToLocation(check.FullPath) is not { } location || FileVersion.Of(check.FullPath) is not { } version)
+        {
+            return null;
+        }
+
+        var kinds = IndexTagKinds.Of(presentFormatIds);
+        var stored = presentFormatIds.Count == 0 ? 0 : Math.Max(1, kinds);
+        await EnsureSchemaAsync(cancellationToken).ConfigureAwait(false);
+        await using var connection = await Database.OpenConnectionAsync(cancellationToken).ConfigureAwait(false);
+        await using (var update = connection.CreateCommand())
+        {
+            // only a row of exactly this file version, and only when the value differs
+            update.CommandText = "UPDATE metadata_index SET has_tags = $tags WHERE root_name = $root AND path_key = $key AND file_size = $size AND mtime_utc = $mtime AND has_tags <> $tags";
+            update.Parameters.AddWithValue("$tags", stored);
+            update.Parameters.AddWithValue("$root", location.RootName);
+            update.Parameters.AddWithValue("$key", PathKey(location.RelativePath));
+            update.Parameters.AddWithValue("$size", version.Length);
+            update.Parameters.AddWithValue("$mtime", FormatUtc(version.LastWriteUtc));
+            if (await update.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false) == 0)
+            {
+                return null;
+            }
+        }
+
+        IndexEntry? entry = null;
+        await using (var select = connection.CreateCommand())
+        {
+            select.CommandText = $"SELECT {Columns} FROM metadata_index WHERE root_name = $root AND path_key = $key";
+            select.Parameters.AddWithValue("$root", location.RootName);
+            select.Parameters.AddWithValue("$key", PathKey(location.RelativePath));
+            await using var reader = await select.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
+            if (await reader.ReadAsync(cancellationToken).ConfigureAwait(false))
+            {
+                entry = Map(reader);
+            }
+        }
+
+        RaiseIndexChanged();
+        if (entry is not null)
+        {
+            try
+            {
+                RowRefreshed?.Invoke(entry);
+            }
+            catch (Exception ex)
+            {
+                _logger.LogWarning(ex, "A row refresh subscriber failed");
+            }
+        }
+
+        return entry;
     }
 
     /// <inheritdoc />

@@ -32,6 +32,11 @@ public sealed class MetadataIndexingService : BackgroundService, IIndexingQueue
         _logger = logger ?? NullLogger<MetadataIndexingService>.Instance;
         _settings = settings;
         _policy = policy;
+        if (index is IIndexRowRefreshNotifier notifier)
+        {
+            // rows whose tag kinds were brought up to date by a read reach the open lists like freshly indexed rows
+            notifier.RowRefreshed += RaiseIndexed;
+        }
     }
 
     /// <summary>Index.</summary>

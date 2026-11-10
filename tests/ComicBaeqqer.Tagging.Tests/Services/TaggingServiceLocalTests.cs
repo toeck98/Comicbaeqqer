@@ -33,6 +33,42 @@ public sealed class TaggingServiceLocalTests
     }
 
     [Fact]
+    public async Task ReadRefreshesTheTagKindsOfTheIndexRowWithTheFormatsFoundInTheArchive()
+    {
+        using var h = new TaggingHarness();
+        var index = Substitute.For<ComicBaeqqer.Tagging.Index.IMetadataIndex>();
+        var service = new TaggingService(
+            h.Factory, h.Parser, Substitute.For<ComicBaeqqer.Online.Sources.IMetadataSourceRegistry>(), Substitute.For<ComicBaeqqer.Tagging.Identification.IIssueIdentifier>(),
+            Substitute.For<ComicBaeqqer.Tagging.Identification.IQuickTagService>(), Substitute.For<IMetadataPreparer>(), h.Converter, h.Events, h.Policy,
+            Microsoft.Extensions.Logging.Abstractions.NullLogger<TaggingService>.Instance, null, null, index);
+        var path = h.BuildZip("a.cbz", 1, ("ComicInfo.xml", TaggingHarness.Xml("A")), ("cbi.xml", TaggingHarness.Xml("B")));
+
+        // only "cr" is read, but both blocks are reported to the index
+        var result = await service.ReadLocalMetadataAsync(path, h.Context(null, "cr"), NoFilename, CancellationToken.None);
+
+        Assert.Equal(OperationStatus.Success, result.Status);
+        await index.Received(1).RefreshTagKindsAsync(path, Arg.Is<IReadOnlyCollection<string>>(ids => ids.OrderBy(i => i).SequenceEqual(new[] { "cbi", "cr" })), Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task ReadStillSucceedsWhenTheIndexRefreshFails()
+    {
+        using var h = new TaggingHarness();
+        var index = Substitute.For<ComicBaeqqer.Tagging.Index.IMetadataIndex>();
+        index.RefreshTagKindsAsync(Arg.Any<string>(), Arg.Any<IReadOnlyCollection<string>>(), Arg.Any<CancellationToken>()).Returns(Task.FromException<ComicBaeqqer.Tagging.Index.IndexEntry?>(new IOException("locked")));
+        var service = new TaggingService(
+            h.Factory, h.Parser, Substitute.For<ComicBaeqqer.Online.Sources.IMetadataSourceRegistry>(), Substitute.For<ComicBaeqqer.Tagging.Identification.IIssueIdentifier>(),
+            Substitute.For<ComicBaeqqer.Tagging.Identification.IQuickTagService>(), Substitute.For<IMetadataPreparer>(), h.Converter, h.Events, h.Policy,
+            Microsoft.Extensions.Logging.Abstractions.NullLogger<TaggingService>.Instance, null, null, index);
+        var path = h.BuildZip("a.cbz", 1, ("ComicInfo.xml", TaggingHarness.Xml("A")));
+
+        var result = await service.ReadLocalMetadataAsync(path, h.Context(), NoFilename, CancellationToken.None);
+
+        Assert.Equal(OperationStatus.Success, result.Status);
+        Assert.Equal("A", result.Metadata.Series);
+    }
+
+    [Fact]
     public async Task ReadOverlaysFormatsInReadOrderLaterWins()
     {
         using var h = new TaggingHarness();

@@ -38,6 +38,8 @@ internal sealed class FakeIndex : IMetadataIndex
 
     public Task InvalidateAsync(FileLocation location, CancellationToken cancellationToken) => throw new NotImplementedException();
 
+    public Task<IndexEntry?> RefreshTagKindsAsync(string fullPath, IReadOnlyCollection<string> presentFormatIds, CancellationToken cancellationToken) => Task.FromResult<IndexEntry?>(null);
+
     /// <summary>Folder scans reported to <see cref="PruneMissingAsync"/> (the file set prunes in the background).</summary>
     public System.Collections.Concurrent.ConcurrentQueue<(FileLocation? Scope, bool Recursive)> Pruned { get; } = new();
 

@@ -81,9 +81,11 @@ public sealed partial class TaggingService : ITaggingService
         IFileAccessPolicy policy,
         ILogger<TaggingService> logger,
         History.IChangeLog? changeLog = null,
-        IMetadataFormatRegistry? formats = null)
+        IMetadataFormatRegistry? formats = null,
+        Index.IMetadataIndex? index = null)
     {
         Formats = formats;
+        MetadataIndex = index;
         ChangeLog = changeLog;
         Policy = policy;
         Converter = converter;
@@ -102,6 +104,9 @@ public sealed partial class TaggingService : ITaggingService
 
     /// <summary>Tag formats (copy hints about fields a destination cannot store); null = no hints.</summary>
     public IMetadataFormatRegistry? Formats { get; }
+
+    /// <summary>Metadata index whose tag-kind column is refreshed whenever an archive is read (plan 15 item 20); null = not refreshed.</summary>
+    public Index.IMetadataIndex? MetadataIndex { get; }
 
     /// <summary>Change log (plan 07 7.1); null = writes are not recorded (tests, tools).</summary>
     public History.IChangeLog? ChangeLog { get; }

@@ -239,6 +239,56 @@ public sealed class MetadataIndexTests : IDisposable
     }
 
     [Fact]
+    public async Task RefreshTagKindsUpdatesTheRowWithoutReindexingAndReportsIt()
+    {
+        var path = Spidey();
+        var original = await _f.Index.IndexFileAsync(path, Ct);
+        Assert.Equal(IndexTagKinds.ComicInfo, original.TagKinds);
+        var refreshed = new List<IndexEntry>();
+        _f.Index.RowRefreshed += refreshed.Add;
+        var changed = 0;
+        _f.Index.IndexChanged += () => changed++;
+
+        var entry = await _f.Index.RefreshTagKindsAsync(path, ["cr", "cbl"], Ct);
+
+        Assert.NotNull(entry);
+        Assert.Equal(IndexTagKinds.ComicInfo | IndexTagKinds.ComicBookLover, entry.TagKinds);
+        Assert.Equal("CR/CIX, CBL", IndexTagKinds.Label(entry.TagKinds));
+        Assert.Equal(original.IndexedUtc, entry.IndexedUtc); // not read again
+        Assert.Equal(original.CoverHash, entry.CoverHash);
+        Assert.Equal(entry, Assert.Single(refreshed));
+        Assert.Equal(1, changed);
+        var row = Assert.Single(await _f.Index.GetAsync([_f.Stamp("a.cbz")], Ct)).Value;
+        Assert.Equal(3, row.TagKinds);
+    }
+
+    [Fact]
+    public async Task RefreshTagKindsLeavesCorrectStaleAndUnknownRowsAlone()
+    {
+        var path = Spidey();
+        await _f.Index.IndexFileAsync(path, Ct);
+
+        Assert.Null(await _f.Index.RefreshTagKindsAsync(path, ["cr"], Ct)); // already correct
+        Assert.Null(await _f.Index.RefreshTagKindsAsync(_f.P("unknown.cbz"), ["cbl"], Ct)); // no row (and no file)
+        File.SetLastWriteTimeUtc(path, DateTime.UtcNow.AddHours(-3)); // the row is stale now
+        Assert.Null(await _f.Index.RefreshTagKindsAsync(path, ["cbl"], Ct));
+        Assert.Equal("1", await _f.ScalarAsync("SELECT has_tags FROM metadata_index"));
+    }
+
+    [Fact]
+    public async Task RefreshTagKindsWithoutAnyBlockClearsHasTags()
+    {
+        var path = Spidey();
+        await _f.Index.IndexFileAsync(path, Ct);
+
+        var entry = await _f.Index.RefreshTagKindsAsync(path, [], Ct);
+
+        Assert.NotNull(entry);
+        Assert.False(entry.HasTags);
+        Assert.Equal(0, entry.TagKinds);
+    }
+
+    [Fact]
     public async Task FindByIssueId()
     {
         Spidey("a.cbz");
