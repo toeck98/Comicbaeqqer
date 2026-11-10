@@ -55,6 +55,9 @@ builder.Services
     .AddComicBaeqqerTagging()
     .AddComicBaeqqerWeb(appPaths);
 
+// ---- Development only: redirect Comic Vine to the local fake server when explicitly configured (T1) ----
+var comicVineTestServerActive = DevelopmentComicVineTestServer.TryRegister(builder.Services, builder.Configuration, builder.Environment);
+
 // ---- Telemetry (plan 10): OpenTelemetry to local OTLP JSON files and/or an OTLP server; never fatal ----
 builder.Services.AddComicBaeqqerTelemetry(builder.Configuration, appPaths, builder.Environment.EnvironmentName);
 
@@ -134,6 +137,11 @@ if (configurationReport.ContentRootFallback)
 if (configurationReport.ShareCount == 0)
 {
     app.Logger.LogWarning("No file shares are configured (ComicBaeqqer:FileAccess:Roots). Copy {Example} to {File} and add them", ConfigurationLayers.ExampleFileName, configurationReport.SuggestedFile);
+}
+
+if (comicVineTestServerActive)
+{
+    app.Logger.LogWarning("Comic Vine test server active (Development): {Url}", app.Configuration[DevelopmentComicVineTestServer.UrlKey]);
 }
 
 app.Logger.LogInformation("ComicBaeqqer started. Data directory: {DataDirectory}; file roots configured: {RootCount}", appPaths.DataDirectory, comicbaeqqerOptions.FileAccess.Roots.Count);

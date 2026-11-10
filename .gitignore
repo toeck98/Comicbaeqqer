@@ -10,7 +10,8 @@ TestResults/
 *.db-wal
 src/ComicBaeqqer.Web/data/
 src/ComicBaeqqer.Web/logs/
-tools/
+tools/*
+!tools/ComicBaeqqer.FakeComicVine/
 out/
 /data/
 /src/ComicBaeqqer.Web/appsettings.json

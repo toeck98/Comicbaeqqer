@@ -161,6 +161,45 @@ Die Adresse (Standard `http://localhost:5180`) steht in `src/ComicBaeqqer.Web/Pr
 `ASPNETCORE_URLS` kann sie überschrieben werden. Für den Dauerbetrieb: `dotnet publish src/ComicBaeqqer.Web -c Release` und das
 Ergebnis als Dienst (Windows-Dienst bzw. systemd-Einheit) hinter einem Reverse-Proxy mit HTTPS betreiben.
 
+## Comic-Vine-Testserver für die Entwicklung
+
+Zum Ausprobieren von Auto-Tag, Online-Suche und Co. im Browser ohne echten Comic-Vine-Schlüssel liegt unter
+`tools/ComicBaeqqer.FakeComicVine` ein kleiner Testserver mit handgebauten Antworten (Suche, Volume, Issue, Issue-Listen,
+Titelbilder). Er wird nie mit der App ausgeliefert; die App leitet nur dann dorthin um, wenn sie in der Umgebung `Development`
+läuft **und** die Adresse ausdrücklich gesetzt ist.
+
+1. Beispiel-Archive erzeugen (CBZ mit Titelbild, je ein Fall: eindeutiger Treffer, mehrere Treffer, geringe Sicherheit,
+   kein Treffer, TPB, Annual, One-Shot, Dateiname mit „(Digital)“; Beschreibung in `SAMPLES.txt`):
+
+   ```
+   dotnet run --project tools/ComicBaeqqer.FakeComicVine -- samples D:\Comics\Testarchive
+   ```
+
+   Den Ordner in einer Freigabe der App ablegen (`ComicBaeqqer:FileAccess:Roots`).
+
+2. Testserver starten (Standard `http://127.0.0.1:5190`, andere Adresse mit `--urls http://127.0.0.1:5200`):
+
+   ```
+   dotnet run --project tools/ComicBaeqqer.FakeComicVine
+   ```
+
+3. App in `Development` starten und auf den Testserver zeigen lassen (PowerShell; Linux entsprechend mit `export`):
+
+   ```
+   $env:ASPNETCORE_ENVIRONMENT = "Development"
+   $env:ComicBaeqqer__Development__ComicVineTestServer__Url = "http://127.0.0.1:5190/api/"
+   dotnet run --project src/ComicBaeqqer.Web
+   ```
+
+   Im Log erscheint die Warnung „Comic Vine test server active“. Die App benutzt dann diese Adresse für alle Comic-Vine-Abfragen
+   und Bilder, schaltet die lokale Ratenbegrenzung ab und nimmt einen Dummy-Schlüssel, falls keiner hinterlegt ist; die
+   gespeicherten Einstellungen bleiben unverändert. Damit Funktionen, die einen Schlüssel voraussetzen (Auto-Tag), freigeschaltet
+   sind, in den Einstellungen unter „Metadatenquellen“ einen beliebigen API-Schlüssel eintragen (z. B. `test`). Der Knopf
+   „Schlüssel testen“ benutzt die im Dialog eingetragene Adresse, nicht die Umleitung.
+
+Der Testserver nimmt jeden nicht leeren `api_key` an; die Startseite (`/`) listet Volumes und Beispiel-Archive. Ein Rauchtest
+(`FakeComicVineSmokeTests` in `tests/ComicBaeqqer.Online.Tests`) startet ihn und lässt den echten Comic-Vine-Talker darüber suchen.
+
 ## Tests
 
 ```

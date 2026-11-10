@@ -222,7 +222,7 @@ Die Paketzahl ist eine Schätzung und wird nach dem Pilot (P1) angepasst.
 |---|---|---|
 | V1 | Verträge übernehmen, Freeze aufheben, Einstellungen dauerhaft | offen |
 | F1 | Ordner umbenennen/verschieben/neu | offen |
-| T1 | Comic-Vine-Testserver | offen |
+| T1 | Comic-Vine-Testserver für die Entwicklung (`tools/ComicBaeqqer.FakeComicVine`, Beispiel-Archive per `samples`, Umleitung nur in Development mit `ComicBaeqqer__Development__ComicVineTestServer__Url`, README-Abschnitt, Rauchtests) | fertig (392c50d). Abweichung: Basis-URL war schon einstellbar, Umleitung als Decorator um `IOnlineSettingsProvider`; „Schlüssel testen“ nutzt die Adresse im Dialog. Beispiel-Satz nur über Cover-Hashes geprüft, nicht im Browser. Beim Merge: `tools/` stand in `.gitignore`, Quellen nachgetragen. |
 | J1 | Status „Benutzeraktion nötig“, Bildbereinigung in der Auftragsliste | offen |
 | B1 | Format-Zusatz in der Ablage | offen |
 | H1 | Verlauf/Papierkorb-Restpunkte | offen |

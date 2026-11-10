@@ -5,6 +5,9 @@
     <Project Path="src/ComicBaeqqer.Tagging/ComicBaeqqer.Tagging.csproj" />
     <Project Path="src/ComicBaeqqer.Web/ComicBaeqqer.Web.csproj" />
   </Folder>
+  <Folder Name="/tools/">
+    <Project Path="tools/ComicBaeqqer.FakeComicVine/ComicBaeqqer.FakeComicVine.csproj" />
+  </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/ComicBaeqqer.Core.Tests/ComicBaeqqer.Core.Tests.csproj" />
     <Project Path="tests/ComicBaeqqer.Online.Tests/ComicBaeqqer.Online.Tests.csproj" />
