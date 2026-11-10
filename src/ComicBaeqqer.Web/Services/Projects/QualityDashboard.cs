@@ -59,8 +59,37 @@ public sealed record QualityReport(IReadOnlyList<QualityTile> Tiles, int Indexed
 /// Quality dashboard queries (docs/plans/07 section 7.4): pure queries on the metadata index built from the smart project filters
 /// (<see cref="FilterPresets"/>, 7.5). Module web-dialogs-projects.
 /// </summary>
-public sealed class QualityDashboard(ISmartProjectEvaluator evaluator, IMetadataIndex index, IFileAccessPolicy policy, IProjectStore store, ISmartProjectService smart)
+public sealed class QualityDashboard(ISmartProjectEvaluator evaluator, IMetadataIndex index, IFileAccessPolicy policy, IProjectStore store, ISmartProjectService smart, IQualitySnapshotStore? snapshots = null)
 {
+    /// <summary>
+    /// Stores this week's numbers of the whole library for the history chart ("Verlauf"; the latest measurement of a week wins).
+    /// Does nothing without a snapshot store. Returns false when nothing was recorded.
+    /// </summary>
+    public async Task<bool> RecordSnapshotAsync(DateTimeOffset moment, CancellationToken cancellationToken)
+    {
+        if (snapshots is null)
+        {
+            return false;
+        }
+
+        var everything = new SmartProjectDefinition { Scope = [] };
+        var total = await evaluator.CountAsync(everything, null, cancellationToken).ConfigureAwait(false);
+        var counts = new Dictionary<string, int>(StringComparer.Ordinal);
+        foreach (var check in FilterPresets.All)
+        {
+            counts[check.Id] = await evaluator.CountAsync(new SmartProjectDefinition { Filter = check.Filter, Scope = [] }, null, cancellationToken).ConfigureAwait(false);
+        }
+
+        counts[QualitySnapshots.AnyProblem] = await evaluator.CountAsync(
+            new SmartProjectDefinition { Filter = FilterExpression.Or([.. FilterPresets.All.Select(c => c.Filter)]), Scope = [] }, null, cancellationToken).ConfigureAwait(false);
+        await snapshots.RecordAsync(moment, counts, total, cancellationToken).ConfigureAwait(false);
+        return true;
+    }
+
+    /// <summary>The recorded weekly numbers, oldest first (empty without a snapshot store).</summary>
+    public async Task<IReadOnlyList<QualityWeek>> GetHistoryAsync(int weeks, CancellationToken cancellationToken) =>
+        snapshots is null ? [] : await snapshots.GetHistoryAsync(weeks, cancellationToken).ConfigureAwait(false);
+
     private const int MaxScopeFolders = 200;
 
     private static readonly FilterExpression Nothing = FilterExpression.Condition(FilterField.FileSize, FilterOperator.LessThan, "0");
@@ -97,6 +126,30 @@ public sealed class QualityDashboard(ISmartProjectEvaluator evaluator, IMetadata
     {
         var check = FilterPresets.Find(checkId) ?? throw new ArgumentException("Unknown quality check: " + checkId, nameof(checkId));
         return await QueryAsync(scope, check.Filter, cancellationToken).ConfigureAwait(false);
+    }
+
+    /// <summary>Runs the reader compatibility rules (Komga/Kavita, plan 15 15.8) over the scope.</summary>
+    public async Task<CompatibilityReport> ComputeCompatibilityAsync(QualityScope scope, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(scope);
+        var entries = await QueryAsync(scope, FilterExpression.Everything, cancellationToken).ConfigureAwait(false);
+        return ReaderCompatibility.Evaluate(entries);
+    }
+
+    /// <summary>The files affected by one reader compatibility rule.</summary>
+    public async Task<IReadOnlyList<IndexEntry>> GetCompatibilityHitsAsync(QualityScope scope, string ruleId, CancellationToken cancellationToken)
+    {
+        _ = ReaderCompatibility.Find(ruleId) ?? throw new ArgumentException("Unknown compatibility rule: " + ruleId, nameof(ruleId));
+        var report = await ComputeCompatibilityAsync(scope, cancellationToken).ConfigureAwait(false);
+        return report.Results.First(r => r.Rule.Id == ruleId).Hits;
+    }
+
+    /// <summary>Like <see cref="CreateProjectForCheckAsync"/> for the hits of one reader compatibility rule.</summary>
+    public async Task<Project?> CreateProjectForCompatibilityAsync(QualityScope scope, string ruleId, string name, string? owner, CancellationToken cancellationToken)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(name);
+        var hits = await GetCompatibilityHitsAsync(scope, ruleId, cancellationToken).ConfigureAwait(false);
+        return await CreateFromAsync(hits, name, owner, cancellationToken).ConfigureAwait(false);
     }
 
     /// <summary>The files affected by at least one of the enabled checks (null = all).</summary>

@@ -1,0 +1,80 @@
+@* Line chart of the weekly quality history (plan 15 15.8): inline SVG, no chart library. One line for the selected check (or all files
+   with a problem); points carry a tooltip with the week and the count. *@
+@using System.Globalization
+@using ComicBaeqqer.Tagging.Index
+
+<div class="cb-quality-history" data-testid="quality-history">
+    @if (Points.Count == 0)
+    {
+        <MudText Class="cb-muted" data-testid="quality-history-empty">Noch kein Verlauf: Die Zahlen werden einmal pro Woche aus dem Dashboard „Alle Freigaben“ übernommen.</MudText>
+    }
+    else
+    {
+        var max = Math.Max(1, Points.Max(p => p.Count));
+        var step = Points.Count > 1 ? (Width - 2 * Pad) / (Points.Count - 1) : 0;
+        string X(int i) => (Points.Count > 1 ? Pad + i * step : Width / 2.0).ToString("0.#", CultureInfo.InvariantCulture);
+        string Y(int count) => (Height - Pad - (double)count / max * (Height - 2 * Pad)).ToString("0.#", CultureInfo.InvariantCulture);
+        var line = string.Join(' ', Points.Select((p, i) => X(i) + "," + Y(p.Count)));
+        <svg viewBox="0 0 @Width @Height" role="img" aria-label="@("Probleme pro Woche: " + Label)" class="cb-quality-history-svg" data-testid="quality-history-svg">
+            <line x1="@Pad" y1="@(Height - Pad)" x2="@(Width - Pad)" y2="@(Height - Pad)" stroke="currentColor" stroke-opacity="0.3" />
+            <line x1="@Pad" y1="@Pad" x2="@Pad" y2="@(Height - Pad)" stroke="currentColor" stroke-opacity="0.3" />
+            @Txt(4, Pad + 4, "start", max.ToString(CultureInfo.InvariantCulture))
+            @Txt(4, Height - Pad, "start", "0")
+            @if (Points.Count > 1)
+            {
+                <polyline points="@line" fill="none" stroke="var(--mud-palette-primary)" stroke-width="2" data-testid="quality-history-line" />
+            }
+            @for (var i = 0; i < Points.Count; i++)
+            {
+                var p = Points[i];
+                <circle cx="@X(i)" cy="@Y(p.Count)" r="3.5" fill="var(--mud-palette-primary)" data-testid="quality-history-point"><title>@Tooltip(p)</title></circle>
+            }
+            @Txt(Pad, Height - 4, "start", Points[0].WeekStart.ToString("dd.MM.yyyy", CultureInfo.InvariantCulture))
+            @if (Points.Count > 1)
+            {
+                @Txt(Width - Pad, Height - 4, "end", Points[^1].WeekStart.ToString("dd.MM.yyyy", CultureInfo.InvariantCulture))
+            }
+        </svg>
+        <MudText Typo="Typo.caption" Class="cb-muted">@Label – Stand am Ende jeder Woche (Wochenbeginn Montag).</MudText>
+    }
+</div>
+
+@code {
+    private const int Width = 600;
+    private const int Height = 180;
+    private const int Pad = 28;
+
+    /// <summary>One point of the line.</summary>
+    /// <param name="WeekStart">Monday of the week.</param>
+    /// <param name="Count">Affected files.</param>
+    /// <param name="Total">Indexed files.</param>
+    public sealed record HistoryPoint(DateOnly WeekStart, int Count, int Total);
+
+    /// <summary>The recorded weeks, oldest first.</summary>
+    [Parameter]
+    public IReadOnlyList<QualityWeek> Weeks { get; set; } = [];
+
+    /// <summary>Check to draw; null = all files with at least one problem.</summary>
+    [Parameter]
+    public string? CheckId { get; set; }
+
+    /// <summary>Display name of the drawn line.</summary>
+    [Parameter]
+    public string Label { get; set; } = "Dateien mit Problemen";
+
+    private IReadOnlyList<HistoryPoint> Points => Series(Weeks, CheckId);
+
+    /// <summary>The points of one line; weeks without a value for the check are left out.</summary>
+    public static IReadOnlyList<HistoryPoint> Series(IReadOnlyList<QualityWeek> weeks, string? checkId)
+    {
+        var id = checkId ?? QualitySnapshots.AnyProblem;
+        return [.. weeks.Where(w => w.Counts.ContainsKey(id)).Select(w => new HistoryPoint(w.WeekStart, w.Counts[id], w.Total))];
+    }
+
+    // "<text>" is a Razor keyword, so SVG text elements are produced as markup strings (the content is numbers and dates only).
+    private static MarkupString Txt(int x, int y, string anchor, string content) =>
+        new($"<text x=\"{x}\" y=\"{y}\" font-size=\"11\" text-anchor=\"{anchor}\" fill=\"currentColor\">{content}</text>");
+
+    private static string Tooltip(HistoryPoint p) =>
+        $"Woche ab {p.WeekStart.ToString("dd.MM.yyyy", CultureInfo.InvariantCulture)}: {p.Count} von {p.Total} Dateien";
+}

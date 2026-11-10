@@ -16,6 +16,19 @@ public sealed class MetadataIndexTests : IDisposable
         ("Notes", "Tagged [Issue ID 1234] [Volume ID 4050]"));
 
     [Fact]
+    public async Task IndexFileStoresTheComicInfoCount()
+    {
+        _f.BuildZip("c.cbz", 3, ("Series", "S"), ("Number", "1"), ("Count", "12"));
+        var entry = await _f.Index.IndexFileAsync(_f.P("c.cbz"), Ct);
+        Assert.Equal(12, entry.IssueCount);
+        var row = Assert.Single(await _f.Index.GetAsync([_f.Stamp("c.cbz")], Ct)).Value;
+        Assert.Equal(12, row.IssueCount);
+
+        Spidey("d.cbz");
+        Assert.Null((await _f.Index.IndexFileAsync(_f.P("d.cbz"), Ct)).IssueCount);
+    }
+
+    [Fact]
     public void ConstructorDoesNoIo()
     {
         Assert.False(File.Exists(Path.Combine(_f.Base, "comicbaeqqer.db")));

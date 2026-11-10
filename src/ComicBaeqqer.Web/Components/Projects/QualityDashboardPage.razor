@@ -113,6 +113,67 @@
                 </div>
             }
 
+            <section class="cb-quality-section" data-testid="quality-history-section">
+                <h3>Verlauf (Probleme pro Woche)</h3>
+                <label>Anzeigen
+                    <select value="@_historyCheck" @onchange="e => { _historyCheck = e.Value?.ToString() ?? string.Empty; }" aria-label="Verlauf für Prüfung" data-testid="quality-history-check">
+                        <option value="">Alle Dateien mit Problemen</option>
+                        @foreach (var check in QualityDashboard.Checks)
+                        {
+                            <option value="@check.Id">@check.Name</option>
+                        }
+                    </select>
+                </label>
+                <QualityHistoryChart Weeks="_history" CheckId="@(string.IsNullOrEmpty(_historyCheck) ? null : _historyCheck)" Label="@HistoryLabel" />
+            </section>
+
+            <section class="cb-quality-section" data-testid="quality-compat-section">
+                <h3>Reader-Kompatibilität (Komga / Kavita)</h3>
+                <MudText Typo="Typo.caption" Class="cb-muted">Prüft, ob die Metadaten für Komga und Kavita taugen. Gilt für den gewählten Bereich.</MudText>
+                <div class="cb-quality-actions">
+                    <MudButton Variant="Variant.Outlined" Disabled="@_busy" OnClick="CheckCompatAsync" data-testid="quality-compat-run">Kompatibilität prüfen</MudButton>
+                </div>
+                @if (_compat is not null)
+                {
+                    <MudText Typo="Typo.caption" data-testid="quality-compat-checked">@_compat.Checked lesbare Dateien geprüft</MudText>
+                    <div class="cb-quality-tiles" data-testid="quality-compat-tiles">
+                        @foreach (var result in _compat.Results)
+                        {
+                            var rule = result.Rule;
+                            <button type="button" class="cb-quality-tile @(_compatSelected == rule.Id ? "selected" : null) @(result.Count == 0 ? "ok" : null)" title="@rule.Explanation" @onclick="() => OpenCompat(rule.Id)" data-testid="@("quality-compat-tile-" + rule.Id)">
+                                <span class="cb-quality-name">@rule.Name</span>
+                                <span class="cb-quality-count" data-testid="@("quality-compat-count-" + rule.Id)">@result.Count</span>
+                                <span class="cb-muted">@rule.Explanation</span>
+                            </button>
+                        }
+                    </div>
+                    @if (_compatSelected is not null)
+                    {
+                        <div class="cb-quality-actions">
+                            <MudButton Disabled="@_busy" OnClick="CreateCompatProjectAsync" data-testid="quality-compat-create-project">Betroffene Dateien als Projekt anlegen</MudButton>
+                        </div>
+                    }
+                }
+            </section>
+
+            @if (_compatSelected is not null && _compat?.Results.FirstOrDefault(r => r.Rule.Id == _compatSelected) is { } selectedCompat)
+            {
+                <div class="cb-quality-hits" data-testid="quality-compat-hits">
+                    <h3>@selectedCompat.Rule.Name: @(selectedCompat.Count == 1 ? "1 Datei" : $"{selectedCompat.Count} Dateien")</h3>
+                    <ul>
+                        @foreach (var hit in selectedCompat.Hits.Take(HitLimit))
+                        {
+                            var h = hit;
+                            <li><a href="@ExplorerUrls.For(Folder(h.Location))" data-testid="quality-compat-hit">@h.Location.RootName: @h.Location.RelativePath</a></li>
+                        }
+                    </ul>
+                    @if (selectedCompat.Count > HitLimit)
+                    {
+                        <MudText Typo="Typo.caption" Class="cb-muted">… und @(selectedCompat.Count - HitLimit) weitere (alle Dateien über „Als Projekt anlegen“).</MudText>
+                    }
+                </div>
+            }
+
             @if (_selected is not null && _hits is not null)
             {
                 <div class="cb-quality-hits" data-testid="quality-hits">
@@ -203,7 +264,75 @@
         Services.GetRequiredService<IMetadataIndex>(),
         Services.GetRequiredService<IFileAccessPolicy>(),
         Store,
-        Services.GetRequiredService<ISmartProjectService>());
+        Services.GetRequiredService<ISmartProjectService>(),
+        Services.GetService<IQualitySnapshotStore>());
+
+    private IReadOnlyList<QualityWeek> _history = [];
+    private string _historyCheck = string.Empty;
+    private CompatibilityReport? _compat;
+    private string? _compatSelected;
+
+    private string HistoryLabel => string.IsNullOrEmpty(_historyCheck) ? "Dateien mit Problemen" : FilterPresets.Find(_historyCheck)?.Name ?? _historyCheck;
+
+    /// <summary>Records this week's numbers (whole library only, when the index is complete) and reloads the history.</summary>
+    private async Task UpdateHistoryAsync()
+    {
+        try
+        {
+            var dashboard = Create();
+            if (_reportScope.Kind == QualityScopeKind.All && _report is { Incomplete: false, Indexed: > 0 })
+            {
+                await dashboard.RecordSnapshotAsync(DateTimeOffset.UtcNow, CancellationToken.None);
+            }
+
+            _history = await dashboard.GetHistoryAsync(52, CancellationToken.None);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            Logger.LogWarning(ex, "Quality history failed");
+        }
+    }
+
+    private async Task CheckCompatAsync()
+    {
+        if (_kind == QualityScopeKind.Project && !Guid.TryParse(_projectId, out _))
+        {
+            _error = "Bitte ein Projekt wählen.";
+            return;
+        }
+
+        _busy = true;
+        _error = null;
+        _compatSelected = null;
+        await InvokeAsync(StateHasChanged);
+        try
+        {
+            _reportScope = CurrentScope();
+            _compat = await Create().ComputeCompatibilityAsync(_reportScope, CancellationToken.None);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            Logger.LogWarning(ex, "Reader compatibility check failed");
+            _error = "Die Kompatibilität konnte nicht geprüft werden: " + ex.Message;
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
+
+    private void OpenCompat(string id) => _compatSelected = id;
+
+    private async Task CreateCompatProjectAsync()
+    {
+        if (_compatSelected is not { } rule || ReaderCompatibility.Find(rule) is not { } info)
+        {
+            return;
+        }
+
+        await RunCreateAsync(async (dashboard, owner) =>
+            await dashboard.CreateProjectForCompatibilityAsync(_reportScope, rule, "Reader-Kompatibilität: " + info.Name, owner, CancellationToken.None));
+    }
 
     private QualityScope CurrentScope() => _kind switch
     {
@@ -276,6 +405,7 @@
         {
             _reportScope = CurrentScope();
             _report = await Create().ComputeAsync(_reportScope, Enabled, CancellationToken.None);
+            await UpdateHistoryAsync();
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {

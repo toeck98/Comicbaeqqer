@@ -45,6 +45,7 @@ public static class TaggingServiceCollectionExtensions
         services.TryAddSingleton<IReadingListMatcher, ReadingListMatcher>();
         services.TryAddSingleton<IVolumeAssignmentStore, VolumeAssignmentStore>();
         services.TryAddSingleton<ISeriesTemplateStore, SeriesTemplateStore>();
+        services.TryAddSingleton<IQualitySnapshotStore, QualitySnapshotStore>();
 
         // Identification (tagging-identify)
         services.AddHttpClient(QuickTagService.HttpClientName, client => client.Timeout = TimeSpan.FromSeconds(30));
