@@ -36,13 +36,13 @@ public static class FolderOperationText
             "target-missing" => "Der Zielordner gibt es nicht mehr.",
             "target-inside-source" => "Ein Ordner kann nicht in sich selbst oder in einen seiner Unterordner verschoben werden.",
             "contains-links" => "Der Ordner enthält Verknüpfungen (Links) und kann deshalb nicht auf ein anderes Laufwerk verschoben werden.",
-            "source-not-removed" => $"„{name}“ wurde vollständig kopiert, aber das Original ließ sich nicht ganz entfernen. Beide Ordner bleiben bestehen: {result.Message}",
+            "source-not-removed" => $"„{name}“ wurde vollständig kopiert, aber das Original ließ sich nicht ganz entfernen. Beide Ordner bleiben bestehen: {Editor.MessageText.HideAbsolutePaths(result.Message)}",
             "cancelled" => "Abgebrochen; es wurde nichts verändert.",
             "same" => "Es gibt nichts zu tun.",
             "already-reverted" => "Diese Änderung wurde schon rückgängig gemacht.",
             "not-undoable" => "Diese Änderung lässt sich nicht rückgängig machen.",
             "no-change-log" => "Das Änderungsprotokoll ist nicht verfügbar.",
-            _ => $"Der Vorgang ist fehlgeschlagen: {result.Message}",
+            _ => $"Der Vorgang ist fehlgeschlagen: {Editor.MessageText.HideAbsolutePaths(result.Message)}",
         };
     }
 
