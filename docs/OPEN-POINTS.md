@@ -24,6 +24,8 @@ Die Einzelheiten je Paket stehen in `docs/PROGRESS.md`. Sortiert nach Wichtigkei
 9. ~~**Cover-Vergleich** ist im Dialog „Ausgabe auswählen“ nicht eingebunden (dort fehlt der Dateipfad im Auftrag).~~ Erledigt (Plan 15 J3).
 10. **Erledigt (Plan 15 X1):** Lücken-Report mit Bereich „Projekt“ (manuelle Projekte).
 11. **Erledigt (Plan 15 X1):** Strg+S / Strg+Enter (Vorschau & Anwenden) und Strg+K (Feldsprung) wirken in der Massenbearbeitung.
+    Seit b303087 öffnet auch der Knopf „Speichern“ (Werkzeugleiste, Menüs) dort die Vorschau, statt „Keine Datei zum Speichern
+    ausgewählt“ zu melden (im Browser geprüft). Ohne geänderte Felder tun Knopf und Kürzel weiterhin nichts.
 12. **Erledigt (Plan 15 J1):** Bildbereinigung (Anwenden, nicht der Trockenlauf) und Dubletten-Entfernung laufen über die allgemeine Auftragsliste (`BatchKind.ImageCleanup`, `BatchKind.RemoveDuplicates`). Die Suche nach Kandidaten (Erkennung) und der Trockenlauf bleiben seitenlokal.
 13. **Erledigt (Plan 15 J1):** Auto-Tag hat die Einstellung und den Start-Dialog-Schalter „Archive nach Erfolg aus Liste entfernen“ (blendet erfolgreich getaggte Dateien in der Dateiliste aus, nichts wird gelöscht); der Prüfdialog nimmt „Tags löschen/Auto-Imprint“ aus den Startoptionen des Laufs.
 
