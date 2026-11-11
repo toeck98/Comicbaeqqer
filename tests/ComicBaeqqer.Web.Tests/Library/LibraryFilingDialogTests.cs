@@ -75,6 +75,14 @@ public sealed class LibraryFilingDialogTests : DialogTestBase
     }
 
     [Fact]
+    public async Task TheStatusColumnKeepsAMinimumWidthSoNarrowDialogsDoNotSqueezeIt()
+    {
+        await OpenAsync(Row("a.cbz", "Saga"));
+
+        Assert.Contains("min-width", All("filing-status")[0].GetAttribute("style") ?? string.Empty, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public async Task NotReadyRowsAreDeselectedAndNameTheMissingFields()
     {
         await OpenAsync(Row("a.cbz"), Row("b.cbz", ready: false));

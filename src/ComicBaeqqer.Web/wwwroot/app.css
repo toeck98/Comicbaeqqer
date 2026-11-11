@@ -146,3 +146,23 @@ body.cb-resizing { cursor: col-resize; user-select: none; }
     max-height: 320px;
     object-fit: contain;
 }
+
+/* Library filing dialog on phones: stack the cells of a row instead of scrolling a 1000 px wide table sideways. */
+@media (max-width: 600px) {
+    .cb-filing-table,
+    .cb-filing-table tbody,
+    .cb-filing-table tr,
+    .cb-filing-table td {
+        display: block;
+        width: auto !important;
+        max-width: none !important;
+        min-width: 0 !important;
+        white-space: normal !important;
+        overflow-wrap: anywhere;
+    }
+
+    .cb-filing-table tr {
+        border-bottom: 1px solid var(--mud-palette-lines-default, rgba(128, 128, 128, 0.3));
+        padding: 4px 0;
+    }
+}

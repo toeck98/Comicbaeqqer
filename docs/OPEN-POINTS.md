@@ -75,6 +75,7 @@ Die Einzelheiten je Paket stehen in `docs/PROGRESS.md`. Sortiert nach Wichtigkei
 
 ## Neu seit Plan 15 (Stand 11.11.2026)
 
-* **Browsertest steht aus:** Alle Plan-15-Funktionen (Auto-Tag mit Auswahl im Hintergrund, Status „Benutzeraktion nötig“, Folge-Schritte, Speichern im Hintergrund, Cover-Lauf samt Rückgängig, Ablage-Übersicht mit Formatzusatz, Ordneroperationen, Bildbereinigung als Auftrag, Tastatur-Tab, Dashboard-Verlauf, „Index aufräumen“, 375 px) sind nur per Unit-/bUnit-Test geprüft. Der Testserver (`tools/ComicBaeqqer.FakeComicVine`) und die Beispielarchive sind bereit (README); R13 konnte die Browser-Vorschau nicht mit einer Worktree-eigenen `launch.json` starten.
+* **Browsertest:** bis auf zwei Punkte erledigt (R13). Offen: das Verhalten, wenn ein langer Hintergrund-Auftrag (große Archive) zugleich mit einem Vordergrund-Speichern läuft, ist nur per Unit-Test geprüft; CB7/RAR nicht im Browser geprüft.
+* Kleinigkeiten aus dem Browsertest: Der Titel eines Cover-Laufs nennt nur die erste Datei („Cover austauschen: Lone Lantern …“) und die weiteren Aufträge des Laufs haben keinen eigenen Rückgängig-Knopf (gewollt, Rückgängig am ersten Auftrag nimmt alle zurück); die Meldung „8 Cover/Seite(n) wiederhergestellt“ zählt Papierkorb-Dateien, nicht Archive (4); im Cover-Dialog steht der Hinweis „Kein Online-Cover gefunden“ mit englischem Systemtext.
 * Die Konvertierungs-Rückfrage eines Prüfdialog-Schreibvorgangs hält die Vordergrundspur bis zur Antwort an.
 * Systemmeldungen (`ex.Message`) in älteren Dialogen (Vorschau, Suche, Verlauf) werden noch nicht durch `MessageText.HideAbsolutePaths` geführt; nur die Plan-15-Stellen sind es.

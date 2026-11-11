@@ -121,7 +121,7 @@
                                 }
                             </select>
                         </div>
-                        <table style="width:100%;border-collapse:collapse;font-size:0.85rem;">
+                        <table class="cb-filing-table" style="width:100%;border-collapse:collapse;font-size:0.85rem;">
                             <tbody>
                                 @foreach (var row in group.Rows)
                                 {
@@ -153,7 +153,7 @@
                                             </select>
                                             <label class="ml-1"><input type="checkbox" checked="@row.AppliedDigital" @onchange="e => SetRowDigitalAsync(row.Source, e.Value is true)" aria-label="Digital" data-testid="filing-row-digital" /> Digital</label>
                                         </td>
-                                        <td data-testid="filing-status">
+                                        <td data-testid="filing-status" style="min-width:180px;">
                                             @if (row.NewSeries is not null)
                                             {
                                                 <div style="font-size:0.8rem;" data-testid="filing-new-series">@LibraryFilingLogic.NewSeriesText(row)</div>
