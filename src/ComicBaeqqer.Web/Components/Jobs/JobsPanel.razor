@@ -30,7 +30,7 @@
                     <MudChip T="string" Size="Size.Small" Color="@StateColor(job.State)" Icon="@(JobsText.NeedsAttention(job.State) ? Icons.Material.Filled.WarningAmber : null)" data-testid="job-state">@JobsText.StateLabel(job.State)</MudChip>
                 </div>
                 <MudText Typo="Typo.caption" data-testid="job-meta">
-                    @JobsText.KindLabel(job.Kind)@(string.IsNullOrEmpty(job.Owner) ? "" : " · " + job.Owner)@(job.StartedUtc is { } started ? " · gestartet " + started.ToLocalTime().ToString("HH:mm:ss", System.Globalization.CultureInfo.InvariantCulture) : "")
+                    @JobsText.KindLabel(job.Kind)@(job.Lane == JobLane.Foreground ? " · Vordergrund" : "")@(string.IsNullOrEmpty(job.Owner) ? "" : " · " + job.Owner)@(job.StartedUtc is { } started ? " · gestartet " + started.ToLocalTime().ToString("HH:mm:ss", System.Globalization.CultureInfo.InvariantCulture) : "")
                 </MudText>
                 <MudProgressLinear Value="@JobsText.Percent(job)" Color="Color.Primary" Class="my-1" data-testid="job-progress-bar" />
                 <MudText Typo="Typo.body2" data-testid="job-progress">
