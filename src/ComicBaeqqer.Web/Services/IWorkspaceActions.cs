@@ -30,7 +30,7 @@ public interface IWorkspaceActions
     /// <summary>"Auto-Tag" for the selection (start dialog incl. search scope/volume ids, job, review of LowConfidence/MultipleMatches).</summary>
     Task AutoTagAsync();
 
-    /// <summary>"Cover austauschen" for the single selected file (dialog: source, replace/add, preview; plan 07 7.9).</summary>
+    /// <summary>"Cover austauschen" for the selected files (dialog walks through the files: source, replace/add, preview, rule for all; plan 07 7.9, plan 15 15.4).</summary>
     Task ReplaceCoverAsync();
 
     /// <summary>"Cover von Comic Vine einsetzen" for the selection (list preview, then job; plan 07 7.9).</summary>

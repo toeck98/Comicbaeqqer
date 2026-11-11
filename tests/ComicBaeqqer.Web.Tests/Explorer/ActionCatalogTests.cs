@@ -145,6 +145,15 @@ public sealed class ActionCatalogTests
     }
 
     [Fact]
+    public void ReplaceCoverIsAvailableForSeveralFiles()
+    {
+        Select(File("a.cbz"), File("b.cbz"));
+
+        Assert.True(Check("replace-cover").Enabled);
+        Assert.True(Check("set-covers-online").Enabled); // the bulk action stays
+    }
+
+    [Fact]
     public void MissingSevenZipBlocksConversionOfNonZipFilesOnly()
     {
         SevenZip(false);
@@ -164,7 +173,7 @@ public sealed class ActionCatalogTests
     {
         Select(File("a.cbz"), File("b.cbz"));
 
-        foreach (var id in new[] { "search-online", "search-literal", "auto-identify", "replace-cover", "show-history", "edit-pages", "show-in-explorer" })
+        foreach (var id in new[] { "search-online", "search-literal", "auto-identify", "show-history", "edit-pages", "show-in-explorer" })
         {
             Assert.Equal("Nur für eine einzelne Datei.", Check(id).Reason);
         }

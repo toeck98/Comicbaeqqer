@@ -47,7 +47,8 @@ public sealed record OnlineSearchResult(string SourceId, string SeriesId, string
 /// <param name="SourceId">Source id.</param>
 /// <param name="Series">Series.</param>
 /// <param name="IssueNumber">Number to preselect (gui-dialogs-issue-preselect.json).</param>
-public sealed record IssueSelectionRequest(string SourceId, ComicSeries Series, string? IssueNumber);
+/// <param name="ArchivePath">Archive the issue is chosen for (plan 15 15.4 (9)): enables the cover comparison in the dialog; null = no comparison.</param>
+public sealed record IssueSelectionRequest(string SourceId, ComicSeries Series, string? IssueNumber, string? ArchivePath = null);
 
 /// <summary>Issue selection result.</summary>
 /// <param name="IssueId">Issue id.</param>

@@ -271,7 +271,7 @@ public sealed class JobService : BackgroundService, IJobService
     }
 
     // jobs that write tags: their change log entries (job id) can be undone as a whole
-    private static readonly HashSet<BatchKind> UndoableKinds = [BatchKind.BulkEdit, BatchKind.AutoTag, BatchKind.RemoveTags, BatchKind.CopyTags, BatchKind.ParseFilenames, BatchKind.ApplyCbl, BatchKind.ApplyMatches, BatchKind.MoveToLibrary, BatchKind.SortIntoFolder, BatchKind.ImageCleanup];
+    private static readonly HashSet<BatchKind> UndoableKinds = [BatchKind.BulkEdit, BatchKind.AutoTag, BatchKind.RemoveTags, BatchKind.CopyTags, BatchKind.ParseFilenames, BatchKind.ApplyCbl, BatchKind.ApplyMatches, BatchKind.ReplaceCovers, BatchKind.MoveToLibrary, BatchKind.SortIntoFolder, BatchKind.ImageCleanup];
 
     private JobSnapshot Snap(Entry entry)
     {
