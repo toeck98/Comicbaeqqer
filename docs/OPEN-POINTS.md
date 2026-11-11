@@ -72,3 +72,9 @@ Die Einzelheiten je Paket stehen in `docs/PROGRESS.md`. Sortiert nach Wichtigkei
 * **Erledigt (Plan 15 X1):** Fehlertexte ungültiger Vorlagen sind auf Deutsch (Fehlercode im Parser, Übersetzung in Umbenennen-, Tag+Umbenennen- und Einsortieren-Dialog). Offen: Einstellungs-Validierung, Serien-Vorlage im Auto-Tag-Dialog und Bibliotheks-Dialog (B1) sowie Zeilenmeldungen der Vorschauen sind noch englisch.
 * **Erledigt (Plan 15 X1):** Die Warnung zu „Umbenennen nach dem Taggen“ verspricht „schon einsortiert“ nur noch, wenn beide Vorlagen denselben Ordner ergeben.
 * **Erledigt (Plan 15 X1):** Eine Konfliktzeile mit „mit Nummer anhängen“ zählt nicht mehr zusätzlich als „Ziel existiert“.
+
+## Neu seit Plan 15 (Stand 11.11.2026)
+
+* **Browsertest steht aus:** Alle Plan-15-Funktionen (Auto-Tag mit Auswahl im Hintergrund, Status „Benutzeraktion nötig“, Folge-Schritte, Speichern im Hintergrund, Cover-Lauf samt Rückgängig, Ablage-Übersicht mit Formatzusatz, Ordneroperationen, Bildbereinigung als Auftrag, Tastatur-Tab, Dashboard-Verlauf, „Index aufräumen“, 375 px) sind nur per Unit-/bUnit-Test geprüft. Der Testserver (`tools/ComicBaeqqer.FakeComicVine`) und die Beispielarchive sind bereit (README); R13 konnte die Browser-Vorschau nicht mit einer Worktree-eigenen `launch.json` starten.
+* Die Konvertierungs-Rückfrage eines Prüfdialog-Schreibvorgangs hält die Vordergrundspur bis zur Antwort an.
+* Systemmeldungen (`ex.Message`) in älteren Dialogen (Vorschau, Suche, Verlauf) werden noch nicht durch `MessageText.HideAbsolutePaths` geführt; nur die Plan-15-Stellen sind es.
