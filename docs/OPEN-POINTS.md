@@ -21,7 +21,7 @@ Die Einzelheiten je Paket stehen in `docs/PROGRESS.md`. Sortiert nach Wichtigkei
 6. **Erledigt (Plan 15 H1):** Die Ganze-Version-Wiederherstellung baut die Seitenliste nach Seitenoperationen aus dem aktuellen Archiv neu.
 7. **Erledigt (Plan 15 X1):** Einträge fehlender Dateien werden beim Ordner-Scan und per Knopf „Index aufräumen“ (Einstellungen → Speicher) entfernt, nie bei getrennter/leerer Freigabe.
 8. **Erledigt (Plan 15 V1):** Cover-Optionen des Auto-Tags, Einstellungen der Bildbereinigung (Automatisch entfernen, Mindestwerte) und die gemerkte Auswahl des Cover-Vergleichs liegen jetzt in `AppSettings` (`AutoTag`, `ImageCleanup`, `CoverCompare`); alte `settings.json` ohne diese Felder lädt mit Standardwerten.
-9. **Cover-Vergleich** ist im Dialog „Ausgabe auswählen“ nicht eingebunden (dort fehlt der Dateipfad im Auftrag).
+9. ~~**Cover-Vergleich** ist im Dialog „Ausgabe auswählen“ nicht eingebunden (dort fehlt der Dateipfad im Auftrag).~~ Erledigt (Plan 15 J3).
 10. **Erledigt (Plan 15 X1):** Lücken-Report mit Bereich „Projekt“ (manuelle Projekte).
 11. **Erledigt (Plan 15 X1):** Strg+S / Strg+Enter (Vorschau & Anwenden) und Strg+K (Feldsprung) wirken in der Massenbearbeitung.
 12. **Erledigt (Plan 15 J1):** Bildbereinigung (Anwenden, nicht der Trockenlauf) und Dubletten-Entfernung laufen über die allgemeine Auftragsliste (`BatchKind.ImageCleanup`, `BatchKind.RemoveDuplicates`). Die Suche nach Kandidaten (Erkennung) und der Trockenlauf bleiben seitenlokal.
