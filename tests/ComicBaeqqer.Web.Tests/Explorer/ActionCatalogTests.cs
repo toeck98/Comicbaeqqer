@@ -209,6 +209,37 @@ public sealed class ActionCatalogTests
     }
 
     [Fact]
+    public async Task SaveInBulkModeOpensThePreviewOfTheBulkEditorInsteadOfTheSingleFileSave()
+    {
+        Select(File("a.cbz"), File("b.cbz"));
+        _workspace.IsBulkMode.Returns(true);
+        var hub = new ShortcutHub();
+        var applied = 0;
+        hub.BulkApply = () => { applied++; return Task.CompletedTask; };
+        var services = new ServiceCollection();
+        services.AddSingleton(_sevenZip);
+        services.AddSingleton(_ui);
+        services.AddSingleton(hub);
+        var catalog = new ActionCatalog(_workspace, _actions, _browser, _settings, _nav, services.BuildServiceProvider());
+
+        await catalog.ExecuteAsync("save");
+
+        Assert.Equal(1, applied);
+        await _actions.DidNotReceive().SaveAsync();
+    }
+
+    [Fact]
+    public async Task SaveInBulkModeWithoutAnOpenBulkEditorFallsBackToTheNormalSave()
+    {
+        Select(File("a.cbz"), File("b.cbz"));
+        _workspace.IsBulkMode.Returns(true);
+
+        await _catalog.ExecuteAsync("save");
+
+        await _actions.Received(1).SaveAsync();
+    }
+
+    [Fact]
     public async Task ExecuteOfAnUnavailableActionShowsTheReasonAndRunsNothing()
     {
         await _catalog.ExecuteAsync("remove-tags");

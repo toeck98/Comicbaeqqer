@@ -135,7 +135,10 @@
 </CascadingValue>
 
 @code {
-    private readonly ShortcutHub _hub = new();
+    // One hub per circuit (DI, scoped) so that actions outside the frame (toolbar "Speichern" in bulk mode) reach the bulk editor too.
+    private ShortcutHub? _hubInstance;
+
+    private ShortcutHub _hub => _hubInstance ??= Services.GetService<ShortcutHub>() ?? new ShortcutHub();
     private ErrorBoundary? _editorBoundary;
     private LayoutController? _controller;
     private LayoutController? _fallback;

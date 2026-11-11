@@ -354,6 +354,12 @@ public sealed class ActionCatalog : IActionCatalog
         }
     }
 
+    // In bulk mode there is no current file: "Speichern" opens "Vorschau & Anwenden" of the bulk editor, like Strg+S does.
+    private Task SaveOrBulkApplyAsync() =>
+        _workspace.IsBulkMode && _services.GetService<ShortcutHub>() is { BulkApply: { } bulkApply }
+            ? bulkApply()
+            : _actions.SaveAsync();
+
     private IReadOnlyList<ActionDescriptor> Build()
     {
         const ActionGroup f = ActionGroup.File;
@@ -366,7 +372,7 @@ public sealed class ActionCatalog : IActionCatalog
         const ActionScope single = ActionScope.SingleFile;
         return
         [
-            new("save", "Speichern", Icons.Material.Filled.Save, f, sel, null, false, Writable, _ => _actions.SaveAsync(), "Save"),
+            new("save", "Speichern", Icons.Material.Filled.Save, f, sel, null, false, Writable, _ => SaveOrBulkApplyAsync(), "Save"),
             new("rename", "Umbenennen", Icons.Material.Filled.DriveFileRenameOutline, f, sel, null, false, Writable, _ => _actions.RenameAsync(), "Rename"),
             new("convert", "Als CBZ exportieren/konvertieren", Icons.Material.Filled.Archive, f, sel, null, false, ConvertRule, _ => _actions.ConvertAsync(), "Convert", "Export", "CBZ"),
             new("move-to-library", "In Bibliothek verschieben", Icons.Material.Filled.DriveFileMove, f, sel, null, false, c => Then(Writable(c), () => LibraryConfigured()), _ => _actions.MoveToLibraryAsync(), "Move to library", "Bibliothek", "Ablage", "Serie fertig"),

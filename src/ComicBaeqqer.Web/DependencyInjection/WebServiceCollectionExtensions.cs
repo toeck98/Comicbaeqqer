@@ -36,6 +36,7 @@ public static class WebServiceCollectionExtensions
         services.TryAddScoped<IWorkspace, WorkspaceState>();
         services.TryAddScoped<IWorkspaceActions, WorkspaceActions>();
         services.TryAddScoped<IActionCatalog, ActionCatalog>();
+        services.TryAddScoped<ComicBaeqqer.Web.Components.Shell.ShortcutHub>();
         services.TryAddScoped<IContextMenuService, ContextMenuService>();
         services.TryAddScoped<FolderMenuActions>();
         services.TryAddScoped<EditorJumpBridge>();
