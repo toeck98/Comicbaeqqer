@@ -627,7 +627,7 @@
             var finished = await Jobs.WaitFinishedAsync(jobId, null, _pageCts.Token);
             if (captured is null)
             {
-                await Ui.ShowErrorAsync("Dubletten", finished.State == JobState.Cancelled ? "Das Entfernen wurde abgebrochen." : "Das Entfernen ist fehlgeschlagen: " + finished.Message);
+                await Ui.ShowErrorAsync("Dubletten", finished.State == JobState.Cancelled ? "Das Entfernen wurde abgebrochen." : "Das Entfernen ist fehlgeschlagen: " + Components.Editor.MessageText.HideAbsolutePaths(finished.Message));
                 return;
             }
 
@@ -645,7 +645,7 @@
         catch (Exception ex)
         {
             Logger.LogWarning(ex, "Duplicate removal failed");
-            await Ui.ShowErrorAsync("Dubletten", "Das Entfernen ist fehlgeschlagen: " + ex.Message);
+            await Ui.ShowErrorAsync("Dubletten", "Das Entfernen ist fehlgeschlagen: " + Components.Editor.MessageText.HideAbsolutePaths(ex.Message));
         }
         finally
         {

@@ -50,6 +50,8 @@ public sealed class ImageRemovalUndoTests : HistoryHostBase
         Assert.Equal(TestArchives.Page(4), await LastPageAsync(b));
         var removals = await Log.QueryAsync(new ChangeLogQuery { JobId = jobId, Actions = [ChangeAction.RemoveImages], Reverted = false }, Ct);
         Assert.Empty(removals);
+        // the page changes the restore logged under the job id are part of the undo: nothing of the job stays undoable
+        Assert.Empty(await Log.QueryAsync(new ChangeLogQuery { JobId = jobId, States = [ChangeState.Done], Reverted = false }, Ct));
         _ui.Received().Notify(Arg.Is<string>(m => m.Contains("2 Bild(er) wiederhergestellt")), Arg.Any<NotificationLevel>());
     }
 

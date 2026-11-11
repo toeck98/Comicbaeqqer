@@ -166,10 +166,10 @@ public sealed partial class WorkspaceActions
                 }
 
                 var file = last.Success
-                    ? FileResult.Ok(full, last.Message) with { NewPath = last.NewPath }
+                    ? FileResult.Ok(full, FolderOperationText.Done(last, rename: false)) with { NewPath = last.NewPath }
                     : last.Status == FolderOperationStatus.Cancelled
-                        ? new FileResult(full, OperationStatus.Cancelled, last.Message)
-                        : FileResult.Fail(full, OperationStatus.WriteFailed, last.Message);
+                        ? new FileResult(full, OperationStatus.Cancelled, FolderOperationText.Reason(last))
+                        : FileResult.Fail(full, OperationStatus.WriteFailed, FolderOperationText.Reason(last));
                 return new BatchResult
                 {
                     Kind = BatchKind.MoveFolder,

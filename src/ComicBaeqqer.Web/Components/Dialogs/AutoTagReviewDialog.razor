@@ -258,7 +258,7 @@
         {
             Logger.LogWarning(ex, "Writing the chosen match to {Path} failed", choice.Item.Path);
             state = WriteState.Failed;
-            message = ex.Message;
+            message = Components.Editor.MessageText.HideAbsolutePaths(ex.Message) ?? ex.GetType().Name;
         }
 
         if (_disposed)

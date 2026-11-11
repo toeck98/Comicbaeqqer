@@ -65,7 +65,7 @@ public sealed partial class WorkspaceActions
                 else
                 {
                     allBack = false;
-                    problems.Add(result.Message ?? result.Path);
+                    problems.Add(Components.Editor.MessageText.HideAbsolutePaths(result.Message ?? result.Path) ?? "?");
                 }
             }
 
@@ -74,6 +74,11 @@ public sealed partial class WorkspaceActions
                 reverted.Add(entry.Id);
             }
         }
+
+        // the restore itself logs its page changes under the job id: they are part of the undo, not a new undoable change
+        var maxEntryId = entries.Max(e => e.Id);
+        var undoWrites = await log.QueryAsync(new ChangeLogQuery { JobId = jobId, States = [ChangeState.Done], Reverted = false, Limit = 100000 }, CancellationToken.None).ConfigureAwait(false);
+        reverted.AddRange(undoWrites.Where(e => e.Id > maxEntryId).Select(e => e.Id));
 
         if (reverted.Count > 0)
         {

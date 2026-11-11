@@ -55,7 +55,7 @@ internal static class ForegroundJobs
                 }
                 catch (Exception ex)
                 {
-                    result = FileResult.Fail(path, OperationStatus.WriteFailed, ex.Message);
+                    result = FileResult.Fail(path, OperationStatus.WriteFailed, Components.Editor.MessageText.HideAbsolutePaths(ex.Message) ?? ex.GetType().Name);
                 }
 
                 completion.TrySetResult(result);
