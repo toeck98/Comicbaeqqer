@@ -546,6 +546,7 @@ public sealed class JobService : BackgroundService, IJobService
             Owner = Request.Owner,
             ProjectId = Request.ProjectId,
             StartOptions = Request.StartOptions,
+            FollowUp = Request.FollowUp,
             Paths = Request.Paths,
             Done = Done,
             Total = Total,

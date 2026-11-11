@@ -2,6 +2,7 @@ using ComicBaeqqer.Core.Archives;
 using ComicBaeqqer.Core.BulkEdit;
 using ComicBaeqqer.Core.FileSystem;
 using ComicBaeqqer.Core.Metadata;
+using ComicBaeqqer.Core.Results;
 using ComicBaeqqer.Online.Models;
 using ComicBaeqqer.Tagging.Batch;
 using ComicBaeqqer.Tagging.BulkEdit;
@@ -81,7 +82,24 @@ public sealed record AutoTagStartResult(AutoTagOptions Options, bool RememberVol
 /// <param name="Items">Results to review (path kept in each result).</param>
 /// <param name="ClearTags">"Clear existing tags" of the auto-tag run these results come from (start dialog, plan 15 13); null = take the setting.</param>
 /// <param name="AutoImprint">"Auto imprint" of the auto-tag run; null = take the setting.</param>
-public sealed record AutoTagReviewRequest(IReadOnlyList<AutoTagFileResult> Items, bool? ClearTags = null, bool? AutoImprint = null);
+public sealed record AutoTagReviewRequest(IReadOnlyList<AutoTagFileResult> Items, bool? ClearTags = null, bool? AutoImprint = null)
+{
+    /// <summary>
+    /// Hands a choice to the caller, which writes it in the foreground lane (plan 15 15.3). Returns at once; the task completes with the
+    /// result of the write (never waits for the dialog). Null = the dialog writes the choice itself (headless/tests).
+    /// </summary>
+    public Func<AutoTagReviewChoice, Task<FileResult>>? Write { get; init; }
+
+    /// <summary>Called when the user deliberately skips a file (counts as resolved, plan 15 15.1); null = nobody listens.</summary>
+    public Action<string>? Skipped { get; init; }
+}
+
+/// <summary>One choice of the review dialog: the candidate the user picked for a file.</summary>
+/// <param name="Item">The reviewed result (path, source id, series name template).</param>
+/// <param name="Match">The chosen issue.</param>
+/// <param name="ClearTags">"Clear existing tags" as set in the dialog.</param>
+/// <param name="AutoImprint">"Auto imprint" as set in the dialog.</param>
+public sealed record AutoTagReviewChoice(AutoTagFileResult Item, OnlineMatchRef Match, bool ClearTags, bool AutoImprint);
 
 /// <summary>Auto-tag review result.</summary>
 /// <param name="Results">Results of the matches written in the dialog (only verified writes are Success, GD-29).</param>

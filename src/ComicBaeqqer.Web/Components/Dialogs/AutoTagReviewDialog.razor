@@ -1,9 +1,12 @@
 @* Auto-Tag-Prüfung (module web-dialogs-projects). Spec: docs/spec/09-gui-dialogs.md §9 (GD-19, GD-23, GD-28, GD-29).
-   CONTRACT (frozen): opened only via IDialogLauncher; parameter Request (AutoTagReviewRequest); closes with
+   CONTRACT: opened only via IDialogLauncher; parameter Request (AutoTagReviewRequest); closes with
    MudDialog.Close(DialogResult.Ok<AutoTagReviewResult>(...)) or MudDialog.Cancel().
-   Per archive: candidate table + covers, 'Übernehmen und Tags schreiben' / 'Überspringen' / 'Abbrechen' (Ja/Nein-Rückfrage). Writing runs
-   asynchronously with a busy state; a failure keeps the archive (Erneut versuchen / Überspringen); only verified writes are reported. *@
+   Per archive: candidate table + covers, 'Übernehmen und Tags schreiben' / 'Überspringen' / 'Abbrechen' (Ja/Nein-Rückfrage). A choice is
+   handed to the caller (AutoTagReviewRequest.Write, foreground job lane, plan 15 15.3) and the dialog moves on at once; every file shows a
+   status (wartet / gespeichert / Fehler, with "Erneut versuchen"); closing is possible at any time, pending writes continue; only verified
+   writes are reported. *@
 @using ComicBaeqqer.Core.Results
+@using ComicBaeqqer.Web.Components.Editor
 @implements IDisposable
 @inject ITaggingService Tagging
 @inject IWorkspace Workspace
@@ -61,11 +64,6 @@
                         <label class="d-block"><input type="checkbox" checked="@_clear" @onchange="e => _clear = e.Value is true" data-testid="review-clear" /> Vorhandene Tags beim Schreiben löschen</label>
                         <label class="d-block"><input type="checkbox" checked="@_imprint" @onchange="e => _imprint = e.Value is true" data-testid="review-imprint" /> Auto-Imprint</label>
                     </div>
-                    <RateLimitNotice Wait="_rateLimit" />
-                    @if (_error is not null)
-                    {
-                        <MudAlert Severity="Severity.Error" Dense="true" Class="mt-2" data-testid="review-error">@_error</MudAlert>
-                    }
                 </div>
                 <div style="flex:0 0 200px;max-width:100%;">
                     <CoverGallery Urls="CandidateCovers" Height="350" />
@@ -83,31 +81,70 @@
         }
         else
         {
-            <MudText data-testid="review-empty">Es gibt nichts zu prüfen.</MudText>
+            <MudText data-testid="review-empty">@(_statuses.Count == 0 ? "Es gibt nichts zu prüfen." : "Alle Dateien sind bearbeitet.")</MudText>
+        }
+        @if (_statuses.Count > 0)
+        {
+            <div class="mt-3" data-testid="review-statuses">
+                <MudText Typo="Typo.caption">Schreibstatus (die Dateien werden im Hintergrund geschrieben, das Fenster kann jederzeit geschlossen werden)</MudText>
+                <div style="max-height:140px;overflow:auto;">
+                    @foreach (var status in _statuses)
+                    {
+                        <div class="d-flex align-center" style="gap:8px;" data-testid="review-status" data-state="@status.State.ToString().ToLowerInvariant()" @key="status.Choice.Item.Path">
+                            <MudText Typo="Typo.body2" Style="flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;" title="@status.Name">@status.Name</MudText>
+                            @switch (status.State)
+                            {
+                                case WriteState.Waiting:
+                                    <MudChip T="string" Size="Size.Small" Color="Color.Default" data-testid="review-status-text">wartet …</MudChip>
+                                    break;
+                                case WriteState.Saved:
+                                    <MudChip T="string" Size="Size.Small" Color="Color.Success" data-testid="review-status-text">gespeichert</MudChip>
+                                    break;
+                                default:
+                                    <MudChip T="string" Size="Size.Small" Color="Color.Error" title="@status.Message" data-testid="review-status-text">Fehler: @status.Message</MudChip>
+                                    <MudButton Size="Size.Small" Variant="Variant.Text" OnClick="() => Retry(status)" data-testid="review-retry">Erneut versuchen</MudButton>
+                                    break;
+                            }
+                        </div>
+                    }
+                </div>
+            </div>
         }
     </DialogContent>
     <DialogActions>
-        <MudButton OnClick="CancelAsync" Disabled="_busy" data-testid="review-cancel">Abbrechen</MudButton>
-        <MudButton OnClick="Skip" Disabled="@(_busy || Current is null)" data-testid="review-skip">@(IsLast ? "Überspringen" : "Weiter")</MudButton>
-        <MudButton Variant="Variant.Filled" Color="Color.Primary" Disabled="@(_busy || SelectedCandidate is null)" OnClick="() => AcceptAsync(_selected)" data-testid="review-accept">
-            @(_busy ? "Schreibe …" : _error is not null ? "Erneut versuchen" : "Übernehmen und Tags schreiben")
-        </MudButton>
+        @if (Current is null)
+        {
+            <MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="Finish" data-testid="review-close">Schließen</MudButton>
+        }
+        else
+        {
+            <MudButton OnClick="CancelAsync" data-testid="review-cancel">Abbrechen</MudButton>
+            <MudButton OnClick="Skip" data-testid="review-skip">@(IsLast ? "Überspringen" : "Weiter")</MudButton>
+            <MudButton Variant="Variant.Filled" Color="Color.Primary" Disabled="@(SelectedCandidate is null)" OnClick="() => AcceptAsync(_selected)" data-testid="review-accept">Übernehmen und Tags schreiben</MudButton>
+        }
     </DialogActions>
 </MudDialog>
 
 @code {
-    private readonly List<AutoTagFileResult> _written = [];
+    private enum WriteState { Waiting, Saved, Failed }
+
+    private sealed record FileStatus(AutoTagReviewChoice Choice, WriteState State, string? Message)
+    {
+        public string Name => System.IO.Path.GetFileName(Choice.Item.Path);
+    }
+
+    private readonly Dictionary<string, AutoTagFileResult> _written = new(StringComparer.OrdinalIgnoreCase);
     private readonly List<string> _skipped = [];
+    private readonly List<FileStatus> _statuses = [];
     private readonly CancellationTokenSource _cts = new();
     private List<(IssueResult Candidate, int Index)> _rows = [];
     private int _index;
     private int _selected = -1;
-    private bool _busy;
     private bool _compare;
     private bool _clear;
     private bool _imprint;
-    private string? _error;
-    private RateLimitWait? _rateLimit;
+    private bool _closed;
+    private bool _disposed;
 
     /// <summary>Dialog instance (cascaded by MudBlazor).</summary>
     [CascadingParameter]
@@ -147,86 +184,138 @@
 
     private void LoadCurrent()
     {
-        _error = null;
-        _rateLimit = null;
         var candidates = Current?.Candidates ?? [];
         // sorted by the date text ascending, stable (spec 09 §3); row 0 selected
         _rows = [.. candidates.Select((c, i) => (c, i)).OrderBy(x => OnlineDialogText.MatchDate(x.c.Metadata.Year, x.c.Metadata.Month), StringComparer.Ordinal)];
         _selected = _rows.Count > 0 ? _rows[0].Index : -1;
     }
 
-    private async Task AcceptAsync(int index)
+    private Task AcceptAsync(int index)
     {
-        if (_busy || Current is not { } item || index < 0 || index >= item.Candidates.Count)
+        if (Current is not { } item || index < 0 || index >= item.Candidates.Count)
         {
-            return;
+            return Task.CompletedTask;
         }
 
         var candidate = item.Candidates[index];
         _selected = index;
-        _busy = true;
-        _error = null;
+        var match = new OnlineMatchRef(item.SourceId ?? SettingsStore.Current.Sources.Source, candidate.Metadata.IssueId, candidate.Series.Id, candidate.Metadata.Issue);
+        Submit(new AutoTagReviewChoice(item, match, _clear, _imprint));
+        Advance();
+        return Task.CompletedTask;
+    }
+
+    // Hands the choice over and returns at once (plan 15 15.3); the status of the file follows when the write is done.
+    private void Submit(AutoTagReviewChoice choice)
+    {
+        SetStatus(new FileStatus(choice, WriteState.Waiting, null));
+        Task<FileResult> write;
         try
         {
-            var match = new OnlineMatchRef(item.SourceId ?? SettingsStore.Current.Sources.Source, candidate.Metadata.IssueId, candidate.Series.Id, candidate.Metadata.Issue);
-            var options = new ApplyMatchOptions
-            {
-                ClearExisting = _clear,
-                AutoImprint = _imprint,
-                SeriesNameTemplate = item.SeriesNameTemplate,
-                RateLimitProgress = new CallbackProgress<RateLimitWait>(w => _ = InvokeAsync(() =>
-                {
-                    _rateLimit = w;
-                    Ui.Notify(OnlineDialogText.RateLimitMessageGerman(w), NotificationLevel.Warning);
-                    StateHasChanged();
-                })),
-            };
-            var result = await Tagging.ApplyMatchAsync(item.Path, match, Workspace.CreateContext(), options, _cts.Token);
-            if (result.Detail == "needs-conversion")
+            write = (Request.Write ?? DirectWrite)(choice);
+        }
+        catch (Exception ex)
+        {
+            write = Task.FromException<FileResult>(ex);
+        }
+
+        _ = TrackAsync(choice, write);
+    }
+
+    // Fallback without a caller that writes in the foreground lane (headless): the dialog writes the choice itself.
+    private Task<FileResult> DirectWrite(AutoTagReviewChoice choice) => Task.Run<FileResult>(async () =>
+        await AutoTagReviewWriter.ApplyAsync(
+            Tagging,
+            conversion => Workspace.CreateContext(conversion: conversion),
+            () =>
             {
                 var app = SettingsStore.Current.Archives;
-                var conversion = await Dialogs.ShowConversionConfirmAsync(new ConversionConfirmRequest([System.IO.Path.GetFileName(item.Path)], app.ConversionTargetFormat, app.DeleteOriginalAfterConversion));
-                if (conversion is null)
-                {
-                    _error = "Die Datei wurde nicht konvertiert; die Tags wurden nicht geschrieben.";
-                    return;
-                }
+                return Dialogs.ShowConversionConfirmAsync(new ConversionConfirmRequest([System.IO.Path.GetFileName(choice.Item.Path)], app.ConversionTargetFormat, app.DeleteOriginalAfterConversion));
+            },
+            choice,
+            new CallbackProgress<RateLimitWait>(w => Ui.Notify(OnlineDialogText.RateLimitMessageGerman(w), NotificationLevel.Warning)),
+            _cts.Token));
 
-                result = await Tagging.ApplyMatchAsync(item.Path, match, Workspace.CreateContext(conversion: conversion), options, _cts.Token);
-            }
-
-            if (result.Status == OperationStatus.Success)
+    private async Task TrackAsync(AutoTagReviewChoice choice, Task<FileResult> write)
+    {
+        WriteState state;
+        string? message = null;
+        FileResult? result = null;
+        try
+        {
+            result = await write;
+            state = result.Status == OperationStatus.Success ? WriteState.Saved : WriteState.Failed;
+            if (state == WriteState.Failed)
             {
-                _written.Add(result with { Candidates = [] }); // GD-29: only verified writes are reported
-                Advance();
-            }
-            else
-            {
-                // GD-29: stay on the archive; the user can retry or skip
-                _error = $"'{System.IO.Path.GetFileName(item.Path)}': {result.Message ?? result.Status.ToString()}";
+                message = MessageText.HidePath(result.Message, choice.Item.Path) ?? result.Status.ToString(); // GD-29: stays visible, retry or skip
             }
         }
         catch (OperationCanceledException)
         {
-            // dialog closed while writing
+            return; // dialog closed while the dialog itself was writing
         }
         catch (Exception ex)
         {
-            Logger.LogWarning(ex, "Writing the chosen match to {Path} failed", item.Path);
-            _error = $"'{System.IO.Path.GetFileName(item.Path)}': {ex.Message}";
+            Logger.LogWarning(ex, "Writing the chosen match to {Path} failed", choice.Item.Path);
+            state = WriteState.Failed;
+            message = ex.Message;
         }
-        finally
+
+        if (_disposed)
         {
-            _busy = false;
-            _rateLimit = null;
+            return;
+        }
+
+        try
+        {
+            await InvokeAsync(() =>
+            {
+                if (_disposed)
+                {
+                    return;
+                }
+
+                if (state == WriteState.Saved && result is not null)
+                {
+                    _written[choice.Item.Path] = (result as AutoTagFileResult ?? new AutoTagFileResult(result.Path, result.Status, result.Message)) with { Candidates = [] }; // GD-29: only verified writes are reported
+                }
+                else
+                {
+                    _written.Remove(choice.Item.Path);
+                }
+
+                SetStatus(new FileStatus(choice, state, message));
+                MaybeFinish();
+                StateHasChanged();
+            });
+        }
+        catch (ObjectDisposedException)
+        {
+            // the circuit ended
         }
     }
+
+    private void SetStatus(FileStatus status)
+    {
+        var index = _statuses.FindIndex(s => string.Equals(s.Choice.Item.Path, status.Choice.Item.Path, StringComparison.OrdinalIgnoreCase));
+        if (index >= 0)
+        {
+            _statuses[index] = status;
+        }
+        else
+        {
+            _statuses.Add(status);
+        }
+    }
+
+    private void Retry(FileStatus status) => Submit(status.Choice);
 
     private void Skip()
     {
         if (Current is { } item)
         {
             _skipped.Add(item.Path);
+            Request.Skipped?.Invoke(item.Path);
         }
 
         Advance();
@@ -234,11 +323,7 @@
 
     private Task SkipAsync()
     {
-        if (!_busy)
-        {
-            Skip();
-        }
-
+        Skip();
         return Task.CompletedTask;
     }
 
@@ -259,27 +344,50 @@
         _index++;
         if (_index >= Request.Items.Count)
         {
-            MudDialog.Close(DialogResult.Ok(new AutoTagReviewResult([.. _written], [.. _skipped])));
+            MaybeFinish();
             return;
         }
 
         LoadCurrent();
     }
 
+    // After the last archive the dialog closes by itself once nothing is waiting and nothing failed; failed files stay visible for a retry.
+    private void MaybeFinish()
+    {
+        if (Current is null && _statuses.All(s => s.State == WriteState.Saved))
+        {
+            Finish();
+        }
+    }
+
+    private void Finish()
+    {
+        if (_closed)
+        {
+            return;
+        }
+
+        _closed = true;
+        MudDialog.Close(DialogResult.Ok(new AutoTagReviewResult([.. _written.Values], [.. _skipped])));
+    }
+
     private async Task CancelAsync()
     {
         // GD-28: a real Yes/No question; "No" keeps the dialog open
-        if (await Ui.ConfirmAsync("Zuordnung abbrechen", "Soll die Zuordnung wirklich abgebrochen werden?", "Ja", "Nein"))
+        var waiting = _statuses.Count(s => s.State == WriteState.Waiting);
+        var text = "Soll die Zuordnung wirklich abgebrochen werden?" + (waiting > 0 ? $" {waiting} Datei(en) werden noch im Hintergrund geschrieben." : "");
+        if (await Ui.ConfirmAsync("Zuordnung abbrechen", text, "Ja", "Nein"))
         {
             // writes that already happened (and the deliberate skips) are still reported to the caller
-            MudDialog.Close(DialogResult.Ok(new AutoTagReviewResult([.. _written], [.. _skipped])));
+            Finish();
         }
     }
 
     /// <inheritdoc />
     public void Dispose()
     {
-        _cts.Cancel();
+        _disposed = true;
+        _cts.Cancel(); // only stops writes the dialog started itself; writes of the foreground lane continue
         _cts.Dispose();
     }
 }

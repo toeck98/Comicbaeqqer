@@ -75,6 +75,12 @@ public sealed record JobRequest
 
     /// <summary>Start options of the run, kept for the review dialog (auto-tag: <c>AutoTagOptions</c>), null if none.</summary>
     public object? StartOptions { get; init; }
+
+    /// <summary>
+    /// What the follow-up steps of a later manual choice need (auto-tag: cover, rename, library and sorting settings of the run, plan 15 15.3);
+    /// opaque to the job service, null if none.
+    /// </summary>
+    public object? FollowUp { get; init; }
 }
 
 /// <summary>Immutable snapshot of a job for the UI.</summary>
@@ -103,6 +109,9 @@ public sealed record JobSnapshot
 
     /// <summary>Start options of the run (auto-tag: <c>AutoTagOptions</c>; the review dialog takes "clear tags"/"auto imprint" from them), null if none.</summary>
     public object? StartOptions { get; init; }
+
+    /// <summary>Follow-up settings of the run (see <see cref="JobRequest.FollowUp"/>), null if none.</summary>
+    public object? FollowUp { get; init; }
 
     /// <summary>True if the job can be undone (bulk edit with journal, plan 04).</summary>
     public bool CanUndo { get; init; }

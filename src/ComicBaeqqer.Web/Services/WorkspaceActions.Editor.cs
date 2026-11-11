@@ -36,20 +36,27 @@ public sealed partial class WorkspaceActions
             return; // nothing was started (question declined, invalid form): stay on the file
         }
 
-        // the write runs in the foreground lane: moving on does not wait for it; its notifications and questions come when it is done
-        BackgroundSaveCompletion = FinishSaveAsync(run);
+        // the write runs in the foreground lane: moving on does not wait for it. Its completion (notifications, questions, restoring the form
+        // after a failure) is handled only after the selection moved, so a fast failure can never complete before the file was left.
         entries = Workspace.FileSet?.Entries;
-        if (entries is null || position < 0 || position + 1 >= entries.Count)
+        try
         {
-            if (entries is not null)
+            if (entries is null || position < 0 || position + 1 >= entries.Count)
             {
-                Ui.Notify("Das war die letzte Datei.", NotificationLevel.Info);
+                if (entries is not null)
+                {
+                    Ui.Notify("Das war die letzte Datei.", NotificationLevel.Info);
+                }
+
+                return;
             }
 
-            return;
+            await Workspace.SetSelectionAsync([entries[position + 1]], CancellationToken.None).ConfigureAwait(false);
         }
-
-        await Workspace.SetSelectionAsync([entries[position + 1]], CancellationToken.None).ConfigureAwait(false);
+        finally
+        {
+            BackgroundSaveCompletion = FinishSaveAsync(run);
+        }
     }
 
     /// <summary>The last save that "Speichern und weiter" left running in the foreground lane (tests wait for it).</summary>

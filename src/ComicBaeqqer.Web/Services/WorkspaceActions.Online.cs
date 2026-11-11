@@ -11,6 +11,7 @@ using ComicBaeqqer.Tagging.Settings;
 using ComicBaeqqer.Tagging.Volumes;
 using ComicBaeqqer.Web.Components.Dialogs;
 using ComicBaeqqer.Web.Dialogs;
+using ComicBaeqqer.Web.Services.Covers;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using MudBlazor;
@@ -173,6 +174,7 @@ public sealed partial class WorkspaceActions
         }
         var owner = Services.GetService<IUserContext>() is { } user ? await user.GetUserNameAsync().ConfigureAwait(false) : "";
         var jobId = Guid.NewGuid();
+        var generalChoice = hasGeneral ? start.GeneralChoice : GeneralLibraryChoices.Undecided;
         var job = Jobs.Enqueue(new JobRequest
         {
             Id = jobId,
@@ -180,10 +182,12 @@ public sealed partial class WorkspaceActions
             Kind = BatchKind.AutoTag,
             Paths = paths,
             // tag -> cover -> rename -> library -> sort, all under the same job id (one undo covers everything)
-            Run = (list, progress, ct) => WithSortStep(LibraryStep(WithRenameStep(WithCoverStep((l, p, c) => operation.RunAsync(l, batch, p, c), coverOptions), batch.Context, renameOptions), batch.Context, jobId, start.MoveToLibrary, hasGeneral ? start.GeneralChoice : GeneralLibraryChoices.Undecided), batch.Context, jobId, start.SortIntoFolders)(list, progress, ct),
+            Run = (list, progress, ct) => WithSortStep(LibraryStep(WithRenameStep(WithCoverStep((l, p, c) => operation.RunAsync(l, batch, p, c), coverOptions), batch.Context, renameOptions), batch.Context, jobId, start.MoveToLibrary, generalChoice), batch.Context, jobId, start.SortIntoFolders)(list, progress, ct),
             Owner = owner,
             ProjectId = projectId,
             StartOptions = start.Options,
+            // a manual choice in the review dialog later runs the same follow-up steps for its file (plan 15 15.3)
+            FollowUp = new AutoTagFollowUp(batch.Context, coverOptions, renameOptions, start.MoveToLibrary, generalChoice, start.SortIntoFolders),
         });
 
         var finished = await FollowJobAsync(job.Id).ConfigureAwait(false);
@@ -358,66 +362,6 @@ public sealed partial class WorkspaceActions
         if (review)
         {
             await ReviewAutoTagResultsAsync(job.Id).ConfigureAwait(false);
-        }
-    }
-
-    /// <inheritdoc />
-    public async Task ReviewAutoTagResultsAsync(Guid jobId)
-    {
-        var job = Jobs.Get(jobId);
-        if (job is null || !job.IsFinished)
-        {
-            await Ui.ShowMessageAsync("Treffer prüfen", "Der Auftrag ist nicht mehr vorhanden oder noch nicht beendet.", Severity.Info).ConfigureAwait(false);
-            return;
-        }
-
-        // the results keep their own path (GD-13): no lookup through the current UI selection
-        var items = (job.Result?.Files ?? job.Results).OfType<AutoTagFileResult>().Where(r => r.Status.NeedsReview()).ToList();
-        if (items.Count == 0)
-        {
-            await Ui.ShowMessageAsync("Treffer prüfen", "Es gibt keine Archive mit mehreren oder unsicheren Treffern.", Severity.Info).ConfigureAwait(false);
-            return;
-        }
-
-        // "clear tags" / "auto imprint" come from the start dialog of the run, not from the settings (plan 15 13)
-        var startOptions = job.StartOptions as AutoTagOptions;
-        var reviewed = await Dialogs.ShowAutoTagReviewAsync(new AutoTagReviewRequest(items, startOptions?.ClearExistingTags, startOptions?.AutoImprint)).ConfigureAwait(false);
-        if (reviewed is null)
-        {
-            return;
-        }
-
-        // written and deliberately skipped files are resolved: the job recomputes its state (all resolved = Succeeded, plan 15 15.1)
-        var replaced = new List<FileResult>(reviewed.Results);
-        foreach (var path in reviewed.SkippedPaths ?? [])
-        {
-            if (reviewed.Results.All(r => !string.Equals(r.Path, path, StringComparison.OrdinalIgnoreCase)))
-            {
-                replaced.Add(new AutoTagFileResult(path, OperationStatus.Skipped, "Bei der Auswahl übersprungen.") { Detail = "review-skipped" });
-            }
-        }
-
-        if (replaced.Count > 0)
-        {
-            var updated = await Jobs.UpdateResultsAsync(jobId, replaced, CancellationToken.None).ConfigureAwait(false);
-            if (updated is not null)
-            {
-                var open = JobStateRules.OpenReviews(updated.Result?.Files ?? updated.Results);
-                if (updated.State == JobState.Succeeded)
-                {
-                    Ui.Notify("Alle Treffer sind erledigt; der Auftrag ist erfolgreich beendet.", NotificationLevel.Success);
-                }
-                else if (open > 0)
-                {
-                    Ui.Notify($"Noch {open} Archiv(e) brauchen eine Auswahl.", NotificationLevel.Info);
-                }
-            }
-        }
-
-        if (reviewed.Results.Count > 0)
-        {
-            Ui.Notify($"Tags in {reviewed.Results.Count} Archiv(en) geschrieben.", NotificationLevel.Success);
-            await Workspace.ReloadCurrentAsync(CancellationToken.None).ConfigureAwait(false);
         }
     }
 }
