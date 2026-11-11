@@ -7,6 +7,8 @@
 @implements IDisposable
 @inject IMetadataSourceRegistry Sources
 @inject IUiDialogService Ui
+@inject IFileAccessPolicy Policy
+@inject IImageUrlBuilder Images
 @inject ILogger<IssueSelectionDialog> Logger
 
 <MudDialog>
@@ -67,6 +69,10 @@
             </div>
             <div style="flex:0 0 300px;max-width:100%;">
                 <CoverGallery Urls="_coverUrls" />
+                @if (!string.IsNullOrEmpty(Request.ArchivePath))
+                {
+                    <MudButton Size="Size.Small" Variant="Variant.Outlined" Class="mt-2" Disabled="@(_selectedId is null)" OnClick="() => _compare = !_compare" data-testid="issue-compare-toggle">@(_compare ? "Vergleich ausblenden" : "Cover vergleichen")</MudButton>
+                }
                 <MudText Typo="Typo.caption" Class="mt-2">@((MarkupString)Attribution)</MudText>
                 @if (_link is not null)
                 {
@@ -74,6 +80,14 @@
                 }
             </div>
         </div>
+        @if (_compare && _selectedId is not null && !string.IsNullOrEmpty(Request.ArchivePath))
+        {
+            <div class="mt-2" data-testid="issue-compare">
+                <CoverCompare FilePath="@Request.ArchivePath" OwnUrl="@OwnCoverUrl" CandidateKey="@_selectedId" Urls="_coverUrls"
+                              OnPreviousCandidate="() => MoveSelectionAsync(-1)" OnNextCandidate="() => MoveSelectionAsync(1)"
+                              OnAccept="() => AcceptAsync(_selectedId!)" />
+            </div>
+        }
     </DialogContent>
     <DialogActions>
         <MudButton OnClick="CancelAll" data-testid="issue-cancel">Abbrechen</MudButton>
@@ -97,6 +111,7 @@
     private string _description = "";
     private string? _link;
     private IReadOnlyList<string?> _coverUrls = [];
+    private bool _compare;
 
     /// <summary>Dialog instance (cascaded by MudBlazor).</summary>
     [CascadingParameter]
@@ -107,6 +122,8 @@
     public IssueSelectionRequest Request { get; set; } = default!;
 
     private IMetadataSource? Source => Sources.Find(Request.SourceId);
+
+    private string? OwnCoverUrl => !string.IsNullOrEmpty(Request.ArchivePath) && Policy.ToLocation(Request.ArchivePath) is { } location ? Images.ThumbUrl(location, 400) : null;
 
     private string Attribution => Source?.AttributionHtml ?? "";
 
@@ -207,6 +224,19 @@
     {
         _descending = _sortColumn == column && !_descending;
         _sortColumn = column;
+    }
+
+    /// <summary>Selects the previous/next visible issue (Left/Right in the cover comparison), wrapping around.</summary>
+    private async Task MoveSelectionAsync(int delta)
+    {
+        var visible = Visible();
+        if (visible.Count == 0)
+        {
+            return;
+        }
+
+        var position = Math.Max(0, visible.ToList().FindIndex(i => i.IssueId == _selectedId));
+        await SelectAsync(visible[(position + delta + visible.Count) % visible.Count].IssueId!);
     }
 
     private string SortMark(int column) => _sortColumn != column ? "" : _descending ? " ▼" : " ▲";

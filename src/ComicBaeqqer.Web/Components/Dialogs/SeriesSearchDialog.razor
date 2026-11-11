@@ -507,7 +507,7 @@
         _showingIssues = true;
         try
         {
-            var chosen = await Dialogs.ShowIssueSelectionAsync(new IssueSelectionRequest(SourceId, series, wantedNumber));
+            var chosen = await Dialogs.ShowIssueSelectionAsync(new IssueSelectionRequest(SourceId, series, wantedNumber, Request.ArchivePath));
             if (chosen is not null)
             {
                 MudDialog.Close(DialogResult.Ok(new OnlineSearchResult(SourceId, series.Id, chosen.IssueId, chosen.IssueNumber)));

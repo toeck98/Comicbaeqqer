@@ -313,6 +313,43 @@ public sealed class CoverCompareIntegrationTests : DialogTestBase
     }
 
     [Fact]
+    public async Task IssueSelectionDialogEmbedsTheCoverComparisonForTheFileAndKeysMoveTheSelection()
+    {
+        CoverChoiceMemory.Clear();
+        Thumbnails.GetCoverAsync("/x/Batman 001.cbz", Arg.Any<int?>(), Arg.Any<CancellationToken>()).Returns(new PageImageResult([10], "image/jpeg", null, null));
+        ImageCache.GetAsync(Arg.Any<string>(), Arg.Any<CancellationToken>()).Returns(ci => new ImageFetchResult(ci.Arg<string>(), [12], "image/jpeg", null, null, false));
+        Source.FetchIssuesInSeriesAsync("s1", Arg.Any<MetadataRequestOptions>(), Arg.Any<CancellationToken>())
+            .Returns(Task.FromResult<IReadOnlyList<ComicBaeqqer.Core.Metadata.GenericMetadata>>([Issue("i1", "1"), Issue("i2", "2")]));
+        var task = RealLauncher.ShowIssueSelectionAsync(new IssueSelectionRequest("comicvine", Series("s1", "Batman", 2016, 5), "1", "/x/Batman 001.cbz"));
+        WaitUntil(() => Assert.Equal(2, All("issue-row").Count));
+        WaitUntil(() => Assert.Contains("background", All("issue-row")[0].GetAttribute("style")));
+
+        Assert.False(Has("issue-compare"));
+        El("issue-compare-toggle").Click();
+        WaitFor("issue-compare");
+        WaitUntil(() => Assert.Contains("97", El("cmp-score-0").TextContent)); // distance 2 -> 97 %
+
+        El("cover-compare").KeyDown(new KeyboardEventArgs { Key = "ArrowRight" });
+        WaitUntil(() => Assert.Contains("background", All("issue-row")[1].GetAttribute("style")));
+        El("cover-compare").KeyDown(new KeyboardEventArgs { Key = "Enter" });
+
+        Assert.Equal(new IssueSelectionResult("i2", "2"), await task);
+    }
+
+    [Fact]
+    public async Task IssueSelectionDialogWithoutAFileHasNoComparison()
+    {
+        Source.FetchIssuesInSeriesAsync("s1", Arg.Any<MetadataRequestOptions>(), Arg.Any<CancellationToken>())
+            .Returns(Task.FromResult<IReadOnlyList<ComicBaeqqer.Core.Metadata.GenericMetadata>>([Issue("i1", "1")]));
+        var task = RealLauncher.ShowIssueSelectionAsync(new IssueSelectionRequest("comicvine", Series("s1", "Batman", 2016, 5), "1"));
+        WaitUntil(() => Assert.Single(All("issue-row")));
+
+        Assert.False(Has("issue-compare-toggle"));
+        El("issue-cancel").Click();
+        Assert.Null(await task);
+    }
+
+    [Fact]
     public void ChoiceMemoryCanBeSeededAndSnapshottedOldestFirst()
     {
         CoverChoiceMemory.Clear();

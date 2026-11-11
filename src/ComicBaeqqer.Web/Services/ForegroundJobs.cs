@@ -23,13 +23,14 @@ internal static class ForegroundJobs
         string path,
         string owner,
         Func<IProgress<BatchProgress>, CancellationToken, Task<FileResult>> write,
-        object? startOptions = null)
+        object? startOptions = null,
+        Guid? jobId = null)
     {
         ArgumentNullException.ThrowIfNull(jobs);
         ArgumentNullException.ThrowIfNull(write);
         var completion = new TaskCompletionSource<FileResult>(TaskCreationOptions.RunContinuationsAsynchronously);
         var finished = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-        var id = Guid.NewGuid();
+        var id = jobId ?? Guid.NewGuid();
         IDisposable? subscription = null;
         var request = new JobRequest
         {

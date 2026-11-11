@@ -1,12 +1,44 @@
 using ComicBaeqqer.Core.FileSystem;
+using ComicBaeqqer.Core.Results;
 using ComicBaeqqer.Web.Services.Covers;
 
 namespace ComicBaeqqer.Web.Components.Dialogs;
 
-/// <summary>Request of the single-file cover dialog (plan 07 7.9).</summary>
+/// <summary>One archive of the cover dialog.</summary>
 /// <param name="Path">Archive path.</param>
 /// <param name="Location">Location for the page previews (null = no preview of archive pages).</param>
-public sealed record CoverReplaceRequest(string Path, FileLocation? Location);
+public sealed record CoverFile(string Path, FileLocation? Location);
+
+/// <summary>Request of the cover dialog (plan 07 7.9, plan 15 15.4): the dialog walks through the files one by one.</summary>
+/// <param name="Files">The selected archives (at least one).</param>
+public sealed record CoverReplaceRequest(IReadOnlyList<CoverFile> Files)
+{
+    /// <summary>Request for a single file.</summary>
+    public CoverReplaceRequest(string path, FileLocation? location)
+        : this([new CoverFile(path, location)])
+    {
+    }
+
+    /// <summary>
+    /// Hands a choice to the caller, which writes it in the foreground lane (plan 15 15.4). Returns at once; the task completes with the
+    /// result of the write (never waits for the dialog). Null = the dialog writes the choice itself (headless/tests).
+    /// </summary>
+    public Func<CoverChoice, Task<FileResult>>? Write { get; init; }
+
+    /// <summary>Called when the user deliberately skips a file; null = nobody listens.</summary>
+    public Action<string>? Skipped { get; init; }
+}
+
+/// <summary>One cover choice of the dialog for one file.</summary>
+/// <param name="File">The file.</param>
+/// <param name="Apply">What to apply. For a rule with <paramref name="PagesAfterCover"/> the <see cref="CoverApplyRequest.SourcePage"/> is resolved when the write runs.</param>
+/// <param name="PagesAfterCover">Rule "first page after the current cover": distance to the current cover (1 = the page right after it); null = <see cref="CoverApplyRequest.SourcePage"/> is fixed.</param>
+public sealed record CoverChoice(CoverFile File, CoverApplyRequest Apply, int? PagesAfterCover = null);
+
+/// <summary>Result of the cover dialog.</summary>
+/// <param name="Results">Results of the verified writes the dialog knows about.</param>
+/// <param name="SkippedPaths">Files the user deliberately skipped.</param>
+public sealed record CoverReplaceResult(IReadOnlyList<FileResult> Results, IReadOnlyList<string> SkippedPaths);
 
 /// <summary>What the user confirmed in the bulk dialog.</summary>
 /// <param name="Items">Files with an online cover that stay selected.</param>

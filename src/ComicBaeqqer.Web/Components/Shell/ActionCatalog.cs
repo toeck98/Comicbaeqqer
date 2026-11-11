@@ -389,7 +389,7 @@ public sealed class ActionCatalog : IActionCatalog
             new("remove-tags", "Tags löschen", Icons.Material.Filled.DeleteSweep, t, sel, null, true, Writable, _ => _actions.RemoveTagsAsync(), "Remove tags", "Delete tags"),
             new("show-history", "Verlauf anzeigen", Icons.Material.Filled.History, t, single, null, false, NeedsSingle, _ => JumpAsync(null, "Verlauf"), "History"),
 
-            new("replace-cover", "Cover austauschen", Icons.Material.Filled.Image, p, single, null, false, c => Then(NeedsSingle(c), () => Writable(c)), _ => _actions.ReplaceCoverAsync(), "Replace cover"),
+            new("replace-cover", "Cover austauschen", Icons.Material.Filled.Image, p, sel, null, false, c => Then(NeedsSelection(c), () => Writable(c)), _ => _actions.ReplaceCoverAsync(), "Replace cover"),
             new("edit-pages", "Seiten bearbeiten", Icons.Material.Filled.ViewList, p, single, null, false, NeedsSingle, _ => JumpAsync(null, "Seiten"), "Pages"),
             new("clean-images", "Bilder bereinigen", Icons.Material.Filled.CleaningServices, p, sel, null, true, c => Then(NeedsSelection(c), () => Writable(c)), _ => Go("/bildbereinigung"), "Image cleanup", "Bildbereinigung"),
 

@@ -162,39 +162,15 @@ public sealed class CoverActionsTests : EditorWorkspaceTestBase
         await Workspace.SetSelectionAsync([.. names.Select(n => Entry(n))], Ct);
 
     [Fact]
-    public async Task SingleCoverNeedsExactlyOneFile()
+    public async Task CoverReplaceOpensTheDialogForTheSelectedFiles()
     {
         await SelectManyAsync("a.cbz", "b.cbz");
-        var opened = false;
-        _actions.CoverDialogOverride = _ => { opened = true; return Task.FromResult<FileResult?>(null); };
-
-        await _actions.ReplaceCoverAsync();
-
-        Assert.False(opened);
-        await _ui.Received(1).ShowMessageAsync(Arg.Any<string>(), Arg.Is<string>(s => s.Contains("eine Datei")), Arg.Any<Severity>());
-    }
-
-    [Fact]
-    public async Task SingleCoverOpensTheDialogForTheFileAndReportsSuccess()
-    {
-        await SelectManyAsync("a.cbz");
         CoverReplaceRequest? seen = null;
-        _actions.CoverDialogOverride = request => { seen = request; return Task.FromResult<FileResult?>(FileResult.Ok(request.Path)); };
+        _actions.CoverDialogOverride = request => { seen = request; return Task.FromResult<CoverReplaceResult?>(null); };
 
         await _actions.ReplaceCoverAsync();
 
-        Assert.EndsWith("a.cbz", seen!.Path);
-        _ui.Received().Notify(Arg.Is<string>(s => s.Contains("Cover")), NotificationLevel.Success);
-    }
-
-    [Fact]
-    public async Task CancellingTheSingleDialogChangesNothing()
-    {
-        await SelectManyAsync("a.cbz");
-        _actions.CoverDialogOverride = _ => Task.FromResult<FileResult?>(null);
-
-        await _actions.ReplaceCoverAsync();
-
+        Assert.Equal(["a.cbz", "b.cbz"], seen!.Files.Select(f => Path.GetFileName(f.Path)));
         _ui.DidNotReceive().Notify(Arg.Any<string>(), NotificationLevel.Success);
     }
 

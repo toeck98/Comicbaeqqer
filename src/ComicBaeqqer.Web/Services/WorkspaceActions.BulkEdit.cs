@@ -36,6 +36,17 @@ public sealed partial class WorkspaceActions
         try
         {
             var journal = Services.GetService<IUndoJournal>();
+            if (Jobs.Get(jobId)?.Kind == BatchKind.ReplaceCovers && await CoverRunEntriesAsync(jobId).ConfigureAwait(false) is { Count: > 0 } coverEntries)
+            {
+                // cover job or dialog run: swap the covers back (plan 15 15.4)
+                if (await UndoCoverRunAsync(jobId, coverEntries).ConfigureAwait(false) && Workspace.Current is not null)
+                {
+                    await Workspace.ReloadCurrentAsync(CancellationToken.None).ConfigureAwait(false);
+                }
+
+                return;
+            }
+
             var sorted = await HasSortMovesAsync(jobId).ConfigureAwait(false);
             var filed = await HasFilingMovesAsync(jobId).ConfigureAwait(false);
             if (sorted || filed)

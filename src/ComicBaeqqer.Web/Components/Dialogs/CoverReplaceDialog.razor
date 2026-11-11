@@ -1,14 +1,28 @@
 @* Cover austauschen oder hinzufügen (Plan 07 7.9): Quelle (Comic Vine inkl. Alternativen, Bild hochladen, andere Seite des Archivs),
    Aktion (ersetzen / als neue Titelseite hinzufügen), Umgang mit dem alten Cover, Vorschau alt/neu und optionales Verkleinern.
-   Öffnet per IDialogService; Parameter Request; schließt mit MudDialog.Close(DialogResult.Ok(FileResult)) oder Cancel(). *@
+   Mehrere Dateien (Plan 15 15.4): der Dialog geht die Dateien nacheinander durch (Zurück / Überspringen), zusätzlich eine Regel für alle
+   restlichen Dateien ("Seite n als Cover" / "erste Seite nach dem jetzigen Cover"). Jede Wahl wird dem Aufrufer übergeben
+   (CoverReplaceRequest.Write, Vordergrundspur) und der Dialog springt sofort weiter; je Datei ein Status (wartet / gespeichert / Fehler,
+   "Erneut versuchen"). Öffnet per IDialogService; Parameter Request; schließt mit MudDialog.Close(DialogResult.Ok(CoverReplaceResult)). *@
 @using ComicBaeqqer.Core.Results
 @using ComicBaeqqer.Web.Services.Covers
 @inject IServiceProvider Services
 @inject IImageUrlBuilder Images
 @inject ILogger<CoverReplaceDialog> Logger
+@implements IDisposable
 
 <MudDialog>
     <DialogContent>
+        @if (Current is null)
+        {
+            <MudText data-testid="cover-done">@(_statuses.Count == 0 ? "Es wurde kein Cover geändert." : "Alle Dateien sind bearbeitet.")</MudText>
+        }
+        else
+        {
+        @if (Request.Files.Count > 1)
+        {
+            <MudText Typo="Typo.subtitle1" Class="mb-2" data-testid="cover-title">Cover austauschen (@(_index + 1) von @Request.Files.Count): @FileName</MudText>
+        }
         <MudAlert Severity="Severity.Info" Class="mb-2" data-testid="cover-hint">@CoverDialogLogic.Describe(_mode, _old)</MudAlert>
         @if (_error is not null)
         {
@@ -79,11 +93,22 @@
                 {
                     <MudCheckBox T="bool" @bind-Value="_allowConversion" Label="Archiv zuerst konvertieren (CBR/RAR ist nicht beschreibbar)" Dense="true" data-testid="cover-convert" />
                 }
+
+                @if (Request.Files.Count > 1)
+                {
+                    <MudText Typo="Typo.subtitle2" Class="mt-3">Regel für alle (@(Request.Files.Count - _index) übrige Dateien)</MudText>
+                    <MudRadioGroup T="string" @bind-Value="_rule" data-testid="cover-rule">
+                        <MudRadio Value="@("page")" Size="Size.Small">Seite <input type="number" min="1" value="@_rulePage" style="width:4rem;" aria-label="Seitennummer der Regel" data-testid="cover-rule-page" @onchange="RulePageChanged" @onclick:stopPropagation="true" /> als Cover</MudRadio>
+                        <MudRadio Value="@("after")" Size="Size.Small">Erste Seite nach dem jetzigen Cover</MudRadio>
+                    </MudRadioGroup>
+                    <MudCheckBox T="bool" @bind-Value="_ruleConvert" Label="CBR/RAR-Archive dabei konvertieren" Dense="true" data-testid="cover-rule-convert" />
+                    <MudButton Size="Size.Small" Variant="Variant.Outlined" OnClick="ApplyRule" data-testid="cover-rule-apply">Auf alle übrigen Dateien anwenden</MudButton>
+                }
             </div>
             <div style="display:flex;gap:1rem;" data-testid="cover-preview">
                 <div style="text-align:center;">
                     <MudText Typo="Typo.caption">Bisher</MudText>
-                    @if (Request.Location is { } loc)
+                    @if (Current.Location is { } loc)
                     {
                         <img src="@Images.PageUrl(loc, _oldCoverIndex, 300)" alt="Bisheriges Cover" style="max-height:300px;max-width:200px;display:block;" data-testid="cover-old-img" />
                     }
@@ -105,17 +130,70 @@
                 </div>
             </div>
         </div>
+        }
+        @if (_statuses.Count > 0)
+        {
+            <div class="mt-3" data-testid="cover-statuses">
+                <MudText Typo="Typo.caption">Schreibstatus (die Dateien werden im Hintergrund geschrieben, das Fenster kann jederzeit geschlossen werden)</MudText>
+                <div style="max-height:140px;overflow:auto;">
+                    @foreach (var status in _statuses)
+                    {
+                        <div class="d-flex align-center" style="gap:8px;" data-testid="cover-status" data-state="@status.State.ToString().ToLowerInvariant()" @key="status.Choice.File.Path">
+                            <MudText Typo="Typo.body2" Style="flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;" title="@status.Name">@status.Name</MudText>
+                            @switch (status.State)
+                            {
+                                case WriteState.Waiting:
+                                    <MudChip T="string" Size="Size.Small" Color="Color.Default" data-testid="cover-status-text">wartet …</MudChip>
+                                    break;
+                                case WriteState.Saved:
+                                    <MudChip T="string" Size="Size.Small" Color="Color.Success" data-testid="cover-status-text">gespeichert</MudChip>
+                                    break;
+                                default:
+                                    <MudChip T="string" Size="Size.Small" Color="Color.Error" title="@status.Message" data-testid="cover-status-text">Fehler: @status.Message</MudChip>
+                                    <MudButton Size="Size.Small" Variant="Variant.Text" OnClick="() => Retry(status)" data-testid="cover-retry">Erneut versuchen</MudButton>
+                                    break;
+                            }
+                        </div>
+                    }
+                </div>
+            </div>
+        }
     </DialogContent>
     <DialogActions>
-        <MudButton OnClick="Cancel" data-testid="cover-cancel">Abbrechen</MudButton>
-        <MudButton Color="Color.Primary" Variant="Variant.Filled" Disabled="@(!CoverDialogLogic.CanApply(_busy, _source, _pageNumber, _pageCount, _prepared is not null))" OnClick="ApplyAsync" data-testid="cover-apply">
-            @(_mode == CoverMode.Add ? "Cover hinzufügen" : "Cover ersetzen")
-        </MudButton>
+        @if (Current is null)
+        {
+            <MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="Finish" data-testid="cover-close">Schließen</MudButton>
+        }
+        else
+        {
+            <MudButton OnClick="Cancel" data-testid="cover-cancel">@(_statuses.Count > 0 ? "Schließen" : "Abbrechen")</MudButton>
+            @if (Request.Files.Count > 1)
+            {
+                <MudButton Disabled="@(_index == 0)" OnClick="Back" data-testid="cover-back">Zurück</MudButton>
+                <MudButton OnClick="SkipAsync" data-testid="cover-skip">Überspringen</MudButton>
+            }
+            <MudButton Color="Color.Primary" Variant="Variant.Filled" Disabled="@(!CoverDialogLogic.CanApply(false, _source, _pageNumber, _pageCount, _prepared is not null))" OnClick="ApplyAsync" data-testid="cover-apply">
+                @(_mode == CoverMode.Add ? "Cover hinzufügen" : "Cover ersetzen")
+            </MudButton>
+        }
     </DialogActions>
 </MudDialog>
 
 @code {
+    private enum WriteState { Waiting, Saved, Failed }
+
+    private sealed record FileStatus(CoverChoice Choice, WriteState State, string? Message)
+    {
+        public string Name => System.IO.Path.GetFileName(Choice.File.Path);
+    }
+
+    private readonly Dictionary<string, FileResult> _written = new(StringComparer.OrdinalIgnoreCase);
+    private readonly List<string> _skipped = [];
+    private readonly List<FileStatus> _statuses = [];
+    private readonly CancellationTokenSource _cts = new();
     private ICoverReplaceService? _service;
+    private int _index;
+    private int _loadGeneration;
     private string _source = "online";
     private CoverMode _mode = CoverMode.Replace;
     private OldCoverHandling _old = OldCoverHandling.Remove;
@@ -123,8 +201,9 @@
     private int _maxEdge = 1600;
     private bool _allowConversion;
     private bool _needsConversion;
-    private bool _busy;
     private bool _loadingOnline;
+    private bool _closed;
+    private bool _disposed;
     private string? _error;
     private OnlineCoverInfo? _online;
     private string? _onlineUrl;
@@ -135,6 +214,9 @@
     private int _oldCoverIndex;
     private PreparedCover? _prepared;
     private string? _newSrc;
+    private string _rule = "after";
+    private int _rulePage = 2;
+    private bool _ruleConvert;
 
     /// <summary>Dialog instance (cascaded by MudBlazor).</summary>
     [CascadingParameter]
@@ -143,6 +225,10 @@
     /// <summary>Request.</summary>
     [Parameter]
     public CoverReplaceRequest Request { get; set; } = default!;
+
+    private CoverFile? Current => _index >= 0 && _index < Request.Files.Count ? Request.Files[_index] : null;
+
+    private string FileName => Current is null ? "" : System.IO.Path.GetFileName(Current.Path);
 
     private ICoverReplaceService Service => _service ??= Services.GetService<ICoverReplaceService>() ?? CoverReplaceService.Create(Services);
 
@@ -159,18 +245,40 @@
 
     protected override async Task OnInitializedAsync()
     {
+        var settings = Settings?.Current;
+        if (settings is not null)
+        {
+            _old = CoverDialogLogic.FromSetting(settings.AutoTag.CoverKeepOldAs);
+            _downscale = settings.Archives.CoverMaxEdge > 0;
+            _maxEdge = settings.Archives.CoverMaxEdge > 0 ? settings.Archives.CoverMaxEdge : _maxEdge;
+        }
+
+        await LoadFileAsync();
+    }
+
+    // Prepares the dialog for the current file: archive state, page preview, online covers.
+    private async Task LoadFileAsync()
+    {
+        var generation = ++_loadGeneration;
+        _prepared = null;
+        _newSrc = null;
+        _error = null;
+        _online = null;
+        _onlineUrl = null;
+        _uploadBytes = null;
+        _needsConversion = false;
+        _allowConversion = false;
+        _pageCount = 0;
+        _oldCoverIndex = 0;
+        if (Current is not { } file)
+        {
+            return;
+        }
+
         try
         {
-            var settings = Settings?.Current;
-            if (settings is not null)
-            {
-                _old = CoverDialogLogic.FromSetting(settings.AutoTag.CoverKeepOldAs);
-                _downscale = settings.Archives.CoverMaxEdge > 0;
-                _maxEdge = settings.Archives.CoverMaxEdge > 0 ? settings.Archives.CoverMaxEdge : _maxEdge;
-            }
-
-            _oldCoverIndex = await Service.FindCoverIndexAsync(Request.Path, CancellationToken.None);
-            using var archive = Services.GetRequiredService<ComicBaeqqer.Core.Archives.IComicArchiveFactory>().Open(Request.Path);
+            _oldCoverIndex = await Service.FindCoverIndexAsync(file.Path, CancellationToken.None);
+            using var archive = Services.GetRequiredService<ComicBaeqqer.Core.Archives.IComicArchiveFactory>().Open(file.Path);
             _pageCount = archive.GetPageNames().Count;
             _needsConversion = archive.GetCapabilities().NeedsConversionToWrite;
             _pageNumber = Math.Max(1, Math.Min(_pageCount, _oldCoverIndex + 2));
@@ -182,16 +290,37 @@
             return;
         }
 
-        await LoadOnlineAsync();
+        if (generation != _loadGeneration)
+        {
+            return;
+        }
+
+        if (_source == "page")
+        {
+            UpdatePageSource();
+        }
+
+        await LoadOnlineAsync(generation);
     }
 
-    private async Task LoadOnlineAsync()
+    private async Task LoadOnlineAsync(int generation)
     {
+        if (Current is not { } file)
+        {
+            return;
+        }
+
         _loadingOnline = true;
         try
         {
-            _online = await Service.FindOnlineCoversAsync(Request.Path, null, false, CancellationToken.None);
-            if (_online.CoverUrl is { } first)
+            var online = await Service.FindOnlineCoversAsync(file.Path, null, false, CancellationToken.None);
+            if (generation != _loadGeneration)
+            {
+                return; // the user moved on to another file
+            }
+
+            _online = online;
+            if (_online.CoverUrl is { } first && _source == "online")
             {
                 await SelectOnlineAsync(first);
             }
@@ -199,11 +328,17 @@
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
             Logger.LogWarning(ex, "Online cover lookup failed");
-            _online = new OnlineCoverInfo(null, null, [], ex.Message);
+            if (generation == _loadGeneration)
+            {
+                _online = new OnlineCoverInfo(null, null, [], ex.Message);
+            }
         }
         finally
         {
-            _loadingOnline = false;
+            if (generation == _loadGeneration)
+            {
+                _loadingOnline = false;
+            }
         }
     }
 
@@ -235,11 +370,17 @@
 
     private async Task SelectOnlineAsync(string url)
     {
+        var generation = _loadGeneration;
         _onlineUrl = url;
         _error = null;
         _prepared = null;
         _newSrc = Images.RemoteImageUrl(url);
         var fetched = await Service.FetchCoverAsync(url, ImageOptions, CancellationToken.None);
+        if (generation != _loadGeneration)
+        {
+            return;
+        }
+
         if (fetched.Cover is { } cover)
         {
             SetPrepared(cover);
@@ -308,7 +449,7 @@
 
     private void UpdatePageSource()
     {
-        _newSrc = Request.Location is { } loc && _pageNumber >= 1 && _pageNumber <= _pageCount ? Images.PageUrl(loc, _pageNumber - 1, 300) : null;
+        _newSrc = Current?.Location is { } loc && _pageNumber >= 1 && _pageNumber <= _pageCount ? Images.PageUrl(loc, _pageNumber - 1, 300) : null;
     }
 
     private async Task DownscaleChanged(bool value)
@@ -335,43 +476,210 @@
         }
     }
 
+    // Hands the choice of the current file over and goes on at once (plan 15 15.4); the status follows when the write is done.
     private async Task ApplyAsync()
     {
-        _busy = true;
-        _error = null;
-        try
+        if (Current is not { } file)
         {
-            var request = new CoverApplyRequest
+            return;
+        }
+
+        _error = null;
+        var apply = new CoverApplyRequest
+        {
+            Path = file.Path,
+            Mode = _mode,
+            OldCover = _mode == CoverMode.Replace ? _old : OldCoverHandling.Remove,
+            Image = _source == "page" ? null : _prepared,
+            SourcePage = _source == "page" ? _pageNumber - 1 : null,
+            AllowConversion = _allowConversion,
+        };
+        Submit(new CoverChoice(file, apply));
+        await AdvanceAsync();
+    }
+
+    // The rule for all remaining files: no per-file choice.
+    private async Task ApplyRule()
+    {
+        for (var i = _index; i < Request.Files.Count; i++)
+        {
+            var file = Request.Files[i];
+            var apply = new CoverApplyRequest
             {
-                Path = Request.Path,
+                Path = file.Path,
                 Mode = _mode,
                 OldCover = _mode == CoverMode.Replace ? _old : OldCoverHandling.Remove,
-                Image = _source == "page" ? null : _prepared,
-                SourcePage = _source == "page" ? _pageNumber - 1 : null,
-                AllowConversion = _allowConversion,
+                SourcePage = _rule == "page" ? _rulePage - 1 : null,
+                AllowConversion = _ruleConvert,
             };
-            var result = await Service.ApplyAsync(request, CancellationToken.None);
-            if (result.Status == OperationStatus.Success)
-            {
-                MudDialog.Close(DialogResult.Ok(result));
-                return;
-            }
+            Submit(new CoverChoice(file, apply, _rule == "page" ? null : 1));
+        }
 
-            _error = result.Detail == "needs-conversion"
-                ? "Dieses Archiv (CBR/RAR) muss zuerst konvertiert werden. Bitte die Option „Archiv zuerst konvertieren“ aktivieren."
-                : result.Message ?? "Das Cover konnte nicht geändert werden.";
-            _needsConversion |= result.Detail == "needs-conversion";
-        }
-        catch (Exception ex) when (ex is not OperationCanceledException)
+        _index = Request.Files.Count;
+        await LoadFileAsync();
+        MaybeFinish();
+    }
+
+    private void Submit(CoverChoice choice)
+    {
+        SetStatus(new FileStatus(choice, WriteState.Waiting, null));
+        Task<FileResult> write;
+        try
         {
-            Logger.LogError(ex, "Changing the cover failed");
-            _error = ex.Message;
+            write = (Request.Write ?? DirectWrite)(choice);
         }
-        finally
+        catch (Exception ex)
         {
-            _busy = false;
+            write = Task.FromException<FileResult>(ex);
+        }
+
+        _ = TrackAsync(choice, write);
+    }
+
+    // Fallback without a caller that writes in the foreground lane (headless): the dialog writes the choice itself.
+    private Task<FileResult> DirectWrite(CoverChoice choice) => Task.Run(async () =>
+    {
+        var apply = choice.Apply;
+        if (choice.PagesAfterCover is { } distance)
+        {
+            apply = apply with { SourcePage = await Service.FindCoverIndexAsync(apply.Path, _cts.Token) + distance };
+        }
+
+        return await Service.ApplyAsync(apply, _cts.Token);
+    });
+
+    private async Task TrackAsync(CoverChoice choice, Task<FileResult> write)
+    {
+        WriteState state;
+        string? message = null;
+        FileResult? result = null;
+        try
+        {
+            result = await write;
+            state = result.Status == OperationStatus.Success ? WriteState.Saved : WriteState.Failed;
+            if (state == WriteState.Failed)
+            {
+                message = MessageText.HidePath(result.Message, choice.File.Path) ?? result.Status.ToString();
+            }
+        }
+        catch (OperationCanceledException)
+        {
+            return; // dialog closed while the dialog itself was writing
+        }
+        catch (Exception ex)
+        {
+            Logger.LogWarning(ex, "Changing the cover of {Path} failed", choice.File.Path);
+            state = WriteState.Failed;
+            message = ex.Message;
+        }
+
+        if (_disposed)
+        {
+            return;
+        }
+
+        try
+        {
+            await InvokeAsync(() =>
+            {
+                if (_disposed)
+                {
+                    return;
+                }
+
+                if (state == WriteState.Saved && result is not null)
+                {
+                    _written[choice.File.Path] = result;
+                }
+                else
+                {
+                    _written.Remove(choice.File.Path);
+                }
+
+                SetStatus(new FileStatus(choice, state, message));
+                MaybeFinish();
+                StateHasChanged();
+            });
+        }
+        catch (ObjectDisposedException)
+        {
+            // the circuit ended
         }
     }
 
-    private void Cancel() => MudDialog.Cancel();
+    private void SetStatus(FileStatus status)
+    {
+        var index = _statuses.FindIndex(s => string.Equals(s.Choice.File.Path, status.Choice.File.Path, StringComparison.OrdinalIgnoreCase));
+        if (index >= 0)
+        {
+            _statuses[index] = status;
+        }
+        else
+        {
+            _statuses.Add(status);
+        }
+    }
+
+    private void RulePageChanged(ChangeEventArgs e) => _rulePage = int.TryParse(e.Value?.ToString(), out var n) && n >= 1 ? n : 1;
+
+    private void Retry(FileStatus status) => Submit(status.Choice);
+
+    private async Task SkipAsync()
+    {
+        if (Current is { } file)
+        {
+            _skipped.Add(file.Path);
+            Request.Skipped?.Invoke(file.Path);
+        }
+
+        await AdvanceAsync();
+    }
+
+    private async Task Back()
+    {
+        if (_index <= 0)
+        {
+            return;
+        }
+
+        _index--;
+        await LoadFileAsync();
+    }
+
+    private async Task AdvanceAsync()
+    {
+        _index++;
+        await LoadFileAsync();
+        MaybeFinish();
+    }
+
+    // After the last file the dialog closes by itself once nothing is waiting and nothing failed; failed files stay visible for a retry.
+    private void MaybeFinish()
+    {
+        if (Current is null && _statuses.All(s => s.State == WriteState.Saved))
+        {
+            Finish();
+        }
+    }
+
+    private void Finish()
+    {
+        if (_closed)
+        {
+            return;
+        }
+
+        _closed = true;
+        MudDialog.Close(DialogResult.Ok(new CoverReplaceResult([.. _written.Values], [.. _skipped])));
+    }
+
+    private void Cancel() => Finish();
+
+    /// <inheritdoc />
+    public void Dispose()
+    {
+        _disposed = true;
+        _cts.Cancel(); // only stops writes the dialog started itself; writes of the foreground lane continue
+        _cts.Dispose();
+    }
 }
