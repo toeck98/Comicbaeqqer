@@ -75,6 +75,9 @@ public sealed class AppSettings
     /// <summary>Cover comparison: remembered choice of the alternate cover per file and candidate (plan 15 15.7 item 8).</summary>
     public CoverCompareSettings CoverCompare { get; set; } = new();
 
+    /// <summary>Keyboard shortcuts that differ from the defaults (plan 15 15.8, settings tab "Tastatur").</summary>
+    public KeyboardSettings Keyboard { get; set; } = new();
+
     /// <summary>Deep copy (JSON round trip; complete).</summary>
     public AppSettings Clone() =>
         JsonSerializer.Deserialize<AppSettings>(JsonSerializer.Serialize(this, SerializerOptions), SerializerOptions) ?? new AppSettings();
@@ -389,6 +392,17 @@ public sealed class CoverChoiceEntry
 
     /// <summary>Index of the chosen cover (0 = main cover).</summary>
     public int Index { get; set; }
+}
+
+/// <summary>
+/// Keyboard shortcuts (plan 15 15.8). Only bindings that differ from the built-in defaults are stored: command id (action id of the
+/// action catalogue or a built-in command such as "field-jump") to the binding text (<c>Ctrl+Shift+B</c>, <c>Alt+ArrowDown</c>, <c>?</c>);
+/// an empty text means "no shortcut". Unknown ids and unparsable texts are ignored when the bindings are applied (tolerant loading).
+/// </summary>
+public sealed class KeyboardSettings
+{
+    /// <summary>Command id to binding text; compared case-insensitively.</summary>
+    public Dictionary<string, string> Bindings { get; set; } = new(StringComparer.OrdinalIgnoreCase);
 }
 
 /// <summary>Cover comparison: remembered choices, oldest first and capped by <see cref="MaxChoices"/>.</summary>

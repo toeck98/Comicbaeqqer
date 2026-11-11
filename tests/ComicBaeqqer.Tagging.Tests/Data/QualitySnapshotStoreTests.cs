@@ -56,4 +56,12 @@ public sealed class QualitySnapshotStoreTests : IDisposable
         var last2 = await _store.GetHistoryAsync(2, Ct);
         Assert.Equal([2, 3], last2.Select(w => w.Counts["a"]));
     }
+
+    [Fact]
+    public void MissingOrNullKeyboardGroupGetsDefaultsOnLoad()
+    {
+        var old = System.Text.Json.JsonSerializer.Deserialize<ComicBaeqqer.Tagging.Settings.AppSettings>("{\"keyboard\":null}", ComicBaeqqer.Tagging.Settings.AppSettings.SerializerOptions)!;
+        ComicBaeqqer.Tagging.Settings.SettingsRules.Normalize(old);
+        Assert.Empty(old.Keyboard.Bindings);
+    }
 }

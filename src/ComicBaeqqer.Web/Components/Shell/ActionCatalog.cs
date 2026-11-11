@@ -175,7 +175,10 @@ public sealed class ActionCatalog : IActionCatalog
     private readonly ISettingsStore _settings;
     private readonly NavigationManager _nav;
     private readonly IServiceProvider _services;
-    private readonly IReadOnlyList<ActionDescriptor> _all;
+    private readonly IReadOnlyList<ActionDescriptor> _built;
+    private IReadOnlyList<ActionDescriptor> _all;
+    private KeyboardSettings? _allFor;
+    private bool _allReady;
 
     /// <summary>Creates the catalogue.</summary>
     public ActionCatalog(IWorkspace workspace, IWorkspaceActions actions, IFileBrowserService browser, ISettingsStore settings, NavigationManager nav, IServiceProvider services)
@@ -186,17 +189,34 @@ public sealed class ActionCatalog : IActionCatalog
         _settings = settings;
         _nav = nav;
         _services = services;
-        _all = Build();
+        _built = Build();
+        _all = _built;
     }
 
     /// <inheritdoc />
-    public IReadOnlyList<ActionDescriptor> All => _all;
+    public IReadOnlyList<ActionDescriptor> All
+    {
+        get
+        {
+            // the displayed shortcuts follow the configured bindings (plan 15 15.8); rebuilt when the settings snapshot changes
+            var keyboard = _settings.Current?.Keyboard;
+            if (!_allReady || !ReferenceEquals(keyboard, _allFor))
+            {
+                var map = ShortcutMap.From(keyboard, _built.Select(a => a.Id));
+                _all = [.. _built.Select(a => a with { Shortcut = map.DisplayOf(a.Id) })];
+                _allFor = keyboard;
+                _allReady = true;
+            }
+
+            return _all;
+        }
+    }
 
     /// <inheritdoc />
-    public ActionDescriptor? Find(string id) => _all.FirstOrDefault(a => a.Id == id);
+    public ActionDescriptor? Find(string id) => All.FirstOrDefault(a => a.Id == id);
 
     /// <inheritdoc />
-    public IReadOnlyList<ActionDescriptor> InGroup(ActionGroup group) => [.. _all.Where(a => a.Group == group)];
+    public IReadOnlyList<ActionDescriptor> InGroup(ActionGroup group) => [.. All.Where(a => a.Group == group)];
 
     /// <inheritdoc />
     public ActionContext CreateContext()
@@ -346,7 +366,7 @@ public sealed class ActionCatalog : IActionCatalog
         const ActionScope single = ActionScope.SingleFile;
         return
         [
-            new("save", "Speichern", Icons.Material.Filled.Save, f, sel, Shortcuts.KeysOf(ShortcutAction.Save), false, Writable, _ => _actions.SaveAsync(), "Save"),
+            new("save", "Speichern", Icons.Material.Filled.Save, f, sel, null, false, Writable, _ => _actions.SaveAsync(), "Save"),
             new("rename", "Umbenennen", Icons.Material.Filled.DriveFileRenameOutline, f, sel, null, false, Writable, _ => _actions.RenameAsync(), "Rename"),
             new("convert", "Als CBZ exportieren/konvertieren", Icons.Material.Filled.Archive, f, sel, null, false, ConvertRule, _ => _actions.ConvertAsync(), "Convert", "Export", "CBZ"),
             new("move-to-library", "In Bibliothek verschieben", Icons.Material.Filled.DriveFileMove, f, sel, null, false, c => Then(Writable(c), () => LibraryConfigured()), _ => _actions.MoveToLibraryAsync(), "Move to library", "Bibliothek", "Ablage", "Serie fertig"),
@@ -373,7 +393,7 @@ public sealed class ActionCatalog : IActionCatalog
             new("edit-pages", "Seiten bearbeiten", Icons.Material.Filled.ViewList, p, single, null, false, NeedsSingle, _ => JumpAsync(null, "Seiten"), "Pages"),
             new("clean-images", "Bilder bereinigen", Icons.Material.Filled.CleaningServices, p, sel, null, true, c => Then(NeedsSelection(c), () => Writable(c)), _ => Go("/bildbereinigung"), "Image cleanup", "Bildbereinigung"),
 
-            new("add-to-project", "Zu Projekt hinzufügen", Icons.Material.Filled.PlaylistAdd, pr, sel, "Strg+P", false, NeedsSelection, _ => _actions.AddToProjectAsync(false), "Add to project"),
+            new("add-to-project", "Zu Projekt hinzufügen", Icons.Material.Filled.PlaylistAdd, pr, sel, null, false, NeedsSelection, _ => _actions.AddToProjectAsync(false), "Add to project"),
             new("move-project-to-library", "Projekt in Bibliothek verschieben", Icons.Material.Filled.DriveFileMove, pr, ActionScope.Project, null, false,
                 c => c.ProjectId is null ? ActionAvailability.No("Nur in einer Projektansicht.") : LibraryConfigured(), _ => _actions.MoveProjectToLibraryAsync(), "Move project to library", "Bibliothek"),
             new("sort-project-into-folders", "Projekt in Ordner einsortieren …", Icons.Material.Filled.CreateNewFolder, pr, ActionScope.Project, null, false,

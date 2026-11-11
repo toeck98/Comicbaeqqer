@@ -74,6 +74,9 @@
     <MudTabPanel Text="Speicher &amp; Verlauf" BadgeData="@Badge("History")">
         <StorageTab @key="_version" Settings="_settings" Validation="_validation" />
     </MudTabPanel>
+    <MudTabPanel Text="Tastatur">
+        <KeyboardTab @key="_version" Settings="_settings" Validation="_validation" />
+    </MudTabPanel>
     <MudTabPanel Text="Telemetrie">
         <TelemetryTab />
     </MudTabPanel>
@@ -112,7 +115,8 @@
             "library" or "ablage" => 8,
             "sort" or "einsortieren" => 9,
             "storage" or "history" => 10,
-            "telemetry" or "telemetrie" => 11,
+            "keyboard" or "tastatur" => 11,
+            "telemetry" or "telemetrie" => 12,
             _ => _activeTab,
         };
     }

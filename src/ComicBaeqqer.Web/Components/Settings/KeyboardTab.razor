@@ -1,0 +1,151 @@
+@inherits SettingsTabBase
+@using ComicBaeqqer.Web.Components.Shell
+@* Settings tab "Tastatur" (plan 15 15.8): every action of the action catalogue plus the built-in commands with its current key binding;
+   change by pressing the new combination, conflicts are shown (and can be resolved by taking the key over), reset single/all.
+   Only deviations from the defaults are stored in Settings.Keyboard. CONTRACT: parameters Settings (editable clone) and Validation. *@
+@inject IActionCatalog Catalog
+
+<div data-testid="keyboard-tab">
+    <MudText Typo="Typo.caption" Class="d-block mb-2">Belegung ändern: „Ändern“ wählen und die neue Tastenkombination drücken. Tasten ohne Strg/Alt sind nur für Funktionstasten und Sonderzeichen erlaubt; Kürzel wirken in Eingabefeldern nur, wenn sie dort nichts anderes bedeuten.</MudText>
+
+    @if (_map.Conflicts().Count > 0)
+    {
+        <MudAlert Severity="Severity.Warning" Dense="true" Class="mb-2" data-testid="keyboard-conflicts">
+            @foreach (var c in _map.Conflicts())
+            {
+                <div>@c.Binding.Display() ist mehrfach belegt: @string.Join(", ", c.CommandIds.Select(NameOf)). Nur der erste Befehl wird ausgeführt.</div>
+            }
+        </MudAlert>
+    }
+
+    @if (_message is not null)
+    {
+        <MudAlert Severity="Severity.Error" Dense="true" Class="mb-2" data-testid="keyboard-problem">@_message</MudAlert>
+    }
+
+    @if (_pending is { } pending)
+    {
+        <MudAlert Severity="Severity.Warning" Dense="true" Class="mb-2" data-testid="keyboard-pending">
+            @pending.Binding.Display() ist schon belegt durch: @string.Join(", ", pending.Conflicts.Select(NameOf)).
+            <MudButton Size="Size.Small" OnClick="TakeOver" data-testid="keyboard-takeover">Dort entfernen und hier zuweisen</MudButton>
+            <MudButton Size="Size.Small" OnClick="CancelPending" data-testid="keyboard-cancel">Abbrechen</MudButton>
+        </MudAlert>
+    }
+
+    <MudButton Variant="Variant.Outlined" Size="Size.Small" Class="mb-2" OnClick="ResetAll" data-testid="keyboard-reset-all">Alle auf Standard zurücksetzen</MudButton>
+
+    <MudSimpleTable Dense="true" Hover="true" Elevation="0" data-testid="keyboard-table">
+        <thead><tr><th>Aktion</th><th>Kürzel</th><th></th></tr></thead>
+        <tbody>
+            @foreach (var row in Rows)
+            {
+                var id = row.Id;
+                <tr data-command-id="@id" class="@(_map.Conflicts().Any(c => c.CommandIds.Contains(id)) ? "cb-keyboard-conflict" : null)">
+                    <td>@row.Name <span class="mud-typography-caption">(@row.Group)</span></td>
+                    <td style="white-space:nowrap;width:12rem">
+                        @if (_capturing == id)
+                        {
+                            <input type="text" readonly value="Taste drücken …" data-shortcut-capture="true" aria-label="Neue Tastenkombination"
+                                   @onkeydown="e => Capture(id, e)" @onkeydown:preventDefault="true" @onblur="() => { _capturing = null; }" data-testid="keyboard-capture" />
+                        }
+                        else if (_map.DisplayOf(id) is { } keys)
+                        {
+                            <kbd data-testid="@("keyboard-binding-" + id)">@keys</kbd>
+                        }
+                        else
+                        {
+                            <span data-testid="@("keyboard-binding-" + id)">–</span>
+                        }
+                    </td>
+                    <td style="white-space:nowrap">
+                        <MudButton Size="Size.Small" OnClick="() => StartCapture(id)" data-testid="@("keyboard-change-" + id)">Ändern</MudButton>
+                        <MudButton Size="Size.Small" Disabled="@(_map.BindingOf(id) is null)" OnClick="() => Clear(id)" data-testid="@("keyboard-clear-" + id)">Entfernen</MudButton>
+                        <MudButton Size="Size.Small" Disabled="@_map.IsDefault(id)" OnClick="() => Reset(id)" data-testid="@("keyboard-reset-" + id)">Standard</MudButton>
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </MudSimpleTable>
+</div>
+
+@code {
+    private sealed record Row(string Id, string Name, string Group);
+
+    private ShortcutMap _map = ShortcutMap.Default;
+    private string? _capturing;
+    private string? _message;
+    private (string Id, KeyBinding Binding, IReadOnlyList<string> Conflicts)? _pending;
+
+    private IReadOnlyList<Row> Rows =>
+    [
+        .. ActionGroups.Ordered.SelectMany(g => Catalog.InGroup(g).Select(a => new Row(a.Id, a.Name, ActionGroups.NameOf(g)))),
+        .. ShortcutCommands.BuiltIn.Select(b => new Row(b.Id, b.Name, "Editor und Allgemein")),
+    ];
+
+    protected override void OnInitialized() =>
+        _map = ShortcutMap.From(Settings.Keyboard, Rows.Select(r => r.Id));
+
+    private string NameOf(string id) => Rows.FirstOrDefault(r => r.Id == id)?.Name ?? id;
+
+    private void Store(ShortcutMap map)
+    {
+        _map = map;
+        Settings.Keyboard = map.ToSettings();
+        _message = null;
+        _pending = null;
+        _capturing = null;
+    }
+
+    private void StartCapture(string id)
+    {
+        _capturing = id;
+        _message = null;
+        _pending = null;
+    }
+
+    private void Capture(string id, KeyboardEventArgs e)
+    {
+        if (e.Key == "Escape" && !e.CtrlKey && !e.AltKey)
+        {
+            _capturing = null;
+            return;
+        }
+
+        if (KeyBinding.FromEvent(e.Key, e.CtrlKey || e.MetaKey, e.AltKey, e.ShiftKey) is not { } binding)
+        {
+            return; // only a modifier so far
+        }
+
+        var result = ShortcutEditing.Assign(_map, id, binding, takeOver: false);
+        if (result.Applied)
+        {
+            Store(result.Map);
+        }
+        else if (result.Problem is not null)
+        {
+            _message = result.Problem;
+            _capturing = null;
+        }
+        else
+        {
+            _pending = (id, binding, result.Conflicts);
+            _capturing = null;
+        }
+    }
+
+    private void TakeOver()
+    {
+        if (_pending is { } p)
+        {
+            Store(ShortcutEditing.Assign(_map, p.Id, p.Binding, takeOver: true).Map);
+        }
+    }
+
+    private void CancelPending() => _pending = null;
+
+    private void Clear(string id) => Store(_map.With(id, null));
+
+    private void Reset(string id) => Store(_map.Reset(id));
+
+    private void ResetAll() => Store(_map.ResetAll());
+}

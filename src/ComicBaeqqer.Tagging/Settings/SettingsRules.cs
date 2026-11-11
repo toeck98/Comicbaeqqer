@@ -94,6 +94,9 @@ internal static class SettingsRules
         // tolerant loading: groups missing from an old settings.json keep their defaults, an explicit null gets them too
         settings.ImageCleanup ??= new ImageCleanupSettings();
         settings.CoverCompare ??= new CoverCompareSettings();
+        settings.Keyboard ??= new KeyboardSettings();
+        settings.Keyboard.Bindings = new Dictionary<string, string>(
+            (settings.Keyboard.Bindings ?? []).Where(b => !string.IsNullOrWhiteSpace(b.Key) && b.Value is not null), StringComparer.OrdinalIgnoreCase);
         settings.CoverCompare.Choices = [.. (settings.CoverCompare.Choices ?? []).Where(c => c is not null && !string.IsNullOrEmpty(c.Key) && c.Index >= 0).TakeLast(CoverCompareSettings.MaxChoices)];
 
         var filename = settings.FilenameParsing;

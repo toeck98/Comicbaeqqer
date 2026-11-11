@@ -1,5 +1,6 @@
-@* Document level keyboard shortcuts (module web-explorer-editor, docs/plans/07-erweiterungen-m6.md 7.7): Strg+S, Strg+Enter, Alt+Down/Up,
-   Strg+K (field jump palette) and "?" (help). Renders nothing; the JS module pre-filters the keys, Shortcuts.Resolve decides and this
+@* Document level keyboard shortcuts (module web-explorer-editor, docs/plans/07-erweiterungen-m6.md 7.7): by default Strg+S, Strg+Enter,
+   Alt+Down/Up, Strg+K (field jump palette) and "?" (help), plus any shortcut the user bound to a catalogue action (plan 15 15.8, settings tab
+   "Tastatur"; the bindings come from ShortcutMap). Renders nothing; the JS module pre-filters the keys, ShortcutMap.Resolve decides and this
    component executes. Next/previous file is delegated to the file list through the cascaded ShortcutHub (displayed order, dirty question).
    Buttons never run while the workspace is busy, in bulk mode (several files) or for read-only files (KI-REQ-04). *@
 @implements IAsyncDisposable
@@ -18,6 +19,9 @@
     private IJSObjectReference? _handle;
     private Func<string?, string, Task>? _jump;
     private EditorJumpBridge? _bridge;
+    private ISettingsStore? _settingsStore;
+    private ShortcutMap? _map;
+    private KeyboardSettings? _mapFor;
 
     /// <summary>Link to the file list (optional: without it Alt+Down/Up do nothing).</summary>
     [CascadingParameter]
@@ -34,7 +38,13 @@
         {
             _self = DotNetObjectReference.Create(this);
             _module = await JS.InvokeAsync<IJSObjectReference>("import", "./Components/Shell/KeyboardShortcuts.razor.js");
-            _handle = await _module.InvokeAsync<IJSObjectReference>("attach", _self);
+            _handle = await _module.InvokeAsync<IJSObjectReference>("attach", _self, Map.JsBindings());
+            if (Services.GetService<ISettingsStore>() is { } store)
+            {
+                _settingsStore = store;
+                store.Changed += OnSettingsChanged;
+            }
+
             if (Services.GetService<EditorJumpBridge>() is { } bridge)
             {
                 _bridge = bridge;
@@ -48,10 +58,77 @@
         }
     }
 
+    /// <summary>The effective bindings: defaults plus the saved keyboard settings (rebuilt when the settings snapshot changes).</summary>
+    private ShortcutMap Map
+    {
+        get
+        {
+            var keyboard = Services.GetService<ISettingsStore>()?.Current?.Keyboard;
+            if (_map is null || !ReferenceEquals(keyboard, _mapFor))
+            {
+                _map = ShortcutMap.From(keyboard, Services.GetService<IActionCatalog>()?.All.Select(a => a.Id));
+                _mapFor = keyboard;
+            }
+
+            return _map;
+        }
+    }
+
+    private void OnSettingsChanged(object? sender, AppSettings settings) => _ = InvokeAsync(async () =>
+    {
+        try
+        {
+            if (_handle is not null)
+            {
+                await _handle.InvokeVoidAsync("setBindings", Map.JsBindings());
+            }
+        }
+        catch (Exception ex) when (ex is JSException or InvalidOperationException or JSDisconnectedException or TaskCanceledException)
+        {
+            Logger.LogDebug(ex, "Keyboard bindings not updated");
+        }
+    });
+
     /// <summary>Called by the JS module for every key press it pre-selected as a shortcut.</summary>
     [JSInvokable]
     public Task OnShortcutAsync(string key, bool ctrl, bool alt, bool shift, string context) =>
-        InvokeAsync(() => ExecuteAsync(Shortcuts.Resolve(key, ctrl, alt, shift, Shortcuts.ParseContext(context))));
+        InvokeAsync(() => ExecuteCommandAsync(Map.Resolve(key, ctrl, alt, shift, Shortcuts.ParseContext(context))));
+
+    /// <summary>Runs the command with the given id: a document level action, "add to project" without dialog or any catalogue action.</summary>
+    public async Task ExecuteCommandAsync(string? id)
+    {
+        if (id is null)
+        {
+            return;
+        }
+
+        if (ShortcutCommands.ActionOf(id) is { } action)
+        {
+            await ExecuteAsync(action);
+        }
+        else if (string.Equals(id, ShortcutCommands.AddToProject, StringComparison.OrdinalIgnoreCase))
+        {
+            // like the former Ctrl+P of the file list: add the selection to the active target project without a dialog
+            await RunGuardedAsync(id, () => Actions.AddToProjectAsync(true));
+        }
+        else if (Services.GetService<IActionCatalog>() is { } catalog)
+        {
+            await RunGuardedAsync(id, () => catalog.ExecuteAsync(id));
+        }
+    }
+
+    private async Task RunGuardedAsync(string id, Func<Task> run)
+    {
+        try
+        {
+            await run();
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            Logger.LogError(ex, "Keyboard shortcut {Command} failed", id);
+            Ui.Notify("Fehler: " + ex.Message, NotificationLevel.Error);
+        }
+    }
 
     /// <summary>Runs an action (also used by tests and the help button).</summary>
     public async Task ExecuteAsync(ShortcutAction? action)
@@ -152,6 +229,11 @@
         if (_bridge is not null && ReferenceEquals(_bridge.Jump, _jump))
         {
             _bridge.Jump = null;
+        }
+
+        if (_settingsStore is not null)
+        {
+            _settingsStore.Changed -= OnSettingsChanged;
         }
 
         try

@@ -62,7 +62,7 @@ public sealed class SmartProjectStoreTests : IDisposable
     {
         await _store.GetProjectsAsync(null, Ct);
         Assert.Equal("2", await _f.ScalarAsync("SELECT version FROM schema_versions WHERE component = 'projects'"));
-        Assert.Equal("2", await _f.ScalarAsync("SELECT version FROM schema_versions WHERE component = 'metadata-index'"));
+        Assert.Equal("3", await _f.ScalarAsync("SELECT version FROM schema_versions WHERE component = 'metadata-index'"));
         Assert.Equal("manual", await _f.ScalarAsync("SELECT COALESCE((SELECT kind FROM projects LIMIT 1), 'manual')"));
     }
 

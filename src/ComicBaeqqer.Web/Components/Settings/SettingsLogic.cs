@@ -109,6 +109,7 @@ internal static class SettingsDependencies
         result.Archives = defaults.Archives;
         result.Explorer = defaults.Explorer;
         result.BulkEdit = defaults.BulkEdit;
+        result.Keyboard = defaults.Keyboard;
         result.AutoTag.UsePublisherFilter = defaults.AutoTag.UsePublisherFilter;
         result.AutoTag.PublisherFilter = [.. defaults.AutoTag.PublisherFilter];
         result.AutoTag.ClearTags = defaults.AutoTag.ClearTags;

@@ -10,8 +10,7 @@ export function attach(element, dotNetRef) {
         }
 
         const isSelectAll = (e.ctrlKey || e.metaKey) && (e.key === "a" || e.key === "A");
-        const isAddToProject = (e.ctrlKey || e.metaKey) && (e.key === "p" || e.key === "P"); // Ctrl+P: add to the active project
-        if (!handled.has(e.key) && !isSelectAll && !isAddToProject) {
+        if (!handled.has(e.key) && !isSelectAll) {
             return;
         }
 

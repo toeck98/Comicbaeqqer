@@ -53,75 +53,47 @@ public enum ShortcutContext
 /// <param name="Description">What it does (German).</param>
 public sealed record ShortcutInfo(string Scope, string Keys, string Description);
 
-/// <summary>Shortcut table: resolution of key presses, help texts and tooltip suffixes. Not configurable in the first version.</summary>
+/// <summary>
+/// Shortcut table: resolution of key presses, help texts and tooltip suffixes. The bindings are configurable (plan 15 15.8,
+/// <see cref="ShortcutMap"/>); <see cref="Active"/> holds the bindings of the saved settings, published by <see cref="ShortcutMapPublisher"/>.
+/// </summary>
 public static class Shortcuts
 {
-    /// <summary>Display text of the key combination of a document level action.</summary>
-    public static string KeysOf(ShortcutAction action) => action switch
+    private static volatile ShortcutMap _active = ShortcutMap.Default;
+
+    /// <summary>The effective bindings (server-wide settings; the defaults until the publisher has run).</summary>
+    public static ShortcutMap Active
     {
-        ShortcutAction.Save => "Strg+S",
-        ShortcutAction.SaveAndNext => "Strg+Enter",
-        ShortcutAction.NextFile => "Alt+↓",
-        ShortcutAction.PreviousFile => "Alt+↑",
-        ShortcutAction.FieldJump => "Strg+K",
-        ShortcutAction.Help => "?",
-        ShortcutAction.ToggleExplorer => "Strg+B",
-        ShortcutAction.ToggleEditor => "Strg+Umschalt+B",
-        _ => "",
-    };
+        get => _active;
+        set => _active = value ?? ShortcutMap.Default;
+    }
+
+    /// <summary>Display text of the key combination of a document level action (empty when it has no shortcut).</summary>
+    public static string KeysOf(ShortcutAction action) => Active.DisplayOf(ShortcutCommands.IdOf(action)) ?? "";
 
     /// <summary>Tooltip text: <paramref name="text"/> followed by the shortcut in parentheses; an extra reason comes first.</summary>
-    public static string Tip(string text, ShortcutAction action, string? extra = null) =>
-        string.IsNullOrWhiteSpace(extra) ? $"{text} ({KeysOf(action)})" : $"{extra} ({text}: {KeysOf(action)})";
+    public static string Tip(string text, ShortcutAction action, string? extra = null)
+    {
+        var keys = KeysOf(action);
+        if (keys.Length == 0)
+        {
+            return string.IsNullOrWhiteSpace(extra) ? text : $"{extra} ({text})";
+        }
+
+        return string.IsNullOrWhiteSpace(extra) ? $"{text} ({keys})" : $"{extra} ({text}: {keys})";
+    }
 
     /// <summary>
-    /// Maps a key press to a document level action, or null when it is not a shortcut in this context. Mirrors the pre-filter of
-    /// KeyboardShortcuts.razor.js (which must decide synchronously whether the browser default is suppressed).
+    /// Maps a key press to a document level action, or null when it is not a shortcut in this context (or belongs to a catalogue action,
+    /// see <see cref="ShortcutMap.Resolve"/>). Mirrors the pre-filter of KeyboardShortcuts.razor.js (which must decide synchronously
+    /// whether the browser default is suppressed).
     /// </summary>
-    public static ShortcutAction? Resolve(string key, bool ctrl, bool alt, bool shift, ShortcutContext context)
-    {
-        if (context == ShortcutContext.Modal || string.IsNullOrEmpty(key))
-        {
-            return null;
-        }
+    public static ShortcutAction? Resolve(string key, bool ctrl, bool alt, bool shift, ShortcutContext context) =>
+        Resolve(Active, key, ctrl, alt, shift, context);
 
-        if (ctrl && !alt && !shift)
-        {
-            switch (key)
-            {
-                case "s" or "S":
-                    return ShortcutAction.Save;
-                case "Enter":
-                    return ShortcutAction.SaveAndNext;
-                case "k" or "K":
-                    return ShortcutAction.FieldJump;
-            }
-        }
-
-        if (ctrl && !alt && key is "b" or "B")
-        {
-            return shift ? ShortcutAction.ToggleEditor : ShortcutAction.ToggleExplorer;
-        }
-
-        if (alt && !ctrl && !shift && context != ShortcutContext.Popup)
-        {
-            switch (key)
-            {
-                case "ArrowDown":
-                    return ShortcutAction.NextFile;
-                case "ArrowUp":
-                    return ShortcutAction.PreviousFile;
-            }
-        }
-
-        // "?" is a typed character: only outside of every input (shift is part of the character on most layouts)
-        if (key == "?" && !ctrl && !alt && context == ShortcutContext.Other)
-        {
-            return ShortcutAction.Help;
-        }
-
-        return null;
-    }
+    /// <summary>Like <see cref="Resolve(string,bool,bool,bool,ShortcutContext)"/> for an explicit map.</summary>
+    public static ShortcutAction? Resolve(ShortcutMap map, string key, bool ctrl, bool alt, bool shift, ShortcutContext context) =>
+        map.Resolve(key, ctrl, alt, shift, context) is { } id ? ShortcutCommands.ActionOf(id) : null;
 
     /// <summary>Parses the context name sent by the JS module (unknown names count as the safe, restrictive Popup).</summary>
     public static ShortcutContext ParseContext(string? name) => name switch
@@ -133,14 +105,16 @@ public static class Shortcuts
     };
 
     /// <summary>All shortcuts for the help dialog.</summary>
-    public static IReadOnlyList<ShortcutInfo> All { get; } =
+    public static IReadOnlyList<ShortcutInfo> All => [.. Rows.Where(r => r.Keys.Length > 0)];
+
+    private static IEnumerable<ShortcutInfo> Rows =>
     [
         new("Dateiliste", "↑ / ↓", "Datei wählen"),
         new("Dateiliste", "Enter", "Datei im Editor öffnen (Fokus springt in den Editor)"),
         new("Dateiliste", "Leertaste", "Datei markieren / Markierung aufheben"),
         new("Dateiliste", "Strg+A", "Alle Dateien markieren"),
         new("Dateiliste", "Esc", "Auswahl aufheben"),
-        new("Dateiliste", "Strg+P", "Auswahl zum aktiven Projekt hinzufügen"),
+        new("Dateiliste", Active.DisplayOf(ShortcutCommands.AddToProject) ?? "", "Auswahl zum aktiven Projekt hinzufügen"),
         new("Editor", KeysOf(ShortcutAction.Save), "Speichern"),
         new("Editor", KeysOf(ShortcutAction.SaveAndNext), "Speichern und nächste Datei"),
         new("Editor", KeysOf(ShortcutAction.NextFile), "Nächste Datei (fragt bei ungespeicherten Änderungen)"),
@@ -148,7 +122,7 @@ public static class Shortcuts
         new("Editor", "Esc", "Änderung im aktuellen Feld verwerfen"),
         new("Editor", KeysOf(ShortcutAction.FieldJump), "Feldsprung: Feld oder Tab per Schnellsuche wählen"),
         new("Editor", "Tab / Umschalt+Tab", "Nächstes / voriges Feld"),
-        new("Massenbearbeitung", KeysOf(ShortcutAction.Save) + " / " + KeysOf(ShortcutAction.SaveAndNext), "Vorschau und Anwenden öffnen"),
+        new("Massenbearbeitung", string.Join(" / ", new[] { KeysOf(ShortcutAction.Save), KeysOf(ShortcutAction.SaveAndNext) }.Where(k => k.Length > 0)), "Vorschau und Anwenden öffnen"),
         new("Massenbearbeitung", KeysOf(ShortcutAction.FieldJump), "Feldsprung zu einem Feld der Massenbearbeitung"),
         new("Allgemein", KeysOf(ShortcutAction.ToggleExplorer), "Freigaben und Projekte ein-/ausklappen"),
         new("Allgemein", KeysOf(ShortcutAction.ToggleEditor), "Vorschau und Editor ein-/ausklappen"),

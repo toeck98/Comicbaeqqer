@@ -1,5 +1,5 @@
-// Document level keyboard shortcuts of the quick editing mode (module web-explorer-editor, plan 07 section 7.7).
-// The pre-filter below mirrors Shortcuts.Resolve (C#): it only decides, synchronously, whether the browser default is suppressed;
+// Document level keyboard shortcuts of the quick editing mode (module web-explorer-editor, plan 07 section 7.7; configurable since plan 15 15.8).
+// The pre-filter below mirrors ShortcutMap.Resolve (C#): it only decides, synchronously, whether the browser default is suppressed;
 // the C# side decides again and executes. Shortcuts are not active while a modal dialog is open and never steal keys that
 // mean something else in the focused element (the "?" character, Alt+Arrow in drop downs).
 const TEXT_INPUT_TYPES = new Set(["text", "search", "email", "url", "number", "password", "tel", ""]);
@@ -30,36 +30,32 @@ function describe(target) {
     return "other";
 }
 
-function isShortcut(e, context) {
+// The bindings come from C# (ShortcutMap.JsBindings): { key, ctrl, alt, shift, ignoreShift, popupOk, textOk, otherOk }.
+// A key press is a shortcut when it equals a binding and the binding may fire in the focus context.
+function isShortcut(e, context, bindings) {
     if (context === "modal") {
         return false;
     }
 
     const mod = e.ctrlKey || e.metaKey;
-    const key = e.key;
-    if (mod && !e.altKey && !e.shiftKey && (key === "s" || key === "S" || key === "Enter" || key === "k" || key === "K")) {
-        return true;
-    }
-
-    if (mod && !e.altKey && (key === "b" || key === "B")) {
-        return true; // Ctrl+B / Ctrl+Shift+B: collapse the side columns (plan 08)
-    }
-
-    if (e.altKey && !mod && !e.shiftKey && context !== "popup" && (key === "ArrowDown" || key === "ArrowUp")) {
-        return true;
-    }
-
-    return key === "?" && !mod && !e.altKey && context === "other";
+    const key = e.key.length === 1 ? e.key.toUpperCase() : e.key;
+    return bindings.some((b) => b.key === key && b.ctrl === mod && b.alt === e.altKey && (b.ignoreShift || b.shift === e.shiftKey)
+        && (context === "popup" ? b.popupOk : context === "text" ? b.textOk : b.otherOk));
 }
 
-export function attach(dotNetRef) {
+export function attach(dotNetRef, initialBindings) {
+    let bindings = initialBindings || [];
     const listener = (e) => {
-        if (e.defaultPrevented || e.isComposing || e.repeat) {
+        if (e.defaultPrevented || e.isComposing || e.repeat || !e.key) {
             return;
         }
 
+        if (e.target && e.target.closest && e.target.closest("[data-shortcut-capture]")) {
+            return; // the key capture field of the settings tab "Tastatur" records the combination itself
+        }
+
         const context = describe(e.target);
-        if (!isShortcut(e, context)) {
+        if (!isShortcut(e, context, bindings)) {
             return;
         }
 
@@ -69,6 +65,9 @@ export function attach(dotNetRef) {
 
     document.addEventListener("keydown", listener);
     return {
+        setBindings(next) {
+            bindings = next || [];
+        },
         dispose() {
             document.removeEventListener("keydown", listener);
         },
