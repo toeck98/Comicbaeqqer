@@ -376,7 +376,7 @@ public sealed class SmartProjectEvaluatorTests : IDisposable
 
         // Re-indexing the file writes a complete row.
         await _f.Index.IndexFileAsync(existing, Ct);
-        Assert.Equal("1", await _f.ScalarAsync("SELECT detail_level FROM metadata_index WHERE relative_path = 'old/a.cbz'"));
+        Assert.Equal("2", await _f.ScalarAsync("SELECT detail_level FROM metadata_index WHERE relative_path = 'old/a.cbz'"));
         Assert.Equal(0, (await _evaluator.EvaluateAsync(new SmartProjectDefinition(), null, Ct)).PendingReindex);
     }
 

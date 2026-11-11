@@ -19,8 +19,8 @@ namespace ComicBaeqqer.Tagging.Index;
 /// <summary>Default <see cref="IMetadataIndex"/> (module tagging-data).</summary>
 public sealed class MetadataIndex : IMetadataIndex, IIndexChangeNotifier, IIndexRowRefreshNotifier, IDisposable
 {
-    /// <summary>Marker of rows that carry all columns of schema version 2 (<c>detail_level</c>); older rows are re-indexed in the background.</summary>
-    public const int CurrentDetailLevel = 1;
+    /// <summary>Marker of rows that carry all columns of the current schema (<c>detail_level</c>; 2 = with <c>issue_count</c>, plan 15 I1); older rows are re-indexed in the background.</summary>
+    public const int CurrentDetailLevel = 2;
 
     /// <summary>Migrations of component "metadata-index" (v1 = <see cref="AppDatabaseSchema.MetadataIndex"/>; later versions are appended here).</summary>
     public static readonly IReadOnlyList<SchemaMigration> Migrations =
@@ -47,13 +47,16 @@ public sealed class MetadataIndex : IMetadataIndex, IIndexChangeNotifier, IIndex
             CREATE INDEX ix_metadata_index_year ON metadata_index(year);
             CREATE INDEX ix_metadata_index_publisher ON metadata_index(publisher);
             """),
+        new(AppDatabaseSchema.MetadataIndexComponent, 3, """
+            ALTER TABLE metadata_index ADD COLUMN issue_count INTEGER;
+            """),
     ];
 
     private const string Columns =
         "root_name, relative_path, file_size, mtime_utc, format, extension_mismatch, has_tags, series, issue, year, publisher, volume, title, " +
         "page_count, cover_hash, source_issue_id, source_series_id, read_error, capabilities_json, indexed_utc, " +
         "month, imprint, genres, tags, characters, teams, locations, story_arcs, credits, language, age_rating, comic_format, " +
-        "has_front_cover, read_only, created_utc, issue_num";
+        "has_front_cover, read_only, created_utc, issue_num, issue_count";
 
     /// <summary>The column list (in <see cref="Map"/> order) for queries on <c>metadata_index</c>.</summary>
     internal static string SelectColumns => Columns;
@@ -567,6 +570,7 @@ public sealed class MetadataIndex : IMetadataIndex, IIndexChangeNotifier, IIndex
             ReadOnly = r.GetInt64(33) != 0,
             CreatedUtc = Str(34) is { } created ? DateTimeOffset.Parse(created, CultureInfo.InvariantCulture, DateTimeStyles.RoundtripKind) : null,
             IssueNumber = r.IsDBNull(35) ? null : r.GetDouble(35),
+            IssueCount = Int(36),
         };
     }
 
@@ -636,10 +640,10 @@ public sealed class MetadataIndex : IMetadataIndex, IIndexChangeNotifier, IIndex
             INSERT OR REPLACE INTO metadata_index (root_name, relative_path, path_key, file_size, mtime_utc, format, extension_mismatch, has_tags,
               series, series_norm, issue, issue_norm, year, publisher, volume, title, page_count, cover_hash, source_issue_id, source_series_id,
               read_error, capabilities_json, indexed_utc, month, imprint, genres, tags, characters, teams, locations, story_arcs, credits,
-              language, age_rating, comic_format, has_front_cover, read_only, created_utc, issue_num, detail_level)
+              language, age_rating, comic_format, has_front_cover, read_only, created_utc, issue_num, detail_level, issue_count)
             VALUES ($root, $rel, $key, $size, $mtime, $format, $mismatch, $tags, $series, $seriesNorm, $issue, $issueNorm, $year, $publisher,
               $volume, $title, $pages, $cover, $issueId, $seriesId, $error, $caps, $indexed, $month, $imprint, $genres, $tagList, $characters, $teams, $locations, $arcs, $credits,
-              $language, $age, $cformat, $frontCover, $readOnly, $created, $issueNum, $detail)
+              $language, $age, $cformat, $frontCover, $readOnly, $created, $issueNum, $detail, $issueCount)
             """;
         var p = command.Parameters;
         p.AddWithValue("$root", entry.Location.RootName);
@@ -682,6 +686,7 @@ public sealed class MetadataIndex : IMetadataIndex, IIndexChangeNotifier, IIndex
         p.AddWithValue("$created", DbValue(entry.CreatedUtc?.UtcDateTime.ToString("o", CultureInfo.InvariantCulture)));
         p.AddWithValue("$issueNum", DbValue(entry.IssueNumber ?? new IssueString(entry.Issue).Num));
         p.AddWithValue("$detail", CurrentDetailLevel);
+        p.AddWithValue("$issueCount", DbValue(entry.IssueCount));
         await command.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false);
     }
 
@@ -729,7 +734,7 @@ public sealed class MetadataIndex : IMetadataIndex, IIndexChangeNotifier, IIndex
             }
 
             string? series = null, issue = null, publisher = null, title = null, issueId = null, seriesId = null;
-            int? year = null, volume = null, pageCount = null;
+            int? year = null, volume = null, pageCount = null, issueCount = null;
             string? imprint = null, language = null, ageRating = null, comicFormat = null;
             int? month = null;
             IReadOnlyList<string> genres = [], tags = [], characters = [], teams = [], locations = [], arcs = [];
@@ -759,6 +764,7 @@ public sealed class MetadataIndex : IMetadataIndex, IIndexChangeNotifier, IIndex
                 title = NonEmpty(m.Title) ?? title;
                 year = m.Year ?? year;
                 volume = m.Volume ?? volume;
+                issueCount = m.IssueCount ?? issueCount;
                 pageCount = m.PageCount ?? pageCount;
                 imprint = NonEmpty(m.Imprint) ?? imprint;
                 language = NonEmpty(m.Language) ?? language;
@@ -819,6 +825,7 @@ public sealed class MetadataIndex : IMetadataIndex, IIndexChangeNotifier, IIndex
                 ReadOnly = !caps.CanWriteTags,
                 CreatedUtc = CreatedOf(path),
                 IssueNumber = new IssueString(issue).Num,
+                IssueCount = issueCount,
             };
         }
         catch (OperationCanceledException)

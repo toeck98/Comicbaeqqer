@@ -26,6 +26,7 @@ public static class WebServiceCollectionExtensions
         services.AddSingleton<IJobService>(sp => sp.GetRequiredService<JobService>());
         services.AddHostedService(sp => sp.GetRequiredService<JobService>());
         services.AddHostedService<MaintenanceService>();
+        services.AddHostedService<ShortcutMapPublisher>();
 
         services.TryAddSingleton<HistoryRestoreService>();
         services.TryAddSingleton<IFileBrowserService, FileBrowserService>();

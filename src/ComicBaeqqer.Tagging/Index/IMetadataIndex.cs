@@ -119,6 +119,9 @@ public sealed record IndexEntry
 
     /// <summary>Numeric part of the issue number.</summary>
     public double? IssueNumber { get; init; }
+
+    /// <summary>"Count" of the tags (planned number of issues of the series; reader compatibility check, plan 15 I1).</summary>
+    public int? IssueCount { get; init; }
 }
 
 /// <summary>

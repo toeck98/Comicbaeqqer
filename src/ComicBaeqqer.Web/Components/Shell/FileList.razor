@@ -465,21 +465,6 @@
     [JSInvokable]
     public async Task OnKeyAsync(string key, bool ctrl, bool shift)
     {
-        if (ctrl && key is "p" or "P")
-        {
-            // Ctrl+P: add the selection to the active target project without a dialog (docs/plans/03-projektansicht.md)
-            try
-            {
-                await Actions.AddToProjectAsync(true);
-            }
-            catch (Exception ex) when (ex is not OperationCanceledException)
-            {
-                Logger.LogWarning(ex, "Adding the selection to the project failed");
-            }
-
-            return;
-        }
-
         await InvokeAsync(async () =>
         {
             await ApplySelectionAsync(() => key switch

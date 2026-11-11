@@ -62,9 +62,7 @@ Die Einzelheiten je Paket stehen in `docs/PROGRESS.md`. Sortiert nach Wichtigkei
 
 ## Ideen (nicht geplant)
 
-- Zeitverlauf im Qualitäts-Dashboard (Probleme pro Woche)
-- Konfigurierbare Tastaturkürzel
-- Reader-Kompatibilitätsprüfung für Komga/Kavita (z. B. `Count`, Serien-Gruppierung)
+- Keine offenen Ideen mehr: Zeitverlauf, konfigurierbare Tastaturkürzel und Reader-Kompatibilitätsprüfung sind erledigt (Plan 15 I1).
 
 ## Neu seit Plan 14 (Stand 18.10.2026)
 
