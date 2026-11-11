@@ -32,6 +32,16 @@ public enum JobState
     NeedsUserAction,
 }
 
+/// <summary>Lane of a job (plan 15 15.2): each lane runs one job at a time, the two lanes run in parallel.</summary>
+public enum JobLane
+{
+    /// <summary>Long runs (auto-tag, rename, convert, filing, bulk edit ...); the default.</summary>
+    Background,
+
+    /// <summary>Short writes the user triggered directly (save tags, manual choice in the review dialog, single cover).</summary>
+    Foreground,
+}
+
 /// <summary>A job to enqueue. <see cref="Run"/> is invoked on a background thread with the paths (also for "retry failed").</summary>
 public sealed record JobRequest
 {
@@ -46,6 +56,9 @@ public sealed record JobRequest
 
     /// <summary>The work: typically <c>(paths, progress, ct) =&gt; operation.RunAsync(paths, options, progress, ct)</c>.</summary>
     public required Func<IReadOnlyList<string>, IProgress<BatchProgress>, CancellationToken, Task<BatchResult>> Run { get; init; }
+
+    /// <summary>Lane the job runs in (default <see cref="JobLane.Background"/>).</summary>
+    public JobLane Lane { get; init; } = JobLane.Background;
 
     /// <summary>Owner (user name, IUserContext) – jobs are visible to everyone, owners are displayed.</summary>
     public string Owner { get; init; } = "";
@@ -62,6 +75,12 @@ public sealed record JobRequest
 
     /// <summary>Start options of the run, kept for the review dialog (auto-tag: <c>AutoTagOptions</c>), null if none.</summary>
     public object? StartOptions { get; init; }
+
+    /// <summary>
+    /// What the follow-up steps of a later manual choice need (auto-tag: cover, rename, library and sorting settings of the run, plan 15 15.3);
+    /// opaque to the job service, null if none.
+    /// </summary>
+    public object? FollowUp { get; init; }
 }
 
 /// <summary>Immutable snapshot of a job for the UI.</summary>
@@ -76,6 +95,9 @@ public sealed record JobSnapshot
     /// <summary>Kind.</summary>
     public required BatchKind Kind { get; init; }
 
+    /// <summary>Lane the job runs in.</summary>
+    public JobLane Lane { get; init; } = JobLane.Background;
+
     /// <summary>State.</summary>
     public required JobState State { get; init; }
 
@@ -87,6 +109,9 @@ public sealed record JobSnapshot
 
     /// <summary>Start options of the run (auto-tag: <c>AutoTagOptions</c>; the review dialog takes "clear tags"/"auto imprint" from them), null if none.</summary>
     public object? StartOptions { get; init; }
+
+    /// <summary>Follow-up settings of the run (see <see cref="JobRequest.FollowUp"/>), null if none.</summary>
+    public object? FollowUp { get; init; }
 
     /// <summary>True if the job can be undone (bulk edit with journal, plan 04).</summary>
     public bool CanUndo { get; init; }

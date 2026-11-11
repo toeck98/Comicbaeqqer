@@ -54,6 +54,9 @@ public enum BatchKind
     /// <summary>Move of a folder onto another volume (plan 15 15.6): copy, verify, remove, with progress.</summary>
     MoveFolder,
 
+    /// <summary>Save the tags of one file from the editor or a manual choice (foreground lane, plan 15 15.3).</summary>
+    SaveTags,
+
     /// <summary>Remove blacklisted images from archives (image cleanup, plan 07 7.10; plan 15 12).</summary>
     ImageCleanup,
 

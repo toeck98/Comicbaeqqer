@@ -1,6 +1,7 @@
 using System.Threading.Channels;
 using ComicBaeqqer.Core.FileSystem;
 using ComicBaeqqer.Core.Results;
+using ComicBaeqqer.Online.RateLimiting;
 using ComicBaeqqer.Tagging.Batch;
 using ComicBaeqqer.Tagging.BulkEdit;
 using ComicBaeqqer.Tagging.History;
@@ -11,8 +12,9 @@ namespace ComicBaeqqer.Web.Services;
 
 /// <summary>
 /// Default <see cref="IJobService"/> + hosted worker (module web-explorer-editor; the queue, progress, per-file results, cancel,
-/// retry and project status handling were implemented minimally by web-dialogs-projects for the auto-tag flow). Jobs run one at a
-/// time in queue order on a background thread; no UI is touched from the worker (GD-24).
+/// retry and project status handling were implemented minimally by web-dialogs-projects for the auto-tag flow). Two lanes (plan 15
+/// 15.2): the background lane and the foreground lane run in parallel, each one job at a time in queue order on a background thread;
+/// path locks keep concurrent writes to one file apart. No UI is touched from the worker (GD-24).
 /// </summary>
 public sealed class JobService : BackgroundService, IJobService
 {
@@ -23,6 +25,7 @@ public sealed class JobService : BackgroundService, IJobService
     private readonly ILogger<JobService> _logger;
     private readonly Lock _gate = new();
     private readonly Channel<Guid> _queue = Channel.CreateUnbounded<Guid>(new UnboundedChannelOptions { SingleReader = true });
+    private readonly Channel<Guid> _foregroundQueue = Channel.CreateUnbounded<Guid>(new UnboundedChannelOptions { SingleReader = true });
     private readonly Dictionary<Guid, Entry> _jobs = [];
     private readonly List<Action<JobSnapshot>> _subscribers = [];
 
@@ -65,7 +68,7 @@ public sealed class JobService : BackgroundService, IJobService
             snapshot = Snap(entry);
         }
 
-        _queue.Writer.TryWrite(request.Id);
+        (request.Lane == JobLane.Foreground ? _foregroundQueue : _queue).Writer.TryWrite(request.Id);
         Publish(snapshot);
         return snapshot;
     }
@@ -206,11 +209,15 @@ public sealed class JobService : BackgroundService, IJobService
     }
 
     /// <inheritdoc />
-    protected override async Task ExecuteAsync(CancellationToken stoppingToken)
+    protected override Task ExecuteAsync(CancellationToken stoppingToken) =>
+        // two lanes (plan 15 15.2): each runs its jobs strictly one after the other, the lanes run in parallel
+        Task.WhenAll(RunLaneAsync(_queue.Reader, stoppingToken), RunLaneAsync(_foregroundQueue.Reader, stoppingToken));
+
+    private async Task RunLaneAsync(ChannelReader<Guid> queue, CancellationToken stoppingToken)
     {
         try
         {
-            await foreach (var id in _queue.Reader.ReadAllAsync(stoppingToken).ConfigureAwait(false))
+            await foreach (var id in queue.ReadAllAsync(stoppingToken).ConfigureAwait(false))
             {
                 Entry? entry;
                 lock (_gate)
@@ -306,6 +313,9 @@ public sealed class JobService : BackgroundService, IJobService
         {
             result = await Task.Run(async () =>
             {
+                // background jobs yield to foreground requests at the Comic Vine rate limiter (plan 15 15.2)
+                using var priority = RateLimitPriorityContext.Push(entry.Request.Lane == JobLane.Foreground ? RateLimitPriority.Foreground : RateLimitPriority.Background);
+                using var laneScope = Core.Diagnostics.JobLaneContext.Push(entry.Request.Lane == JobLane.Foreground ? "foreground" : "background");
                 // every write of the job lands in the change log under the job id (plan 07 7.1: group by job, undo the whole job)
                 using var logScope = ChangeLogContext.Push(new ChangeLogScope { JobId = entry.Request.Id, User = entry.Request.Owner.Length > 0 ? entry.Request.Owner : null });
                 return await entry.Request.Run(entry.Request.Paths, progress, link.Token).ConfigureAwait(false);
@@ -531,10 +541,12 @@ public sealed class JobService : BackgroundService, IJobService
             Id = Request.Id,
             Title = Request.Title,
             Kind = Request.Kind,
+            Lane = Request.Lane,
             State = State,
             Owner = Request.Owner,
             ProjectId = Request.ProjectId,
             StartOptions = Request.StartOptions,
+            FollowUp = Request.FollowUp,
             Paths = Request.Paths,
             Done = Done,
             Total = Total,

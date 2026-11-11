@@ -43,6 +43,60 @@ public sealed class RateLimiterTests
     }
 
     [Fact]
+    public async Task ForegroundRequest_GetsTheFreedSlotBeforeABackgroundRequest()
+    {
+        var time = NewTime();
+        var limiter = new SlidingWindowRateLimiter(Rules((1, 10), (100, 3600)), time);
+        await Immediate(limiter.AcquireAsync("cv", new RateLimitAcquireOptions(), Ct));
+
+        // the background request is waiting first, the foreground request arrives later
+        var (background, _) = await StartWaitingAsync(limiter, "cv", new RateLimitAcquireOptions { Priority = RateLimitPriority.Background }, Ct);
+        var (foreground, _) = await StartWaitingAsync(limiter, "cv", new RateLimitAcquireOptions { Priority = RateLimitPriority.Foreground }, Ct);
+
+        time.Advance(TimeSpan.FromSeconds(10));
+        await Immediate(foreground);
+        await Task.Delay(30, Ct);
+        Assert.False(background.IsCompleted);
+
+        // the background request follows once its own slot is free (no foreground request is waiting any more)
+        for (var i = 0; i < 40 && !background.IsCompleted; i++)
+        {
+            time.Advance(TimeSpan.FromSeconds(1));
+            await Task.Delay(5, Ct);
+        }
+
+        await Immediate(background);
+    }
+
+    [Fact]
+    public async Task AmbientPriority_BackgroundScopeYieldsToForegroundWithoutExplicitOption()
+    {
+        var time = NewTime();
+        var limiter = new SlidingWindowRateLimiter(Rules((1, 10), (100, 3600)), time);
+        await Immediate(limiter.AcquireAsync("cv", new RateLimitAcquireOptions(), Ct));
+        Assert.Equal(RateLimitPriority.Foreground, RateLimitPriorityContext.Current);
+        Task background;
+        using (RateLimitPriorityContext.Push(RateLimitPriority.Background))
+        {
+            Assert.Equal(RateLimitPriority.Background, RateLimitPriorityContext.Current);
+            (background, _) = await StartWaitingAsync(limiter, "cv", null, Ct);
+        }
+
+        Assert.Equal(RateLimitPriority.Foreground, RateLimitPriorityContext.Current);
+        var (foreground, _) = await StartWaitingAsync(limiter, "cv", null, Ct);
+        time.Advance(TimeSpan.FromSeconds(10));
+        await Immediate(foreground);
+        Assert.False(background.IsCompleted);
+        for (var i = 0; i < 40 && !background.IsCompleted; i++)
+        {
+            time.Advance(TimeSpan.FromSeconds(1));
+            await Task.Delay(5, Ct);
+        }
+
+        await Immediate(background);
+    }
+
+    [Fact]
     public async Task SharedKeyRule_SecondRequestWaitsTenSeconds()
     {
         var time = NewTime();

@@ -56,6 +56,7 @@ public static class JobsText
         BatchKind.SortIntoFolder => "In Ordner einsortieren",
         BatchKind.MoveFolder => "Ordner verschieben",
         BatchKind.MoveToLibrary => "In Bibliothek verschieben",
+        BatchKind.SaveTags => "Tags speichern",
         BatchKind.ImageCleanup => "Bildbereinigung",
         BatchKind.RemoveDuplicates => "Dubletten entfernen",
         _ => kind.ToString(),

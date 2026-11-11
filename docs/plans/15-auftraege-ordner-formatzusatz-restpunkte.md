@@ -206,3 +206,22 @@ Wichtige Stellen im Code heute:
 5. Die Vordergrundspur läuft parallel zur Hintergrundspur; innerhalb jeder Spur nacheinander.
 6. Ordner werden nie zusammengeführt; ist das Ziel schon da, wird abgebrochen.
 7. Der Comic-Vine-Testserver ist nur in der Entwicklung aktiv und wird nie mit ausgeliefert.
+
+---
+
+## Durchsicht 15.2 (Paket J2)
+
+Ergebnis der Durchsicht aller Stellen, an denen die Oberfläche auf lange Arbeit wartet:
+
+| Stelle | Befund | Entscheidung |
+|---|---|---|
+| `JobService` (ein Kanal) | Ein langer Auto-Tag blockierte jeden später eingereihten Auftrag. | Zwei Spuren (`JobRequest.Lane`, Standard Hintergrund). Vordergrund läuft parallel, jede Spur nacheinander. Die Auftragszeile zeigt „· Vordergrund“. |
+| `IWorkspace._saveGate` | Hielt die globale Speichern-Sperre über Prüfung, Schreiben und Neulesen; Speichern wartete im Dialog. | Bleibt als Schutz des blockierenden `SaveCurrentAsync` (Aufrufer „Speichern“ im Dirty-Dialog bleiben wie heute). Der Editor schreibt über die Vordergrundspur (`PrepareSave` / `WriteSnapshotAsync` / `CompleteSaveAsync`); je Datei gilt eine eigene Markierung „wird gespeichert“ statt einer globalen Sperre. Dieselbe Datei bleibt bewusst gesperrt (schreibgeschütztes Formular, „wird gespeichert …“). |
+| `IWorkspace._persistGate` | Serialisiert nur das Schreiben der Format-Auswahl (entprellt, kurz). | Unverändert, blockiert nichts Langes. |
+| `IUiDialogService._queue` | Dialoge werden bewusst nacheinander gezeigt (ein modaler Dialog zur Zeit). | Unverändert. Rückfragen einer Spur (Konvertieren, Konflikt) reihen sich dort ein; Toasts (`Notify`) laufen nicht über diese Warteschlange. |
+| Prüfdialog (`AutoTagReviewDialog`) | Wartete auf jedes Schreiben (Tags, Rate-Limit). | Wählt in die Vordergrundspur ein und springt weiter; Status je Datei. |
+| Comic-Vine-Rate-Limit | Ein Hintergrund-Auto-Tag konnte eine Online-Suche im Vordergrund minutenlang verdrängen. | `RateLimitPriority` (Hintergrund / Vordergrund, ambient über `RateLimitPriorityContext`; `JobService` setzt Hintergrund für Hintergrundspur-Aufträge). Hintergrund-Anfragen überlassen einen freien Platz einer wartenden Vordergrund-Anfrage des gleichen Buckets (Wiedervorlage nach 100 ms); das Limit selbst bleibt unverändert. |
+| Index-Neuaufbau, Thumbnails | Laufen bereits auf eigenen Hintergrundarbeitern (`IFileSet`), blockieren die Oberfläche nicht. | Unverändert. |
+| Telemetrie | `JobScope` hatte kein Spur-Attribut. | `job.lane` (`background` / `foreground`) über `JobLaneContext`. |
+
+Offen: Einzel-Cover austauschen (15.4, Paket J3) schreibt noch direkt.

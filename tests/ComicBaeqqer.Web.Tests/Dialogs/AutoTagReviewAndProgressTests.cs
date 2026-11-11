@@ -62,7 +62,7 @@ public sealed class AutoTagReviewDialogTests : DialogTestBase
     }
 
     [Fact]
-    public async Task WriteFailureStaysOnTheArchiveAndOffersRetryOrSkip_GD29()
+    public async Task WriteFailureIsShownAsFileStatusAndOffersARetry_GD29()
     {
         var calls = 0;
         Tagging.ApplyMatchAsync("/x/a.cbz", Arg.Any<OnlineMatchRef>(), Arg.Any<TaggingContext>(), Arg.Any<ApplyMatchOptions>(), Arg.Any<CancellationToken>())
@@ -73,11 +73,11 @@ public sealed class AutoTagReviewDialogTests : DialogTestBase
 
         El("review-accept").Click();
 
-        WaitFor("review-error");
-        Assert.Contains("disk full", El("review-error").TextContent);
-        Assert.Contains("Erneut versuchen", El("review-accept").TextContent);
-        Assert.False(task.IsCompleted);
-        El("review-accept").Click();
+        WaitFor("review-retry");
+        Assert.Contains("disk full", El("review-status-text").TextContent);
+        Assert.Equal("failed", El("review-status").GetAttribute("data-state"));
+        Assert.False(task.IsCompleted); // a failed file keeps the dialog open
+        El("review-retry").Click();
 
         Assert.Single((await task)!.Results);
     }
@@ -90,9 +90,83 @@ public sealed class AutoTagReviewDialogTests : DialogTestBase
 
         El("review-accept").Click();
 
-        WaitFor("review-error");
-        Assert.Contains("locked", El("review-error").TextContent);
-        El("review-skip").Click();
+        WaitFor("review-retry");
+        Assert.Contains("locked", El("review-status-text").TextContent);
+        El("review-close").Click();
+        Assert.Empty((await task)!.Results);
+    }
+
+    [Fact]
+    public async Task AChoiceIsHandedOverAndTheDialogMovesOnWithoutWaitingForTheWrite_J2()
+    {
+        var first = new TaskCompletionSource<FileResult>();
+        var second = new TaskCompletionSource<FileResult>();
+        var submitted = new List<string>();
+        var request = new AutoTagReviewRequest([Item("/x/a.cbz", Candidate("1", "1", 2001)), Item("/x/b.cbz", Candidate("2", "1", 2002))])
+        {
+            Write = choice =>
+            {
+                submitted.Add(choice.Item.Path);
+                return choice.Item.Path == "/x/a.cbz" ? first.Task : second.Task;
+            },
+        };
+        var task = RealLauncher.ShowAutoTagReviewAsync(request);
+        WaitUntil(() => Assert.True(Has("review-title")));
+
+        El("review-accept").Click();
+
+        WaitUntil(() => Assert.Contains("(2 von 2): b.cbz", El("review-title").TextContent)); // moved on at once
+        Assert.Equal(["/x/a.cbz"], submitted);
+        Assert.Equal("waiting", El("review-status").GetAttribute("data-state"));
+        Assert.Contains("wartet", El("review-status-text").TextContent);
+        await Tagging.DidNotReceiveWithAnyArgs().ApplyMatchAsync(default!, default!, default!, default!, Ct); // the dialog does not write itself
+
+        El("review-accept").Click();
+        WaitUntil(() => Assert.Contains("Alle Dateien sind bearbeitet", El("review-empty").TextContent));
+        Assert.False(task.IsCompleted); // writes are still pending
+
+        first.SetResult(new AutoTagFileResult("/x/a.cbz", OperationStatus.Success));
+        WaitUntil(() => Assert.Contains(All("review-status"), e => e.GetAttribute("data-state") == "saved"));
+        Assert.False(task.IsCompleted);
+        second.SetResult(new AutoTagFileResult("/x/b.cbz", OperationStatus.Success));
+
+        var result = await task;
+        Assert.Equal(["/x/a.cbz", "/x/b.cbz"], result!.Results.Select(r => r.Path).Order());
+    }
+
+    [Fact]
+    public async Task ClosingWhileWritesArePendingIsPossibleAndReportsWhatIsDone_J2()
+    {
+        Ui.ConfirmAsync(default!, default!).ReturnsForAnyArgs(Task.FromResult(true));
+        var never = new TaskCompletionSource<FileResult>();
+        var request = new AutoTagReviewRequest([Item("/x/a.cbz", Candidate("1", "1", 2001)), Item("/x/b.cbz", Candidate("2", "1", 2002))]) { Write = _ => never.Task };
+        var task = RealLauncher.ShowAutoTagReviewAsync(request);
+        WaitUntil(() => Assert.True(Has("review-title")));
+        El("review-accept").Click();
+        WaitUntil(() => Assert.Contains("b.cbz", El("review-title").TextContent));
+
+        El("review-cancel").Click();
+
+        var result = await task;
+        Assert.Empty(result!.Results); // nothing is verified yet; the write continues in the lane
+        await Ui.Received(1).ConfirmAsync("Zuordnung abbrechen", Arg.Is<string>(m => m.Contains("im Hintergrund")), Arg.Any<string>(), Arg.Any<string>(), Arg.Any<bool>());
+    }
+
+    [Fact]
+    public async Task AFailedWriteOfTheLaneIsShownWithItsMessage_J2()
+    {
+        var request = new AutoTagReviewRequest([Item("/x/a.cbz", Candidate("1", "1", 2001))])
+        {
+            Write = _ => Task.FromResult<FileResult>(FileResult.Fail("/x/a.cbz", OperationStatus.WriteFailed, "locked by another job")),
+        };
+        var task = RealLauncher.ShowAutoTagReviewAsync(request);
+        WaitUntil(() => Assert.True(Has("review-title")));
+
+        El("review-accept").Click();
+
+        WaitFor("review-retry");
+        Assert.Contains("locked by another job", El("review-status-text").TextContent);
+        El("review-close").Click();
         Assert.Empty((await task)!.Results);
     }
 
