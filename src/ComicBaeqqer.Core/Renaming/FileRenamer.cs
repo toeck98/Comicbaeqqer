@@ -61,7 +61,7 @@ public sealed class FileRenamer : IFileRenamer
             relative = string.Join('/', relative.Split('/').Select(p => FileNameSanitizer.EnsureNotDeviceName(p, options.Platform)));
         }
 
-        return new RenameNameResult(relative, rendered.Warnings);
+        return new RenameNameResult(relative, rendered.Warnings) { Platform = options.Platform };
     }
 
     /// <inheritdoc />
@@ -95,7 +95,7 @@ public sealed class FileRenamer : IFileRenamer
                 return Fail("The template produces an empty file name");
             }
 
-            var windows = UsesUtf16Budget(RenamePlatform.Auto);
+            var windows = UsesUtf16Budget(name.Platform);
             foreach (var segment in segments)
             {
                 if (segment is "." or "..")

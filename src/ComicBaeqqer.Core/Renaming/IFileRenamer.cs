@@ -25,7 +25,11 @@ public interface IMetadataTemplateFormatter
 /// <summary>Computed new name of one file.</summary>
 /// <param name="RelativePath">New relative path incl. extension (directories only with Move/MoveOnly), '/' separated.</param>
 /// <param name="Warnings">Template warnings.</param>
-public sealed record RenameNameResult(string RelativePath, IReadOnlyList<string> Warnings);
+public sealed record RenameNameResult(string RelativePath, IReadOnlyList<string> Warnings)
+{
+    /// <summary>Platform the name was computed for (decides the length budget in ResolveTarget).</summary>
+    internal RenamePlatform Platform { get; init; } = RenamePlatform.Auto;
+}
 
 /// <summary>Resolved rename target of one file (preview row).</summary>
 /// <param name="SourcePath">Current absolute path.</param>

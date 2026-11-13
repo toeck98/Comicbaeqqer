@@ -260,7 +260,7 @@ public sealed partial class LibraryFilingService(
 
         var isDirectory = Directory.Exists(path);
         var extension = isDirectory ? "" : Path.GetExtension(path);
-        var options = request.Context.Settings.FileRename.ToRenamerOptions(template) with { Move = true, MoveOnly = false };
+        var options = request.Context.Settings.FileRename.ToRenamerOptions(template) with { Move = true, MoveOnly = false, Platform = RenamePlatform.Universal };
         RenameNameResult name;
         try
         {

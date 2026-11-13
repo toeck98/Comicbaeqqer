@@ -85,7 +85,16 @@ public static class JobsText
             return "";
         }
 
-        return System.IO.Path.GetFileName(path.TrimEnd(System.IO.Path.DirectorySeparatorChar, System.IO.Path.AltDirectorySeparatorChar)) is { Length: > 0 } name ? name : path;
+        var trimmed = path.Replace('\\', '/').TrimEnd('/');
+        var name = trimmed[(trimmed.LastIndexOf('/') + 1)..];
+        return name.Length > 0 ? name : path;
+    }
+
+    private static string? DirectoryOf(string path)
+    {
+        var normalized = path.Replace('\\', '/').TrimEnd('/');
+        var index = normalized.LastIndexOf('/');
+        return index <= 0 ? null : normalized[..index];
     }
 
     /// <summary>
@@ -99,8 +108,8 @@ public static class JobsText
             return null;
         }
 
-        var from = System.IO.Path.GetDirectoryName(path);
-        var to = System.IO.Path.GetDirectoryName(newPath);
+        var from = DirectoryOf(path);
+        var to = DirectoryOf(newPath);
         if (string.IsNullOrEmpty(to) || string.Equals(from, to, StringComparison.OrdinalIgnoreCase))
         {
             return null;

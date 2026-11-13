@@ -120,7 +120,7 @@ public sealed class FileAccessPolicy : IFileAccessPolicy
                 return PathCheckResult.Deny(null, "relative path must not contain empty, '.' or '..' segments", root);
             }
 
-            if (segment.Contains('\0') || (OperatingSystem.IsWindows() && (segment.Contains(':') || segment.Contains('\\'))))
+            if (segment.Contains('\0') || segment.Contains(':') || segment.Contains('\\'))
             {
                 return PathCheckResult.Deny(null, "relative path contains invalid characters (':' / '\\' / NUL)", root);
             }
