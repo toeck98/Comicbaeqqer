@@ -96,7 +96,7 @@ jobs:
 
       - name: Publish GitHub release (CHANGELOG notes)
         if: steps.notes.outputs.found == 'true'
-        uses: softprops/action-gh-release@v2
+        uses: softprops/action-gh-release@v3
         with:
           tag_name: v${{ steps.version.outputs.version }}
           name: ComicBäqqer v${{ steps.version.outputs.version }}
@@ -109,7 +109,7 @@ jobs:
 
       - name: Publish GitHub release (generated notes)
         if: steps.notes.outputs.found != 'true'
-        uses: softprops/action-gh-release@v2
+        uses: softprops/action-gh-release@v3
         with:
           tag_name: v${{ steps.version.outputs.version }}
           name: ComicBäqqer v${{ steps.version.outputs.version }}
