@@ -80,7 +80,7 @@ public sealed class DownloadCategoryTests
         using var dir = new SettingsDir();
         var store = dir.Store();
         var settings = new AppSettings();
-        settings.Library.DownloadFolders = [new() { Root = "Comics", Path = "A", Category = "manga" }, new() { Root = "comics", Path = "a", Category = "comic" }];
+        settings.Library.DownloadFolders = [new() { Root = "Comics", Path = "A", Category = "manga" }, new() { Root = "comics", Path = "A", Category = "comic" }];
 
         await store.SaveAsync(settings, CancellationToken.None);
 

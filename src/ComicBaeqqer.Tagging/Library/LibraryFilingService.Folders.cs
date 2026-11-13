@@ -69,7 +69,7 @@ public sealed partial class LibraryFilingService
     /// <summary>The relative series folder path ('/' separated, "" = none) from the series folder template.</summary>
     private string SeriesFolderPath(GenericMetadata metadata, string template, TaggingContext context)
     {
-        var options = context.Settings.FileRename.ToRenamerOptions(string.IsNullOrWhiteSpace(template) ? "{series}" : template.Trim()) with { Move = true, MoveOnly = false };
+        var options = context.Settings.FileRename.ToRenamerOptions(string.IsNullOrWhiteSpace(template) ? "{series}" : template.Trim()) with { Move = true, MoveOnly = false, Platform = RenamePlatform.Universal };
         var name = renamer.DetermineName(metadata, "", "", options);
         return string.Join('/', name.RelativePath.Split(['/', '\\'], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries));
     }

@@ -105,7 +105,7 @@ public sealed class LibrarySettingsTests
         var store = dir.Store(policy: Policy());
         var settings = With(l =>
         {
-            l.DownloadFolders = [new() { Root = " Comics ", Path = "\\Downloads\\New/" }, new() { Root = "comics", Path = "downloads/new" }, new() { Root = "", Path = "x" }];
+            l.DownloadFolders = [new() { Root = " Comics ", Path = "\\Downloads\\New/" }, new() { Root = "comics", Path = OperatingSystem.IsWindows() ? "downloads/new" : "Downloads/New" }, new() { Root = "", Path = "x" }];
             l.Targets = [new() { Category = " Manga ", Root = "Comics", Path = "/Lib/Manga/" }];
         });
 

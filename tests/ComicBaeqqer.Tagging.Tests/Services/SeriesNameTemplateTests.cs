@@ -178,8 +178,9 @@ public sealed class SeriesNameTemplateTests
         Directory.CreateDirectory(sub);
         var inSub = Path.Combine(sub, "a.cbz");
         File.Copy(rig.Tagged("seed.cbz"), inSub);
-        var folderKey = rig.Harness.Policy.ToLocation(sub)!.ToString();
-        var options = Auto() with { SeriesNameTemplate = "", FolderSeriesNameTemplates = new Dictionary<string, string> { [folderKey.ToUpperInvariant()] = " (DE)" } };
+        var loc = rig.Harness.Policy.ToLocation(sub)!;
+        var folderKey = loc.RootName.ToUpperInvariant() + ":/" + (OperatingSystem.IsWindows() ? loc.RelativePath.ToUpperInvariant() : loc.RelativePath);
+        var options = Auto() with { SeriesNameTemplate = "", FolderSeriesNameTemplates = new Dictionary<string, string> { [folderKey] = " (DE)" } };
         await rig.Service.AutoTagFileAsync(inSub, rig.Context(), options, null, CancellationToken.None);
         Assert.Contains("<Series>Saga (DE)</Series>", rig.Harness.ReadEntry(inSub, "ComicInfo.xml"), StringComparison.Ordinal);
     }

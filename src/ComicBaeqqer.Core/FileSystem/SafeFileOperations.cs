@@ -237,13 +237,43 @@ public sealed class SafeFileOperations : ISafeFileOperations
             return;
         }
 
-        if (crossVolume)
+        // POSIX: File.Move(overwrite: false) only checks via stat() in user space and then rename()s, which silently
+        // replaces a file created in between (TOCTOU). Reserve the target atomically (O_CREAT | O_EXCL) first.
+        var reserved = false;
+        if (!overwrite && !OperatingSystem.IsWindows())
         {
-            CopyFileVerifyDelete(source, target, overwrite);
+            using (new FileStream(target, FileMode.CreateNew, FileAccess.Write, FileShare.None))
+            {
+            }
+
+            reserved = true;
         }
-        else
+
+        try
         {
-            File.Move(source, target, overwrite);
+            if (crossVolume)
+            {
+                CopyFileVerifyDelete(source, target, overwrite || reserved);
+            }
+            else
+            {
+                File.Move(source, target, overwrite || reserved);
+            }
+        }
+        catch when (reserved)
+        {
+            try
+            {
+                File.Delete(target);
+            }
+            catch (IOException)
+            {
+            }
+            catch (UnauthorizedAccessException)
+            {
+            }
+
+            throw;
         }
     }
 
