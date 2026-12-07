@@ -485,3 +485,36 @@ Für die Sicherung `docker compose stop` und den Ordner `./data` kopieren.
 | RAR/CB7/CBT „nicht unterstützt“ | 7-Zip fehlt oder `ComicBaeqqer:Tools:SevenZip:Path` stimmt nicht (`/usr/bin/7zz`, bei p7zip `/usr/bin/7z`). |
 | Windows-Dienst startet nicht (Fehler 1053) | Falscher Pfad oder fehlende ASP.NET Core Runtime 10; die Ereignisanzeige nennt den Grund. |
 | Die Update-Prüfung meldet „GitHub ist nicht erreichbar“ | Der Server darf `api.github.com` (HTTPS) nicht erreichen (Firewall/Proxy), oder das Anfragelimit von GitHub ist erschöpft; später erneut versuchen. |
+
+## Automatische Selbstrückschaltung nach fehlgeschlagenem Update (Gesundheitsprüfung)
+
+Beim Umschalten per In-App-Update oder Rollback schreibt ComicBäqqer `<DataDirectory>/update-state.json` mit `"confirmed": false` und `"failedAttempts": 0`. Sobald die neue Version erfolgreich gestartet ist, setzt sie `"confirmed": true`.
+
+Über ein kurzes `ExecStartPre`-Skript in der systemd-Unit (z. B. `ExecStartPre=/opt/comicbaeqqer/check-update-state.sh`) schaltet der Server nach **3 fehlgeschlagenen Starts** ohne Bestätigung automatisch `current` auf `previousVersion` zurück:
+
+```bash
+#!/usr/bin/env bash
+set -euo pipefail
+BASE="/opt/comicbaeqqer"
+STATE="$BASE/data/update-state.json"
+[ -f "$STATE" ] || exit 0
+
+CONFIRMED=$(jq -r '.confirmed // true' "$STATE")
+[ "$CONFIRMED" = "true" ] && exit 0
+
+ATTEMPTS=$(jq -r '.failedAttempts // 0' "$STATE")
+PREV=$(jq -r '.previousVersion // ""' "$STATE")
+ATTEMPTS=$((ATTEMPTS + 1))
+
+if [ "$ATTEMPTS" -ge 3 ] && [ -n "$PREV" ] && [ -d "$BASE/releases/v$PREV" ]; then
+  ln -sfn "releases/v$PREV" "$BASE/current.next"
+  mv -T "$BASE/current.next" "$BASE/current"
+  jq --argjson n "$ATTEMPTS" '.failedAttempts = $n | .confirmed = true | .rolledBack = true' "$STATE" > "$STATE.tmp"
+  mv "$STATE.tmp" "$STATE"
+else
+  jq --argjson n "$ATTEMPTS" '.failedAttempts = $n' "$STATE" > "$STATE.tmp"
+  mv "$STATE.tmp" "$STATE"
+fi
+```
+
+Damit startet der Dienst auch nach einem fehlerhaften Update nach maximal drei Startversuchen automatisch wieder mit der vorherigen funktionierenden Version.

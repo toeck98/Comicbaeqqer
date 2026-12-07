@@ -1,5 +1,6 @@
 using ComicBaeqqer.Core.Configuration;
 using ComicBaeqqer.Tagging.Settings;
+using ComicBaeqqer.Tagging.Updates;
 using ComicBaeqqer.Web.Components.Shell;
 using ComicBaeqqer.Web.Services;
 using ComicBaeqqer.Web.Services.Hosting;
@@ -25,6 +26,7 @@ public static class WebServiceCollectionExtensions
         services.AddSingleton<JobService>();
         services.AddSingleton<IJobService>(sp => sp.GetRequiredService<JobService>());
         services.AddHostedService(sp => sp.GetRequiredService<JobService>());
+        services.Replace(ServiceDescriptor.Singleton<IUpdateMaintenanceCoordinator, JobServiceMaintenanceCoordinator>());
         services.AddHostedService<MaintenanceService>();
         services.AddHostedService<ShortcutMapPublisher>();
 
@@ -43,6 +45,7 @@ public static class WebServiceCollectionExtensions
         services.TryAddScoped<IUiDialogService, UiDialogService>();
         services.TryAddScoped<IDialogLauncher, DialogLauncher>();
         services.TryAddScoped<IUserContext, UserContext>();
+        services.TryAddScoped<IAdminAccess, AdminAccess>();
         services.TryAddScoped<SetupHintService>(); // setup hint of the library configuration (plan 11 11.2)
 
         // workspace layout (plan 08): server-wide storage, per-circuit controller with debounced save
