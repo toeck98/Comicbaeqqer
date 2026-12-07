@@ -168,7 +168,7 @@ public sealed class FileBrowserServiceTests
     public async Task HiddenEntriesAreSkippedUnlessConfigured()
     {
         using var t = new TempRoot();
-        var hidden = t.Touch("secret.cbz");
+        var hidden = t.Touch(".secret.cbz");
         File.SetAttributes(hidden, FileAttributes.Hidden);
         t.Touch("visible.cbz");
 
@@ -176,9 +176,9 @@ public sealed class FileBrowserServiceTests
         Assert.Equal(["visible.cbz"], listing.Files.Select(f => f.Name));
 
         using var shown = new TempRoot(showHidden: true);
-        File.SetAttributes(shown.Touch("secret.cbz"), FileAttributes.Hidden);
+        File.SetAttributes(shown.Touch(".secret.cbz"), FileAttributes.Hidden);
         var all = await shown.Browser.ListAsync(shown.Root, false, Xunit.TestContext.Current.CancellationToken);
-        Assert.Equal(["secret.cbz"], all.Files.Select(f => f.Name));
+        Assert.Equal([".secret.cbz"], all.Files.Select(f => f.Name));
     }
 
     [Fact]

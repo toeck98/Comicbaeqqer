@@ -1,0 +1,152 @@
+name: Release
+
+on:
+  push:
+    tags: ["v*.*.*"]
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Version ohne v-Prefix, z. B. 0.2.0"
+        required: true
+        type: string
+
+permissions:
+  contents: write
+  packages: write
+
+env:
+  PROJECT: src/ComicBaeqqer.Web/ComicBaeqqer.Web.csproj
+
+jobs:
+  build-binaries:
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Determine version
+        id: version
+        env:
+          INPUT_VERSION: ${{ inputs.version }}
+        run: |
+          if [[ "$GITHUB_REF_TYPE" == "tag" ]]; then
+            VERSION="${GITHUB_REF_NAME#v}"
+          else
+            VERSION="${INPUT_VERSION#v}"
+          fi
+          if [[ ! "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+([-+][0-9A-Za-z.-]+)?$ ]]; then
+            echo "Invalid version: '$VERSION'" >&2
+            exit 1
+          fi
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          echo "VERSION=$VERSION" >> "$GITHUB_ENV"
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "10.0.x"
+
+      - name: Publish
+        run: |
+          for RID in linux-x64 win-x64; do
+            dotnet publish "$PROJECT" -c Release -r "$RID" --self-contained false -p:Version="$VERSION" -o "publish/$RID"
+          done
+
+      # The build target CreatePersonalAppSettings copies appsettings.example.json to appsettings.json. Only the example
+      # file may be shipped, so a server update never overwrites an existing appsettings.json.
+      - name: Remove personal appsettings.json
+        run: rm -f publish/linux-x64/appsettings.json publish/win-x64/appsettings.json
+
+      - name: Package
+        run: |
+          mkdir -p dist
+          tar -czf "dist/ComicBaeqqer-v$VERSION-linux-x64.tar.gz" -C publish/linux-x64 .
+          (cd publish/win-x64 && zip -qr "../../dist/ComicBaeqqer-v$VERSION-win-x64.zip" .)
+
+      - name: Checksums and manifest
+        run: |
+          cd dist
+          sha256sum "ComicBaeqqer-v$VERSION-linux-x64.tar.gz" "ComicBaeqqer-v$VERSION-win-x64.zip" > checksums.txt
+          LINUX_FILE="ComicBaeqqer-v$VERSION-linux-x64.tar.gz"
+          WIN_FILE="ComicBaeqqer-v$VERSION-win-x64.zip"
+          jq -n \
+            --arg version "$VERSION" \
+            --arg publishedAt "$(date -u +%Y-%m-%dT%H:%M:%SZ)" \
+            --arg f1 "$LINUX_FILE" --arg h1 "$(sha256sum "$LINUX_FILE" | cut -d' ' -f1)" \
+            --arg f2 "$WIN_FILE" --arg h2 "$(sha256sum "$WIN_FILE" | cut -d' ' -f1)" \
+            '{version: $version, publishedAt: $publishedAt,
+              settingsSchemaVersion: 1, minSettingsSchemaVersion: 1,
+              dbSchemaVersion: 1, minDbSchemaVersion: 1,
+              assets: [{fileName: $f1, sha256: $h1}, {fileName: $f2, sha256: $h2}]}' > release-manifest.json
+          cat release-manifest.json
+
+      - name: Extract release notes
+        id: notes
+        run: |
+          awk -v v="$VERSION" '
+            index($0, "## [" v "]") == 1 { found=1; next }
+            found && /^## \[/ { exit }
+            found { print }
+          ' CHANGELOG.md > release-notes.md
+          if grep -q '[^[:space:]]' release-notes.md; then
+            echo "found=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "found=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Publish GitHub release (CHANGELOG notes)
+        if: steps.notes.outputs.found == 'true'
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v${{ steps.version.outputs.version }}
+          name: ComicBäqqer v${{ steps.version.outputs.version }}
+          body_path: release-notes.md
+          files: |
+            dist/ComicBaeqqer-v${{ steps.version.outputs.version }}-linux-x64.tar.gz
+            dist/ComicBaeqqer-v${{ steps.version.outputs.version }}-win-x64.zip
+            dist/checksums.txt
+            dist/release-manifest.json
+
+      - name: Publish GitHub release (generated notes)
+        if: steps.notes.outputs.found != 'true'
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v${{ steps.version.outputs.version }}
+          name: ComicBäqqer v${{ steps.version.outputs.version }}
+          generate_release_notes: true
+          files: |
+            dist/ComicBaeqqer-v${{ steps.version.outputs.version }}-linux-x64.tar.gz
+            dist/ComicBaeqqer-v${{ steps.version.outputs.version }}-win-x64.zip
+            dist/checksums.txt
+            dist/release-manifest.json
+
+  publish-docker:
+    name: Publish Docker image (ghcr.io)
+    runs-on: ubuntu-latest
+    needs: build-binaries
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: docker/setup-buildx-action@v3
+
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Docker metadata
+        id: meta
+        uses: docker/metadata-action@v5
+        with:
+          images: ghcr.io/${{ github.repository_owner }}/comicbaeqqer
+          tags: |
+            type=raw,value=${{ needs.build-binaries.outputs.version }}
+            type=raw,value=latest
+
+      - uses: docker/build-push-action@v6
+        with:
+          context: .
+          push: true
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}

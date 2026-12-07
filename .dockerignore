@@ -1,0 +1,17 @@
+**/bin/
+**/obj/
+.git/
+.github/
+.vs/
+.vscode/
+.idea/
+tests/
+docs/
+data/
+*.md
+Dockerfile
+.dockerignore
+**/*.user
+**/*.suo
+src/ComicBaeqqer.Web/appsettings.json
+src/ComicBaeqqer.Web/appsettings.Development.json

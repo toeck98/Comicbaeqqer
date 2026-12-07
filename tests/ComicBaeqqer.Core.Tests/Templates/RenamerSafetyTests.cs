@@ -147,7 +147,7 @@ public sealed class RenamerSafetyTests
     {
         using var root = new TempRoot();
         var source = root.Touch("a/one.cbz");
-        root.Touch("a/ONE2.cbz");
+        root.Touch("a/one2.cbz");
         var t = Renamer(root).ResolveTarget(source, new RenameNameResult("one2.cbz", []), null, false);
         Assert.True(t.Conflict);
         Assert.False(t.CaseOnly);

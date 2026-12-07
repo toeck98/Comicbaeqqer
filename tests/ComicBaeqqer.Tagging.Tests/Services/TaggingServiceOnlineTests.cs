@@ -497,12 +497,13 @@ public sealed class TaggingServiceOnlineTests
         var inSub = Path.Combine(sub, "a.cbz");
         File.Copy(rig.Tagged("seed.cbz"), inSub);
         var atRoot = rig.Tagged("b.cbz");
-        var folderKey = rig.Harness.Policy.ToLocation(sub)!.ToString();
+        var loc = rig.Harness.Policy.ToLocation(sub)!;
+        var folderKey = loc.RootName.ToUpperInvariant() + ":/" + (OperatingSystem.IsWindows() ? loc.RelativePath.ToUpperInvariant() : loc.RelativePath);
         var options = new AutoTagOptions
         {
             Scope = IdentificationScope.FixedVolumes,
             VolumeIds = ["1"],
-            FolderVolumeIds = new Dictionary<string, IReadOnlyList<string>> { [folderKey.ToUpperInvariant()] = ["10", "11"] },
+            FolderVolumeIds = new Dictionary<string, IReadOnlyList<string>> { [folderKey] = ["10", "11"] },
         };
         await rig.Service.AutoTagFileAsync(inSub, rig.Context(), options, null, CancellationToken.None);
         var first = rig.LastIdentifierOptions();

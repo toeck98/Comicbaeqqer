@@ -1,0 +1,38 @@
+name: CI
+
+on:
+  push:
+    branches: ["**"]
+    tags-ignore: ["**"]
+  pull_request:
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  build-and-test:
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "10.0.x"
+
+      - name: Restore
+        run: dotnet restore ComicBaeqqer.slnx
+
+      - name: Build
+        run: dotnet build ComicBaeqqer.slnx --configuration Release --no-restore
+
+      # global.json uses the Microsoft.Testing.Platform runner, hence --solution.
+      - name: Test
+        run: dotnet test --solution ComicBaeqqer.slnx --configuration Release --no-build
