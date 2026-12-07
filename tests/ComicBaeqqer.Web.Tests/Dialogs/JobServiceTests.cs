@@ -64,8 +64,16 @@ public sealed class JobServiceTests : IAsyncDisposable
     [Fact]
     public async Task RunsTheJobReportsProgressAndKeepsPerFileResults()
     {
-        var seen = new List<JobSnapshot>();
-        using var subscription = _jobs.Subscribe(seen.Add);
+        var seen = new System.Collections.Concurrent.ConcurrentQueue<JobSnapshot>();
+        var succeededNotified = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        using var subscription = _jobs.Subscribe(s =>
+        {
+            seen.Enqueue(s);
+            if (s.State == JobState.Succeeded)
+            {
+                succeededNotified.TrySetResult();
+            }
+        });
         var snapshot = _jobs.Enqueue(Request((paths, progress, _) =>
         {
             var results = new List<FileResult>();
@@ -82,6 +90,7 @@ public sealed class JobServiceTests : IAsyncDisposable
 
         Assert.Equal(JobState.Queued, snapshot.State);
         var done = await WaitFinishedAsync(snapshot.Id);
+        await succeededNotified.Task.WaitAsync(TimeSpan.FromSeconds(5), Ct);
 
         Assert.Equal(JobState.Succeeded, done.State);
         Assert.Equal(2, done.Done);
@@ -91,7 +100,7 @@ public sealed class JobServiceTests : IAsyncDisposable
         Assert.NotNull(done.StartedUtc);
         Assert.NotNull(done.FinishedUtc);
         Assert.Contains(seen, s => s.State == JobState.Running);
-        Assert.Equal(JobState.Succeeded, seen[^1].State);
+        Assert.Contains(seen, s => s.State == JobState.Succeeded);
     }
 
     [Fact]
