@@ -215,6 +215,14 @@ Sei `S`/`D` die Schema-Version von Einstellungen/Datenbank **jetzt** (Datei und 
 | U8 | Ein-Klick-Update und Rollback in der Oberfläche; Docker-Erkennung (Aktionen aus, Hinweis auf Tag-Wechsel) |
 | U9 | Schema-Test: Zahlen im Release-Workflow = Zahlen im Code |
 
+**Umsetzungsstand (07.12.2026):** U1, U2, U3 und U9 sind umgesetzt (Einzelheiten und Abweichungen: `docs/PROGRESS.md`, M12). Festlegungen für die
+folgenden Schritte: Der `IUpdateService` enthält nur den Lese-/Prüfteil (`GetInstalled`, `GetReleasesAsync`, `CheckAsync`, zusätzlich
+`CheckNowAsync` und das Ereignis `Checked`); `PrepareAsync`, `InstallAsync`, `RollbackAsync` und `GetInstalledReleases` (U4–U8) kommen in ein
+eigenes Interface `IUpdateInstaller`, damit die Oberfläche keine Aktionen anbietet, die es noch nicht gibt. `dbSchemaVersion` ist die
+Release-Zahl `AppDatabaseSchema.CurrentVersion` (nicht die Komponentenversionen in `schema_versions`); wie U5/U6 die Zahl der *vorhandenen*
+Datenbank bestimmen (sie steht noch in keiner Tabelle), ist dort zu entscheiden. Die Serverkonfiguration `appsettings.Production.json`
+neben `releases/` wird von der Anwendung selbst geladen (`ConfigurationLayers.ServerConfigFile`).
+
 ## Offene Entscheidungen
 
 * Repository und Namensraum des Images stehen erst nach dem ersten Push fest (`<owner>`); bis dahin Platzhalter in der Doku.

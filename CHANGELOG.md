@@ -23,9 +23,16 @@ Das Format folgt [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), die V
 - GitHub-Actions-Workflows für CI (Build und Tests unter Linux und Windows) und Releases (Archive, Prüfsummen, `release-manifest.json`, Docker-Image)
 - Dockerfile, Dependabot-Konfiguration und Pull-Request-Vorlage
 - Plan 16 (Konzept): Server-Hosting sowie In-App-Versionsverwaltung mit Update und Rollback
+- Hosting-Anleitung `docs/HOSTING.md`: nativ unter Linux (systemd), unter Windows (Dienst) und in Docker, Reverse Proxy mit WebSockets für Nginx und Caddy, Updates und Rollback von Hand
+- Versionsanzeige und Update-Prüfung: Einstellungen → System zeigt installierte Version, Betriebsart, Schema-Versionen und die veröffentlichten GitHub-Versionen mit Changelog; „Jetzt nach Updates suchen“, „Diese Version überspringen“, optionale tägliche Prüfung (Schalter, standardmäßig aus) und der Hinweis „Neue Version vX.Y.Z“ in der Kopfzeile
+- Neue Einstellungen `General.UpdateRepository` (Standard `toeck98/Comicbaeqqer`) und `General.IncludePrereleases`
+- ComicBäqqer läuft als Windows-Dienst und liest bei einer Server-Installation `<Installation>/appsettings.Production.json` neben dem Ordner `releases`
+- Test, der die Schema-Versionen im Release-Workflow mit denen im Code vergleicht
 
 ### Geändert
 
+- Der Schalter „Beim Start nach einer neuen Version suchen“ steht jetzt unter Einstellungen → System statt unter „Allgemein“
+- Das Docker-Image trägt die Versionsnummer des Release-Tags (vorher immer 0.1.0)
 - Aus dem Papierkorb zurückgeholte Bilder kommen als Seite an der alten Position ins Archiv zurück (statt in einen Ordner „(Papierkorb)“); die Wiederherstellung einer ganzen Version baut die Seitenliste aus dem aktuellen Archiv neu
 - Fremde Archivkommentare werden auch in Stapelläufen nur nach Bestätigung überschrieben und lassen sich aus dem Änderungsprotokoll wiederherstellen
 - Die Spalte „Tags“ zeigt CR/CIX und CBL ohne neue Indizierung; Fehlertexte ungültiger Vorlagen sind auf Deutsch

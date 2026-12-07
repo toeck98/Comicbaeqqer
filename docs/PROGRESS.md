@@ -237,11 +237,20 @@ Die Paketzahl ist eine Schätzung und wird nach dem Pilot (P1) angepasst.
 
 Plan `docs/plans/16-server-hosting-und-updates.md` (entstanden am 13.11.2026 auf GitHub als „Plan 15“, am 07.12.2026 umnummeriert).
 Schon vorhanden aus PR #1/#14: CI unter Linux und Windows, Release-Workflow, Dockerfile, Dependabot, `CHANGELOG.md`, Korrekturen für
-15 Linux-Testfehler. Die Umsetzungsschritte sind noch nicht begonnen.
+15 Linux-Testfehler. Umsetzung in Paketen U1–U9 (Plan 16.4); Branch `agent/plan16-hosting-and-update-check`.
 
 | Paket | Inhalt | Status |
 |---|---|---|
-| U1–U9 | Hosting-Doku, Update-Dienst, Oberfläche, Wartungsmodus, Backup, Prüfregeln, Release-Store, Ein-Klick-Update, Schema-Test (Plan 16.4) | offen |
+| U1 | Hosting-Doku (`docs/HOSTING.md`: systemd, Windows-Dienst, Docker-Compose, Nginx/Caddy, Update/Rollback von Hand), README-Verweis | fertig (Branch, Commit siehe Git-Log). Dafür nötig und mit umgesetzt: Windows-Dienst-Unterstützung (`UseWindowsService`, Paket `Microsoft.Extensions.Hosting.WindowsServices`, Programmordner als Inhaltsordner im Dienst) und die Serverkonfiguration `<Installation>/appsettings.<Umgebung>.json` neben `releases/` (`ConfigurationLayers.ServerConfigFile/AddServerConfigFile`, wirkt auch im aufgelösten Arbeitsordner `releases/vX`); Dockerfile übernimmt die Version über `ARG VERSION` (vorher zeigte das Image immer 0.1.0) |
+| U2 | `IUpdateService` (Lesen/Prüfen): `ComicBaeqqer.Tagging/Updates` mit `InstalledVersionInfo`, `ReleaseInfo` (+ Manifest), `UpdateCheckResult`, `SemanticVersion`, GitHub-Abruf mit 6-Stunden-Puffer, Schonfrist von 5 Minuten nach Fehlern, `UpdateCheckService` (Start + alle 24 h), Einstellungen `General.UpdateRepository`/`IncludePrereleases` (alte `settings.json` laden tolerant), `AppSettings.CurrentSchemaVersion`, `AppDatabaseSchema.CurrentVersion` | fertig (Branch). Abweichungen: Installieren/Zurückgehen/`GetInstalledReleases` (U4–U8) kommen als eigenes Interface `IUpdateInstaller`, nicht im `IUpdateService`; zusätzlich `CheckNowAsync` (manuelle Prüfung ohne Schalter, umgeht den Puffer) und Ereignis `Checked`; `dbSchemaVersion` ist eine Release-Zahl für den ganzen Aufbau der Datenbank (`AppDatabaseSchema.CurrentVersion`, Standard 1), nicht die Komponentenversionen aus `schema_versions` |
+| U3 | Oberfläche: Einstellungen → Tab „System“ (Version, Betriebsart, Schema-Versionen, Schalter, „Jetzt nach Updates suchen“, Versionsliste mit Markdown-Changelog über Markdig + HtmlSanitizer ohne Bilder, „Diese Version überspringen“, Install-Hinweis für Docker/Nativ) und Kopfzeilenhinweis „Neue Version vX.Y.Z“ (`UpdateNotice`) | fertig (Branch). Der Schalter „Beim Start nach einer neuen Version suchen“ zog von „Allgemein“ nach „System“. Nicht im Browser geprüft (nur bUnit) |
+| U4–U8 | Wartungsmodus, Backup-Dienst, Prüfregeln, Release-Store, Ein-Klick-Update und Rollback | offen |
+| U9 | Schema-Test: `release.yml` (`settingsSchemaVersion`, `dbSchemaVersion`, `min…`) gegen `AppSettings.CurrentSchemaVersion` und `AppDatabaseSchema.CurrentVersion` (`ReleaseWorkflowSchemaTests`, Repository-Wurzel über `ComicBaeqqer.slnx`, läuft unter Linux und Windows) | fertig (Branch) |
+
+**Prüfstand U1/U2/U3/U9:** In der Sitzung, in der diese Pakete geschrieben wurden, war `dotnet` nicht freigegeben. Build (0 Warnungen) und
+Tests (`dotnet build ComicBaeqqer.slnx --configuration Release`, `dotnet test --solution ComicBaeqqer.slnx --configuration Release`) sind
+**noch nicht gelaufen**; zuerst ausführen und Fehler beheben, dann dieses Feld streichen. Neue Tests: `Updates/*` in
+`ComicBaeqqer.Tagging.Tests`, `Dialogs/UpdateUiTests.cs` und `Configuration/ServerLayoutTests.cs` in `ComicBaeqqer.Web.Tests`.
 
 **Stand 07.12.2026:** Lokaler Stand (Plan 15, R13) und GitHub-Stand (PR #1, #14) zusammengeführt (Merge fa4c44e, ohne Konflikte).
 Ob die CI auf dem zusammengeführten Stand grün ist, ist noch nicht geprüft (die Linux-Korrekturen beruhen auf Plan 14, die Tests aus
