@@ -9,9 +9,35 @@ Das Format folgt [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), die V
 
 ### Hinzugefügt
 
+- Aufträge in zwei Spuren (Vordergrund und Hintergrund): Speichern im Editor („Speichern“, „Speichern & nächste“) und im Prüfdialog läuft im Hintergrund weiter und wartet nicht hinter langen Läufen; Vordergrund-Anfragen haben Vorrang bei der Comic-Vine-Ratenbegrenzung (Plan 15)
+- Auftragsstatus „Benutzeraktion nötig“, wenn nur noch eine Auswahl offen ist, mit Knopf „Jetzt auswählen“; nach der Auswahl wechselt der Auftrag auf „Erfolgreich“
+- Auto-Tag: Schalter „Archive nach Erfolg aus Liste entfernen“; Folge-Schritte (Cover, Umbenennen, Bibliothek, Einsortieren) laufen nach manueller Auswahl unter derselben Auftrags-Id
+- Cover austauschen für mehrere Dateien als Auftrag mit einem Rückgängig je Lauf; Cover-Vergleich im Dialog „Ausgabe auswählen“
+- Bildbereinigung und Dubletten-Entfernung als Aufträge der Auftragsliste; Bildbereinigung als ganzer Auftrag rückgängig zu machen
+- Ordner anlegen, umbenennen (F2) und verschieben (auch zwischen Freigaben mit geprüfter Kopie), mit Rückgängig; Ordnerbaum und Liste folgen sofort
+- Format-Zusatz beim Ablegen in die Bibliothek: TPB, One-Shot und Annual werden erkannt, „(Digital)“ optional; Auswahl je Zeile in der Übersicht; Kopien von Begleitdateien werden erkannt und in den Papierkorb gelegt
+- Qualitäts-Dashboard mit Wochenverlauf, Reader-Prüfung für Komga/Kavita (7 Regeln, Treffer als Projekt anlegen), frei belegbare Tastaturkürzel (Einstellungs-Tab „Tastatur“)
+- „Index aufräumen“ für Einträge fehlender Dateien, Lücken-Report für Projekte, Tastaturkürzel Strg+S, Strg+Enter und Strg+K in der Massenbearbeitung
+- OpenTelemetry-Spans und -Metriken für Dubletten-Finder, Bildbereinigung, Bibliotheksablage, Einsortieren, Ordneroperationen und Rückgängig
+- Comic-Vine-Testserver für die Entwicklung (`tools/ComicBaeqqer.FakeComicVine`) mit Beispiel-Archiven, aktiv nur in der Umgebung `Development`
 - GitHub-Actions-Workflows für CI (Build und Tests unter Linux und Windows) und Releases (Archive, Prüfsummen, `release-manifest.json`, Docker-Image)
 - Dockerfile, Dependabot-Konfiguration und Pull-Request-Vorlage
-- Plan 15: Server-Hosting sowie In-App-Versionsverwaltung mit Update und Rollback
+- Plan 16 (Konzept): Server-Hosting sowie In-App-Versionsverwaltung mit Update und Rollback
+
+### Geändert
+
+- Aus dem Papierkorb zurückgeholte Bilder kommen als Seite an der alten Position ins Archiv zurück (statt in einen Ordner „(Papierkorb)“); die Wiederherstellung einer ganzen Version baut die Seitenliste aus dem aktuellen Archiv neu
+- Fremde Archivkommentare werden auch in Stapelläufen nur nach Bestätigung überschrieben und lassen sich aus dem Änderungsprotokoll wiederherstellen
+- Die Spalte „Tags“ zeigt CR/CIX und CBL ohne neue Indizierung; Fehlertexte ungültiger Vorlagen sind auf Deutsch
+- Einstellungen zu Cover-Optionen des Auto-Tags, Bildbereinigung und Cover-Vergleich werden dauerhaft in `settings.json` gespeichert
+- „Speichern“ in Werkzeugleiste und Menü öffnet in der Massenbearbeitung die Vorschau
+
+### Behoben
+
+- Meldungen von Ordneroperationen, Vordergrund-Aufträgen und Dialogen zeigten absolute Serverpfade
+- Rückgängig eines Cover- oder Bildbereinigungs-Laufs ließ die Seitenänderungen als nicht zurückgenommen stehen (ein zweites Rückgängig hätte die Cover erneut getauscht)
+- Ablage-Dialog: Status-Spalte auf schmalen Bildschirmen unlesbar, Übersicht des Einsortierens scrollte auf dem Telefon seitlich
+- 15 Testfehler unter Linux (atomares Verschieben ohne Überschreiben, Längenbudget für Dateinamen in UTF-8-Bytes, Pfadregeln für `:` und `\`, versteckte Dateien)
 
 ## [0.1.0] - 2026-10-18
 

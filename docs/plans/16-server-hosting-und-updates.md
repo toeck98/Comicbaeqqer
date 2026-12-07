@@ -1,4 +1,9 @@
-# Plan 15 – Server-Hosting und In-App-Versionsverwaltung (Update und Rollback)
+# Plan 16 – Server-Hosting und In-App-Versionsverwaltung (Update und Rollback)
+
+> **Nummer geändert (07.12.2026):** Dieser Plan entstand am 13.11.2026 auf GitHub als „Plan 15“, parallel zum lokal umgesetzten
+> Plan 15 (`15-auftraege-ordner-formatzusatz-restpunkte.md`). Nach dem Zusammenführen beider Stände heißt er Plan 16; die Abschnitte
+> 15.1–15.4 sind jetzt 16.1–16.4. Inhaltlich unverändert. Hinweis für die Umsetzung: Seit Plan 15 (J2) hat `IJobService` zwei Spuren
+> (Vordergrund und Hintergrund); der Wartungsmodus (U4) muss beide anhalten.
 
 ## Ausgangslage (Stand 13.11.2026)
 
@@ -17,7 +22,7 @@
   mit Prüfsumme, ein Rollback und ein Schutz davor, dass eine neue Version Einstellungen oder Datenbank so verändert, dass die alte
   Version sie nicht mehr lesen kann.
 
-## 15.1 Hosting-Modell
+## 16.1 Hosting-Modell
 
 Zwei gleichwertige Betriebsarten; beide trennen strikt **Programm** (austauschbar) von **Daten und Konfiguration** (bleiben).
 
@@ -56,12 +61,12 @@ Zwei gleichwertige Betriebsarten; beide trennen strikt **Programm** (austauschba
 * Port 8080 (`ASPNETCORE_URLS=http://+:8080`), TLS und Anmeldung über den Reverse Proxy.
 * **Update = Image-Tag wechseln** (`docker compose pull && docker compose up -d`) oder automatisch mit Watchtower auf `latest`.
   Rollback = alten Tag wieder eintragen. Für feste Reproduzierbarkeit wird in der Doku der Versions-Tag empfohlen, nicht `latest`.
-* **Die In-App-Aktionen „Update“ und „Rollback“ (15.2) sind im Container deaktiviert** (Erkennung: `DOTNET_RUNNING_IN_CONTAINER=true`
+* **Die In-App-Aktionen „Update“ und „Rollback“ (16.2) sind im Container deaktiviert** (Erkennung: `DOTNET_RUNNING_IN_CONTAINER=true`
   bzw. kein beschreibbares `releases/`-Layout). Die Update-**Prüfung** und die Anzeige des Changelogs funktionieren weiterhin und
-  nennen den Befehl zum Tag-Wechsel. Der Schutz aus 15.3 (Schema-Prüfung, Backup) gilt auch hier: Beim Start prüft die Anwendung die
+  nennen den Befehl zum Tag-Wechsel. Der Schutz aus 16.3 (Schema-Prüfung, Backup) gilt auch hier: Beim Start prüft die Anwendung die
   Schema-Versionen, und ein Pre-Update-Backup kann in der Oberfläche manuell angelegt werden.
 
-## 15.2 In-App-Versionsverwaltung
+## 16.2 In-App-Versionsverwaltung
 
 ### Dienst
 
@@ -71,7 +76,7 @@ public interface IUpdateService
     InstalledVersionInfo GetInstalled();                       // Version, Build-Datum, Schema-Versionen, Hosting-Art
     Task<IReadOnlyList<ReleaseInfo>> GetReleasesAsync(bool forceRefresh, CancellationToken ct);
     Task<UpdateCheckResult> CheckAsync(CancellationToken ct);  // neueste Version > installiert? (beachtet DontNotify…)
-    Task<UpdatePlan> PrepareAsync(string version, CancellationToken ct);   // Prüfungen aus 15.3, ohne etwas zu ändern
+    Task<UpdatePlan> PrepareAsync(string version, CancellationToken ct);   // Prüfungen aus 16.3, ohne etwas zu ändern
     Task<UpdateResult> InstallAsync(string version, IProgress<UpdateProgress> progress, CancellationToken ct);
     Task<UpdateResult> RollbackAsync(string version, IProgress<UpdateProgress> progress, CancellationToken ct);
     IReadOnlyList<InstalledRelease> GetInstalledReleases();    // Inhalt von releases/ mit Schema-Versionen aus deren Manifest
@@ -96,7 +101,7 @@ public interface IUpdateService
     Datenbank.
   * **Verfügbare Versionen** als Liste (Version, Datum, Vorabversion-Kennzeichen), je Eintrag das **Changelog** (Release-Text,
     Markdown, über das vorhandene Markdig/HtmlSanitizer-Rendering) und ein Hinweis, wenn die Version ein Schema-Upgrade enthält
-    (15.3).
+    (16.3).
   * Knöpfe „Jetzt nach Updates suchen“, „Aktualisieren auf vX.Y.Z“, „Diese Version überspringen“ (setzt
     `Ui.DontNotifyAboutThisVersion`).
   * **Installierte Versionen** (Inhalt von `releases/`) mit „Auf diese Version zurückgehen“ (Rollback) und „Löschen“.
@@ -107,9 +112,9 @@ public interface IUpdateService
 
 ### Ablauf „Ein-Klick-Update“
 
-1. `PrepareAsync`: Release laden, `release-manifest.json` lesen, Prüfregeln aus 15.3 auswerten; Ergebnis wird im Dialog gezeigt
+1. `PrepareAsync`: Release laden, `release-manifest.json` lesen, Prüfregeln aus 16.3 auswerten; Ergebnis wird im Dialog gezeigt
    (Zusammenfassung, Changelog, Warnungen, „Es wird ein Backup angelegt“).
-2. Bestätigung. Hintergrundaufträge pausieren (15.3), Backup anlegen.
+2. Bestätigung. Hintergrundaufträge pausieren (16.3), Backup anlegen.
 3. Passendes Asset (`linux-x64.tar.gz` bzw. `win-x64.zip`, nach `RuntimeInformation`) in einen Temp-Ordner im `releases/`-Verzeichnis
    laden und die **SHA-256-Summe gegen den Eintrag in `release-manifest.json`** prüfen (`checksums.txt` dient nur als zweite
    Quelle für die Anzeige). Bei Abweichung: Abbruch, Temp-Ordner löschen, nichts verändert.
@@ -122,7 +127,7 @@ public interface IUpdateService
    Dienst) `current` auf die vorherige Version zurück. So bleibt auch ein kaputtes Update ohne Handarbeit reparierbar.
 7. Rollback läuft über denselben Weg mit `InstallAsync`-ähnlichem Ablauf, nur ohne Download (Version liegt unter `releases/`).
 
-## 15.3 Zweistufiger Breaking-Change-Schutz und Snapshot-Backups
+## 16.3 Zweistufiger Breaking-Change-Schutz und Snapshot-Backups
 
 Eine neue Version kann zwei Dinge ändern, die die alte Version nicht mehr versteht. Beide haben eine eigene Schema-Nummer:
 
@@ -196,7 +201,7 @@ Sei `S`/`D` die Schema-Version von Einstellungen/Datenbank **jetzt** (Datei und 
 * Windows: Junction-Wechsel braucht keine Adminrechte, das Dienstkonto braucht Schreibrecht auf den Installationsordner. Die laufende
   DLL liegt in `releases/<alt>` und ist gesperrt, deshalb wird nie dort hineinentpackt, sondern in ein neues Verzeichnis.
 
-## 15.4 Umsetzungsschritte
+## 16.4 Umsetzungsschritte
 
 | Schritt | Inhalt |
 | --- | --- |

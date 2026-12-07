@@ -81,3 +81,11 @@ Die Einzelheiten je Paket stehen in `docs/PROGRESS.md`. Sortiert nach Wichtigkei
 * Kleinigkeiten aus dem Browsertest: Der Titel eines Cover-Laufs nennt nur die erste Datei („Cover austauschen: Lone Lantern …“) und die weiteren Aufträge des Laufs haben keinen eigenen Rückgängig-Knopf (gewollt, Rückgängig am ersten Auftrag nimmt alle zurück); die Meldung „8 Cover/Seite(n) wiederhergestellt“ zählt Papierkorb-Dateien, nicht Archive (4); im Cover-Dialog steht der Hinweis „Kein Online-Cover gefunden“ mit englischem Systemtext.
 * Die Konvertierungs-Rückfrage eines Prüfdialog-Schreibvorgangs hält die Vordergrundspur bis zur Antwort an.
 * Systemmeldungen (`ex.Message`) in älteren Dialogen (Vorschau, Suche, Verlauf) werden noch nicht durch `MessageText.HideAbsolutePaths` geführt; nur die Plan-15-Stellen sind es.
+
+## Neu seit dem Zusammenführen mit GitHub (Stand 07.12.2026)
+
+* **CI prüfen:** Der erste CI-Lauf auf dem zusammengeführten `main` steht aus. Die Linux-Korrekturen aus PR #14 beruhen auf Plan 14;
+  die Tests aus Plan 15 liefen noch nie unter Linux.
+* **Plan 16** (Server-Hosting, Update und Rollback) ist nur ein Konzept; Schritte U1–U9 offen.
+* Offene Dependabot-Branches auf GitHub (u. a. Docker-Images `dotnet/sdk` und `dotnet/aspnet` 11.0, neue Action-Versionen) prüfen;
+  ein Wechsel auf .NET 11 wäre ein eigener Schritt.
