@@ -14,6 +14,7 @@
     <PackageReference Include="Serilog.Sinks.File" />
     <PackageReference Include="Serilog.Sinks.Console" />
     <PackageReference Include="Microsoft.AspNetCore.Authentication.Negotiate" />
+    <PackageReference Include="Microsoft.Extensions.Hosting.WindowsServices" />
     <PackageReference Include="Markdig" />
     <PackageReference Include="HtmlSanitizer" />
     <PackageReference Include="OpenTelemetry.Extensions.Hosting" />

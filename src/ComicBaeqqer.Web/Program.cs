@@ -12,13 +12,25 @@ using ComicBaeqqer.Web.Endpoints;
 using ComicBaeqqer.Web.Logging;
 using ComicBaeqqer.Web.Telemetry;
 using Microsoft.AspNetCore.Authentication.Negotiate;
+using Microsoft.Extensions.Hosting.WindowsServices;
 using MudBlazor.Services;
 using Serilog;
 
 // Content root = working directory if it holds the configuration, otherwise the folder of the executable (see ConfigurationLayers).
+// As a Windows service (docs/HOSTING.md) the service control manager starts the program in C:\Windows\System32: the program folder is the content root then.
+var runsAsWindowsService = WindowsServiceHelpers.IsWindowsService();
+if (runsAsWindowsService)
+{
+    Directory.SetCurrentDirectory(AppContext.BaseDirectory);
+}
+
 var workingDirectory = Directory.GetCurrentDirectory();
-var contentRoot = ConfigurationLayers.ResolveContentRoot(workingDirectory, AppContext.BaseDirectory);
+var contentRoot = runsAsWindowsService ? AppContext.BaseDirectory : ConfigurationLayers.ResolveContentRoot(workingDirectory, AppContext.BaseDirectory);
 var builder = WebApplication.CreateBuilder(new WebApplicationOptions { Args = args, ContentRootPath = contentRoot });
+builder.Host.UseWindowsService(options => options.ServiceName = "ComicBaeqqer"); // no effect when the program is not started by the service control manager
+
+// Server installation (docs/HOSTING.md): <base>/appsettings.Production.json next to <base>/releases survives every update of <base>/current.
+var serverConfigFile = ConfigurationLayers.AddServerConfigFile(builder.Configuration, builder.Environment.ContentRootPath, builder.Environment.EnvironmentName);
 
 // appsettings.json is the user's own git-ignored file (template: appsettings.example.json); the report tells what was found.
 var configurationReport = ConfigurationLayers.Describe(builder.Environment.ContentRootPath, workingDirectory, builder.Environment.EnvironmentName);
@@ -123,6 +135,11 @@ app.MapStaticAssets();
 app.MapComicBaeqqerEndpoints();
 app.MapRazorComponents<App>()
     .AddInteractiveServerRenderMode();
+
+if (serverConfigFile is not null)
+{
+    app.Logger.LogInformation("Server installation detected: configuration file {File} is part of the configuration", serverConfigFile);
+}
 
 foreach (var file in configurationReport.Files)
 {

@@ -1,3 +1,5 @@
+using Microsoft.Extensions.Configuration.Json;
+
 namespace ComicBaeqqer.Web.Configuration;
 
 /// <summary>One configuration file that belongs to the configuration.</summary>
@@ -60,11 +62,68 @@ public static class ConfigurationLayers
     private static bool HasConfiguration(string directory) =>
         !string.IsNullOrWhiteSpace(directory) && File.Exists(Path.Combine(directory, SettingsFileName));
 
+    /// <summary>Name of the folder with the installed program versions of a server installation (<c>releases/v0.2.0</c>, plan 16 16.1).</summary>
+    public const string ReleasesFolderName = "releases";
+
+    /// <summary>
+    /// The server configuration file of an installation in the layout of docs/HOSTING.md: when the program runs from <c>&lt;base&gt;/current</c> (any folder next to
+    /// <c>&lt;base&gt;/releases</c>) or from <c>&lt;base&gt;/releases/vX.Y.Z</c> (what the working directory is after the operating system resolved the
+    /// <c>current</c> link), the file <c>&lt;base&gt;/appsettings.{Environment}.json</c> belongs to the installation and survives every update, because it
+    /// does not live inside a release folder. Null when the program does not run in that layout (development, plain published folder, Docker).
+    /// </summary>
+    public static string? ServerConfigFile(string contentRoot, string environmentName)
+    {
+        if (string.IsNullOrWhiteSpace(contentRoot))
+        {
+            return null;
+        }
+
+        var parent = Path.GetDirectoryName(Path.GetFullPath(contentRoot).TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar));
+        if (parent is null)
+        {
+            return null;
+        }
+
+        var installation = string.Equals(Path.GetFileName(parent), ReleasesFolderName, StringComparison.OrdinalIgnoreCase)
+            ? Path.GetDirectoryName(parent)
+            : Directory.Exists(Path.Combine(parent, ReleasesFolderName)) ? parent : null;
+        return installation is null ? null : Path.Combine(installation, $"appsettings.{environmentName}.json");
+    }
+
+    /// <summary>
+    /// Adds <see cref="ServerConfigFile"/> (when there is one) to the configuration: above the files of the program folder, below environment variables and
+    /// the command line, so that <c>ComicBaeqqer__...</c> variables still win. Returns the path that was added, otherwise null.
+    /// </summary>
+    public static string? AddServerConfigFile(IConfigurationBuilder configuration, string contentRoot, string environmentName)
+    {
+        ArgumentNullException.ThrowIfNull(configuration);
+        if (ServerConfigFile(contentRoot, environmentName) is not { } file)
+        {
+            return null;
+        }
+
+        var source = new JsonConfigurationSource { Path = file, Optional = true, ReloadOnChange = false };
+        source.ResolveFileProvider();
+        var sources = configuration.Sources;
+        var lastJson = -1;
+        for (var i = 0; i < sources.Count; i++)
+        {
+            if (sources[i] is JsonConfigurationSource)
+            {
+                lastJson = i;
+            }
+        }
+
+        sources.Insert(lastJson + 1, source);
+        return file;
+    }
+
     /// <summary>Describes the configuration files for the log and the user interface.</summary>
     public static ConfigurationReport Describe(string contentRoot, string workingDirectory, string environmentName)
     {
         var main = Path.GetFullPath(Path.Combine(contentRoot, SettingsFileName));
         var env = Path.GetFullPath(Path.Combine(contentRoot, $"appsettings.{environmentName}.json"));
+        var server = ServerConfigFile(contentRoot, environmentName);
         return new ConfigurationReport
         {
             ContentRoot = contentRoot,
@@ -77,8 +136,9 @@ public static class ConfigurationLayers
             [
                 new ConfigFileInfo(main, "Einstellungen", File.Exists(main)),
                 new ConfigFileInfo(env, $"Umgebung {environmentName}", File.Exists(env)),
+                .. server is null ? Array.Empty<ConfigFileInfo>() : new[] { new ConfigFileInfo(server, $"Server {environmentName}", File.Exists(server)) },
             ],
-            SuggestedFile = main,
+            SuggestedFile = server ?? main,
         };
     }
 }
