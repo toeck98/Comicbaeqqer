@@ -15,6 +15,8 @@ public sealed class FolderOperationService : IFolderOperationService
     private const int SharingViolation = 32;
     private const int LockViolation = 33;
 
+    private static readonly char[] InvalidNameChars = [.. Path.GetInvalidFileNameChars().Concat("<>:\"/\\|?*")];
+
     private static readonly HashSet<string> ReservedNames = new(StringComparer.OrdinalIgnoreCase)
     {
         "CON", "PRN", "AUX", "NUL",
@@ -60,7 +62,7 @@ public sealed class FolderOperationService : IFolderOperationService
             return "invalid-name";
         }
 
-        if (text.IndexOfAny(Path.GetInvalidFileNameChars()) >= 0 || text.Contains('/') || text.Contains('\\') || text.Contains(':'))
+        if (text.IndexOfAny(InvalidNameChars) >= 0)
         {
             return "invalid-name";
         }

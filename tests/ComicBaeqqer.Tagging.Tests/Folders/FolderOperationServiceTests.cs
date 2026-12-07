@@ -249,6 +249,8 @@ public sealed class FolderOperationServiceTests
     [InlineData("a\\b")]
     [InlineData("a:b")]
     [InlineData("a?b")]
+    [InlineData("a*b")]
+    [InlineData("a|b")]
     public async Task Rename_InvalidNamesAreRefused(string name)
     {
         using var rig = new FolderRig();
