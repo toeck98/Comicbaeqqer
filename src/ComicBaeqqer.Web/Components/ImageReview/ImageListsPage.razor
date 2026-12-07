@@ -156,9 +156,16 @@
         using var buffer = new MemoryStream();
         await Lists.ExportAsync(buffer, CancellationToken.None);
         buffer.Position = 0;
-        _module ??= await JS.InvokeAsync<IJSObjectReference>("import", "./Components/Projects/ProjectPage.razor.js");
-        using var reference = new DotNetStreamReference(buffer);
-        await _module.InvokeVoidAsync("downloadFile", "bildlisten-" + DateTime.Now.ToString("yyyyMMdd", System.Globalization.CultureInfo.InvariantCulture) + ".json", reference);
+        try
+        {
+            _module ??= await JS.InvokeAsync<IJSObjectReference>("import", "./Components/Projects/ProjectPage.razor.js");
+            using var reference = new DotNetStreamReference(buffer);
+            await _module.InvokeVoidAsync("downloadFile", "bildlisten-" + DateTime.Now.ToString("yyyyMMdd", System.Globalization.CultureInfo.InvariantCulture) + ".json", reference);
+        }
+        catch (JSDisconnectedException)
+        {
+            // circuit disconnected
+        }
     });
 
     private Task ImportAsync(InputFileChangeEventArgs args) => Guarded(async () =>

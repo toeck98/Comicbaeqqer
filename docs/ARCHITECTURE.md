@@ -15,7 +15,7 @@ ownership and the rules for parallel implementation are in `docs/IMPLEMENTATION-
 
 | Topic | Decision |
 |---|---|
-| Runtime | .NET 10 (`net10.0`), C# latest, `Nullable` enabled, `TreatWarningsAsErrors` for src projects, invariant culture for all parsing/formatting of data |
+| Runtime | .NET 11 (`net11.0`), C# latest, `Nullable` enabled, `TreatWarningsAsErrors` for src projects, invariant culture for all parsing/formatting of data |
 | Solution | `ComicBaeqqer.slnx` at repo root; ASCII namespace `ComicBaeqqer.*` |
 | Web | Blazor Web App, **Interactive Server** render mode only (no WASM). UI library **MudBlazor** (MIT). UI language **German** (labels/messages); code, logs and docs in English |
 | Archives | ZIP/CBZ read+write in-process via `System.IO.Compression` (own atomic rewrite). RAR/CBR, 7z/CB7, TAR/CBT via the **7-Zip console tool** configured by the admin (`ComicBaeqqer:Tools:SevenZip:Path`): 7z/CB7 and TAR/CBT read+write, RAR/CBR read-only (7-Zip cannot create RAR) -> writing to CBR = confirmed conversion to CBZ (default) or CB7. **No SharpCompress.** Details: `docs/plans/01-7zip-integration.md`. Folders as archives read+write |

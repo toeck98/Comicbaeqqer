@@ -47,7 +47,6 @@
         if (Settings is { } settings)
         {
             await UiStatePersistence.SaveAsync(settings, s => s.FileRename.RenameAfterTagging = value, Logger);
-            StateHasChanged();
         }
     }
 
@@ -56,7 +55,6 @@
         if (Settings is { } settings)
         {
             await UiStatePersistence.SaveAsync(settings, s => s.FileRename.RenameAfterTaggingTemplate = value?.Trim() ?? "", Logger);
-            StateHasChanged();
         }
     }
 

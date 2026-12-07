@@ -219,7 +219,14 @@
     {
         if (_module is not null)
         {
-            await _module.InvokeAsync<bool>("jumpToField", testId, tab);
+            try
+            {
+                await _module.InvokeAsync<bool>("jumpToField", testId, tab);
+            }
+            catch (Exception ex) when (ex is JSException or JSDisconnectedException or TaskCanceledException)
+            {
+                // circuit disconnected or DOM unavailable
+            }
         }
     }
 

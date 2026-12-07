@@ -75,7 +75,7 @@
                 </details>
             </div>
             <div class="cb-list-body" @ref="_body">
-                <Virtualize @ref="_virtualize" TItem="ListRow" ItemsProvider="ProvideRows" ItemSize="32" OverscanCount="10">
+                <Virtualize @ref="_virtualize" TItem="ListRow" ItemsProvider="ProvideRows" ItemComparer="RowKeyComparer" ItemSize="32" OverscanCount="10">
                     <ItemContent Context="row">
                         @RowView(row)
                     </ItemContent>
@@ -100,6 +100,10 @@
 </div>
 
 @code {
+    private static readonly IEqualityComparer<ListRow> RowKeyComparer = EqualityComparer<ListRow>.Create(
+        (a, b) => string.Equals(a?.Key, b?.Key, StringComparison.Ordinal),
+        r => StringComparer.Ordinal.GetHashCode(r.Key));
+
     private RenderFragment RowView(ListRow row) => @<div class="cb-row @(IsSelected(row) ? "selected" : "") @(IsFocus(row) ? "focus" : "")" role="row" data-key="@row.Key" data-cb-ctx="@CtxOf(row)" aria-selected="@(IsSelected(row) ? "true" : "false")"
          style="grid-template-columns:@GridTemplate; height:32px" draggable="@(row.IsFolder ? "false" : "true")" tabindex="@(row.IsFolder ? 0 : null)" @onkeydown="e => OnRowKeyAsync(row, e)"
          @onclick="e => OnRowClickAsync(row, e)" @ondragstart="() => OnDragStartAsync(row)">

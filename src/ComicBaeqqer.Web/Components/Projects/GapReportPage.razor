@@ -391,9 +391,16 @@
             using var buffer = new MemoryStream();
             await Gaps.ExportCsvAsync(_report, buffer, CancellationToken.None);
             buffer.Position = 0;
-            _module ??= await JS.InvokeAsync<IJSObjectReference>("import", "./Components/Projects/ProjectPage.razor.js");
-            using var reference = new DotNetStreamReference(buffer);
-            await _module.InvokeVoidAsync("downloadFile", "luecken-" + DateTime.Now.ToString("yyyyMMdd", System.Globalization.CultureInfo.InvariantCulture) + ".csv", reference);
+            try
+            {
+                _module ??= await JS.InvokeAsync<IJSObjectReference>("import", "./Components/Projects/ProjectPage.razor.js");
+                using var reference = new DotNetStreamReference(buffer);
+                await _module.InvokeVoidAsync("downloadFile", "luecken-" + DateTime.Now.ToString("yyyyMMdd", System.Globalization.CultureInfo.InvariantCulture) + ".csv", reference);
+            }
+            catch (JSDisconnectedException)
+            {
+                // circuit disconnected
+            }
         });
     }
 
