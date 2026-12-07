@@ -49,7 +49,10 @@ public sealed class AdminAccess : IAdminAccess
             return false;
         }
 
+        // AdminAccess queries authentication state on demand and never caches it across calls.
+#pragma warning disable BL0013
         var state = await _auth.GetAuthenticationStateAsync().ConfigureAwait(false);
+#pragma warning restore BL0013
         var user = state.User;
         if (user.Identity?.IsAuthenticated != true)
         {

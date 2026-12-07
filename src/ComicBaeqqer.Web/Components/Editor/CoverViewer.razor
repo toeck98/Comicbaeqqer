@@ -90,10 +90,6 @@
         {
             SetHeight(height);
         }
-        else
-        {
-            StateHasChanged(); // invalid text: show the stored value again
-        }
     }
 
     private void OnFit(ChangeEventArgs e) => Controller.SetPreviewFit(e.Value is true);

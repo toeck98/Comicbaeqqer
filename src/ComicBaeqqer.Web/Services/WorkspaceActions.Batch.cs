@@ -299,8 +299,15 @@ public sealed partial class WorkspaceActions
             return;
         }
 
-        await js.InvokeVoidAsync("navigator.clipboard.writeText", text).ConfigureAwait(false);
-        Ui.Notify("Pfad in die Zwischenablage kopiert.", NotificationLevel.Success);
+        try
+        {
+            await js.InvokeVoidAsync("navigator.clipboard.writeText", text).ConfigureAwait(false);
+            Ui.Notify("Pfad in die Zwischenablage kopiert.", NotificationLevel.Success);
+        }
+        catch (Exception ex) when (ex is JSException or JSDisconnectedException or TaskCanceledException)
+        {
+            Ui.Notify(text, NotificationLevel.Info);
+        }
     });
 
     // Never lets an exception escape (circuit resilience): reports it as an error dialog instead.

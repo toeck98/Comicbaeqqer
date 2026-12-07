@@ -304,8 +304,15 @@ public sealed class FolderMenuActions
         var text = folder.ToString();
         if (_services.GetService<IJSRuntime>() is { } js)
         {
-            await js.InvokeVoidAsync("navigator.clipboard.writeText", text);
-            Ui?.Notify("Pfad in die Zwischenablage kopiert.", NotificationLevel.Success);
+            try
+            {
+                await js.InvokeVoidAsync("navigator.clipboard.writeText", text);
+                Ui?.Notify("Pfad in die Zwischenablage kopiert.", NotificationLevel.Success);
+            }
+            catch (Exception ex) when (ex is JSException or JSDisconnectedException or TaskCanceledException)
+            {
+                Ui?.Notify(text, NotificationLevel.Info);
+            }
         }
         else
         {
