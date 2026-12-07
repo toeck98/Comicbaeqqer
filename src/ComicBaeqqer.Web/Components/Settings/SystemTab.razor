@@ -1,0 +1,248 @@
+@inherits SettingsTabBase
+@using ComicBaeqqer.Tagging.Updates
+@* Settings tab "System" (plan 16 16.2, step U3): installed version, hosting kind, schema versions, the update check switches, "Jetzt nach Updates
+   suchen", the list of available versions with their changelog (Markdown, sanitised) and "Diese Version überspringen".
+   Nothing is queried on the network when the tab opens unless "General.CheckForNewVersion" is saved as on; the manual button always asks.
+   The actions "Aktualisieren" and "Zurückgehen" (steps U7/U8) do not exist yet: the tab says how to install a version instead.
+   Tolerates a host without IUpdateService (shows a note).
+   CONTRACT: parameters Settings (editable clone, bind directly) and Validation (errors keyed by property path). *@
+@inject ISettingsStore Store
+@inject IUiDialogService Ui
+@inject ILogger<SystemTab> Logger
+@inject IServiceProvider Services
+
+<div data-testid="system-tab">
+    <MudText Typo="Typo.subtitle2" Class="mb-1">Version und Updates</MudText>
+    @if (_updates is null || _installed is null)
+    {
+        <MudAlert Severity="Severity.Info" Dense="true" data-testid="updates-unavailable">Die Versionsverwaltung ist in dieser Installation nicht verfügbar.</MudAlert>
+    }
+    else
+    {
+        <table class="sys-table" data-testid="installed-info">
+            <tr><td>Installierte Version</td><td data-testid="installed-version">@UpdateText.V(_installed.Version)</td></tr>
+            @if (_installed.BuildDate is not null)
+            {
+                <tr><td>Erstellt am</td><td data-testid="installed-build">@UpdateText.Date(_installed.BuildDate)</td></tr>
+            }
+            <tr><td>Betriebsart</td><td data-testid="installed-hosting">@UpdateText.Hosting(_installed.Hosting)</td></tr>
+            <tr><td>Schema der Einstellungen</td><td data-testid="installed-settings-schema">@_installed.SettingsSchemaVersion</td></tr>
+            <tr><td>Schema der Datenbank</td><td data-testid="installed-db-schema">@_installed.DatabaseSchemaVersion</td></tr>
+        </table>
+
+        <MudDivider Class="my-3" />
+        <MudText Typo="Typo.subtitle2" Class="mb-1">Update-Prüfung</MudText>
+        <label class="d-block mb-1"><input type="checkbox" checked="@Settings.General.CheckForNewVersion" @onchange="e => Settings.General.CheckForNewVersion = (bool)e.Value!" data-testid="check-version" /> Beim Start und danach täglich nach einer neuen Version suchen</label>
+        <MudText Typo="Typo.caption" Class="d-block mb-2">Ausgeschaltet fragt ComicBäqqer nie von allein im Netz nach; „Jetzt nach Updates suchen“ geht immer.</MudText>
+        <label class="d-block mb-2"><input type="checkbox" checked="@Settings.General.IncludePrereleases" @onchange="e => Settings.General.IncludePrereleases = (bool)e.Value!" data-testid="include-prereleases" /> Auch Vorabversionen anzeigen</label>
+        <SettingsField Label="GitHub-Repository der Versionen" Help="Form „Eigentümer/Name“. Von dort werden die veröffentlichten Versionen gelesen." Error="@Err("General.UpdateRepository")" TestId="update-repository">
+            <input type="text" value="@Settings.General.UpdateRepository" @onchange="e => Settings.General.UpdateRepository = e.Value?.ToString() ?? string.Empty" data-testid="update-repository-input" />
+        </SettingsField>
+        <MudText Typo="Typo.caption" Class="d-block mb-2">Änderungen an diesen Einstellungen gelten für die Prüfung erst nach „Speichern“.</MudText>
+
+        <MudButton Variant="Variant.Outlined" Size="Size.Small" Disabled="_busy" OnClick="CheckNowAsync" data-testid="check-now">Jetzt nach Updates suchen</MudButton>
+        @if (_busy)
+        {
+            <MudText Typo="Typo.caption" Class="d-block mt-1" data-testid="check-busy">Es wird nach Updates gesucht …</MudText>
+        }
+
+        @if (_error is not null)
+        {
+            <MudAlert Severity="Severity.Warning" Dense="true" Class="mt-2" data-testid="check-error">@_error</MudAlert>
+        }
+
+        @if (_checkedAt is not null)
+        {
+            <MudText Typo="Typo.caption" Class="d-block mt-1" data-testid="checked-at">Stand der Versionsliste: @UpdateText.Timestamp(_checkedAt)</MudText>
+        }
+        else if (!_checked)
+        {
+            <MudText Typo="Typo.caption" Class="d-block mt-1" data-testid="not-checked">Es wurde noch nicht nach Updates gesucht.</MudText>
+        }
+
+        @if (_checked && _error is null && _releases.Count == 0)
+        {
+            <MudText Typo="Typo.body2" Class="mt-2" data-testid="no-releases">Es gibt keine veröffentlichten Versionen.</MudText>
+        }
+
+        @if (Newest is { } newest)
+        {
+            <MudAlert Severity="Severity.Info" Class="mt-2" data-testid="update-available">
+                <MudText Typo="Typo.subtitle2" data-testid="update-available-title">@NewestTitle(newest)</MudText>
+                <MudText Typo="Typo.body2" data-testid="install-hint">@UpdateText.InstallHint(_installed!.Hosting, Repository, newest)</MudText>
+                <MudText Typo="Typo.caption">
+                    @if (UpdateText.IsHttps(newest.HtmlUrl))
+                    {
+                        <a href="@newest.HtmlUrl" target="_blank" rel="noopener noreferrer" data-testid="update-release-link">Release-Seite öffnen</a>
+                        <span> · </span>
+                    }
+                    <a href="@UpdateText.HostingDocumentUrl(Repository)" target="_blank" rel="noopener noreferrer" data-testid="hosting-doc-link">Hosting-Anleitung</a>
+                </MudText>
+            </MudAlert>
+        }
+        else if (_checked && _error is null && _releases.Count > 0)
+        {
+            <MudText Typo="Typo.body2" Class="mt-2" data-testid="up-to-date">Du verwendest die neueste Version.</MudText>
+        }
+
+        @if (_skipMessage is not null)
+        {
+            <MudText Typo="Typo.caption" Color="Color.Error" Class="d-block mt-1" data-testid="skip-message">@_skipMessage</MudText>
+        }
+
+        @if (_releases.Count > 0)
+        {
+            <MudDivider Class="my-3" />
+            <MudText Typo="Typo.subtitle2" Class="mb-1">Verfügbare Versionen</MudText>
+            <div data-testid="release-list">
+                @foreach (var release in _releases.Take(MaxShown))
+                {
+                    var isNewer = UpdateText.IsNewer(_installed!, release);
+                    var isInstalled = UpdateText.IsInstalled(_installed!, release);
+                    var skipped = IsSkipped(release);
+                    <div class="sys-release" data-testid="release-item" data-version="@release.Version">
+                        <div class="sys-release-head">
+                            <strong data-testid="release-version">@UpdateText.V(release.Version)</strong>
+                            @if (release.IsPrerelease)
+                            {
+                                <span class="sys-badge sys-badge-pre" data-testid="release-prerelease">Vorabversion</span>
+                            }
+                            @if (isInstalled)
+                            {
+                                <span class="sys-badge sys-badge-installed" data-testid="release-installed">Installiert</span>
+                            }
+                            else if (isNewer)
+                            {
+                                <span class="sys-badge sys-badge-new" data-testid="release-new">Neu</span>
+                            }
+                            @if (skipped && isNewer)
+                            {
+                                <span class="sys-badge" data-testid="release-skipped">Übersprungen</span>
+                            }
+                            <span class="sys-date" data-testid="release-date">@UpdateText.Date(release.PublishedAt)</span>
+                        </div>
+                        @if (isNewer && release.HasSchemaUpgrade(_installed!))
+                        {
+                            <MudText Typo="Typo.caption" Color="Color.Warning" Class="d-block" data-testid="release-schema-upgrade">Diese Version ändert den Aufbau der Einstellungen oder der Datenbank. Danach ist ein Zurückgehen nur mit einer Datensicherung möglich.</MudText>
+                        }
+                        @if (!string.IsNullOrWhiteSpace(release.BodyMarkdown))
+                        {
+                            <details open="@(ReferenceEquals(release, Newest))" data-testid="release-details">
+                                <summary>Änderungen</summary>
+                                <div class="sys-notes" data-testid="release-notes">@((MarkupString)UpdateText.Notes(release.BodyMarkdown))</div>
+                            </details>
+                        }
+                        <div class="sys-release-actions">
+                            @if (UpdateText.IsHttps(release.HtmlUrl))
+                            {
+                                <a href="@release.HtmlUrl" target="_blank" rel="noopener noreferrer" data-testid="release-link">Release-Seite öffnen</a>
+                            }
+                            @if (isNewer && !skipped)
+                            {
+                                <MudButton Variant="Variant.Text" Size="Size.Small" OnClick="() => SkipAsync(release)" data-testid="skip-version">Diese Version überspringen</MudButton>
+                            }
+                        </div>
+                    </div>
+                }
+            </div>
+            @if (_releases.Count > MaxShown)
+            {
+                <MudText Typo="Typo.caption" Class="d-block" data-testid="more-releases">Weitere Versionen stehen auf der Release-Seite von GitHub.</MudText>
+            }
+        }
+    }
+</div>
+
+@code {
+    private const int MaxShown = 10;
+
+    private IUpdateService? _updates;
+    private InstalledVersionInfo? _installed;
+    private IReadOnlyList<ReleaseInfo> _releases = [];
+    private bool _busy;
+    private bool _checked;
+    private string? _error;
+    private string? _skipMessage;
+    private DateTimeOffset? _checkedAt;
+
+    /// <summary>Repository the versions are read from (as saved; the check uses the saved value).</summary>
+    private string Repository => Store.Current.General.UpdateRepository;
+
+    /// <summary>The newest listed release when it is newer than the installed version, otherwise null.</summary>
+    private ReleaseInfo? Newest => _installed is not null && _releases.Count > 0 && UpdateText.IsNewer(_installed, _releases[0]) ? _releases[0] : null;
+
+    private string NewestTitle(ReleaseInfo release) => $"Neue Version {UpdateText.V(release.Version)} ist verfügbar" + (IsSkipped(release) ? " (übersprungen)" : "");
+
+    private bool IsSkipped(ReleaseInfo release) => UpdateText.IsSkipped(Settings.Ui.DontNotifyAboutThisVersion, release.Version);
+
+    /// <inheritdoc />
+    protected override async Task OnInitializedAsync()
+    {
+        _updates = Services.GetService(typeof(IUpdateService)) as IUpdateService;
+        if (_updates is null)
+        {
+            return;
+        }
+
+        _installed = _updates.GetInstalled();
+        if (Store.Current.General.CheckForNewVersion)
+        {
+            await RunCheckAsync(manual: false);
+        }
+    }
+
+    private Task CheckNowAsync() => RunCheckAsync(manual: true);
+
+    private async Task RunCheckAsync(bool manual)
+    {
+        if (_updates is null || _busy)
+        {
+            return;
+        }
+
+        _busy = true;
+        _error = null;
+        try
+        {
+            var result = manual ? await _updates.CheckNowAsync(CancellationToken.None) : await _updates.CheckAsync(CancellationToken.None);
+            _error = result.ErrorMessage;
+            _checkedAt = result.CheckedAt;
+            _checked = manual || result.CheckedAt is not null || result.ErrorMessage is not null;
+            _releases = _checked ? await _updates.GetReleasesAsync(false, CancellationToken.None) : [];
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            Logger.LogWarning(ex, "The update check failed");
+            _error = "Die Update-Prüfung ist fehlgeschlagen.";
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
+
+    // "Diese Version überspringen": saved at once (not with the page's "Speichern"), and mirrored into the page's clone so that saving the page later keeps it.
+    private async Task SkipAsync(ReleaseInfo release)
+    {
+        _skipMessage = null;
+        try
+        {
+            var copy = Store.Current.Clone();
+            copy.Ui.DontNotifyAboutThisVersion = release.Version;
+            var result = await Store.SaveAsync(copy, CancellationToken.None);
+            if (!result.IsValid)
+            {
+                _skipMessage = "Die Auswahl konnte nicht gespeichert werden: " + string.Join(" ", SettingsValidationText.All(result));
+                return;
+            }
+
+            Settings.Ui.DontNotifyAboutThisVersion = release.Version;
+            Ui.Notify($"Version {UpdateText.V(release.Version)} wird nicht mehr angekündigt. Eine neuere Version wird wieder gemeldet.", NotificationLevel.Success);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            Logger.LogWarning(ex, "Saving the skipped version failed");
+            _skipMessage = "Die Auswahl konnte nicht gespeichert werden.";
+        }
+    }
+}

@@ -1,0 +1,98 @@
+@implements IDisposable
+@using ComicBaeqqer.Tagging.Updates
+@* Unobtrusive notice in the app bar: "Neue Version vX.Y.Z", linking to Einstellungen > System (plan 16 16.2, step U3).
+   Visible only while General.CheckForNewVersion is on, a newer release exists and the user has not skipped exactly this version.
+   Never queries the network by itself beyond IUpdateService.CheckAsync (buffered for 6 hours, quiet after errors); tolerates hosts without
+   IUpdateService and never throws into the layout. *@
+@inject IServiceProvider Services
+
+@if (_result is { ShowNotice: true, LatestRelease: { } release })
+{
+    <MudButton Variant="Variant.Text" Color="Color.Inherit" Size="Size.Small" StartIcon="@Icons.Material.Filled.CloudDownload" Href="/settings?tab=system"
+               title="Es gibt eine neue Version von ComicBäqqer. Einzelheiten unter Einstellungen, System." data-testid="update-notice">Neue Version @UpdateText.V(release.Version)</MudButton>
+}
+
+@code {
+    private IUpdateService? _updates;
+    private ISettingsStore? _store;
+    private UpdateCheckResult? _result;
+    private bool _disposed;
+
+    /// <inheritdoc />
+    protected override async Task OnInitializedAsync()
+    {
+        _updates = Services.GetService(typeof(IUpdateService)) as IUpdateService;
+        _store = Services.GetService(typeof(ISettingsStore)) as ISettingsStore;
+        if (_updates is null || _store is null)
+        {
+            return;
+        }
+
+        _updates.Checked += OnChecked;
+        _store.Changed += OnSettingsChanged;
+        await RefreshAsync();
+    }
+
+    private async Task RefreshAsync()
+    {
+        try
+        {
+            _result = _updates is null ? null : await _updates.CheckAsync(CancellationToken.None);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            _result = null; // a notice is a convenience; never a problem for the page
+        }
+    }
+
+    // A query finished somewhere (background service, "Jetzt nach Updates suchen" of any user): take over the result while the switch is on.
+    private void OnChecked(object? sender, UpdateCheckResult result)
+    {
+        if (_disposed || _store?.Current.General.CheckForNewVersion != true)
+        {
+            return;
+        }
+
+        _ = InvokeAsync(() =>
+        {
+            if (!_disposed)
+            {
+                _result = result;
+                StateHasChanged();
+            }
+        });
+    }
+
+    // Switch, skipped version or repository changed: evaluate again (buffered, no new request unless the repository changed).
+    private void OnSettingsChanged(object? sender, AppSettings settings)
+    {
+        if (_disposed)
+        {
+            return;
+        }
+
+        _ = InvokeAsync(async () =>
+        {
+            await RefreshAsync();
+            if (!_disposed)
+            {
+                StateHasChanged();
+            }
+        });
+    }
+
+    /// <inheritdoc />
+    public void Dispose()
+    {
+        _disposed = true;
+        if (_updates is not null)
+        {
+            _updates.Checked -= OnChecked;
+        }
+
+        if (_store is not null)
+        {
+            _store.Changed -= OnSettingsChanged;
+        }
+    }
+}

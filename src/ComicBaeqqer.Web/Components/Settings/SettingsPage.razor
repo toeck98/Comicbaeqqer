@@ -2,7 +2,7 @@
 @* Settings page (module web-dialogs-projects; spec 09 §11, §12): edits a CLONE of ISettingsStore.Current, validates everything
    (ISettingsStore.SaveAsync validates first), shows errors next to the fields, saves atomically, "Standardeinstellungen"
    resets only user-facing groups (GD-38/39), "Cache leeren" admin action (IOnlineCache/IImageCache ClearAsync, GD-40).
-   Tabs: Allgemein, Suche, Dateinamen-Parser, Metadatenquellen, Metadaten-Optionen, Umbenennen, Archive & 7-Zip, Explorer & Verlauf, Ablage (plan 09), Einsortieren (plan 14), Speicher & Verlauf (plan 01; no RAR tool tab).
+   Tabs: Allgemein, Suche, Dateinamen-Parser, Metadatenquellen, Metadaten-Optionen, Umbenennen, Archive & 7-Zip, Explorer & Verlauf, Ablage (plan 09), Einsortieren (plan 14), Speicher & Verlauf (plan 01; no RAR tool tab), Tastatur, Telemetrie, System (plan 16: version, update check; General.* validation errors show here).
    Deep link: /settings?tab=rename opens the rename tab (used by the rename dialog). *@
 @using ComicBaeqqer.Tagging.History
 @inject ISettingsStore Store
@@ -41,7 +41,7 @@
 }
 
 <MudTabs Outlined="true" Rounded="true" TabPanelsClass="pa-4" @bind-ActivePanelIndex="_activeTab" data-testid="settings-tabs">
-    <MudTabPanel Text="Allgemein" BadgeData="@Badge("General", "Ui")">
+    <MudTabPanel Text="Allgemein" BadgeData="@Badge("Ui")">
         <GeneralTab @key="_version" Settings="_settings" Validation="_validation" OnResetDefaults="ResetDefaults" />
     </MudTabPanel>
     <MudTabPanel Text="Suche" BadgeData="@Badge("IssueIdentifier", "AutoTag")">
@@ -80,6 +80,9 @@
     <MudTabPanel Text="Telemetrie">
         <TelemetryTab />
     </MudTabPanel>
+    <MudTabPanel Text="System" BadgeData="@Badge("General")">
+        <SystemTab @key="_version" Settings="_settings" Validation="_validation" />
+    </MudTabPanel>
 </MudTabs>
 
 @code {
@@ -117,6 +120,7 @@
             "storage" or "history" => 10,
             "keyboard" or "tastatur" => 11,
             "telemetry" or "telemetrie" => 12,
+            "system" or "version" or "updates" => 13,
             _ => _activeTab,
         };
     }

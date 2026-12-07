@@ -13,6 +13,7 @@
         <MudText Typo="Typo.h6" Class="mr-4">ComicBäqqer</MudText>
         <MudButton Variant="Variant.Text" Color="Color.Inherit" StartIcon="@Icons.Material.Filled.FolderOpen" Href="/explorer">Explorer</MudButton>
         <MudSpacer />
+        <ComicBaeqqer.Web.Components.Settings.UpdateNotice />
         <MudIconButton Icon="@Icons.Material.Filled.Keyboard" Color="Color.Inherit" OnClick="() => KeyboardShortcuts.ShowHelpAsync(Dialogs)" title="@Shortcuts.Tip("Tastenkürzel", ShortcutAction.Help)" data-testid="nav-shortcuts" />
         <ComicBaeqqer.Web.Components.ImageReview.ImageReviewNavButton />
         <MudIconButton Icon="@Icons.Material.Filled.Work"Color="Color.Inherit" Href="/jobs" title="Jobs" />
