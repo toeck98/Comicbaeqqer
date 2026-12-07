@@ -158,8 +158,22 @@ dotnet run --project src/ComicBaeqqer.Web
 ```
 
 Die Adresse (Standard `http://localhost:5180`) steht in `src/ComicBaeqqer.Web/Properties/launchSettings.json`; mit
-`ASPNETCORE_URLS` kann sie überschrieben werden. Für den Dauerbetrieb: `dotnet publish src/ComicBaeqqer.Web -c Release` und das
-Ergebnis als Dienst (Windows-Dienst bzw. systemd-Einheit) hinter einem Reverse-Proxy mit HTTPS betreiben.
+`ASPNETCORE_URLS` kann sie überschrieben werden.
+
+## Als Server betreiben (Linux, Windows, Docker)
+
+Für den Dauerbetrieb gibt es fertige Release-Archive (Linux x64, Windows x64) und ein Docker-Image (`ghcr.io/toeck98/comicbaeqqer`).
+**[docs/HOSTING.md](docs/HOSTING.md)** beschreibt Schritt für Schritt:
+
+- **Linux:** Verzeichnislayout `/opt/comicbaeqqer/{releases,current,data}`, systemd-Unit mit `Restart=on-failure`
+- **Windows:** Windows-Dienst (`New-Service` / `sc.exe`) mit Junction `current`
+- **Docker:** `docker-compose.yml` mit den Volumes `/data` und `/comics`, Update und Rollback durch Wechsel des Image-Tags
+- **Reverse Proxy** mit TLS und WebSockets (Blazor/SignalR) für Nginx und Caddy, Konfiguration über `appsettings.Production.json` bzw.
+  Umgebungsvariablen, Updates und Rollback von Hand sowie eine Liste häufiger Probleme
+
+Unter *Einstellungen → System* zeigt ComicBäqqer die installierte Version, die Betriebsart und die veröffentlichten Versionen mit
+Changelog; auf Wunsch (Schalter, standardmäßig aus) sucht es täglich nach einer neuen Version und weist in der Kopfzeile darauf hin.
+Das Hintergrundkonzept steht in `docs/plans/16-server-hosting-und-updates.md`.
 
 ## Comic-Vine-Testserver für die Entwicklung
 

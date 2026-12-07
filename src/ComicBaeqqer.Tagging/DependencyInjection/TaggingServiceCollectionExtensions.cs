@@ -11,6 +11,7 @@ using ComicBaeqqer.Tagging.Projects;
 using ComicBaeqqer.Tagging.Volumes;
 using ComicBaeqqer.Tagging.Services;
 using ComicBaeqqer.Tagging.Settings;
+using ComicBaeqqer.Tagging.Updates;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 
@@ -84,6 +85,9 @@ public static class TaggingServiceCollectionExtensions
         services.AddComicBaeqqerImageCleanup();
         services.AddComicBaeqqerDuplicates();
         services.AddComicBaeqqerGapReport();
+
+        // Version information and update check (plan 16 16.2): no network access unless General.CheckForNewVersion is on or the user asks
+        services.AddComicBaeqqerUpdates();
 
         // Startup: create the IFileEventBus subscribers (index, projects, extract cache, thumbnails) eagerly (complete).
         services.AddHostedService<FileEventSubscriberActivator>();

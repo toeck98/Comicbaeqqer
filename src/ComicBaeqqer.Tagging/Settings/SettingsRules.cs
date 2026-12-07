@@ -41,6 +41,13 @@ internal static class SettingsRules
         ["Sources.Images.TimeoutSeconds"] = (1, 3600),
     };
 
+    private static readonly System.Text.RegularExpressions.Regex RepositoryPattern =
+        new(@"^[A-Za-z0-9](?:[A-Za-z0-9-]{0,38})/[A-Za-z0-9._-]{1,100}$", System.Text.RegularExpressions.RegexOptions.CultureInvariant | System.Text.RegularExpressions.RegexOptions.NonBacktracking);
+
+    /// <summary>True for a GitHub repository in the form <c>owner/name</c> (letters, digits, '-', '_' and '.', as GitHub allows).</summary>
+    public static bool IsValidRepository(string? value) =>
+        value is not null && RepositoryPattern.IsMatch(value) && value[(value.IndexOf('/', StringComparison.Ordinal) + 1)..] is not ("." or "..");
+
     /// <summary>
     /// Publisher filter normalisation (spec 07 §7.5.3 parse_filter, CLI-22, vector gui-dialogs-publisher-filter.json): entries are
     /// trimmed, empty ones dropped, entries ending in "-" are removal markers (only the ONE trailing dash is removed, so "-X-" removes "-X"),
@@ -92,6 +99,10 @@ internal static class SettingsRules
         }
 
         // tolerant loading: groups missing from an old settings.json keep their defaults, an explicit null gets them too
+        settings.General ??= new GeneralSettings();
+        settings.General.UpdateRepository = string.IsNullOrWhiteSpace(settings.General.UpdateRepository)
+            ? GeneralSettings.DefaultUpdateRepository
+            : settings.General.UpdateRepository.Trim();
         settings.ImageCleanup ??= new ImageCleanupSettings();
         settings.CoverCompare ??= new CoverCompareSettings();
         settings.Keyboard ??= new KeyboardSettings();

@@ -185,6 +185,7 @@ internal static partial class SettingsValidationText
             "The folder is used twice." => "Dieser Ordner ist doppelt eingetragen.",
             "The category must not be empty." => "Die Kategorie darf nicht leer sein.",
             "A folder must not be both a download folder and a target folder." => "Ein Ordner kann nicht zugleich Download-Ordner und Zielordner sein.",
+            "The update repository must have the form 'owner/name'." => "Das Repository muss die Form „Eigentümer/Name“ haben, z. B. toeck98/Comicbaeqqer.",
             "The URL must not be empty." => "Die Adresse darf nicht leer sein.",
             "The value must be an absolute http(s) URL." => "Der Wert muss eine absolute http(s)-Adresse sein.",
             _ when message.StartsWith(notValidated, StringComparison.Ordinal) => "Die Einstellungen konnten nicht geprüft werden: " + message[notValidated.Length..].Trim(),

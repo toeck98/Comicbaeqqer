@@ -1,6 +1,6 @@
 @inherits SettingsTabBase
 @* Settings tab "Allgemein" (module web-dialogs-projects). Spec: docs/spec/09-gui-dialogs.md §11.2.
-   Prompt on save, check for new version (admin), default settings, clear cache (admin, GD-40), data directory display (admin only, plain text),
+   Prompt on save, default settings (the check for new versions moved to the tab "System", plan 16), clear cache (admin, GD-40), data directory display (admin only, plain text),
    warnings of the tolerant settings load (KI-REQ-13).
    CONTRACT (frozen): parameters Settings (editable clone, bind directly) and Validation (errors keyed by property path). *@
 @using ComicBaeqqer.Core.Configuration
@@ -27,7 +27,6 @@
 }
 
 <div data-testid="general-tab">
-    <label class="d-block mb-1"><input type="checkbox" checked="@Settings.General.CheckForNewVersion" @onchange="e => Settings.General.CheckForNewVersion = (bool)e.Value!" data-testid="check-version" /> Beim Start nach einer neuen Version suchen</label>
     <label class="d-block mb-3"><input type="checkbox" checked="@Settings.General.PromptOnSave" @onchange="e => Settings.General.PromptOnSave = (bool)e.Value!" data-testid="prompt-on-save" /> Vor dem Speichern von Tags nachfragen</label>
 
     <MudDivider Class="my-3" />

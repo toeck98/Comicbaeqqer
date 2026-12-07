@@ -539,6 +539,12 @@ public sealed class JsonSettingsStore : ISettingsStore
             errors["Sources.Source"] = $"The metadata source '{source}' is not registered.";
         }
 
+        if (!string.IsNullOrWhiteSpace(settings.General.UpdateRepository) && !SettingsRules.IsValidRepository(settings.General.UpdateRepository.Trim()))
+        {
+            // blank = the default repository (normalised on save and load)
+            errors["General.UpdateRepository"] = "The update repository must have the form 'owner/name'.";
+        }
+
         ValidateUrl("QuickTag.Url", settings.QuickTag.Url, allowEmpty: true, errors);
         ValidateUrl("Sources.ComicVine.ApiUrl", settings.Sources.ComicVine.ApiUrl, allowEmpty: true, errors);
     }

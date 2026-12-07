@@ -9,7 +9,9 @@ COPY src/ComicBaeqqer.Web/ComicBaeqqer.Web.csproj src/ComicBaeqqer.Web/
 RUN dotnet restore src/ComicBaeqqer.Web/ComicBaeqqer.Web.csproj
 
 COPY src/ src/
-RUN dotnet publish src/ComicBaeqqer.Web/ComicBaeqqer.Web.csproj -c Release --no-restore --self-contained false -o /app/publish \
+# The release workflow passes the version of the tag; it ends up in the assembly and is shown under Einstellungen > System.
+ARG VERSION=0.1.0
+RUN dotnet publish src/ComicBaeqqer.Web/ComicBaeqqer.Web.csproj -c Release --no-restore --self-contained false -p:Version=$VERSION -o /app/publish \
     && rm -f /app/publish/appsettings.json
 
 FROM mcr.microsoft.com/dotnet/aspnet:10.0 AS runtime
