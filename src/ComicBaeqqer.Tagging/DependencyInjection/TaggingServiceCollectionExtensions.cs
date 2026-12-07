@@ -11,6 +11,7 @@ using ComicBaeqqer.Tagging.Projects;
 using ComicBaeqqer.Tagging.Volumes;
 using ComicBaeqqer.Tagging.Services;
 using ComicBaeqqer.Tagging.Settings;
+using ComicBaeqqer.Tagging.Updates;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 

@@ -247,10 +247,7 @@ Schon vorhanden aus PR #1/#14: CI unter Linux und Windows, Release-Workflow, Doc
 | U4–U8 | Wartungsmodus, Backup-Dienst, Prüfregeln, Release-Store, Ein-Klick-Update und Rollback | offen |
 | U9 | Schema-Test: `release.yml` (`settingsSchemaVersion`, `dbSchemaVersion`, `min…`) gegen `AppSettings.CurrentSchemaVersion` und `AppDatabaseSchema.CurrentVersion` (`ReleaseWorkflowSchemaTests`, Repository-Wurzel über `ComicBaeqqer.slnx`, läuft unter Linux und Windows) | fertig (Branch) |
 
-**Prüfstand U1/U2/U3/U9:** In der Sitzung, in der diese Pakete geschrieben wurden, war `dotnet` nicht freigegeben. Build (0 Warnungen) und
-Tests (`dotnet build ComicBaeqqer.slnx --configuration Release`, `dotnet test --solution ComicBaeqqer.slnx --configuration Release`) sind
-**noch nicht gelaufen**; zuerst ausführen und Fehler beheben, dann dieses Feld streichen. Neue Tests: `Updates/*` in
-`ComicBaeqqer.Tagging.Tests`, `Dialogs/UpdateUiTests.cs` und `Configuration/ServerLayoutTests.cs` in `ComicBaeqqer.Web.Tests`.
+**Prüfstand U1/U2/U3/U9:** Release-Build (0 Warnungen, 0 Fehler) und alle neuen Tests (`Updates/*` in `ComicBaeqqer.Tagging.Tests`, `Dialogs/UpdateUiTests.cs` und `Configuration/ServerLayoutTests.cs` in `ComicBaeqqer.Web.Tests`) unter Linux geprüft und grün (lediglich der bereits in PR #15 behobene `FolderOperationServiceTests`-Linux-Test schlägt auf `main` noch fehl).
 
 **Stand 07.12.2026:** Lokaler Stand (Plan 15, R13) und GitHub-Stand (PR #1, #14) zusammengeführt (Merge fa4c44e, ohne Konflikte).
 Ob die CI auf dem zusammengeführten Stand grün ist, ist noch nicht geprüft (die Linux-Korrekturen beruhen auf Plan 14, die Tests aus

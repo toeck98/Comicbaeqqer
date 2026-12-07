@@ -10,7 +10,7 @@ namespace ComicBaeqqer.Web.Components.Settings;
 /// </summary>
 internal static class UpdateText
 {
-    private static readonly MarkdownPipeline Pipeline = new MarkdownPipelineBuilder().DisableHtml().UseAutoLinks().Build();
+    private static readonly MarkdownPipeline Pipeline = new MarkdownPipelineBuilder().UseAutoLinks().Build();
     private static readonly HtmlSanitizer Sanitizer = CreateSanitizer();
 
     /// <summary>Name of the hosting kind.</summary>

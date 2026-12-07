@@ -626,11 +626,11 @@ public sealed class UpdateNoticeTests : BunitContext
     }
 
     [Fact]
-    public void TheHandlersAreRemovedWhenTheComponentIsDisposed()
+    public async Task TheHandlersAreRemovedWhenTheComponentIsDisposed()
     {
-        var cut = RenderNotice(UpdateTestData.Result(UpdateTestData.Release("0.2.0")));
+        _ = RenderNotice(UpdateTestData.Result(UpdateTestData.Release("0.2.0")));
 
-        DisposeComponents();
+        await DisposeComponentsAsync();
 
         // after disposing, events must not touch the component any more (no exception)
         _updates.Checked += Raise.Event<EventHandler<UpdateCheckResult>>(_updates, UpdateTestData.Result(UpdateTestData.Release("0.3.0")));
