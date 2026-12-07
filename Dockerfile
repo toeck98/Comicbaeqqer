@@ -14,7 +14,7 @@ ARG VERSION=0.1.0
 RUN dotnet publish src/ComicBaeqqer.Web/ComicBaeqqer.Web.csproj -c Release --no-restore --self-contained false -p:Version=$VERSION -o /app/publish \
     && rm -f /app/publish/appsettings.json
 
-FROM mcr.microsoft.com/dotnet/aspnet:10.0 AS runtime
+FROM mcr.microsoft.com/dotnet/aspnet:11.0 AS runtime
 RUN apt-get update \
     && apt-get install -y --no-install-recommends 7zip libfontconfig1 \
     && rm -rf /var/lib/apt/lists/*
