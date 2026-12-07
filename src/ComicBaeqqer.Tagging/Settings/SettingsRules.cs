@@ -24,6 +24,8 @@ internal static class SettingsRules
         ["Explorer.RecursiveMaxResults"] = (1, 10_000_000),
         ["Explorer.IndexParallelism"] = (1, 64),
         ["Explorer.ThumbnailCacheMaxMb"] = (0, 1_000_000),
+        ["General.BackupsToKeep"] = (1, 50),
+        ["General.ReleasesToKeep"] = (1, 20),
         ["ImageCleanup.MinimumPages"] = (1, 999),
         ["ImageCleanup.MinArchives"] = (2, 999),
         ["BulkEdit.UndoRetentionDays"] = (0, 36_500),

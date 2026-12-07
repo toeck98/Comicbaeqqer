@@ -14,10 +14,17 @@ public static class UpdateServiceCollectionExtensions
     {
         services.TryAddSingleton(TimeProvider.System);
         services.AddHttpClient(UpdateService.HttpClientName, client => client.Timeout = TimeSpan.FromSeconds(30));
+        services.AddHttpClient(FileSystemReleaseStore.DownloadHttpClientName, client => client.Timeout = TimeSpan.FromMinutes(10));
         services.TryAddSingleton<IUpdateService, UpdateService>();
         services.AddHostedService<UpdateCheckService>();
         services.TryAddSingleton<IBackupService, SnapshotBackupService>();
         services.AddHostedService<BackupCleanupService>();
+        services.TryAddSingleton<IUpdateStateStore, UpdateStateStore>();
+        services.TryAddSingleton<IReleaseStore, FileSystemReleaseStore>();
+        services.TryAddSingleton<IUpdateMaintenanceCoordinator, NoOpUpdateMaintenanceCoordinator>();
+        services.TryAddSingleton<IUpdateRestartTrigger, HostLifetimeUpdateRestartTrigger>();
+        services.TryAddSingleton<IUpdateInstaller, UpdateInstaller>();
+        services.AddHostedService<UpdateConfirmationService>();
         return services;
     }
 }

@@ -122,6 +122,12 @@ public sealed class GeneralSettings
     /// </summary>
     public int BackupsToKeep { get; set; } = 5;
 
+    /// <summary>
+    /// How many installed versions below <c>releases/</c> are kept in addition to the active one (plan 16 16.1; default 3, 1..20). Older ones are
+    /// deleted after an update; the active version, the running version and the target of an update are never deleted.
+    /// </summary>
+    public int ReleasesToKeep { get; set; } = 3;
+
     /// <summary>Blur page thumbnails in the page list editor.</summary>
     public bool Blur { get; set; }
 

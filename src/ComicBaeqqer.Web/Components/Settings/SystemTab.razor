@@ -1,10 +1,9 @@
 @inherits SettingsTabBase
 @using ComicBaeqqer.Tagging.Updates
-@* Settings tab "System" (plan 16 16.2, step U3): installed version, hosting kind, schema versions, the update check switches, "Jetzt nach Updates
-   suchen", the list of available versions with their changelog (Markdown, sanitised) and "Diese Version überspringen".
-   Nothing is queried on the network when the tab opens unless "General.CheckForNewVersion" is saved as on; the manual button always asks.
-   The actions "Aktualisieren" and "Zurückgehen" (steps U7/U8) do not exist yet: the tab says how to install a version instead.
-   Tolerates a host without IUpdateService (shows a note).
+@* Settings tab "System" (plan 16 16.2, steps U3 + U8): installed version, hosting kind, schema versions, update check switches,
+   retention limits, "Jetzt nach Updates suchen", available versions with sanitised Markdown changelog, one-click update confirmation
+   and progress, installed releases with rollback and delete.
+   Tolerates a host without IUpdateService / IUpdateInstaller / IAdminAccess.
    CONTRACT: parameters Settings (editable clone, bind directly) and Validation (errors keyed by property path). *@
 @inject ISettingsStore Store
 @inject IUiDialogService Ui
@@ -30,6 +29,15 @@
             <tr><td>Schema der Datenbank</td><td data-testid="installed-db-schema">@_installed.DatabaseSchemaVersion</td></tr>
         </table>
 
+        @if (_capability is { IsAvailable: false })
+        {
+            <MudAlert Severity="Severity.Info" Dense="true" Class="mt-2" data-testid="in-app-update-unavailable">@_capability.Reason</MudAlert>
+        }
+        else if (_installer is not null && !_isAdmin)
+        {
+            <MudAlert Severity="Severity.Warning" Dense="true" Class="mt-2" data-testid="admin-required-hint">Updates und Rollbacks dürfen nur von Administratoren ausgelöst werden.</MudAlert>
+        }
+
         <MudDivider Class="my-3" />
         <MudText Typo="Typo.subtitle2" Class="mb-1">Update-Prüfung</MudText>
         <label class="d-block mb-1"><input type="checkbox" checked="@Settings.General.CheckForNewVersion" @onchange="e => Settings.General.CheckForNewVersion = (bool)e.Value!" data-testid="check-version" /> Beim Start und danach täglich nach einer neuen Version suchen</label>
@@ -38,9 +46,15 @@
         <SettingsField Label="GitHub-Repository der Versionen" Help="Form „Eigentümer/Name“. Von dort werden die veröffentlichten Versionen gelesen." Error="@Err("General.UpdateRepository")" TestId="update-repository">
             <input type="text" value="@Settings.General.UpdateRepository" @onchange="e => Settings.General.UpdateRepository = e.Value?.ToString() ?? string.Empty" data-testid="update-repository-input" />
         </SettingsField>
+        <SettingsField Label="Aufbewahrte alte Versionen (releases/)" Help="Zusätzlich zur aktiven Version (1–20)." Error="@Err("General.ReleasesToKeep")" TestId="releases-to-keep">
+            <input type="number" min="1" max="20" value="@Settings.General.ReleasesToKeep" @onchange="SetReleasesToKeep" data-testid="releases-to-keep-input" />
+        </SettingsField>
+        <SettingsField Label="Aufbewahrte Datensicherungen (Backups)" Help="Die neuesten N Backups plus das jüngste je Version (1–50)." Error="@Err("General.BackupsToKeep")" TestId="backups-to-keep">
+            <input type="number" min="1" max="50" value="@Settings.General.BackupsToKeep" @onchange="SetBackupsToKeep" data-testid="backups-to-keep-input" />
+        </SettingsField>
         <MudText Typo="Typo.caption" Class="d-block mb-2">Änderungen an diesen Einstellungen gelten für die Prüfung erst nach „Speichern“.</MudText>
 
-        <MudButton Variant="Variant.Outlined" Size="Size.Small" Disabled="_busy" OnClick="CheckNowAsync" data-testid="check-now">Jetzt nach Updates suchen</MudButton>
+        <MudButton Variant="Variant.Outlined" Size="Size.Small" Disabled="_busy || _installing" OnClick="CheckNowAsync" data-testid="check-now">Jetzt nach Updates suchen</MudButton>
         @if (_busy)
         {
             <MudText Typo="Typo.caption" Class="d-block mt-1" data-testid="check-busy">Es wird nach Updates gesucht …</MudText>
@@ -63,6 +77,75 @@
         @if (_checked && _error is null && _releases.Count == 0)
         {
             <MudText Typo="Typo.body2" Class="mt-2" data-testid="no-releases">Es gibt keine veröffentlichten Versionen.</MudText>
+        }
+
+        @if (_progress is not null)
+        {
+            <MudAlert Severity="Severity.Info" Dense="true" Class="mt-2" data-testid="update-progress">
+                <div>@_progress.Message</div>
+                @if (_progress.Fraction is { } frac)
+                {
+                    <div style="height:6px;background:var(--mud-palette-lines-default);border-radius:3px;max-width:360px;margin-top:4px;">
+                        <div style="height:6px;border-radius:3px;width:@((int)Math.Round(frac * 100))%;background:var(--mud-palette-primary);"></div>
+                    </div>
+                }
+            </MudAlert>
+        }
+
+        @if (_restartNotice is not null)
+        {
+            <MudAlert Severity="Severity.Success" Dense="true" Class="mt-2" data-testid="update-restart-notice">@_restartNotice</MudAlert>
+        }
+
+        @if (_actionError is not null)
+        {
+            <MudAlert Severity="Severity.Error" Dense="true" Class="mt-2" data-testid="update-action-error">@_actionError</MudAlert>
+        }
+
+        @if (_pendingPlan is { } plan)
+        {
+            <div class="sys-release mt-2 pa-3" style="border:1px solid var(--mud-palette-primary);border-radius:6px;" data-testid="update-plan-dialog">
+                <MudText Typo="Typo.subtitle2" data-testid="plan-summary">@plan.Summary</MudText>
+                @if (!plan.CanProceed)
+                {
+                    <MudAlert Severity="Severity.Error" Dense="true" Class="my-2" data-testid="plan-blocked">@plan.BlockReason</MudAlert>
+                }
+                else
+                {
+                    @foreach (var warning in plan.Warnings)
+                    {
+                        <MudAlert Severity="Severity.Warning" Dense="true" Class="my-1" data-testid="plan-warning">@warning</MudAlert>
+                    }
+                    @if (plan.RequiresBackup && !plan.RequiresDataLoss)
+                    {
+                        <MudText Typo="Typo.caption" Class="d-block mt-1" data-testid="plan-backup-note">Vor dem Umschalten wird automatisch eine Datensicherung (Einstellungen und Datenbank) angelegt.</MudText>
+                    }
+                    @if (plan.RequiresDataLoss && plan.RestoreBackup is { } restore)
+                    {
+                        <MudText Typo="Typo.caption" Color="Color.Warning" Class="d-block mt-1" data-testid="plan-restore-note">
+                            Wiederherzustellendes Backup: @restore.Name (Stand @UpdateText.Timestamp(restore.CreatedAtUtc)). Der aktuelle Stand wird vorher zusätzlich gesichert.
+                        </MudText>
+                    }
+                    @if (!string.IsNullOrWhiteSpace(plan.Changelog))
+                    {
+                        <details open class="mt-2" data-testid="plan-changelog">
+                            <summary>Änderungen</summary>
+                            <div class="sys-notes">@((MarkupString)UpdateText.Notes(plan.Changelog))</div>
+                        </details>
+                    }
+                }
+                <div class="mt-2 d-flex" style="gap:8px;">
+                    @if (plan.CanProceed)
+                    {
+                        <MudButton Variant="Variant.Filled" Color="@(plan.RequiresDataLoss ? Color.Warning : Color.Primary)" Size="Size.Small" Disabled="_installing" OnClick="ExecutePendingPlanAsync" data-testid="confirm-plan-run">
+                            @(plan.Kind == UpdatePlanKind.Update
+                                ? $"Jetzt auf {UpdateText.V(plan.Version)} aktualisieren"
+                                : plan.RequiresDataLoss ? "Rollback mit Backup-Wiederherstellung ausführen" : $"Auf {UpdateText.V(plan.Version)} zurückgehen")
+                        </MudButton>
+                    }
+                    <MudButton Variant="Variant.Text" Size="Size.Small" Disabled="_installing" OnClick="CancelPlan" data-testid="cancel-plan">Abbrechen</MudButton>
+                </div>
+            </div>
         }
 
         @if (Newest is { } newest)
@@ -133,6 +216,12 @@
                             </details>
                         }
                         <div class="sys-release-actions">
+                            @if (isNewer && _installer is not null)
+                            {
+                                <MudButton Variant="Variant.Outlined" Size="Size.Small" Color="Color.Primary" Disabled="@(!CanRunInAppActions)" OnClick="() => PrepareUpdateAsync(release.Version)" data-testid="install-version">
+                                    Aktualisieren auf @UpdateText.V(release.Version)
+                                </MudButton>
+                            }
                             @if (UpdateText.IsHttps(release.HtmlUrl))
                             {
                                 <a href="@release.HtmlUrl" target="_blank" rel="noopener noreferrer" data-testid="release-link">Release-Seite öffnen</a>
@@ -150,6 +239,41 @@
                 <MudText Typo="Typo.caption" Class="d-block" data-testid="more-releases">Weitere Versionen stehen auf der Release-Seite von GitHub.</MudText>
             }
         }
+
+        @if (_installedReleases.Count > 0)
+        {
+            <MudDivider Class="my-3" />
+            <MudText Typo="Typo.subtitle2" Class="mb-1">Installierte Versionen (releases/)</MudText>
+            <div data-testid="installed-releases">
+                @foreach (var item in _installedReleases)
+                {
+                    <div class="sys-release" data-testid="installed-release-item" data-version="@item.Version">
+                        <div class="sys-release-head">
+                            <strong>@UpdateText.V(item.Version)</strong>
+                            @if (item.IsCurrent)
+                            {
+                                <span class="sys-badge sys-badge-installed" data-testid="installed-release-active">Aktiv</span>
+                            }
+                            @if (item.Manifest is { } m)
+                            {
+                                <span class="sys-date">Schema: Einstellungen @m.SettingsSchemaVersion / DB @m.DbSchemaVersion</span>
+                            }
+                            <span class="sys-date">@UpdateText.Date(item.InstalledAtUtc)</span>
+                        </div>
+                        <div class="sys-release-actions">
+                            @if (!item.IsCurrent)
+                            {
+                                <MudButton Variant="Variant.Outlined" Size="Size.Small" Disabled="@(!CanRunInAppActions)" OnClick="() => PrepareRollbackAsync(item.Version)" data-testid="rollback-version">Auf diese Version zurückgehen</MudButton>
+                            }
+                            @if (!item.IsProtected)
+                            {
+                                <MudButton Variant="Variant.Text" Size="Size.Small" Color="Color.Error" Disabled="@(!CanRunInAppActions)" OnClick="() => DeleteInstalledAsync(item.Version)" data-testid="delete-release">Löschen</MudButton>
+                            }
+                        </div>
+                    </div>
+                }
+            </div>
+        }
     }
 </div>
 
@@ -157,13 +281,24 @@
     private const int MaxShown = 10;
 
     private IUpdateService? _updates;
+    private IUpdateInstaller? _installer;
     private InstalledVersionInfo? _installed;
+    private ReleaseStoreCapability? _capability;
     private IReadOnlyList<ReleaseInfo> _releases = [];
+    private IReadOnlyList<InstalledRelease> _installedReleases = [];
+    private UpdatePlan? _pendingPlan;
+    private UpdateProgress? _progress;
+    private bool _isAdmin = true;
     private bool _busy;
+    private bool _installing;
     private bool _checked;
     private string? _error;
+    private string? _actionError;
+    private string? _restartNotice;
     private string? _skipMessage;
     private DateTimeOffset? _checkedAt;
+
+    private bool CanRunInAppActions => _installer is not null && _capability is { IsAvailable: true } && _isAdmin && !_installing;
 
     /// <summary>Repository the versions are read from (as saved; the check uses the saved value).</summary>
     private string Repository => Store.Current.General.UpdateRepository;
@@ -179,15 +314,43 @@
     protected override async Task OnInitializedAsync()
     {
         _updates = Services.GetService(typeof(IUpdateService)) as IUpdateService;
+        _installer = Services.GetService(typeof(IUpdateInstaller)) as IUpdateInstaller;
+        if (Services.GetService(typeof(IAdminAccess)) is IAdminAccess admin)
+        {
+            _isAdmin = await admin.IsAdministratorAsync();
+        }
+
         if (_updates is null)
         {
             return;
         }
 
         _installed = _updates.GetInstalled();
+        if (_installer is not null)
+        {
+            _capability = _installer.GetCapability();
+            _installedReleases = _installer.GetInstalledReleases();
+        }
+
         if (Store.Current.General.CheckForNewVersion)
         {
             await RunCheckAsync(manual: false);
+        }
+    }
+
+    private void SetReleasesToKeep(ChangeEventArgs e)
+    {
+        if (ParseInt(e.Value) is { } n)
+        {
+            Settings.General.ReleasesToKeep = n;
+        }
+    }
+
+    private void SetBackupsToKeep(ChangeEventArgs e)
+    {
+        if (ParseInt(e.Value) is { } n)
+        {
+            Settings.General.BackupsToKeep = n;
         }
     }
 
@@ -218,6 +381,125 @@
         finally
         {
             _busy = false;
+        }
+    }
+
+    private async Task PrepareUpdateAsync(string version)
+    {
+        if (_installer is null || !CanRunInAppActions)
+        {
+            return;
+        }
+
+        _actionError = null;
+        _restartNotice = null;
+        try
+        {
+            _pendingPlan = await _installer.PrepareUpdateAsync(version, CancellationToken.None);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            Logger.LogWarning(ex, "Preparing update failed");
+            _actionError = "Die Update-Vorbereitung ist fehlgeschlagen.";
+        }
+    }
+
+    private async Task PrepareRollbackAsync(string version)
+    {
+        if (_installer is null || !CanRunInAppActions)
+        {
+            return;
+        }
+
+        _actionError = null;
+        _restartNotice = null;
+        try
+        {
+            _pendingPlan = await _installer.PrepareRollbackAsync(version, CancellationToken.None);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            Logger.LogWarning(ex, "Preparing rollback failed");
+            _actionError = "Die Rollback-Vorbereitung ist fehlgeschlagen.";
+        }
+    }
+
+    private void CancelPlan() => _pendingPlan = null;
+
+    private async Task ExecutePendingPlanAsync()
+    {
+        if (_installer is null || _pendingPlan is not { CanProceed: true } plan || !CanRunInAppActions)
+        {
+            return;
+        }
+
+        _installing = true;
+        _actionError = null;
+        _restartNotice = null;
+        var reporter = new Progress<UpdateProgress>(p =>
+        {
+            _progress = p;
+            _ = InvokeAsync(StateHasChanged);
+        });
+
+        try
+        {
+            var result = plan.Kind == UpdatePlanKind.Update
+                ? await _installer.InstallAsync(plan.Version, reporter, CancellationToken.None)
+                : await _installer.RollbackAsync(plan.Version, reporter, CancellationToken.None);
+
+            _pendingPlan = null;
+            _progress = null;
+            if (result.Success)
+            {
+                _restartNotice = result.Message;
+                _installedReleases = _installer.GetInstalledReleases();
+            }
+            else
+            {
+                _actionError = result.Message;
+            }
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            Logger.LogWarning(ex, "Update or rollback execution failed");
+            _actionError = "Der Vorgang ist unerwartet fehlgeschlagen.";
+            _progress = null;
+        }
+        finally
+        {
+            _installing = false;
+        }
+    }
+
+    private async Task DeleteInstalledAsync(string version)
+    {
+        if (_installer is null || !CanRunInAppActions)
+        {
+            return;
+        }
+
+        var confirmed = await Ui.ConfirmAsync("Version löschen", $"Soll die installierte Version {UpdateText.V(version)} aus releases/ gelöscht werden?");
+        if (!confirmed)
+        {
+            return;
+        }
+
+        _actionError = null;
+        try
+        {
+            _installer.DeleteInstalledRelease(version);
+            _installedReleases = _installer.GetInstalledReleases();
+            Ui.Notify($"Version {UpdateText.V(version)} wurde gelöscht.", NotificationLevel.Success);
+        }
+        catch (ReleaseStoreException ex)
+        {
+            _actionError = ex.Message;
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            Logger.LogWarning(ex, "Deleting installed release failed");
+            _actionError = "Die Version konnte nicht gelöscht werden.";
         }
     }
 
