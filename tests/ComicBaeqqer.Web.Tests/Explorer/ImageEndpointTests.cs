@@ -77,6 +77,7 @@ public abstract class HostTestBase : IDisposable
             builder.UseEnvironment("Development");
             builder.UseSetting("ComicBaeqqer:DataDirectory", DataDirectory);
             builder.UseSetting("ComicBaeqqer:Tools:SevenZip:Path", "");
+            builder.UseSetting("ComicBaeqqer:Telemetry:Enabled", "false");
             builder.UseSetting("ComicBaeqqer:FileAccess:Roots:0:Name", "Test");
             builder.UseSetting("ComicBaeqqer:FileAccess:Roots:0:Path", RootDirectory);
             if (services is not null)

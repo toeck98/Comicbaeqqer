@@ -132,18 +132,27 @@ public sealed class TelemetryStartupLogger(TelemetryPlan plan, ILogger<Telemetry
 public sealed class TelemetryFlushService(IServiceProvider services, ILogger<TelemetryFlushService> logger) : IHostedService
 {
     private const int FlushTimeoutMilliseconds = 5000;
+    private LoggerProvider? _loggerProvider;
+    private TracerProvider? _tracerProvider;
+    private MeterProvider? _meterProvider;
 
     /// <inheritdoc />
-    public Task StartAsync(CancellationToken cancellationToken) => Task.CompletedTask;
+    public Task StartAsync(CancellationToken cancellationToken)
+    {
+        _loggerProvider = services.GetService<LoggerProvider>();
+        _tracerProvider = services.GetService<TracerProvider>();
+        _meterProvider = services.GetService<MeterProvider>();
+        return Task.CompletedTask;
+    }
 
     /// <inheritdoc />
     public Task StopAsync(CancellationToken cancellationToken)
     {
         try
         {
-            services.GetService<LoggerProvider>()?.ForceFlush(FlushTimeoutMilliseconds);
-            services.GetService<TracerProvider>()?.ForceFlush(FlushTimeoutMilliseconds);
-            services.GetService<MeterProvider>()?.ForceFlush(FlushTimeoutMilliseconds);
+            (_loggerProvider ?? TryGet<LoggerProvider>())?.ForceFlush(FlushTimeoutMilliseconds);
+            (_tracerProvider ?? TryGet<TracerProvider>())?.ForceFlush(FlushTimeoutMilliseconds);
+            (_meterProvider ?? TryGet<MeterProvider>())?.ForceFlush(FlushTimeoutMilliseconds);
         }
         catch (Exception ex)
         {
@@ -151,5 +160,17 @@ public sealed class TelemetryFlushService(IServiceProvider services, ILogger<Tel
         }
 
         return Task.CompletedTask;
+    }
+
+    private T? TryGet<T>() where T : class
+    {
+        try
+        {
+            return services.GetService<T>();
+        }
+        catch (ObjectDisposedException)
+        {
+            return null;
+        }
     }
 }
