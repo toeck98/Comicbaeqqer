@@ -28,6 +28,9 @@ Das Format folgt [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), die V
 - Neue Einstellungen `General.UpdateRepository` (Standard `toeck98/Comicbaeqqer`) und `General.IncludePrereleases`
 - ComicBäqqer läuft als Windows-Dienst und liest bei einer Server-Installation `<Installation>/appsettings.Production.json` neben dem Ordner `releases`
 - Test, der die Schema-Versionen im Release-Workflow mit denen im Code vergleicht
+- Wartungsmodus des Auftragsdienstes für beide Spuren (Grundlage für Update und Rollback): neue Aufträge werden abgelehnt, laufende bis zu einem Limit abgewartet und danach abgebrochen; dezenter Hinweis in der Kopfzeile
+- Snapshot-Backups von Einstellungen und Datenbank vor einem Update (`<Daten>/backups`): konsistent über die SQLite-Sicherung, atomar mit Integritätsprüfung, Aufbewahrung der letzten Backups plus je Version das jüngste (neue Einstellung `General.BackupsToKeep`, Standard 5), Wiederherstellung
+- Schema-Prüfregeln für Update und Rollback (Zwischenversion, Warnung, direkter Rollback, Rollback mit Backup, Sperre ohne passendes Backup)
 
 ### Geändert
 
