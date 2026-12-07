@@ -85,6 +85,9 @@ public static class TaggingServiceCollectionExtensions
         services.AddComicBaeqqerDuplicates();
         services.AddComicBaeqqerGapReport();
 
+        // Version information and update check (plan 16 16.2): no network access unless General.CheckForNewVersion is on or the user asks
+        services.AddComicBaeqqerUpdates();
+
         // Startup: create the IFileEventBus subscribers (index, projects, extract cache, thumbnails) eagerly (complete).
         services.AddHostedService<FileEventSubscriberActivator>();
         return services;

@@ -18,6 +18,15 @@ namespace ComicBaeqqer.Tagging.Data;
 /// </summary>
 public static class AppDatabaseSchema
 {
+    /// <summary>
+    /// Schema version of <c>comicbaeqqer.db</c> as a whole that this build writes, the number the release manifest calls
+    /// <c>dbSchemaVersion</c> (plan 16 16.3). It is NOT the per-component version of <c>schema_versions</c>: it counts the changes after which
+    /// the previous release can no longer work with the database (renamed or dropped columns, changed meaning, destructive migrations);
+    /// purely additive migrations (new table, new nullable column) do not need to raise it. Raise it together with
+    /// <c>dbSchemaVersion</c> in <c>.github/workflows/release.yml</c> in the same commit (a test compares both).
+    /// </summary>
+    public const int CurrentVersion = 1;
+
     /// <summary>Component name of the metadata index (module tagging-data, plan 02).</summary>
     public const string MetadataIndexComponent = "metadata-index";
 

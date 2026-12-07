@@ -21,8 +21,14 @@ namespace ComicBaeqqer.Tagging.Settings;
 /// </summary>
 public sealed class AppSettings
 {
+    /// <summary>
+    /// Schema version of <c>settings.json</c> that this build writes. Raise it (and <c>settingsSchemaVersion</c> in
+    /// <c>.github/workflows/release.yml</c>, a test compares both) when a change makes the file unreadable for the previous version (plan 16 16.3).
+    /// </summary>
+    public const int CurrentSchemaVersion = 1;
+
     /// <summary>Settings file schema version (migration hook).</summary>
-    public int SchemaVersion { get; set; } = 1;
+    public int SchemaVersion { get; set; } = CurrentSchemaVersion;
 
     /// <summary>Group "General" (spec 07 §7.3.11).</summary>
     public GeneralSettings General { get; set; } = new();
@@ -98,8 +104,17 @@ public sealed class AppSettings
 /// <summary>Group "General".</summary>
 public sealed class GeneralSettings
 {
-    /// <summary>Check GitHub for a new release (admin only; default false).</summary>
+    /// <summary>Default of <see cref="UpdateRepository"/>: the repository of ComicBäqqer (plan 16 16.2).</summary>
+    public const string DefaultUpdateRepository = "toeck98/Comicbaeqqer";
+
+    /// <summary>Check GitHub for a new release at start and every 24 hours (admin only; default false: without a click nothing is ever queried on the network).</summary>
     public bool CheckForNewVersion { get; set; }
+
+    /// <summary>GitHub repository the releases are read from, <c>owner/name</c> (default <see cref="DefaultUpdateRepository"/>).</summary>
+    public string UpdateRepository { get; set; } = DefaultUpdateRepository;
+
+    /// <summary>Also offer pre-releases (default false).</summary>
+    public bool IncludePrereleases { get; set; }
 
     /// <summary>Blur page thumbnails in the page list editor.</summary>
     public bool Blur { get; set; }
@@ -540,7 +555,7 @@ public sealed class UiSettings
     /// <summary>Show the first-start disclaimer.</summary>
     public bool ShowDisclaimer { get; set; } = true;
 
-    /// <summary>Suppressed release version.</summary>
+    /// <summary>Release version the user chose to skip ("Diese Version überspringen"): no notice for exactly this version, a newer one is announced again.</summary>
     public string DontNotifyAboutThisVersion { get; set; } = "";
 
     /// <summary>Show plugin/source change notices.</summary>
