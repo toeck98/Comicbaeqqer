@@ -29,7 +29,7 @@
     <PackageVersion Include="Serilog.Sinks.Console" Version="6.1.1" />
     <PackageVersion Include="Microsoft.AspNetCore.Authentication.Negotiate" Version="10.0.13" />
     <PackageVersion Include="Microsoft.Extensions.Hosting.WindowsServices" Version="10.0.13" />
-    <PackageVersion Include="Markdig" Version="1.4.0" />
+    <PackageVersion Include="Markdig" Version="1.6.0" />
     <PackageVersion Include="HtmlSanitizer" Version="9.2.1039" />
   </ItemGroup>
   <ItemGroup Label="OpenTelemetry (plan 10)">
