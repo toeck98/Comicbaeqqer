@@ -16,6 +16,8 @@ public static class UpdateServiceCollectionExtensions
         services.AddHttpClient(UpdateService.HttpClientName, client => client.Timeout = TimeSpan.FromSeconds(30));
         services.TryAddSingleton<IUpdateService, UpdateService>();
         services.AddHostedService<UpdateCheckService>();
+        services.TryAddSingleton<IBackupService, SnapshotBackupService>();
+        services.AddHostedService<BackupCleanupService>();
         return services;
     }
 }

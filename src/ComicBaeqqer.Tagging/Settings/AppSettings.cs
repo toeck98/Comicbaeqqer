@@ -116,6 +116,12 @@ public sealed class GeneralSettings
     /// <summary>Also offer pre-releases (default false).</summary>
     public bool IncludePrereleases { get; set; }
 
+    /// <summary>
+    /// How many of the newest snapshot backups (update, rollback, manual) are kept, in addition to the newest backup of every version
+    /// (plan 16 16.3; default 5, values below 1 count as 1).
+    /// </summary>
+    public int BackupsToKeep { get; set; } = 5;
+
     /// <summary>Blur page thumbnails in the page list editor.</summary>
     public bool Blur { get; set; }
 
