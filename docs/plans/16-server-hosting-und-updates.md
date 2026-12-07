@@ -215,7 +215,7 @@ Sei `S`/`D` die Schema-Version von Einstellungen/Datenbank **jetzt** (Datei und 
 | U8 | Ein-Klick-Update und Rollback in der Oberfläche; Docker-Erkennung (Aktionen aus, Hinweis auf Tag-Wechsel) |
 | U9 | Schema-Test: Zahlen im Release-Workflow = Zahlen im Code |
 
-**Umsetzungsstand (07.12.2026):** U1, U2, U3 und U9 sind umgesetzt (Einzelheiten und Abweichungen: `docs/PROGRESS.md`, M12). Festlegungen für die
+**Umsetzungsstand (07.12.2026):** U1, U2, U3 und U9 sind umgesetzt, U4, U5 und U6 sind geschrieben, aber noch nicht gebaut und getestet (Einzelheiten und Abweichungen: `docs/PROGRESS.md`, M12). Festlegungen für die
 folgenden Schritte: Der `IUpdateService` enthält nur den Lese-/Prüfteil (`GetInstalled`, `GetReleasesAsync`, `CheckAsync`, zusätzlich
 `CheckNowAsync` und das Ereignis `Checked`); `PrepareAsync`, `InstallAsync`, `RollbackAsync` und `GetInstalledReleases` (U4–U8) kommen in ein
 eigenes Interface `IUpdateInstaller`, damit die Oberfläche keine Aktionen anbietet, die es noch nicht gibt. `dbSchemaVersion` ist die
