@@ -29,6 +29,11 @@ public sealed class JobService : BackgroundService, IJobService
     private readonly Dictionary<Guid, Entry> _jobs = [];
     private readonly List<Action<JobSnapshot>> _subscribers = [];
 
+    // maintenance mode (plan 16 16.3, U4), all guarded by _gate: _maintenanceGate is non-null while on and completes when it ends
+    private TaskCompletionSource? _maintenanceGate;
+    private string? _maintenanceReason;
+    private TaskCompletionSource? _idleSignal;
+
     /// <summary>Creates the service (must not throw).</summary>
     public JobService(IProjectStore projects, IFileAccessPolicy policy, TimeProvider timeProvider, ILogger<JobService> logger, IUndoJournal? undoJournal = null)
     {
@@ -57,6 +62,7 @@ public sealed class JobService : BackgroundService, IJobService
         ArgumentNullException.ThrowIfNull(request);
         var entry = new Entry(request, TimeProvider.GetUtcNow());
         JobSnapshot snapshot;
+        var rejected = false;
         lock (_gate)
         {
             if (_jobs.ContainsKey(request.Id))
@@ -64,11 +70,29 @@ public sealed class JobService : BackgroundService, IJobService
                 throw new InvalidOperationException($"A job with id {request.Id} already exists");
             }
 
+            if (_maintenanceGate is not null)
+            {
+                // maintenance mode: the job is not accepted (neither lane); callers get a finished, failed job with a clear message
+                rejected = true;
+                entry.State = JobState.Failed;
+                entry.Finished = TimeProvider.GetUtcNow();
+                entry.Message = $"Wartungsmodus ({_maintenanceReason}): Neue Aufträge werden vorübergehend nicht angenommen.";
+            }
+
             _jobs[request.Id] = entry;
+            if (rejected)
+            {
+                TrimFinished();
+            }
+
             snapshot = Snap(entry);
         }
 
-        (request.Lane == JobLane.Foreground ? _foregroundQueue : _queue).Writer.TryWrite(request.Id);
+        if (!rejected)
+        {
+            (request.Lane == JobLane.Foreground ? _foregroundQueue : _queue).Writer.TryWrite(request.Id);
+        }
+
         Publish(snapshot);
         return snapshot;
     }
@@ -208,6 +232,169 @@ public sealed class JobService : BackgroundService, IJobService
         return new Subscription(this, onChanged);
     }
 
+    /// <summary>Time <see cref="EnterMaintenanceAsync"/> waits for cancelled jobs to end after the limit expired.</summary>
+    public TimeSpan CancelGrace { get; init; } = TimeSpan.FromSeconds(15);
+
+    /// <inheritdoc />
+    public event EventHandler? MaintenanceChanged;
+
+    /// <inheritdoc />
+    public bool IsInMaintenance
+    {
+        get
+        {
+            lock (_gate)
+            {
+                return _maintenanceGate is not null;
+            }
+        }
+    }
+
+    /// <inheritdoc />
+    public string? MaintenanceReason
+    {
+        get
+        {
+            lock (_gate)
+            {
+                return _maintenanceReason;
+            }
+        }
+    }
+
+    /// <inheritdoc />
+    public async Task<MaintenanceEntry> EnterMaintenanceAsync(string reason, TimeSpan? drainTimeout = null, CancellationToken cancellationToken = default)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(reason);
+        var limit = drainTimeout ?? IJobService.DefaultDrainTimeout;
+        if (limit < TimeSpan.Zero)
+        {
+            throw new ArgumentOutOfRangeException(nameof(drainTimeout), "The limit must not be negative.");
+        }
+
+        cancellationToken.ThrowIfCancellationRequested();
+        Task idle;
+        int waited;
+        lock (_gate)
+        {
+            if (_maintenanceGate is not null)
+            {
+                throw new InvalidOperationException("Der Wartungsmodus ist bereits aktiv.");
+            }
+
+            _maintenanceGate = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+            _maintenanceReason = reason.Trim();
+            _idleSignal = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+            waited = RunningEntries().Count;
+            if (waited == 0)
+            {
+                _idleSignal.TrySetResult();
+            }
+
+            idle = _idleSignal.Task;
+        }
+
+        MaintenanceChanged?.Invoke(this, EventArgs.Empty);
+        var cancelled = 0;
+        try
+        {
+            if (!await WaitAsync(idle, limit, cancellationToken).ConfigureAwait(false))
+            {
+                // limit reached: cancel the jobs that are still running (both lanes), then give them a moment to end cleanly
+                cancelled = CancelRunning();
+                await WaitAsync(idle, CancelGrace, cancellationToken).ConfigureAwait(false);
+            }
+        }
+        catch (OperationCanceledException)
+        {
+            ExitMaintenance();
+            throw;
+        }
+
+        int stillRunning;
+        lock (_gate)
+        {
+            stillRunning = RunningEntries().Count;
+        }
+
+        return new MaintenanceEntry(waited, cancelled, stillRunning);
+    }
+
+    /// <inheritdoc />
+    public void ExitMaintenance()
+    {
+        TaskCompletionSource? gate;
+        lock (_gate)
+        {
+            gate = _maintenanceGate;
+            _maintenanceGate = null;
+            _maintenanceReason = null;
+            _idleSignal = null;
+        }
+
+        if (gate is null)
+        {
+            return;
+        }
+
+        gate.TrySetResult(); // lets the held lane runners start the queued jobs
+        MaintenanceChanged?.Invoke(this, EventArgs.Empty);
+    }
+
+    // true = the task completed within the limit
+    private async Task<bool> WaitAsync(Task task, TimeSpan limit, CancellationToken cancellationToken)
+    {
+        try
+        {
+            await task.WaitAsync(limit, TimeProvider, cancellationToken).ConfigureAwait(false);
+            return true;
+        }
+        catch (TimeoutException)
+        {
+            return false;
+        }
+    }
+
+    // caller holds _gate
+    private List<Entry> RunningEntries() => [.. _jobs.Values.Where(e => e.State is JobState.Running or JobState.Cancelling)];
+
+    private int CancelRunning()
+    {
+        var snapshots = new List<JobSnapshot>();
+        int count;
+        lock (_gate)
+        {
+            var running = RunningEntries();
+            count = running.Count;
+            foreach (var entry in running)
+            {
+                if (entry.State == JobState.Running)
+                {
+                    entry.State = JobState.Cancelling;
+                    snapshots.Add(Snap(entry));
+                }
+
+                entry.Cancellation.Cancel();
+            }
+        }
+
+        foreach (var snapshot in snapshots)
+        {
+            Publish(snapshot);
+        }
+
+        return count;
+    }
+
+    // caller holds _gate: a job just ended; during the maintenance mode this may be the last one the drain waits for
+    private void SignalIdleIfDrained()
+    {
+        if (_idleSignal is not null && RunningEntries().Count == 0)
+        {
+            _idleSignal.TrySetResult();
+        }
+    }
+
     /// <inheritdoc />
     protected override Task ExecuteAsync(CancellationToken stoppingToken) =>
         // two lanes (plan 15 15.2): each runs its jobs strictly one after the other, the lanes run in parallel
@@ -219,13 +406,8 @@ public sealed class JobService : BackgroundService, IJobService
         {
             await foreach (var id in queue.ReadAllAsync(stoppingToken).ConfigureAwait(false))
             {
-                Entry? entry;
-                lock (_gate)
-                {
-                    _jobs.TryGetValue(id, out entry);
-                }
-
-                if (entry is null || entry.State != JobState.Queued)
+                var entry = await StartWhenAllowedAsync(id, stoppingToken).ConfigureAwait(false);
+                if (entry is null)
                 {
                     continue; // cancelled or removed while queued
                 }
@@ -264,6 +446,7 @@ public sealed class JobService : BackgroundService, IJobService
             entry.RateLimit = null;
             entry.Current = null;
             entry.Candidate = null;
+            SignalIdleIfDrained();
             snapshot = Snap(entry);
         }
 
@@ -292,18 +475,45 @@ public sealed class JobService : BackgroundService, IJobService
         }
     }
 
+    // Takes the next job of a lane: waits while the maintenance mode is on (queued jobs are held, not lost) and switches the entry to Running in
+    // the same lock that EnterMaintenanceAsync uses to count running jobs, so no job can slip in between. Null = no longer queued.
+    private async Task<Entry?> StartWhenAllowedAsync(Guid id, CancellationToken stoppingToken)
+    {
+        while (true)
+        {
+            Task? hold;
+            JobSnapshot? snapshot = null;
+            Entry? entry;
+            lock (_gate)
+            {
+                if (!_jobs.TryGetValue(id, out entry) || entry.State != JobState.Queued)
+                {
+                    return null;
+                }
+
+                hold = _maintenanceGate?.Task;
+                if (hold is null)
+                {
+                    entry.State = JobState.Running;
+                    entry.Started = TimeProvider.GetUtcNow();
+                    entry.Total = entry.Request.Paths.Count;
+                    snapshot = Snap(entry);
+                }
+            }
+
+            if (snapshot is not null)
+            {
+                Publish(snapshot);
+                return entry;
+            }
+
+            await hold!.WaitAsync(stoppingToken).ConfigureAwait(false);
+        }
+    }
+
     private async Task RunAsync(Entry entry, CancellationToken stoppingToken)
     {
         JobSnapshot snapshot;
-        lock (_gate)
-        {
-            entry.State = JobState.Running;
-            entry.Started = TimeProvider.GetUtcNow();
-            entry.Total = entry.Request.Paths.Count;
-            snapshot = Snap(entry);
-        }
-
-        Publish(snapshot);
         var projectResults = new List<(string Path, FileResult Result)>();
         var progress = new SyncProgress(p => OnProgress(entry, p, projectResults));
         BatchResult? result = null;
@@ -360,6 +570,7 @@ public sealed class JobService : BackgroundService, IJobService
             }
 
             TrimFinished();
+            SignalIdleIfDrained();
             snapshot = Snap(entry);
         }
 

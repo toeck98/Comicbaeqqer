@@ -159,6 +159,16 @@ public sealed record JobSnapshot
     public bool IsFinished => State is JobState.Succeeded or JobState.CompletedWithErrors or JobState.Failed or JobState.Cancelled or JobState.NeedsUserAction;
 }
 
+/// <summary>Outcome of <see cref="IJobService.EnterMaintenanceAsync"/> (plan 16 16.3 "Pausieren der Hintergrund-Jobs").</summary>
+/// <param name="WaitedForJobs">Jobs that were running (both lanes) when the maintenance mode started.</param>
+/// <param name="CancelledJobs">Of those, jobs that did not finish within the limit and were cancelled.</param>
+/// <param name="StillRunningJobs">Jobs that did not end even after cancelling (a stuck job); 0 = nothing runs any more.</param>
+public sealed record MaintenanceEntry(int WaitedForJobs, int CancelledJobs, int StillRunningJobs)
+{
+    /// <summary>True when no job runs any more in either lane (the backup and the switch can begin).</summary>
+    public bool AllStopped => StillRunningJobs == 0;
+}
+
 /// <summary>
 /// Background job queue for batch operations (docs/ARCHITECTURE.md "Jobs panel", spec 09 §5 "Port requirements", spec 07
 /// §6.14): hosted service fed by a Channel; jobs survive circuit disconnects; progress throttled (≤ 10 updates/s) and
@@ -195,4 +205,30 @@ public interface IJobService
 
     /// <summary>Subscribes to job changes (handler is called on a background thread; UI must InvokeAsync). Dispose to unsubscribe.</summary>
     IDisposable Subscribe(Action<JobSnapshot> onChanged);
+
+    /// <summary>Default time running jobs may finish before they are cancelled: 2 minutes.</summary>
+    static readonly TimeSpan DefaultDrainTimeout = TimeSpan.FromMinutes(2);
+
+    /// <summary>True while the maintenance mode is on (plan 16 16.3): no new jobs are accepted, queued jobs wait.</summary>
+    bool IsInMaintenance { get; }
+
+    /// <summary>German reason shown in the UI while <see cref="IsInMaintenance"/> (e.g. "Update auf v0.2.0"), otherwise null.</summary>
+    string? MaintenanceReason { get; }
+
+    /// <summary>Raised (on any thread) when the maintenance mode starts or ends.</summary>
+    event EventHandler? MaintenanceChanged;
+
+    /// <summary>
+    /// Starts the maintenance mode for BOTH lanes (plan 16 16.3, U4): from now on <see cref="Enqueue"/> does not accept jobs any more (it returns
+    /// a job that is already <see cref="JobState.Failed"/> with a German message, so callers need no special case), jobs that are still queued
+    /// do not start but wait for the end of the maintenance. Jobs that are running are awaited up to <paramref name="drainTimeout"/>
+    /// (default <see cref="DefaultDrainTimeout"/>), then cancelled through their token, and the call waits a short time for them to end.
+    /// If <paramref name="cancellationToken"/> is cancelled while waiting, the maintenance mode ends again and the exception is thrown.
+    /// The mode stays on until <see cref="ExitMaintenance"/> (also when <see cref="MaintenanceEntry.StillRunningJobs"/> is above 0).
+    /// </summary>
+    /// <exception cref="InvalidOperationException">The maintenance mode is already on.</exception>
+    Task<MaintenanceEntry> EnterMaintenanceAsync(string reason, TimeSpan? drainTimeout = null, CancellationToken cancellationToken = default);
+
+    /// <summary>Ends the maintenance mode (no-op when it is off): new jobs are accepted again and waiting jobs start.</summary>
+    void ExitMaintenance();
 }

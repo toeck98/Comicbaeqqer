@@ -1,0 +1,61 @@
+@implements IDisposable
+@* Unobtrusive hint while the maintenance mode of the job service is on (plan 16 16.3, step U4): new jobs are not accepted, running
+   jobs end or are cancelled. Disappears by itself when the mode ends. Renders nothing when no IJobService is registered (component tests)
+   and never throws into the layout. *@
+@inject IServiceProvider Services
+
+@if (_reason is not null)
+{
+    <MudAlert Severity="Severity.Info" Dense="true" Class="mt-1" data-testid="maintenance-banner">
+        Wartungsarbeiten (@_reason): Neue Aufträge werden vorübergehend nicht angenommen, laufende Aufträge werden beendet oder abgebrochen.
+    </MudAlert>
+}
+
+@code {
+    private IJobService? _jobs;
+    private string? _reason;
+    private bool _disposed;
+
+    /// <inheritdoc />
+    protected override void OnInitialized()
+    {
+        _jobs = Services.GetService(typeof(IJobService)) as IJobService;
+        if (_jobs is null)
+        {
+            return;
+        }
+
+        _jobs.MaintenanceChanged += OnMaintenanceChanged;
+        _reason = Current();
+    }
+
+    private string? Current() => _jobs is { IsInMaintenance: true } jobs ? jobs.MaintenanceReason ?? "" : null;
+
+    // may be raised on any thread (update flow): marshal to the renderer
+    private void OnMaintenanceChanged(object? sender, EventArgs e)
+    {
+        if (_disposed)
+        {
+            return;
+        }
+
+        _ = InvokeAsync(() =>
+        {
+            if (!_disposed)
+            {
+                _reason = Current();
+                StateHasChanged();
+            }
+        });
+    }
+
+    /// <inheritdoc />
+    public void Dispose()
+    {
+        _disposed = true;
+        if (_jobs is not null)
+        {
+            _jobs.MaintenanceChanged -= OnMaintenanceChanged;
+        }
+    }
+}
