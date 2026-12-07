@@ -47,6 +47,13 @@ public sealed class SecurityOptions
     /// Microsoft.AspNetCore.Authentication.Negotiate; every request must be authenticated). Compared case-insensitively.
     /// </summary>
     public string Authentication { get; set; } = AuthenticationModes.None;
+
+    /// <summary>
+    /// User names or Windows groups allowed to trigger server-level actions (in-app updates, rollbacks, manual backups) when
+    /// <see cref="Authentication"/> is <c>"Windows"</c>. Empty list = nobody is administrator when Windows authentication is active.
+    /// Ignored when <see cref="Authentication"/> is <c>"None"</c>.
+    /// </summary>
+    public List<string> Administrators { get; set; } = [];
 }
 
 /// <summary>Allowed values of <see cref="SecurityOptions.Authentication"/>.</summary>

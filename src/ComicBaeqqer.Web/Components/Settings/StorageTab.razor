@@ -6,6 +6,7 @@
 @using ComicBaeqqer.Tagging.Data
 @using ComicBaeqqer.Tagging.History
 @using ComicBaeqqer.Tagging.Index
+@using ComicBaeqqer.Tagging.Updates
 @* Settings tab "Speicher & Verlauf" (module web-dialogs-projects; plan 07 section 7.1): editable limits of the change log and the trash (GB),
    optional age limit, usage bars from IChangeLog.GetUsageAsync, breakdown by action, other caches with "Leeren".
    Shrinking the limits is confirmed on save (StorageLimitGuard, SettingsPage).
@@ -91,6 +92,43 @@
     {
         <MudText Typo="Typo.caption" Color="@(_cacheFailed ? Color.Error : Color.Default)" Class="d-block mt-1" data-testid="cache-message">@_cacheMessage</MudText>
     }
+
+    @if (_backupService is not null)
+    {
+        <MudDivider Class="my-3" />
+        <div data-testid="backup-section">
+            <div class="d-flex align-center" style="gap:8px;">
+                <MudText Typo="Typo.subtitle2">Datensicherungen (Backups)</MudText>
+                <MudButton Variant="Variant.Outlined" Size="Size.Small" Disabled="@(_busy || !_isAdmin)" OnClick="CreateBackupNowAsync" data-testid="backup-create-now">Backup jetzt anlegen</MudButton>
+            </div>
+            <MudText Typo="Typo.caption" Class="d-block mt-1" data-testid="backup-summary">
+                @_backups.Count Datensicherung(en), gesamt @StorageText.Bytes(_backupTotalBytes)
+            </MudText>
+            @if (!_isAdmin)
+            {
+                <MudText Typo="Typo.caption" Color="Color.Warning" Class="d-block" data-testid="backup-admin-hint">Backups anlegen und löschen dürfen nur Administratoren.</MudText>
+            }
+            @if (_backupMessage is not null)
+            {
+                <MudText Typo="Typo.caption" Color="@(_backupFailed ? Color.Error : Color.Default)" Class="d-block mt-1" data-testid="backup-message">@_backupMessage</MudText>
+            }
+            @if (_backups.Count > 0)
+            {
+                <table style="font-size:0.85rem;margin-top:6px;" data-testid="backup-list">
+                    @foreach (var b in _backups)
+                    {
+                        <tr data-testid="backup-item" data-backup="@b.Name">
+                            <td class="pr-3">@UpdateText.Timestamp(b.CreatedAtUtc)</td>
+                            <td class="pr-3">@UpdateText.V(b.Version)</td>
+                            <td class="pr-3">@b.Reason</td>
+                            <td class="pr-3">@StorageText.Bytes(b.SizeBytes)</td>
+                            <td><MudButton Variant="Variant.Text" Size="Size.Small" Color="Color.Error" Disabled="@(_busy || !_isAdmin)" OnClick="() => DeleteBackupAsync(b)" data-testid="backup-delete">Löschen</MudButton></td>
+                        </tr>
+                    }
+                </table>
+            }
+        </div>
+    }
 </div>
 
 @code {
@@ -101,12 +139,27 @@
     private string? _cleanupMessage;
     private string? _cacheMessage;
     private string? _pruneMessage;
+    private string? _backupMessage;
     private bool _cacheFailed;
+    private bool _backupFailed;
     private bool _busy;
+    private bool _isAdmin = true;
+    private IBackupService? _backupService;
+    private IReadOnlyList<BackupInfo> _backups = [];
+    private long _backupTotalBytes;
     private List<CacheRow> _caches = [];
 
     /// <inheritdoc />
-    protected override async Task OnInitializedAsync() => await RefreshAsync();
+    protected override async Task OnInitializedAsync()
+    {
+        _backupService = Services.GetService<IBackupService>();
+        if (Services.GetService<IAdminAccess>() is { } admin)
+        {
+            _isAdmin = await admin.IsAdministratorAsync();
+        }
+
+        await RefreshAsync();
+    }
 
     private RenderFragment UsageBlock(string key, string title, long used, long limit, bool near, HistoryArea area) => __builder =>
     {
@@ -164,6 +217,100 @@
         }
 
         await RefreshCachesAsync();
+        await RefreshBackupsAsync();
+    }
+
+    private async Task RefreshBackupsAsync()
+    {
+        if (_backupService is null)
+        {
+            return;
+        }
+
+        try
+        {
+            _backups = await _backupService.ListBackupsAsync(CancellationToken.None);
+            _backupTotalBytes = await _backupService.GetTotalSizeAsync(CancellationToken.None);
+        }
+        catch (Exception ex)
+        {
+            Logger.LogDebug(ex, "Listing backups failed");
+            _backups = [];
+            _backupTotalBytes = 0;
+        }
+    }
+
+    private async Task CreateBackupNowAsync()
+    {
+        if (_backupService is null || !_isAdmin || _busy)
+        {
+            return;
+        }
+
+        _busy = true;
+        _backupMessage = null;
+        try
+        {
+            var created = await _backupService.CreateBackupAsync("Manuelles Backup", cancellationToken: CancellationToken.None);
+            _backupFailed = false;
+            _backupMessage = $"Backup „{created.Name}“ wurde erstellt ({StorageText.Bytes(created.SizeBytes)}).";
+        }
+        catch (BackupException ex)
+        {
+            _backupFailed = true;
+            _backupMessage = ex.Message;
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            Logger.LogWarning(ex, "Creating manual backup failed");
+            _backupFailed = true;
+            _backupMessage = "Das Backup konnte nicht angelegt werden.";
+        }
+        finally
+        {
+            _busy = false;
+        }
+
+        await RefreshBackupsAsync();
+    }
+
+    private async Task DeleteBackupAsync(BackupInfo backup)
+    {
+        if (_backupService is null || !_isAdmin || _busy)
+        {
+            return;
+        }
+
+        if (!await Ui.ConfirmAsync("Backup löschen", $"Soll die Datensicherung „{backup.Name}“ dauerhaft gelöscht werden?", "Löschen", "Abbrechen", destructive: true))
+        {
+            return;
+        }
+
+        _busy = true;
+        _backupMessage = null;
+        try
+        {
+            await _backupService.DeleteBackupAsync(backup.Name, CancellationToken.None);
+            _backupFailed = false;
+            _backupMessage = $"Backup „{backup.Name}“ wurde gelöscht.";
+        }
+        catch (BackupException ex)
+        {
+            _backupFailed = true;
+            _backupMessage = ex.Message;
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            Logger.LogWarning(ex, "Deleting backup failed");
+            _backupFailed = true;
+            _backupMessage = "Das Backup konnte nicht gelöscht werden.";
+        }
+        finally
+        {
+            _busy = false;
+        }
+
+        await RefreshBackupsAsync();
     }
 
     private async Task RefreshCachesAsync()
