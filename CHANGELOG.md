@@ -7,6 +7,8 @@ Das Format folgt [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), die V
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-18
+
 ### Hinzugefügt
 
 - Aufträge in zwei Spuren (Vordergrund und Hintergrund): Speichern im Editor („Speichern“, „Speichern & nächste“) und im Prüfdialog läuft im Hintergrund weiter und wartet nicht hinter langen Läufen; Vordergrund-Anfragen haben Vorrang bei der Comic-Vine-Ratenbegrenzung (Plan 15)
@@ -22,10 +24,12 @@ Das Format folgt [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), die V
 - Comic-Vine-Testserver für die Entwicklung (`tools/ComicBaeqqer.FakeComicVine`) mit Beispiel-Archiven, aktiv nur in der Umgebung `Development`
 - GitHub-Actions-Workflows für CI (Build und Tests unter Linux und Windows) und Releases (Archive, Prüfsummen, `release-manifest.json`, Docker-Image)
 - Dockerfile, Dependabot-Konfiguration und Pull-Request-Vorlage
-- Plan 16 (Konzept): Server-Hosting sowie In-App-Versionsverwaltung mit Update und Rollback
-- Hosting-Anleitung `docs/HOSTING.md`: nativ unter Linux (systemd), unter Windows (Dienst) und in Docker, Reverse Proxy mit WebSockets für Nginx und Caddy, Updates und Rollback von Hand
+- Plan 16 (U1–U9): vollständige Server-Hosting-Unterstützung sowie In-App-Versionsverwaltung mit Update und Rollback
+- Hosting-Anleitung `docs/HOSTING.md`: nativ unter Linux (systemd inkl. `ExecStartPre`-Selbstrückschaltung), unter Windows (Dienst) und in Docker, Reverse Proxy mit WebSockets für Nginx und Caddy, Updates und Rollback von Hand
 - Versionsanzeige und Update-Prüfung: Einstellungen → System zeigt installierte Version, Betriebsart, Schema-Versionen und die veröffentlichten GitHub-Versionen mit Changelog; „Jetzt nach Updates suchen“, „Diese Version überspringen“, optionale tägliche Prüfung (Schalter, standardmäßig aus) und der Hinweis „Neue Version vX.Y.Z“ in der Kopfzeile
-- Neue Einstellungen `General.UpdateRepository` (Standard `toeck98/Comicbaeqqer`) und `General.IncludePrereleases`
+- Ein-Klick-Update und Rollback in der Oberfläche (Einstellungen → System): Bestätigungsdialog mit Changelog, Schema-Warnungen und Fortschrittsanzeige, Download mit Streaming-SHA-256-Prüfung gegen `release-manifest.json`, Zip-/Tar-Slip-sicheres Entpacken, atomares Umlegen von `current`, Gesundheitsprüfung (`update-state.json`) und Neustart-Auslösung (Exit-Code 75)
+- Backup-Verwaltung unter Einstellungen → Speicher & Verlauf (Anzahl, Gesamtgröße, Liste, „Backup jetzt anlegen“ und Löschen) sowie `IAdminAccess` / `ComicBaeqqer:Security:Administrators` für Server-Aktionen bei Windows-Authentifizierung
+- Neue Einstellungen `General.UpdateRepository` (Standard `toeck98/Comicbaeqqer`), `General.IncludePrereleases`, `General.BackupsToKeep` (Standard 5) und `General.ReleasesToKeep` (Standard 3)
 - ComicBäqqer läuft als Windows-Dienst und liest bei einer Server-Installation `<Installation>/appsettings.Production.json` neben dem Ordner `releases`
 - Test, der die Schema-Versionen im Release-Workflow mit denen im Code vergleicht
 - Wartungsmodus des Auftragsdienstes für beide Spuren (Grundlage für Update und Rollback): neue Aufträge werden abgelehnt, laufende bis zu einem Limit abgewartet und danach abgebrochen; dezenter Hinweis in der Kopfzeile
@@ -34,6 +38,7 @@ Das Format folgt [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), die V
 
 ### Geändert
 
+- Upgrade von .NET 10 auf .NET 11 (`net11.0`, SDK `11.0.100`, Docker-Images `dotnet/sdk:11.0` & `aspnet:11.0`, aktualisierte Pakete und CI-/Release-Workflows)
 - Der Schalter „Beim Start nach einer neuen Version suchen“ steht jetzt unter Einstellungen → System statt unter „Allgemein“
 - Das Docker-Image trägt die Versionsnummer des Release-Tags (vorher immer 0.1.0)
 - Aus dem Papierkorb zurückgeholte Bilder kommen als Seite an der alten Position ins Archiv zurück (statt in einen Ordner „(Papierkorb)“); die Wiederherstellung einer ganzen Version baut die Seitenliste aus dem aktuellen Archiv neu

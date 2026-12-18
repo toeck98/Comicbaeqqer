@@ -10,7 +10,7 @@
     <ManagePackageVersionsCentrally>true</ManagePackageVersionsCentrally>
     <Authors>ComicBaeqqer contributors</Authors>
     <Product>ComicBäqqer</Product>
-    <Version>0.1.0</Version>
+    <Version>0.2.0</Version>
   </PropertyGroup>
 
   <!-- src projects: warnings are errors; XML docs generated (missing docs are not enforced). -->
