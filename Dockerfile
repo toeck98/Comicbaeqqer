@@ -10,8 +10,11 @@ RUN dotnet restore src/ComicBaeqqer.Web/ComicBaeqqer.Web.csproj
 
 COPY src/ src/
 # The release workflow passes the version of the tag; it ends up in the assembly and is shown under Einstellungen > System.
+# Do NOT pass --no-restore here: in .NET 11, Blazor framework static web assets (_framework/blazor.web.js) are only added to
+# project.assets.json when .razor files are present during restore (the earlier restore layer still caches NuGet downloads).
 ARG VERSION=0.1.0
-RUN dotnet publish src/ComicBaeqqer.Web/ComicBaeqqer.Web.csproj -c Release --no-restore --self-contained false -p:Version=$VERSION -o /app/publish \
+RUN dotnet publish src/ComicBaeqqer.Web/ComicBaeqqer.Web.csproj -c Release --self-contained false -p:Version=$VERSION -o /app/publish \
+    && test -f /app/publish/wwwroot/_framework/blazor.web.js \
     && rm -f /app/publish/appsettings.json
 
 FROM mcr.microsoft.com/dotnet/aspnet:11.0 AS runtime

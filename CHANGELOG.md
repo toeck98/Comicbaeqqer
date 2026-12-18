@@ -7,6 +7,12 @@ Das Format folgt [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), die V
 
 ## [Unreleased]
 
+## [0.2.1] - 2026-12-18
+
+### Behoben
+
+- **Docker-Image (`.NET 11`):** `/_framework/blazor.web.js` fehlte im Container (HTTP 404, keine Blazor-Interaktivität), weil `dotnet restore` im `Dockerfile` vor `COPY src/` lief und `dotnet publish --no-restore` die erst mit `.razor`-Dateien erkannten Blazor-Framework-Assets ausließ. `--no-restore` im `Dockerfile` entfernt und Build-Prüfung (`test -f .../blazor.web.js`) ergänzt.
+
 ## [0.2.0] - 2026-12-18
 
 ### Hinzugefügt
