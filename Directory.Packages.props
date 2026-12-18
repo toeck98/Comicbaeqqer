@@ -30,7 +30,7 @@
     <PackageVersion Include="Microsoft.AspNetCore.Authentication.Negotiate" Version="11.0.1" />
     <PackageVersion Include="Microsoft.Extensions.Hosting.WindowsServices" Version="11.0.0" />
     <PackageVersion Include="Markdig" Version="1.6.0" />
-    <PackageVersion Include="HtmlSanitizer" Version="11.0.88" />
+    <PackageVersion Include="HtmlSanitizer" Version="11.0.90" />
   </ItemGroup>
   <ItemGroup Label="OpenTelemetry (plan 10)">
     <PackageVersion Include="OpenTelemetry.Extensions.Hosting" Version="1.15.3" />
